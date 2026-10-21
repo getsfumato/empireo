@@ -1,0 +1,88 @@
+/* empireo design tokens. Every value here is measured (see DESIGN.md): grounds and parchment from the Oktubre
+   cover and the Delacroix, vermilion from the cover, verdigris and ochre from Michelino's fresco. No other hex
+   appears in the UI. */
+:root {
+  color-scheme: dark;
+
+  /* grounds: warm, red above blue */
+  --pitch: #14100d;
+  --soot: #1b1714;
+  --smoke: #25211d;
+  --ash: #383430;
+  --cinder: #4f4b46;
+
+  /* parchment: three tiers of text and one of chrome */
+  --parchment-lit: #f1e3d2;
+  --parchment-veiled: #bcaf9e;
+  --parchment-muted: #857a6e;
+  --parchment-faint: #615850;
+
+  /* vermilion: the one accent */
+  --vermilion: #e32418;
+  --vermilion-lit: #f4543e;
+  --robe: #ba2619;
+  --dried-blood: #7b1b16;
+
+  /* verdicts */
+  --verdigris: #7d9177;
+  --verdigris-dim: #5a6d55;
+  --sphere: #2d3f29;
+  --ochre: #ae8554;
+  --ochre-lit: #c99e6c;
+
+  /* rhythm */
+  --cell: 0.6875rem;
+  --s-1: 0.5rem;
+  --s-2: 0.75rem;
+  --s-3: 1.25rem;
+  --s-4: 2rem;
+  --radius-panel: 10px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--pitch);
+  color: var(--parchment-veiled);
+  font-family: var(--font-sans);
+  font-weight: 300;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--vermilion-lit);
+  text-decoration: none;
+  transition: color 160ms var(--ease);
+}
+
+a:hover,
+a:focus-visible {
+  color: var(--parchment-lit);
+}
+
+:focus-visible {
+  outline: 1px solid var(--vermilion);
+  outline-offset: 3px;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

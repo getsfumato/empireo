@@ -1,0 +1,18 @@
+import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const API_ORIGIN = process.env.EMPIREO_API_ORIGIN ?? "http://localhost:8000";
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
+  async rewrites() {
+    // Same-origin API: the browser talks to /api/*, Next forwards to the FastAPI service. Cookies and the
+    // registry token endpoint never cross an origin boundary.
+    return [{ source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` }];
+  },
+};
+
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
+
+export default withNextIntl(nextConfig);

@@ -1,0 +1,13 @@
+{
+  "Home": {
+    "tagline": "Conocimiento que cualquier modelo puede leer y ninguno posee.",
+    "lede": "Proyectos, brains como repositorios, firmas verificables, pull requests de conocimiento.",
+    "cta": "Iniciar sesión",
+    "docs": "Qué es un Boltzmann brain",
+    "language": "Idioma"
+  },
+  "Locale": {
+    "en": "English",
+    "es": "Español"
+  }
+}

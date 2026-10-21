@@ -1,0 +1,62 @@
+.stage {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--s-4) clamp(1rem, 5vw, 2rem);
+  background:
+    radial-gradient(58% 46% at 50% 42%, rgba(241, 227, 210, 0.07), transparent 72%),
+    var(--pitch);
+}
+
+.column {
+  width: min(100%, 36rem);
+  display: grid;
+  gap: var(--s-3);
+  text-align: center;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: clamp(2.5rem, 9vw, 5rem);
+  letter-spacing: 0.04em;
+  line-height: 0.9;
+  color: var(--parchment-lit);
+}
+
+.tagline {
+  margin: 0;
+  color: var(--parchment-veiled);
+  font-size: clamp(0.9375rem, 2.6vw, 1.0625rem);
+}
+
+.lede {
+  margin: 0;
+  color: var(--parchment-muted);
+  font-size: 0.875rem;
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+  gap: var(--s-3);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.locales {
+  display: flex;
+  justify-content: center;
+  gap: var(--s-2);
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+  color: var(--parchment-faint);
+}
+
+.locales a[aria-current="true"] {
+  color: var(--parchment-veiled);
+}

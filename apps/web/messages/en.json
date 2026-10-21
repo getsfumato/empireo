@@ -1,0 +1,13 @@
+{
+  "Home": {
+    "tagline": "Knowledge that any model can read, and none of them owns.",
+    "lede": "Projects, brains as repositories, signatures you can check, pull requests of knowledge.",
+    "cta": "Sign in",
+    "docs": "What is a Boltzmann brain",
+    "language": "Language"
+  },
+  "Locale": {
+    "en": "English",
+    "es": "Español"
+  }
+}
