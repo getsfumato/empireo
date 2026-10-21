@@ -1,0 +1,57 @@
+name: empireo
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: empireo
+      POSTGRES_PASSWORD: empireo
+      POSTGRES_DB: empireo
+    ports:
+      - "${EMPIREO_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U empireo -d empireo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${EMPIREO_REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  registry:
+    image: registry:3
+    environment:
+      # The one scalar that differs between a laptop and a deployment. The webhook endpoint is a list item in
+      # the config file and cannot be overridden from the environment; a deployment mounts its own config.
+      REGISTRY_AUTH_TOKEN_REALM: ${EMPIREO_TOKEN_REALM:-http://localhost:8000/v2/token}
+    command: ["serve", "/etc/distribution/config.yml"]
+    ports:
+      - "${EMPIREO_REGISTRY_PORT:-5050}:5000"
+    volumes:
+      - ./registry/config.yml:/etc/distribution/config.yml:ro
+      - ./certs/jwks.json:/etc/registry/jwks.json:ro
+      - registry-data:/var/lib/registry
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      # /v2/ answers 401 to anonymous callers by design; a reachable registry is one that answers at all.
+      test: ["CMD-SHELL", "wget -q -S -O /dev/null http://localhost:5000/v2/ 2>&1 | grep -qE 'HTTP/1.1 (200|401)'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
+  redis-data:
+  registry-data:

@@ -1,0 +1,45 @@
+# CNCF distribution (registry:3) for empireo. The registry stores blobs and manifests and decides nothing: every
+# request is authorised by a token the empireo API mints at `auth.token.realm`, and every push is reported back
+# to the API through `notifications`. See ARCHITECTURE.md.
+version: 0.1
+log:
+  level: info
+  fields:
+    service: registry
+storage:
+  filesystem:
+    rootdirectory: /var/lib/registry
+  delete:
+    enabled: true
+  maintenance:
+    uploadpurging:
+      enabled: true
+      age: 168h
+      interval: 24h
+      dryrun: false
+http:
+  addr: :5000
+  headers:
+    X-Content-Type-Options: [nosniff]
+auth:
+  token:
+    # Where clients are sent for a token. Scalars can be overridden from the environment (compose sets
+    # REGISTRY_AUTH_TOKEN_REALM); the value here is the laptop default.
+    realm: http://localhost:8000/v2/token
+    service: empireo-registry
+    issuer: empireo
+    jwks: /etc/registry/jwks.json
+    signingalgorithms:
+      - EdDSA
+notifications:
+  endpoints:
+    - name: empireo
+      # A deployment ships its own config file: distribution cannot override list items from the environment.
+      url: http://host.docker.internal:8000/hooks/registry
+      headers:
+        Authorization: ["Bearer dev-registry-hook-secret"]
+      timeout: 5s
+      threshold: 5
+      backoff: 10s
+      ignore:
+        actions: [pull]
