@@ -33,3 +33,8 @@ fixtures/**/blobs/
 .DS_Store
 .idea/
 .vscode/
+
+# impeccable: captures and decision comps are per-session evidence, never committed
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/build/
