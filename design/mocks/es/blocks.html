@@ -1,0 +1,265 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Modules · simulacion · empireo</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Alegreya+SC:wght@400;500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Chivo+Mono:wght@400;500&display=swap"><style>
+/* empireo mocks. Tokens are measured (see DESIGN.md); the page commits to one dark look: a black cloth binding. */
+:root {
+  color-scheme: dark;
+  --pitch: #14100d; --soot: #1b1714; --smoke: #25211d; --ash: #383430; --cinder: #4f4b46;
+  --lit: #f1e3d2; --veiled: #bcaf9e; --muted: #9a8f83; --faint: #8a8075;
+  --vermilion: #e32418; --vermilion-lit: #f4543e; --vermilion-pale: #ffb2a3; --robe: #ba2619; --dried: #7b1b16;
+  --verdigris: #7d9177; --verdigris-lit: #a2b69b; --verdigris-dim: #5a6d55; --sphere: #2d3f29;
+  --ochre: #ae8554; --ochre-lit: #c99e6c; --ochre-ground: #2e2518;
+  --text: "Alegreya", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sc: "Alegreya SC", "Alegreya", Georgia, serif;
+  --ui: "Alegreya Sans", "Gill Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "Chivo Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --rule: 1px solid var(--ash);
+  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  --ease: cubic-bezier(.22,.61,.36,1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--pitch); color: var(--veiled); font: 400 16px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--dried); color: var(--lit); }
+a { color: var(--vermilion-lit); text-decoration: none; text-underline-offset: .18em; }
+a:hover { color: var(--lit); text-decoration: underline; }
+:focus-visible { outline: 1.5px solid var(--vermilion); outline-offset: 3px; border-radius: 2px; }
+code, kbd, .mono { font-family: var(--mono); font-size: .88em; }
+.digest { font-family: var(--mono); font-size: .82rem; color: var(--veiled); letter-spacing: .01em; }
+.digest b { color: var(--lit); font-weight: 500; }
+h1, h2, h3 { color: var(--lit); font-family: var(--text); font-weight: 500; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); }
+.titleline { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; }
+.meta { color: var(--muted); font-size: .92rem; display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+h2 { font-size: 1.45rem; }
+h2.sc, h3 { font-size: 1.05rem; font-family: var(--sc); font-weight: 500; letter-spacing: .04em; line-height: 1.3; }
+h3 { font-size: 1rem; font-family: var(--sc); font-weight: 500; letter-spacing: .04em; }
+p { margin: 0; }
+p.read { font-family: var(--text); font-size: 1.05rem; line-height: 1.55; max-width: 66ch; color: var(--veiled); }
+.lit { color: var(--lit); }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+hr { border: 0; border-top: var(--rule); margin: 0; }
+svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* top bar */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--pitch) 92%, transparent); backdrop-filter: blur(6px); border-bottom: var(--rule); }
+.top .in { display: flex; align-items: center; gap: 1.1rem; min-height: 50px; padding: 0 var(--gutter); }
+.wordmark { font-family: var(--text); font-weight: 700; font-size: 1.25rem; letter-spacing: .02em; color: var(--lit); }
+.wordmark i { font-style: normal; color: var(--vermilion-lit); }
+.crumbs { display: flex; align-items: center; gap: .35rem; font-size: .95rem; min-width: 0; white-space: nowrap; overflow: hidden; }
+.crumbs b { overflow: hidden; text-overflow: ellipsis; }
+.crumbs span.sep { color: var(--faint); }
+.crumbs a { color: var(--veiled); }
+.crumbs b { color: var(--lit); font-weight: 500; }
+.spacer { flex: 1; }
+.search { display: flex; align-items: center; gap: .5rem; border: var(--rule); border-radius: 4px; padding: .3rem .6rem; color: var(--muted); min-width: 14rem; background: var(--soot); }
+.search input { background: transparent; border: 0; color: var(--lit); font: inherit; width: 100%; min-width: 0; }
+.search kbd { font-size: .76rem; color: var(--faint); border: 1px solid var(--ash); border-radius: 3px; padding: 0 .3rem; }
+.sel { background: var(--soot); color: var(--lit); border: var(--rule); border-radius: 4px; padding: .28rem .5rem; font: inherit; font-size: .9rem; }
+.avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--sphere); color: var(--lit); display: inline-grid; place-items: center; font-family: var(--sc); font-size: .8rem; }
+.lang { font-family: var(--sc); font-size: .8rem; letter-spacing: .04em; color: var(--muted); }
+
+/* tabs */
+.tabs { border-bottom: var(--rule); }
+.tabs .in { display: flex; gap: .25rem; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem .7rem .6rem; color: var(--veiled); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-size: .95rem; }
+.tabs a:hover { color: var(--lit); text-decoration: none; }
+.tabs a[aria-current="page"] { color: var(--lit); border-bottom-color: var(--vermilion); }
+.tabs .count { font-family: var(--mono); font-size: .76rem; color: var(--muted); background: var(--soot); border: var(--rule); border-radius: 999px; padding: 0 .4rem; }
+
+/* folio: the glossed page */
+.folio { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 19rem; gap: 0 2.2rem; padding: 1.6rem var(--gutter) 4rem; max-width: 1400px; margin: 0 auto; }
+.folio > .margin { grid-column: 1; }
+.folio > .text { grid-column: 2; min-width: 0; display: grid; gap: 1.6rem; align-content: start; }
+.folio > .gloss { grid-column: 3; min-width: 0; display: grid; gap: 1.5rem; align-content: start; font-size: .92rem; }
+.folio > .text > *, .folio > .gloss > section, .folio > .gloss > div { min-width: 0; }
+.gloss .line .who { flex-basis: 100%; }
+.folio.two { grid-template-columns: 11rem minmax(0, 1fr); }
+.folio.wide { grid-template-columns: 11rem minmax(0, 1fr); }
+.runhead { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--muted); position: relative; padding-top: .35rem; }
+.runhead .rings { position: absolute; left: -3.4rem; top: -3.2rem; width: 10rem; height: 10rem; pointer-events: none; opacity: .5; }
+.runhead b { color: var(--vermilion-lit); font-weight: 500; }
+.epigraph { font-family: var(--text); font-style: italic; font-size: .95rem; line-height: 1.4; color: var(--muted); margin-top: .8rem; max-width: 11rem; }
+.epigraph small { display: block; font-style: normal; font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; margin-top: .4rem; color: var(--faint); }
+.marginal { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--faint); margin-top: 1.6rem; display: grid; gap: .5rem; }
+.marginal a { color: var(--muted); }
+.gloss h2, .text h2.sc { margin-bottom: .45rem; }
+.line { display: flex; flex-wrap: wrap; gap: .35rem .8rem; align-items: baseline; }
+.gloss > section { border-top: var(--rule); padding-top: .8rem; }
+.gloss dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; }
+.gloss dt { color: var(--muted); font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; }
+.gloss dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* entry (a snapshot as a notebook entry) and stamps (the two verdicts) */
+.entry { display: grid; gap: .35rem; }
+.entry .no { font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--muted); }
+.stamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; border-top: var(--rule); border-bottom: var(--rule); }
+.stamp { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "k k" "seal why"; gap: .35rem .9rem; align-items: center; padding: .8rem 0; }
+.stamp .k { grid-area: k; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--muted); }
+.stamp .seal { grid-area: seal; font-family: var(--sc); font-size: 1.1rem; letter-spacing: .04em; line-height: 1; padding: .4rem .75rem .35rem; border: 1.5px solid currentColor; border-radius: 3px; white-space: nowrap; }
+.stamp .why { grid-area: why; color: var(--muted); font-family: var(--text); font-style: italic; font-size: .95rem; line-height: 1.35; margin: 0; }
+.stamp.ok .seal { color: var(--verdigris-lit); }
+.stamp.warn .seal { color: var(--ochre-lit); }
+.stamp.bad .seal { color: var(--vermilion-pale); }
+.chip { display: inline-flex; align-items: center; gap: .3rem; font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--ash); color: var(--veiled); white-space: nowrap; }
+.chip.ok { color: var(--verdigris-lit); border-color: var(--verdigris-dim); background: var(--sphere); }
+.chip.warn { color: var(--ochre-lit); border-color: var(--ochre); background: var(--ochre-ground); }
+.chip.bad { color: var(--vermilion-pale); border-color: var(--robe); background: var(--dried); }
+.chip.mono { font-family: var(--mono); letter-spacing: 0; text-transform: none; }
+.handle { color: var(--lit); font-weight: 500; }
+.handle::before { content: "@"; color: var(--muted); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; gap: .45rem; font: 500 .92rem/1 var(--ui); padding: .55rem .9rem; border-radius: 4px; border: 1px solid var(--ash); background: var(--soot); color: var(--lit); cursor: pointer; transition: background .16s var(--ease), border-color .16s var(--ease); }
+.btn:hover { background: var(--smoke); border-color: var(--cinder); text-decoration: none; }
+.btn.primary { background: var(--robe); border-color: var(--robe); color: #fff7f0; }
+.btn.primary:hover { background: var(--robe); border-color: var(--vermilion-lit); }
+.btn.sm { padding: .35rem .6rem; font-size: .82rem; }
+.cmd { display: flex; align-items: center; gap: .6rem; background: var(--soot); border: var(--rule); border-radius: 4px; padding: .55rem .7rem; font-family: var(--mono); font-size: .78rem; color: var(--lit); overflow-x: auto; }
+.cmd code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+pre.cmd code { white-space: pre; }
+.cmd .btn { flex: none; }
+pre.cmd { display: block; white-space: pre; line-height: 1.55; }
+.cmd.stack { display: grid; gap: .6rem; }
+.cmd.stack code { white-space: pre-wrap; }
+.cmd.stack .btn { justify-self: start; }
+
+/* tables */
+.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: left; font-family: var(--sc); font-weight: 500; font-size: .76rem; letter-spacing: .04em; color: var(--muted); padding: .45rem 1.1rem .45rem 0; border-bottom: var(--rule); white-space: nowrap; }
+.tbl td { padding: .55rem 1.1rem .55rem 0; border-bottom: 1px solid var(--smoke); vertical-align: top; }
+.tbl th:last-child, .tbl td:last-child { padding-right: 0; }
+.tbl td.t a { color: var(--lit); }
+.tbl td.t a:hover { color: var(--vermilion-lit); }
+.tbl tr:hover td { background: color-mix(in srgb, var(--soot) 60%, transparent); }
+.tbl td.num, .tbl th.num { text-align: right; }
+.tbl td.t { color: var(--lit); font-family: var(--text); font-size: 1rem; }
+.tbl td.t.w { min-width: 20rem; }
+.tbl .detail { display: block; color: var(--muted); font-size: .85rem; max-width: 56ch; }
+.scroll { overflow-x: auto; }
+.rowtools { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.rowtools .search { flex: 1; min-width: 12rem; }
+.pager { display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .85rem; }
+
+/* history rail */
+.rail { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 0 1rem; }
+.rail .dot { position: relative; }
+.rail .dot::before { content: ""; position: absolute; left: .62rem; top: 0; bottom: 0; border-left: 1px solid var(--ash); }
+.rail .dot::after { content: ""; position: absolute; left: .32rem; top: 1.15rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--pitch); border: 1.5px solid var(--muted); }
+.rail .dot.head::after { background: var(--vermilion); border-color: var(--vermilion); }
+.rail .dot.gov::after { border-color: var(--ochre-lit); }
+.rail .row { padding: .8rem 0; border-bottom: 1px solid var(--smoke); display: grid; gap: .3rem; }
+.rail .row .line { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; }
+
+/* gloss blocks on the block page */
+.apparatus { display: grid; gap: .9rem; }
+.rec { display: grid; gap: .2rem; padding: .6rem .8rem; border-left: 1px solid var(--ash); font-size: .88rem; }
+.rec .type { font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--ochre-lit); }
+.rec .type.v { color: var(--verdigris-lit); }
+.cite { display: grid; grid-template-columns: auto 1fr; gap: .6rem; padding: .8rem; border: var(--rule); border-radius: 4px; background: var(--soot); align-items: start; }
+.cite .ico { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border: var(--rule); border-radius: 4px; color: var(--muted); font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; }
+.source-view { border-left: 1px solid var(--ash); padding: .2rem 0 .2rem 1.2rem; font-family: var(--text); font-size: .98rem; line-height: 1.55; color: var(--veiled); max-width: 66ch; }
+.source-view h3 { margin: .4rem 0 .5rem; color: var(--lit); font-weight: 500; font-family: var(--text); font-size: 1.35rem; letter-spacing: 0; }
+.source-view ul { margin: .3rem 0 .6rem; padding-left: 1.2rem; }
+details > summary { cursor: pointer; color: var(--veiled); font-family: var(--sc); letter-spacing: .04em; font-size: .78rem; }
+pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padding: .8rem; overflow: auto; font-size: .75rem; line-height: 1.5; color: var(--veiled); margin: .5rem 0 0; }
+
+/* catalog */
+.axes { display: grid; gap: 1.2rem; }
+.axis { display: grid; gap: .4rem; }
+.axis .cls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem 1rem; padding: .45rem 0; border-bottom: 1px solid var(--smoke); }
+.axis .cls a { color: var(--lit); font-family: var(--text); font-size: 1rem; }
+.axis .cls .n { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.axis .cls.on { background: var(--soot); margin: 0 -.6rem; padding: .45rem .6rem; border-radius: 4px; }
+
+/* forms and lists (settings) */
+.form { display: grid; gap: .7rem; max-width: 40rem; }
+.form label { display: grid; gap: .3rem; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--muted); }
+.form input, .form textarea, .form select { background: var(--soot); border: var(--rule); border-radius: 4px; color: var(--lit); font: 400 .95rem/1.4 var(--ui); padding: .5rem .6rem; }
+.form textarea { font-family: var(--mono); font-size: .8rem; min-height: 4.5rem; }
+.form .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.list { display: grid; }
+.list .it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; padding: .75rem 0; border-bottom: 1px solid var(--smoke); align-items: center; }
+.list .it .d { color: var(--muted); font-size: .85rem; }
+.notice { border: 1px solid var(--ochre); background: var(--ochre-ground); color: var(--ochre-lit); border-radius: 4px; padding: .6rem .8rem; font-size: .88rem; }
+
+/* cards (sign-in only) and landing */
+.landing { max-width: 1400px; margin: 0 auto; padding: 2.5rem var(--gutter) 5rem; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 3rem; align-items: start; }
+.hero { display: grid; gap: 1.2rem; position: relative; min-width: 0; }
+.hero .big { font-family: var(--text); font-weight: 700; font-size: clamp(3rem, 8vw, 5.6rem); line-height: .95; letter-spacing: -.01em; color: var(--lit); }
+.hero .big i { font-style: normal; color: var(--vermilion-lit); }
+.hero .rings { position: absolute; right: -2rem; top: -3rem; width: 26rem; height: 26rem; pointer-events: none; opacity: .5; }
+.facts { display: grid; gap: 1.1rem; margin-top: 1.4rem; max-width: 36rem; }
+.fact { display: grid; gap: .2rem; padding-top: .8rem; border-top: 1px solid var(--smoke); }
+.fact b { color: var(--lit); font-weight: 500; font-family: var(--text); font-size: 1.05rem; display: block; }
+.signin { min-width: 0; border: var(--rule); border-radius: 6px; background: var(--soot); padding: 1.3rem; display: grid; gap: .7rem; max-width: 24rem; justify-self: end; width: 100%; }
+.signin .btn { justify-content: center; width: 100%; padding: .7rem; }
+.signin .or { text-align: center; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--faint); }
+
+/* dashboard */
+.projects { display: grid; gap: 1.2rem; }
+.project { border: var(--rule); border-radius: 6px; overflow: hidden; }
+.project header { display: flex; align-items: baseline; gap: .8rem; padding: .8rem 1rem; background: var(--soot); border-bottom: var(--rule); flex-wrap: wrap; }
+.project header h2 { font-size: 1.15rem; }
+.brainrow { display: grid; grid-template-columns: minmax(0, 1.3fr) 7rem minmax(0, 1fr) auto; gap: .6rem 1rem; padding: .7rem 1rem; border-bottom: 1px solid var(--smoke); align-items: center; }
+.brainrow:last-child { border-bottom: 0; }
+.brainrow .name a { color: var(--lit); font-family: var(--text); font-size: 1.05rem; }
+.brainrow .desc { color: var(--muted); font-size: .85rem; }
+.brainrow .verdicts { display: flex; gap: .4rem; flex-wrap: wrap; }
+
+@media (max-width: 980px) {
+  .folio, .folio.two, .folio.wide { grid-template-columns: minmax(0, 1fr); }
+  .folio > .margin, .folio > .text, .folio > .gloss { grid-column: 1; }
+  .folio > .margin { display: flex; align-items: baseline; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .epigraph { margin-top: 0; max-width: none; }
+  .marginal { display: none; }
+  .landing { grid-template-columns: minmax(0, 1fr); }
+  .signin { justify-self: stretch; max-width: none; }
+  .hero .rings { display: none; }
+  .brainrow { grid-template-columns: minmax(0, 1fr) auto; }
+  .brainrow .digest { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .top .in { gap: .7rem; }
+  .search { display: none; }
+  .crumbs { font-size: .9rem; flex: 1; }
+  .crumbs .sel { display: none; }
+  .crumbs a { overflow: hidden; text-overflow: ellipsis; max-width: 5.5rem; }
+  .crumbs b { flex-shrink: 0; }
+  .lang .full { display: none; }
+  .stamps { grid-template-columns: 1fr; }
+  .tbl td.t.w { min-width: 14rem; }
+}
+@media (min-width: 641px) { .lang .abbr { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style></head><body><svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4.5M12 17.5v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="m11 11 9-9M16 6l2 2M13 9l2 2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></symbol>
+<symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-12 2-12 6"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h5M10 17h5"/></symbol>
+<symbol id="i-img" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="15" cy="9" r="1.3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-2.8 17.5c.4.1.6-.2.6-.4v-1.6c-2.5.5-3-1.1-3-1.1-.4-1-1-1.3-1-1.3-.8-.6.1-.6.1-.6.9.1 1.4.9 1.4.9.8 1.4 2.1 1 2.6.8.1-.6.3-1 .6-1.2-2-.2-4.1-1-4.1-4.4 0-1 .3-1.8.9-2.4-.1-.2-.4-1.1.1-2.4 0 0 .8-.2 2.5.9a8.6 8.6 0 0 1 4.6 0c1.7-1.2 2.5-.9 2.5-.9.5 1.3.2 2.2.1 2.4.6.6.9 1.4.9 2.4 0 3.4-2.1 4.2-4.1 4.4.3.3.6.8.6 1.6v2.4c0 .2.2.5.6.4A9 9 0 0 0 12 3Z"/></symbol>
+<symbol id="i-google" viewBox="0 0 24 24"><path d="M20 12.2c0-.7-.1-1.2-.2-1.7H12v3.3h4.5a3.9 3.9 0 0 1-1.7 2.6v2.1h2.8c1.6-1.5 2.4-3.7 2.4-6.3Z"/><path d="M12 20c2.3 0 4.2-.8 5.6-2.1l-2.8-2.1c-.8.5-1.7.8-2.8.8-2.2 0-4-1.5-4.7-3.4H4.5v2.2A8.5 8.5 0 0 0 12 20Z"/><path d="M7.3 13.2a5 5 0 0 1 0-3.2V7.8H4.5a8.5 8.5 0 0 0 0 7.6l2.8-2.2Z"/><path d="M12 6.6c1.3 0 2.4.4 3.3 1.3l2.4-2.4A8.5 8.5 0 0 0 4.5 7.8l2.8 2.2C8 8.1 9.8 6.6 12 6.6Z"/></symbol>
+<symbol id="i-passkey" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.5 3-6 7-6 1.2 0 2.3.2 3.2.6"/><circle cx="17.5" cy="14.5" r="2.5"/><path d="M17.5 17v4l1.5-1.2M17.5 19.5 16 18.5"/></symbol>
+</svg><header class="top"><div class="in"><a class="wordmark" href="../index.html">emp<i>i</i>reo</a><nav class="crumbs" aria-label="breadcrumb"><a href="projects.html">afiorenza</a><span class="sep">/</span><a href="projects.html">facultad</a><span class="sep">/</span><b>simulacion</b><select class="sel" aria-label="tag"><option>latest · main</option><option>v1</option></select></nav><span class="spacer"></span><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q-blocks" type="search" placeholder="Buscar en este brain"><kbd>/</kbd></label><a class="lang" href="../en/blocks.html" lang="en"><span class="full">English</span><span class="abbr">EN</span></a><a class="avatar" href="settings.html" aria-label="Cuenta">A</a></div></header><nav class="tabs" aria-label="brain"><div class="in"><a href="brain.html">Overview</a><a href="blocks.html" aria-current="page">Modules <span class="count">988</span></a><a href="catalog.html">Catalog</a><a href="history.html">History</a><a href="trust.html">Trust</a><a href="proposal.html">Proposals <span class="count">1</span></a><a href="settings.html">Settings</a></div></nav><main class="folio"><aside class="margin"><div class="runhead"><svg class="rings" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="6" fill="none" stroke="#f1e3d2" stroke-opacity="0.28"/><circle cx="80" cy="80" r="13" fill="none" stroke="#f1e3d2" stroke-opacity="0.26"/><circle cx="80" cy="80" r="20" fill="none" stroke="#f1e3d2" stroke-opacity="0.23"/><circle cx="80" cy="80" r="27" fill="none" stroke="#f1e3d2" stroke-opacity="0.21"/><circle cx="80" cy="80" r="34" fill="none" stroke="#f1e3d2" stroke-opacity="0.19"/><circle cx="80" cy="80" r="41" fill="none" stroke="#f1e3d2" stroke-opacity="0.16"/><circle cx="80" cy="80" r="48" fill="none" stroke="#f1e3d2" stroke-opacity="0.14"/><circle cx="80" cy="80" r="55" fill="none" stroke="#f1e3d2" stroke-opacity="0.12"/><circle cx="80" cy="80" r="62" fill="none" stroke="#f1e3d2" stroke-opacity="0.09"/><circle cx="80" cy="80" r="69" fill="none" stroke="#f1e3d2" stroke-opacity="0.07"/><circle cx="80" cy="80" r="76" fill="none" stroke="#f1e3d2" stroke-opacity="0.05"/></svg><span>INFERNO · XXVI</span><br><b>STELLE FISSE</b></div><p class="epigraph">fatti non foste a viver come bruti,<br>ma per seguir virtute e canoscenza<small>Dante</small></p></aside><div class="text"><div class="entry"><h1>semantic</h1><p class="read">Lo consolidado: conceptos, hechos, relaciones.</p><p class="meta"><span class="digest" title="sha256:e695f87ca04cfa817a9918a1cc7d7fcf05d2303f4f9c505c94fd6fdbdbcc9cad">root e695f87ca04c…</span><span>264 bloques</span></p></div><div class="rowtools"><a class="btn sm" href="blocks.html">canonical <span class="mono">53</span></a><a class="btn sm" href="blocks.html">episodic <span class="mono">9</span></a><a class="btn sm primary" href="blocks.html">semantic <span class="mono">264</span></a><a class="btn sm" href="blocks.html">procedural <span class="mono">21</span></a><a class="btn sm" href="blocks.html">provenance <span class="mono">641</span></a></div><div class="rowtools"><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q-blocks-f" type="search" placeholder="Filtrar por título, detalle, subject o id"></label><span class="pager">Mostrando 1–30 de 264 <a class="btn sm" href="#"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></a></span></div><div class="scroll"><table class="tbl"><thead><tr><th>Título</th><th>Kind</th><th>Subject</th><th class="num">Evidencia</th><th>Autor</th><th>Identidad</th></tr></thead><tbody><tr><td class="t w"><a href="block.html">Programa y planificación</a><span class="detail"></span></td><td><span class="chip ">class</span></td><td class="muted"><span class=faint>·</span></td><td class="num">0</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:0130d66d1ef598ebde09564eda9e2b2690ce002c95af5473d5b6196326fa48d5">0130d66d</span></td></tr><tr><td class="t w"><a href="block.html">Datos como variables exógenas no controlables</a><span class="detail">Los datos se observan en la realidad, no son controlables y se modelan mediante funciones de distribución de probabilidad; la simulación gen…</span></td><td><span class="chip ">concept</span></td><td class="muted">variables dato</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:0206ea09ecafc5880202ba4a23d9fd80b86cea1fecd88a5641a288133606e578">0206ea09</span></td></tr><tr><td class="t w"><a href="block.html">Cuándo recurrir a la simulación</a><span class="detail">La simulación resulta especialmente útil cuando experimentar u obtener información predictiva directamente del sistema real es difícil, cost…</span></td><td><span class="chip ">constraint</span></td><td class="muted">fundamentos de simulación</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:02ef2046bd77be50e93e1b01e5bd6fbbac383a724e4af2d03001af9729ebb8ee">02ef2046</span></td></tr><tr><td class="t w"><a href="block.html">Origen de x=a+(b-a)R1 e y=MR2 en rechazo</a><span class="detail">Las coordenadas de un candidato de rechazo provienen de los límites del rectángulo envolvente, no de las rectas de la densidad. Multiplicar …</span></td><td><span class="chip ">formula</span></td><td class="muted">generación de variables aleatorias</td><td class="num">4</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:03fb88fa86f1f452420d59f2b6196a5485e8fa9334fbf12968d705fb7c0a8201">03fb88fa</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:045626aa8d3594389399832b986b045c83807298be7cc5988b7fe5d21a250114">045626aa</span></td></tr><tr><td class="t w"><a href="block.html">Hospital con médico famoso y ayudantes: TEI con condiciones</a><span class="detail">En el hospital, 85 % de los casos (baja severidad) esperan al primero de M ayudantes libres y 15 % (alta complejidad) son atendidos por el m…</span></td><td><span class="chip ">fact</span></td><td class="muted">sistemas de colas evento a evento</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip warn">declarado</span></td><td><span class="digest" title="sha256:0494f8247f4191922251bfb6e45604e6d51548351818107044c82789ffba28b1">0494f824</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:050cd4f4de3744895aa3adcdfb9f0341f2af22701bf70bf27aed842d42662817">050cd4f4</span></td></tr><tr><td class="t w"><a href="block.html">Análisis de sensibilidad</a><span class="detail">El análisis de sensibilidad estudia sistemáticamente cómo cambian las conclusiones de un modelo al variar los valores de los parámetros y la…</span></td><td><span class="chip ">concept</span></td><td class="muted">dinámica de sistemas</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:06e762aaa501ec2f7a58ce109601b9933e5f1c4ec87809f9097ee97b54ee74d9">06e762aa</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip warn">declarado</span></td><td><span class="digest" title="sha256:073223e2149edc445fd4d78b99c4526e2c33ebbcdbee0bde803c75bad0cbb5d4">073223e2</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:0a53a66b6d14024f837b59cf1094e88063333c91c5b93e761804a80f6877b379">0a53a66b</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:0a5ef7e7c112938e33c38f9603a415d5b62720934242d81bb1b5e34966227984">0a5ef7e7</span></td></tr><tr><td class="t w"><a href="block.html">Relación entre eventos y variables de estado</a><span class="detail">Las variables de estado describen la situación evolutiva que se monitorea en el tiempo; un evento es un acontecimiento que modifica alguna d…</span></td><td><span class="chip ">relation</span></td><td class="muted">variables de estado y eventos</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:0ada44e157ae421634f08abe192d7c43a197960a368c14064225fef313345478">0ada44e1</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:0b21da9e9e35ada20898d1e6990fe0be27c5783afcbb7124adc72c0f93e7fed4">0b21da9e</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:0e8c2655a90f0df5ea29c9dae03c76e7204ee63c3e7b4165df6b2d7ce3488eff">0e8c2655</span></td></tr><tr><td class="t w"><a href="block.html">Unidad 4 - Sistemas discretos</a><span class="detail"></span></td><td><span class="chip ">class</span></td><td class="muted"><span class=faint>·</span></td><td class="num">0</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:0ed82db294fcddb61484a2e3e1788d5c2e6869ae928aa0540ee7a20ab4ffbbb8">0ed82db2</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:0f02fd8f764af9bab35e3243983d9c41e3c34cbe0ce1c222be5d522be5115622">0f02fd8f</span></td></tr><tr><td class="t w"><a href="block.html">Diseño experimental para explotar el modelo</a><span class="detail">La explotación del modelo requiere definir niveles y combinaciones de variables de control y el orden de los experimentos; luego el comporta…</span></td><td><span class="chip ">concept</span></td><td class="muted">diseño de experimentos de simulación</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:0f6d09510e05609243f16c256a3c22334abc05c6e7c25dcfa855424bfd029870">0f6d0951</span></td></tr><tr><td class="t w"><a href="block.html">Relación entre alternativas decisorias y resultados</a><span class="detail">Cada alternativa decisoria Uᵢ se vincula con un resultado Yᵢ mediante la relación Yᵢ = Rᵢ(Uᵢ); conocer esas relaciones permite predecir las …</span></td><td><span class="chip ">formula</span></td><td class="muted">simulación y toma de decisiones</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:1103e0c1d543942e2a54c80976b8cf176b64f8b2ca8349516ad7254e019ec371">1103e0c1</span></td></tr><tr><td class="t w"><a href="block.html">Control y resultado del caso de clases particulares en línea</a><span class="detail">En el caso de clases particulares, la cantidad de profesores por materia para el turno tarde funciona como variable de control que se ensaya…</span></td><td><span class="chip ">relation</span></td><td class="muted">caso de simulación de clases particulares en línea</td><td class="num">2</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:15109b520da5e4899585165071c7b0c1af5bc692ca0352a2b383bb48a87a455c">15109b52</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip warn">declarado</span></td><td><span class="digest" title="sha256:1524262aa9e97eed0b83f9101fadc89c809b0eb98ce13db4b2aa32e4bd0ba56f">1524262a</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:155e9537c6d22b2b2b60cb8cd9b10a2701ebc0f4177aaa740554b5b1a63b072a">155e9537</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:16abb43012cab66decefc739a07a5de2a1f44767585b344abfbe994c8ac3a730">16abb430</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:175504d66b6bf5e8c02720793795f72e630264d042599b869c7f941ab47cb255">175504d6</span></td></tr><tr><td class="t w"><a href="block.html">Clave corregida del TP1 sobre modelo y utilidad de la simulación</a><span class="detail">En la primera página corregida del TP1 de la cátedra Quiroga se acepta que un modelo es una representación simplificada de la realidad. Tamb…</span></td><td><span class="chip ">fact</span></td><td class="muted">TP1 de teoría de Simulación, cátedra Quiroga</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:18b873ece14635f97b92791d57397c54fb61995b0d92a683aa3d55a66ad9890e">18b873ec</span></td></tr><tr><td class="t w"><a href="block.html">Variables y eventos del modelo de stock</a><span class="detail">En el modelo de stock con Δt de un día, los datos son las ventas diarias VD y la demora del proveedor DE en días; las variables de control s…</span></td><td><span class="chip ">fact</span></td><td class="muted">modelo de stock</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip warn">declarado</span></td><td><span class="digest" title="sha256:18f5948238ea521c17b31fde5022ade67e34a0019aac6af832572d1651619c41">18f59482</span></td></tr><tr><td class="t w"><a href="block.html">Atención y derivación según severidad</a><span class="detail">Los casos de baja severidad esperan al primer ayudante disponible, mientras que los casos de alta complejidad sólo son atendidos por el médi…</span></td><td><span class="chip ">constraint</span></td><td class="muted">colas con clases de prioridad y pérdida</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:199a200985c900702e6c036238ebc299aff9932b555ee00b47054334c6a542c6">199a2009</span></td></tr><tr><td class="t w"><a href="block.html">Relation · classified_as</a><span class="detail"></span></td><td><span class="chip ">relation</span></td><td class="muted"><span class=faint>·</span></td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:19d64f19e87ff5306b40ee2a4c85f3a6e6551d5e27ca04a9220b2989747fa690">19d64f19</span></td></tr><tr><td class="t w"><a href="block.html">Colas con prioridad: variables y condiciones de atención</a><span class="detail">En el ejercicio de dos puestos donde el puesto prioritario atiende sólo su cola y el no prioritario atiende su cola sólo si nadie espera en …</span></td><td><span class="chip ">fact</span></td><td class="muted">sistemas de colas evento a evento</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip warn">declarado</span></td><td><span class="digest" title="sha256:1a6c76c4db4dd9a38b23f31243ab85f61cd642e5820e3d7ba7af1534d37d8cd5">1a6c76c4</span></td></tr><tr><td class="t w"><a href="block.html">Variables endógenas generadas por la evolución del modelo</a><span class="detail">Las variables endógenas se generan dentro del modelo, dependen de la evolución del sistema y cambian con el tiempo; comprenden variables de …</span></td><td><span class="chip ">concept</span></td><td class="muted">clasificación de variables</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:1bdba6f6e3d0255bfe8d7fac956e464a47dca8695cc68508087bf1a64c40b17c">1bdba6f6</span></td></tr><tr><td class="t w"><a href="block.html">Incompatibilidad de especies en una sala de espera compartida</a><span class="detail">En la veterinaria, perros y gatos comparten sala de espera: una llegada que no puede iniciar atención se retira si ya espera un animal de la…</span></td><td><span class="chip ">constraint</span></td><td class="muted">colas con abandono condicionado</td><td class="num">1</td><td><span class="muted" style="font-size:.85rem">afiorenza@frba.utn.edu.ar</span> <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></td><td><span class="digest" title="sha256:1c62309e94dfaea7c61294bf11a74465ec4ad869e7f4c742b513eb7140d22c5a">1c62309e</span></td></tr></tbody></table></div></div><div class="gloss"><section><h2 class="sc">Instalar solo este módulo</h2><div class="cmd stack"><code>vitruvio dist pull empireo.sh/afiorenza/facultad-simulacion --tag latest --module semantic</code><button class="btn primary" type="button" data-copy="vitruvio dist pull empireo.sh/afiorenza/facultad-simulacion --tag latest --module semantic" data-copied="Copiado"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg> Copiar</button></div></section><section><h2 class="sc">kinds</h2><dl><dt>relation</dt><dd>48</dd><dt>concept</dt><dd>12</dd><dt>fact</dt><dd>10</dd><dt>formula</dt><dd>4</dd><dt>class</dt><dd>3</dd><dt>constraint</dt><dd>3</dd></dl><p class="muted" style="margin-top:.5rem;font-size:.8rem">de las primeras 80 filas</p></section><section><h2 class="sc">Resolubles</h2><dl><dt>canonical</dt><dd>53 / 53</dd><dt>episodic</dt><dd>9 / 9</dd><dt>semantic</dt><dd>264 / 264</dd><dt>procedural</dt><dd>21 / 21</dd><dt>provenance</dt><dd>641 / 641</dd></dl></section><section><h2 class="sc">Trust root</h2><dl><dt>digest</dt><dd class="digest" title="sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434">c2045a135e2f…</dd><dt>revisión</dt><dd>1 · govern quorum 1</dd><dt>Firmado por</dt><dd><span class="handle">afiorenza</span> <span class="muted">afiorenza@frba.utn.edu.ar</span><br><span class="digest" title="SHA256:9VoUJ2t4JR7Uuyc9cxmZYRTeXjQdosKgyyXCqOBCjPE">SHA256:9VoUJ2t4JR7U…</span></dd><dt>Scopes</dt><dd><span class="chip ">ingest</span> <span class="chip ">commit</span> <span class="chip ">drop:canonical</span> <span class="chip ">redact</span> <span class="chip ">govern</span> <span class="chip ">propose</span></dd></dl><p style="margin-top:.6rem"><a href="trust.html">Trust <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></a></p></section></div></main><script>
+(function(){
+  for (const b of document.querySelectorAll('[data-copy]')) {
+    b.addEventListener('click', async () => {
+      const text = b.getAttribute('data-copy'); const label = b.textContent;
+      try { await navigator.clipboard.writeText(text); b.textContent = b.getAttribute('data-copied'); }
+      catch (err) { const r = document.createRange(); const code = b.parentElement.querySelector('code'); if (code) { r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
+      setTimeout(() => { b.textContent = label; }, 1400);
+    });
+  }
+})();
+</script></body></html>

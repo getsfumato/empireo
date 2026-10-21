@@ -1,0 +1,279 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Bloque · simulacion · empireo</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Alegreya+SC:wght@400;500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Chivo+Mono:wght@400;500&display=swap"><style>
+/* empireo mocks. Tokens are measured (see DESIGN.md); the page commits to one dark look: a black cloth binding. */
+:root {
+  color-scheme: dark;
+  --pitch: #14100d; --soot: #1b1714; --smoke: #25211d; --ash: #383430; --cinder: #4f4b46;
+  --lit: #f1e3d2; --veiled: #bcaf9e; --muted: #9a8f83; --faint: #8a8075;
+  --vermilion: #e32418; --vermilion-lit: #f4543e; --vermilion-pale: #ffb2a3; --robe: #ba2619; --dried: #7b1b16;
+  --verdigris: #7d9177; --verdigris-lit: #a2b69b; --verdigris-dim: #5a6d55; --sphere: #2d3f29;
+  --ochre: #ae8554; --ochre-lit: #c99e6c; --ochre-ground: #2e2518;
+  --text: "Alegreya", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sc: "Alegreya SC", "Alegreya", Georgia, serif;
+  --ui: "Alegreya Sans", "Gill Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "Chivo Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --rule: 1px solid var(--ash);
+  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  --ease: cubic-bezier(.22,.61,.36,1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--pitch); color: var(--veiled); font: 400 16px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--dried); color: var(--lit); }
+a { color: var(--vermilion-lit); text-decoration: none; text-underline-offset: .18em; }
+a:hover { color: var(--lit); text-decoration: underline; }
+:focus-visible { outline: 1.5px solid var(--vermilion); outline-offset: 3px; border-radius: 2px; }
+code, kbd, .mono { font-family: var(--mono); font-size: .88em; }
+.digest { font-family: var(--mono); font-size: .82rem; color: var(--veiled); letter-spacing: .01em; }
+.digest b { color: var(--lit); font-weight: 500; }
+h1, h2, h3 { color: var(--lit); font-family: var(--text); font-weight: 500; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); }
+.titleline { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; }
+.meta { color: var(--muted); font-size: .92rem; display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+h2 { font-size: 1.45rem; }
+h2.sc, h3 { font-size: 1.05rem; font-family: var(--sc); font-weight: 500; letter-spacing: .04em; line-height: 1.3; }
+h3 { font-size: 1rem; font-family: var(--sc); font-weight: 500; letter-spacing: .04em; }
+p { margin: 0; }
+p.read { font-family: var(--text); font-size: 1.05rem; line-height: 1.55; max-width: 66ch; color: var(--veiled); }
+.lit { color: var(--lit); }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+hr { border: 0; border-top: var(--rule); margin: 0; }
+svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* top bar */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--pitch) 92%, transparent); backdrop-filter: blur(6px); border-bottom: var(--rule); }
+.top .in { display: flex; align-items: center; gap: 1.1rem; min-height: 50px; padding: 0 var(--gutter); }
+.wordmark { font-family: var(--text); font-weight: 700; font-size: 1.25rem; letter-spacing: .02em; color: var(--lit); }
+.wordmark i { font-style: normal; color: var(--vermilion-lit); }
+.crumbs { display: flex; align-items: center; gap: .35rem; font-size: .95rem; min-width: 0; white-space: nowrap; overflow: hidden; }
+.crumbs b { overflow: hidden; text-overflow: ellipsis; }
+.crumbs span.sep { color: var(--faint); }
+.crumbs a { color: var(--veiled); }
+.crumbs b { color: var(--lit); font-weight: 500; }
+.spacer { flex: 1; }
+.search { display: flex; align-items: center; gap: .5rem; border: var(--rule); border-radius: 4px; padding: .3rem .6rem; color: var(--muted); min-width: 14rem; background: var(--soot); }
+.search input { background: transparent; border: 0; color: var(--lit); font: inherit; width: 100%; min-width: 0; }
+.search kbd { font-size: .76rem; color: var(--faint); border: 1px solid var(--ash); border-radius: 3px; padding: 0 .3rem; }
+.sel { background: var(--soot); color: var(--lit); border: var(--rule); border-radius: 4px; padding: .28rem .5rem; font: inherit; font-size: .9rem; }
+.avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--sphere); color: var(--lit); display: inline-grid; place-items: center; font-family: var(--sc); font-size: .8rem; }
+.lang { font-family: var(--sc); font-size: .8rem; letter-spacing: .04em; color: var(--muted); }
+
+/* tabs */
+.tabs { border-bottom: var(--rule); }
+.tabs .in { display: flex; gap: .25rem; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem .7rem .6rem; color: var(--veiled); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-size: .95rem; }
+.tabs a:hover { color: var(--lit); text-decoration: none; }
+.tabs a[aria-current="page"] { color: var(--lit); border-bottom-color: var(--vermilion); }
+.tabs .count { font-family: var(--mono); font-size: .76rem; color: var(--muted); background: var(--soot); border: var(--rule); border-radius: 999px; padding: 0 .4rem; }
+
+/* folio: the glossed page */
+.folio { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 19rem; gap: 0 2.2rem; padding: 1.6rem var(--gutter) 4rem; max-width: 1400px; margin: 0 auto; }
+.folio > .margin { grid-column: 1; }
+.folio > .text { grid-column: 2; min-width: 0; display: grid; gap: 1.6rem; align-content: start; }
+.folio > .gloss { grid-column: 3; min-width: 0; display: grid; gap: 1.5rem; align-content: start; font-size: .92rem; }
+.folio > .text > *, .folio > .gloss > section, .folio > .gloss > div { min-width: 0; }
+.gloss .line .who { flex-basis: 100%; }
+.folio.two { grid-template-columns: 11rem minmax(0, 1fr); }
+.folio.wide { grid-template-columns: 11rem minmax(0, 1fr); }
+.runhead { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--muted); position: relative; padding-top: .35rem; }
+.runhead .rings { position: absolute; left: -3.4rem; top: -3.2rem; width: 10rem; height: 10rem; pointer-events: none; opacity: .5; }
+.runhead b { color: var(--vermilion-lit); font-weight: 500; }
+.epigraph { font-family: var(--text); font-style: italic; font-size: .95rem; line-height: 1.4; color: var(--muted); margin-top: .8rem; max-width: 11rem; }
+.epigraph small { display: block; font-style: normal; font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; margin-top: .4rem; color: var(--faint); }
+.marginal { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--faint); margin-top: 1.6rem; display: grid; gap: .5rem; }
+.marginal a { color: var(--muted); }
+.gloss h2, .text h2.sc { margin-bottom: .45rem; }
+.line { display: flex; flex-wrap: wrap; gap: .35rem .8rem; align-items: baseline; }
+.gloss > section { border-top: var(--rule); padding-top: .8rem; }
+.gloss dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; }
+.gloss dt { color: var(--muted); font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; }
+.gloss dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* entry (a snapshot as a notebook entry) and stamps (the two verdicts) */
+.entry { display: grid; gap: .35rem; }
+.entry .no { font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--muted); }
+.stamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; border-top: var(--rule); border-bottom: var(--rule); }
+.stamp { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "k k" "seal why"; gap: .35rem .9rem; align-items: center; padding: .8rem 0; }
+.stamp .k { grid-area: k; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--muted); }
+.stamp .seal { grid-area: seal; font-family: var(--sc); font-size: 1.1rem; letter-spacing: .04em; line-height: 1; padding: .4rem .75rem .35rem; border: 1.5px solid currentColor; border-radius: 3px; white-space: nowrap; }
+.stamp .why { grid-area: why; color: var(--muted); font-family: var(--text); font-style: italic; font-size: .95rem; line-height: 1.35; margin: 0; }
+.stamp.ok .seal { color: var(--verdigris-lit); }
+.stamp.warn .seal { color: var(--ochre-lit); }
+.stamp.bad .seal { color: var(--vermilion-pale); }
+.chip { display: inline-flex; align-items: center; gap: .3rem; font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--ash); color: var(--veiled); white-space: nowrap; }
+.chip.ok { color: var(--verdigris-lit); border-color: var(--verdigris-dim); background: var(--sphere); }
+.chip.warn { color: var(--ochre-lit); border-color: var(--ochre); background: var(--ochre-ground); }
+.chip.bad { color: var(--vermilion-pale); border-color: var(--robe); background: var(--dried); }
+.chip.mono { font-family: var(--mono); letter-spacing: 0; text-transform: none; }
+.handle { color: var(--lit); font-weight: 500; }
+.handle::before { content: "@"; color: var(--muted); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; gap: .45rem; font: 500 .92rem/1 var(--ui); padding: .55rem .9rem; border-radius: 4px; border: 1px solid var(--ash); background: var(--soot); color: var(--lit); cursor: pointer; transition: background .16s var(--ease), border-color .16s var(--ease); }
+.btn:hover { background: var(--smoke); border-color: var(--cinder); text-decoration: none; }
+.btn.primary { background: var(--robe); border-color: var(--robe); color: #fff7f0; }
+.btn.primary:hover { background: var(--robe); border-color: var(--vermilion-lit); }
+.btn.sm { padding: .35rem .6rem; font-size: .82rem; }
+.cmd { display: flex; align-items: center; gap: .6rem; background: var(--soot); border: var(--rule); border-radius: 4px; padding: .55rem .7rem; font-family: var(--mono); font-size: .78rem; color: var(--lit); overflow-x: auto; }
+.cmd code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+pre.cmd code { white-space: pre; }
+.cmd .btn { flex: none; }
+pre.cmd { display: block; white-space: pre; line-height: 1.55; }
+.cmd.stack { display: grid; gap: .6rem; }
+.cmd.stack code { white-space: pre-wrap; }
+.cmd.stack .btn { justify-self: start; }
+
+/* tables */
+.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: left; font-family: var(--sc); font-weight: 500; font-size: .76rem; letter-spacing: .04em; color: var(--muted); padding: .45rem 1.1rem .45rem 0; border-bottom: var(--rule); white-space: nowrap; }
+.tbl td { padding: .55rem 1.1rem .55rem 0; border-bottom: 1px solid var(--smoke); vertical-align: top; }
+.tbl th:last-child, .tbl td:last-child { padding-right: 0; }
+.tbl td.t a { color: var(--lit); }
+.tbl td.t a:hover { color: var(--vermilion-lit); }
+.tbl tr:hover td { background: color-mix(in srgb, var(--soot) 60%, transparent); }
+.tbl td.num, .tbl th.num { text-align: right; }
+.tbl td.t { color: var(--lit); font-family: var(--text); font-size: 1rem; }
+.tbl td.t.w { min-width: 20rem; }
+.tbl .detail { display: block; color: var(--muted); font-size: .85rem; max-width: 56ch; }
+.scroll { overflow-x: auto; }
+.rowtools { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.rowtools .search { flex: 1; min-width: 12rem; }
+.pager { display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .85rem; }
+
+/* history rail */
+.rail { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 0 1rem; }
+.rail .dot { position: relative; }
+.rail .dot::before { content: ""; position: absolute; left: .62rem; top: 0; bottom: 0; border-left: 1px solid var(--ash); }
+.rail .dot::after { content: ""; position: absolute; left: .32rem; top: 1.15rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--pitch); border: 1.5px solid var(--muted); }
+.rail .dot.head::after { background: var(--vermilion); border-color: var(--vermilion); }
+.rail .dot.gov::after { border-color: var(--ochre-lit); }
+.rail .row { padding: .8rem 0; border-bottom: 1px solid var(--smoke); display: grid; gap: .3rem; }
+.rail .row .line { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; }
+
+/* gloss blocks on the block page */
+.apparatus { display: grid; gap: .9rem; }
+.rec { display: grid; gap: .2rem; padding: .6rem .8rem; border-left: 1px solid var(--ash); font-size: .88rem; }
+.rec .type { font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--ochre-lit); }
+.rec .type.v { color: var(--verdigris-lit); }
+.cite { display: grid; grid-template-columns: auto 1fr; gap: .6rem; padding: .8rem; border: var(--rule); border-radius: 4px; background: var(--soot); align-items: start; }
+.cite .ico { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border: var(--rule); border-radius: 4px; color: var(--muted); font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; }
+.source-view { border-left: 1px solid var(--ash); padding: .2rem 0 .2rem 1.2rem; font-family: var(--text); font-size: .98rem; line-height: 1.55; color: var(--veiled); max-width: 66ch; }
+.source-view h3 { margin: .4rem 0 .5rem; color: var(--lit); font-weight: 500; font-family: var(--text); font-size: 1.35rem; letter-spacing: 0; }
+.source-view ul { margin: .3rem 0 .6rem; padding-left: 1.2rem; }
+details > summary { cursor: pointer; color: var(--veiled); font-family: var(--sc); letter-spacing: .04em; font-size: .78rem; }
+pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padding: .8rem; overflow: auto; font-size: .75rem; line-height: 1.5; color: var(--veiled); margin: .5rem 0 0; }
+
+/* catalog */
+.axes { display: grid; gap: 1.2rem; }
+.axis { display: grid; gap: .4rem; }
+.axis .cls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem 1rem; padding: .45rem 0; border-bottom: 1px solid var(--smoke); }
+.axis .cls a { color: var(--lit); font-family: var(--text); font-size: 1rem; }
+.axis .cls .n { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.axis .cls.on { background: var(--soot); margin: 0 -.6rem; padding: .45rem .6rem; border-radius: 4px; }
+
+/* forms and lists (settings) */
+.form { display: grid; gap: .7rem; max-width: 40rem; }
+.form label { display: grid; gap: .3rem; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--muted); }
+.form input, .form textarea, .form select { background: var(--soot); border: var(--rule); border-radius: 4px; color: var(--lit); font: 400 .95rem/1.4 var(--ui); padding: .5rem .6rem; }
+.form textarea { font-family: var(--mono); font-size: .8rem; min-height: 4.5rem; }
+.form .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.list { display: grid; }
+.list .it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; padding: .75rem 0; border-bottom: 1px solid var(--smoke); align-items: center; }
+.list .it .d { color: var(--muted); font-size: .85rem; }
+.notice { border: 1px solid var(--ochre); background: var(--ochre-ground); color: var(--ochre-lit); border-radius: 4px; padding: .6rem .8rem; font-size: .88rem; }
+
+/* cards (sign-in only) and landing */
+.landing { max-width: 1400px; margin: 0 auto; padding: 2.5rem var(--gutter) 5rem; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 3rem; align-items: start; }
+.hero { display: grid; gap: 1.2rem; position: relative; min-width: 0; }
+.hero .big { font-family: var(--text); font-weight: 700; font-size: clamp(3rem, 8vw, 5.6rem); line-height: .95; letter-spacing: -.01em; color: var(--lit); }
+.hero .big i { font-style: normal; color: var(--vermilion-lit); }
+.hero .rings { position: absolute; right: -2rem; top: -3rem; width: 26rem; height: 26rem; pointer-events: none; opacity: .5; }
+.facts { display: grid; gap: 1.1rem; margin-top: 1.4rem; max-width: 36rem; }
+.fact { display: grid; gap: .2rem; padding-top: .8rem; border-top: 1px solid var(--smoke); }
+.fact b { color: var(--lit); font-weight: 500; font-family: var(--text); font-size: 1.05rem; display: block; }
+.signin { min-width: 0; border: var(--rule); border-radius: 6px; background: var(--soot); padding: 1.3rem; display: grid; gap: .7rem; max-width: 24rem; justify-self: end; width: 100%; }
+.signin .btn { justify-content: center; width: 100%; padding: .7rem; }
+.signin .or { text-align: center; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--faint); }
+
+/* dashboard */
+.projects { display: grid; gap: 1.2rem; }
+.project { border: var(--rule); border-radius: 6px; overflow: hidden; }
+.project header { display: flex; align-items: baseline; gap: .8rem; padding: .8rem 1rem; background: var(--soot); border-bottom: var(--rule); flex-wrap: wrap; }
+.project header h2 { font-size: 1.15rem; }
+.brainrow { display: grid; grid-template-columns: minmax(0, 1.3fr) 7rem minmax(0, 1fr) auto; gap: .6rem 1rem; padding: .7rem 1rem; border-bottom: 1px solid var(--smoke); align-items: center; }
+.brainrow:last-child { border-bottom: 0; }
+.brainrow .name a { color: var(--lit); font-family: var(--text); font-size: 1.05rem; }
+.brainrow .desc { color: var(--muted); font-size: .85rem; }
+.brainrow .verdicts { display: flex; gap: .4rem; flex-wrap: wrap; }
+
+@media (max-width: 980px) {
+  .folio, .folio.two, .folio.wide { grid-template-columns: minmax(0, 1fr); }
+  .folio > .margin, .folio > .text, .folio > .gloss { grid-column: 1; }
+  .folio > .margin { display: flex; align-items: baseline; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .epigraph { margin-top: 0; max-width: none; }
+  .marginal { display: none; }
+  .landing { grid-template-columns: minmax(0, 1fr); }
+  .signin { justify-self: stretch; max-width: none; }
+  .hero .rings { display: none; }
+  .brainrow { grid-template-columns: minmax(0, 1fr) auto; }
+  .brainrow .digest { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .top .in { gap: .7rem; }
+  .search { display: none; }
+  .crumbs { font-size: .9rem; flex: 1; }
+  .crumbs .sel { display: none; }
+  .crumbs a { overflow: hidden; text-overflow: ellipsis; max-width: 5.5rem; }
+  .crumbs b { flex-shrink: 0; }
+  .lang .full { display: none; }
+  .stamps { grid-template-columns: 1fr; }
+  .tbl td.t.w { min-width: 14rem; }
+}
+@media (min-width: 641px) { .lang .abbr { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style></head><body><svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4.5M12 17.5v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="m11 11 9-9M16 6l2 2M13 9l2 2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></symbol>
+<symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-12 2-12 6"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h5M10 17h5"/></symbol>
+<symbol id="i-img" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="15" cy="9" r="1.3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-2.8 17.5c.4.1.6-.2.6-.4v-1.6c-2.5.5-3-1.1-3-1.1-.4-1-1-1.3-1-1.3-.8-.6.1-.6.1-.6.9.1 1.4.9 1.4.9.8 1.4 2.1 1 2.6.8.1-.6.3-1 .6-1.2-2-.2-4.1-1-4.1-4.4 0-1 .3-1.8.9-2.4-.1-.2-.4-1.1.1-2.4 0 0 .8-.2 2.5.9a8.6 8.6 0 0 1 4.6 0c1.7-1.2 2.5-.9 2.5-.9.5 1.3.2 2.2.1 2.4.6.6.9 1.4.9 2.4 0 3.4-2.1 4.2-4.1 4.4.3.3.6.8.6 1.6v2.4c0 .2.2.5.6.4A9 9 0 0 0 12 3Z"/></symbol>
+<symbol id="i-google" viewBox="0 0 24 24"><path d="M20 12.2c0-.7-.1-1.2-.2-1.7H12v3.3h4.5a3.9 3.9 0 0 1-1.7 2.6v2.1h2.8c1.6-1.5 2.4-3.7 2.4-6.3Z"/><path d="M12 20c2.3 0 4.2-.8 5.6-2.1l-2.8-2.1c-.8.5-1.7.8-2.8.8-2.2 0-4-1.5-4.7-3.4H4.5v2.2A8.5 8.5 0 0 0 12 20Z"/><path d="M7.3 13.2a5 5 0 0 1 0-3.2V7.8H4.5a8.5 8.5 0 0 0 0 7.6l2.8-2.2Z"/><path d="M12 6.6c1.3 0 2.4.4 3.3 1.3l2.4-2.4A8.5 8.5 0 0 0 4.5 7.8l2.8 2.2C8 8.1 9.8 6.6 12 6.6Z"/></symbol>
+<symbol id="i-passkey" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.5 3-6 7-6 1.2 0 2.3.2 3.2.6"/><circle cx="17.5" cy="14.5" r="2.5"/><path d="M17.5 17v4l1.5-1.2M17.5 19.5 16 18.5"/></symbol>
+</svg><header class="top"><div class="in"><a class="wordmark" href="../index.html">emp<i>i</i>reo</a><nav class="crumbs" aria-label="breadcrumb"><a href="projects.html">afiorenza</a><span class="sep">/</span><a href="projects.html">facultad</a><span class="sep">/</span><b>simulacion</b><select class="sel" aria-label="tag"><option>latest · main</option><option>v1</option></select></nav><span class="spacer"></span><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q-block" type="search" placeholder="Buscar en este brain"><kbd>/</kbd></label><a class="lang" href="../en/block.html" lang="en"><span class="full">English</span><span class="abbr">EN</span></a><a class="avatar" href="settings.html" aria-label="Cuenta">A</a></div></header><nav class="tabs" aria-label="brain"><div class="in"><a href="brain.html">Overview</a><a href="blocks.html" aria-current="page">Modules <span class="count">988</span></a><a href="catalog.html">Catalog</a><a href="history.html">History</a><a href="trust.html">Trust</a><a href="proposal.html">Proposals <span class="count">1</span></a><a href="settings.html">Settings</a></div></nav><main class="folio"><aside class="margin"><div class="runhead"><svg class="rings" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="6" fill="none" stroke="#f1e3d2" stroke-opacity="0.28"/><circle cx="80" cy="80" r="13" fill="none" stroke="#f1e3d2" stroke-opacity="0.26"/><circle cx="80" cy="80" r="20" fill="none" stroke="#f1e3d2" stroke-opacity="0.23"/><circle cx="80" cy="80" r="27" fill="none" stroke="#f1e3d2" stroke-opacity="0.21"/><circle cx="80" cy="80" r="34" fill="none" stroke="#f1e3d2" stroke-opacity="0.19"/><circle cx="80" cy="80" r="41" fill="none" stroke="#f1e3d2" stroke-opacity="0.16"/><circle cx="80" cy="80" r="48" fill="none" stroke="#f1e3d2" stroke-opacity="0.14"/><circle cx="80" cy="80" r="55" fill="none" stroke="#f1e3d2" stroke-opacity="0.12"/><circle cx="80" cy="80" r="62" fill="none" stroke="#f1e3d2" stroke-opacity="0.09"/><circle cx="80" cy="80" r="69" fill="none" stroke="#f1e3d2" stroke-opacity="0.07"/><circle cx="80" cy="80" r="76" fill="none" stroke="#f1e3d2" stroke-opacity="0.05"/></svg><span>INFERNO</span><br><b>V</b></div><p class="epigraph">Galeotto fu ’l libro e chi lo scrisse<small>Dante</small></p><div class="marginal"><a href="blocks.html"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg> semantic</a></div></aside><div class="text"><div class="entry"><h1>Datos como variables exógenas no controlables</h1><p class="meta"><span>semantic</span><span class="chip ">concept</span><span class="digest" title="sha256:0206ea09ecafc5880202ba4a23d9fd80b86cea1fecd88a5641a288133606e578">0206ea09ecafc588…</span><button class="btn primary sm" type="button" data-copy="sha256:0206ea09ecafc5880202ba4a23d9fd80b86cea1fecd88a5641a288133606e578" data-copied="Copiado"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg> Copiar block id</button></p></div><div class="entry"><h2 class="sc">Enunciado</h2><p class="read">Los datos se observan en la realidad, no son controlables y se modelan mediante funciones de distribución de probabilidad; la simulación genera valores compatibles con esas distribuciones mediante métodos como función inversa o rechazo.</p><p class="muted" style="margin-top:.4rem">Subject: <span class="lit">variables dato</span></p></div><div class="entry"><h2 class="sc">Cita · 1</h2><div class="cite"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg></span><div><a href="#source">native-v1</a> <span class="muted">· application/pdf · 138 KB</span><div class="muted" style="font-size:.85rem;overflow-wrap:anywhere">aulasvirtuales://courses/30030/resources/1778756/native-v1</div><div class="digest" title="sha256:899ea5a8cf94302b49279521ea04fc707ec498d0dd02825b10fce4499129b8ae">899ea5a8cf94302b…</div></div></div></div><div class="entry" id="source"><h2 class="sc">Fuente · normalized view</h2><div class="source-view"><h3>Prueba de escritorio de una cola de un servidor</h3><p>Fuente elaborada a partir de la consigna y la resolución del TP2 de Simulación. Describe cómo completar una prueba de escritorio de eventos discretos para una cola FIFO con un único servidor.</p><h3>Significado de las siglas</h3><ul><li><b>Evento:</b> indica si la fila corresponde a una llegada o una salida.</li><li><b>T — Tiempo actual:</b> hora en la que ocurre el evento procesado.</li><li><b>NS — Número en el sistema:</b> cantidad de personas que permanecen dentro del sistema; incluye a quien está siendo atendido y a quienes esperan.</li><li><b>NT — Número total de personas:</b> cantidad acumulada de personas que ingresaron. Aumenta con las llegadas y no disminuye con las salidas.</li><li><b>TPLL — Tiempo de próxima llegada:</b> hora programada para el siguiente arribo.</li><li><b>TPS — Tiempo de próxima salida:</b> hora en la que finalizará la atención actual.</li><li><b>STLL — Sumatoria de tiempos de llegada:</b> acumulador de las horas de llegada procesadas.</li><li><b>STS — Sumatoria de tiempos de salida:</b> acumulador de las horas de salida procesadas.</li><li><b>PPS — Promedio de permanencia en el sistema:</b> permanencia total de las personas dividida por NT.</li><li><b>ITO — Inicio del tiempo ocioso:</b> hora en la que el sistema quedó vacío y comenzó un intervalo ocioso.</li><li><b>STO — Sumatoria del tiempo ocioso:</b> total acumulado de tiempo durante el cual el sistema estuvo vacío.</li><li><b>PTO — Porcentaje de tiempo ocioso:</b> porcentaje calculado a partir de STO según la fórmula indicada por el diagrama del ejercicio.</li><li><b>TF — Tiempo final:</b> hora límite para aceptar nuevas llegadas.</li><li><b>H.V. — Valor muy grande:</b> infinito práctico que indica que no existe un evento de ese tipo programado.</li></ul><h3>Regla para elegir el próximo evento</h3><p>En cada iteración se comparan TPLL y TPS. El menor de los dos se convierte en el nuevo T. Si TPLL es menor que TPS, se procesa una llegada. Si TPS es menor que TPLL, se procesa una salida. Cuando coinciden, el diagrama usa la condición TPLL menor o igual que TPS, por lo que se procesa primero la llegada y luego la salida en una segunda fila con la misma hora.</p><h3>Actualización de una llegada</h3><p>Al procesar una llegada, T toma el valor de TPLL, NS aumenta en una persona, NT aumenta en una persona y STLL suma la hora T. La siguiente TPLL se obtiene sumando a T el próximo intervalo entre arribos. Si el sistema estaba vacío antes de la llegada, se inicia inmediatamente la atención y TPS se calcula como T más el tiempo de atención de esa persona. Si el servidor estaba ocupado, TPS no cambia y la persona queda esperando en la cola.</p><p>Si la llegada termina un período ocioso, se suma a STO la diferencia entre T e ITO.</p><h3>Actualización de una salida</h3><p>Al procesar una salida, T toma el valor de TPS, NS disminuye en una persona y STS suma la hora T. NT no cambia. Si todavía quedan personas en el sistema, la siguiente persona de la cola comienza su atención y el nuevo TPS se calcula sumando su tiempo de atención a T. Si NS queda en cero, TPS pasa a H.V. e ITO toma la hora T porque comienza un período ocioso.</p><h3>Programación de llegadas del ejemplo</h3><p>La primera llegada ocurre a las 8:00. Los intervalos entre arribos generan las siguientes horas: 8:10, 8:15, 9:15, 9:30, 10:00 y 10:35. La llegada de las 10:35 se descarta porque supera TF igual a 10:30. Las personas que ingresaron antes de TF continúan siendo atendidas aunque su salida ocurra después de esa hora.</p><h3>Secuencia de eventos del ejemplo</h3><p>El sistema comienza vacío, con TPLL igual a 8:00, TPS igual a H.V., NS y NT iguales a cero e ITO igual a 8:00.</p><p>La primera persona llega a las 8:00 y recibe una atención de cuarenta minutos, por lo que su salida se programa a las 8:40. La segunda persona llega a las 8:10 y espera. La tercera llega a las 8:15 y también espera. La primera persona sale a las 8:40; la segunda es atendida durante cinco minutos y sale a las 8:45. La tercera es atendida durante quince minutos y sale a las 9:00.</p><p>El sistema permanece vacío de 9:00 a 9:15. La cuarta persona llega a las 9:15, recibe diez minutos de atención y sale a las 9:25. El sistema vuelve a quedar vacío de 9:25 a 9:30. La quinta persona llega a las 9:30, recibe treinta minutos de atención y tiene salida a las 10:00.</p><p>A las 10:00 coinciden TPLL y TPS. Se procesa primero la llegada de la sexta persona: NS pasa de una a dos personas y NT pasa a seis. Luego, en otra fila con T igual a 10:00, sale la quinta persona; NS vuelve a uno y la sexta comienza una atención de cuarenta y cinco minutos. Su salida ocurre a las 10:45. Como la llegada de las 10:35 supera TF, no se procesa. Después de la salida de las 10:45, NS es cero y tanto TPLL como TPS quedan en H.V.</p><h3>Permanencias y resultados finales</h3><p>Las permanencias individuales son: cuarenta minutos para la primera persona, treinta y cinco para la segunda, cuarenta y cinco para la tercera, diez para la cuarta, treinta para la quinta y cuarenta y cinco para la sexta. La suma es doscientos cinco minutos.</p><p>STLL termina en 53:10 y STS termina en 56:35. Su diferencia es 3:25, equivalente a doscientos cinco minutos. Al dividir por las seis personas, PPS resulta igual a 0:34:10.</p><p>Los períodos ociosos son de 9:00 a 9:15 y de 9:25 a 9:30. STO resulta igual a veinte minutos. Siguiendo la convención específica del diagrama del ejercicio, PTO se calcula como STO multiplicado por cien y dividido por T expresado en minutos desde medianoche. Con T final igual a 10:45, se usan seiscientos cuarenta y cinco minutos y PTO resulta aproximadamente 3,10 por ciento.</p><h3>Construcción de la línea de tiempo</h3><p>La grilla temporal se divide en intervalos de cinco minutos. Para cada persona se colorean las celdas desde su hora de llegada, inclusive, hasta su hora de salida, exclusive. Las franjas son 8:00–8:40, 8:10–8:45, 8:15–9:00, 9:15–9:25, 9:30–10:00 y 10:00–10:45. La longitud de cada franja representa la permanencia de la persona dentro del sistema.</p></div><p class="muted" style="font-size:.8rem">Este visor muestra una fuente canónica en markdown del mismo brain (tp2-prueba-escritorio) para juzgar el layout; el PDF que cita el bloque se abre como documento.</p></div><details><summary>Bloque crudo (JSON)</summary><pre class="raw">{
+  &quot;boltzmann&quot;: 1,
+  &quot;memory_type&quot;: &quot;semantic&quot;,
+  &quot;schema_version&quot;: 1,
+  &quot;serialization&quot;: &quot;jcs/1&quot;,
+  &quot;payload&quot;: {
+    &quot;kind&quot;: &quot;concept&quot;,
+    &quot;label&quot;: &quot;Datos como variables exógenas no controlables&quot;,
+    &quot;statement&quot;: &quot;Los datos se observan en la realidad, no son controlables y se modelan mediante funciones de distribución de probabilidad; la simulación genera valores compatibles con esas distribuciones mediante métodos como función inversa o rechazo.&quot;,
+    &quot;subject&quot;: &quot;variables dato&quot;,
+    &quot;evidence&quot;: [
+      &quot;sha256:899ea5a8cf94302b49279521ea04fc707ec498d0dd02825b10fce4499129b8ae&quot;
+    ]
+  }
+}</pre></details></div><div class="gloss"><section><h2 class="sc">Provenance · 2</h2><div class="apparatus"><div class="rec"><span class="type">derivation · registro 4e1c6dba</span><span>derivado de <span class="digest" title="sha256:899ea5a8cf94302b49279521ea04fc707ec498d0dd02825b10fce4499129b8ae">899ea5a8</span></span><span class="muted">afiorenza@frba.utn.edu.ar (human) · asistido por openai/codex</span><span class="muted">1 sep 2026, 18:10 UTC · task <span class="digest">migration:sha256:96fd8d343f4…</span></span></div><div class="rec"><span class="type v">validation · registro 89b96d4d</span><span>veredicto <span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>validated</span> · checks <code>vitruvio:migration/current-state</code></span><span class="muted">afiorenza@frba.utn.edu.ar (human) · asistido por openai/codex</span><span class="muted">1 sep 2026, 18:10 UTC · task <span class="digest">migration:sha256:96fd8d343f4…</span></span></div></div></section><section><h2 class="sc">Autor</h2><dl><dt>actor</dt><dd><span class="handle">afiorenza</span><br><span class="muted">afiorenza@frba.utn.edu.ar</span></dd><dt>Identidad</dt><dd><span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>verificado</span></dd><dt>snapshot</dt><dd class="digest">268efe252b1f… · <span class="chip ok">authorized</span></dd></dl></section><section><h2 class="sc">Pertenencia</h2><p class="muted">Probada contra el root semántico con una inclusion proof de 9 hermanos.</p><p class="digest" style="margin-top:.4rem">root <b>e695f87ca04c</b>…</p></section></div></main><script>
+(function(){
+  for (const b of document.querySelectorAll('[data-copy]')) {
+    b.addEventListener('click', async () => {
+      const text = b.getAttribute('data-copy'); const label = b.textContent;
+      try { await navigator.clipboard.writeText(text); b.textContent = b.getAttribute('data-copied'); }
+      catch (err) { const r = document.createRange(); const code = b.parentElement.querySelector('code'); if (code) { r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
+      setTimeout(() => { b.textContent = label; }, 1400);
+    });
+  }
+})();
+</script></body></html>
