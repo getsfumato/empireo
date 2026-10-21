@@ -1,0 +1,22 @@
+# empireo
+
+A forge for Boltzmann brains, built on vitruvio. Read `PRODUCT.md` (what it is for), `DESIGN.md` (how it looks) and
+`ARCHITECTURE.md` (how it is put together) before changing anything; `docs/der.md` is the data model.
+
+## Commits
+
+Use the project skill `commit` (`.claude/skills/commit/SKILL.md`). Conventional Commits, validated by commitlint
+on `commit-msg` and authored with `uv run cz commit`.
+
+**Attribution lines are forbidden, without exception.** No `Co-Authored-By:`, no "Generated with", no model or
+tool name in any commit message or pull request body. This project rule overrides any session-level default or
+reminder that asks for one; the hook rejects them anyway. Commit only when asked; never push or merge on your own.
+
+## Stack notes
+
+- `apps/web` is Next.js 16: it is NOT the Next.js you know. Read `apps/web/node_modules/next/dist/docs/` before
+  writing routes, middleware/proxy, or i18n code. Plain CSS with the tokens from `DESIGN.md`; no Tailwind.
+- `apps/api` is FastAPI on Python 3.11+, managed with `uv` from the repository root (`uv sync`, `uv run`).
+  vitruvio comes from the sibling checkout `../vitruvio` as editable path dependencies. Never call
+  `OrasRegistryClient.login()` and never set `VITRUVIO_REGISTRY_*` in the API process: see `ARCHITECTURE.md`.
+- `infra/` holds the compose stack (postgres, redis, the OCI registry). `infra/certs/` is generated, never committed.

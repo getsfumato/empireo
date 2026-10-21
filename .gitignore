@@ -1,0 +1,35 @@
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+npm-debug.log*
+
+# python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+coverage.xml
+
+# secrets and local state
+.env
+.env.*
+!.env.example
+infra/certs/*
+!infra/certs/.gitkeep
+.impeccable/live/
+
+# brains: blobs belong in a registry, never in git
+fixtures/**/blobs/
+**/.vitruvio/
+.empireo-cache/
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/

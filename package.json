@@ -1,0 +1,27 @@
+{
+  "name": "empireo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A forge for Boltzmann brains: projects, brains as repositories, signatures, knowledge pull requests.",
+  "workspaces": [
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "lint": "npm run lint -w apps/web",
+    "typecheck": "npm run typecheck -w apps/web",
+    "commit": "uv run cz commit",
+    "commitlint": "commitlint --edit"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^20.1.0",
+    "@commitlint/config-conventional": "^20.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.3"
+  }
+}

@@ -1,0 +1,39 @@
+# empireo
+
+A forge for [Boltzmann brains](https://github.com/gaussia-labs/papers): sign in, create projects, publish brains
+with `vitruvio dist push`, and browse each one like a repository. Modules, blocks, canonical evidence, catalog,
+snapshot history, trust root and signatures with the two verdicts the protocol insists on (integrity and
+authenticity, never one badge), knowledge pull requests, public and private brains, and SSH keys tied to the
+people who sign.
+
+The engine is [vitruvio](https://vitruvio.sh); empireo adds the people, the registry and the web.
+
+## Layout
+
+```
+apps/web    Next.js 16, i18n en/es, plain CSS tokens from DESIGN.md
+apps/api    FastAPI: Clerk-verified sessions, registry token server, brain reader over vitruvio.runtime, jobs
+infra       compose stack: postgres, redis, OCI registry (CNCF distribution, token auth delegated to the API)
+design      mocks (phase 2) and fixtures captured from a real brain
+docs        der.md (data model), usage flow
+adr         decision records
+```
+
+## Develop
+
+Requirements: Node 22, `uv`, Docker, a checkout of `vitruvio` beside this repository (`../vitruvio`).
+
+```console
+npm install                      # web workspace + husky hooks
+uv sync                          # api, with vitruvio from ../vitruvio
+infra/scripts/gen-dev-keys.sh    # registry token key + jwks (never committed)
+docker compose -f infra/compose.yaml up -d
+npm run dev                      # web on :3000
+uv run --project apps/api empireo-api   # api on :8000
+```
+
+Commits follow Conventional Commits and carry no attribution lines; see `adr/0001-commit-policy.md`.
+
+## License
+
+MIT.

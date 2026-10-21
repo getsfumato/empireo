@@ -1,0 +1,56 @@
+# The workspace root is virtual: it declares the Python members and the tooling they share (ruff, commitizen).
+# `apps/api` is the only member today; the registry token server and the job worker live inside it.
+
+[project]
+name = "empireo-workspace"
+version = "0.1.0"
+description = "empireo workspace root (not published)"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["apps/api"]
+
+[tool.uv.sources]
+# vitruvio is not on PyPI: nine pure-Python distributions released as a wheel bundle on GitHub. In development
+# they come from the sibling checkout, editable, so a fix there is visible here without a release. The Docker
+# image installs the pinned release bundle instead (see infra/Dockerfile.api).
+vitruvio-kernel = { path = "../vitruvio/packages/kernel", editable = true }
+vitruvio-stats = { path = "../vitruvio/packages/stats", editable = true }
+vitruvio-embeddings = { path = "../vitruvio/packages/embeddings", editable = true }
+vitruvio-indices = { path = "../vitruvio/packages/indices", editable = true }
+vitruvio-planner = { path = "../vitruvio/packages/planner", editable = true }
+vitruvio-sql = { path = "../vitruvio/packages/sql", editable = true }
+vitruvio-ingest = { path = "../vitruvio/packages/ingest", editable = true }
+vitruvio-runtime = { path = "../vitruvio/packages/runtime", editable = true }
+vitruvio-bench = { path = "../vitruvio/packages/bench", editable = true }
+
+[dependency-groups]
+dev = [
+    "commitizen>=4.0.0",
+    "ruff>=0.8.0",
+    "mypy>=1.8.0",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "httpx>=0.27.0",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv", "node_modules", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+tag_format = "v$version"
+version_scheme = "semver"
+version_provider = "pep621"
+update_changelog_on_bump = true
+changelog_file = "CHANGELOG.md"
+major_version_zero = true
