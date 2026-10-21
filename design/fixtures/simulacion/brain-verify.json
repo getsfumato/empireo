@@ -1,0 +1,18 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "brain.verify",
+  "ok": true,
+  "data": {
+    "verified": true,
+    "roots": {
+      "canonical": "sha256:dd5813c72a157f6aa94ec8b6cc66c3ba2d7f60b55af9d90ad3ddfb5272abb98f",
+      "episodic": "sha256:c0c01102eae5c837f9d0e52d8bac887aefa2caaec890916d3fc2fe195c64bee2",
+      "semantic": "sha256:e695f87ca04cfa817a9918a1cc7d7fcf05d2303f4f9c505c94fd6fdbdbcc9cad",
+      "procedural": "sha256:6829147c2d143f41dd2207751a74566221a5a5cdfa94203e042ec3cb39953126",
+      "provenance": "sha256:1d211c6e3a2edce68f7e015803c2ca4602fe5dae8eed2046e71c52f261421299"
+    },
+    "block_count": 988
+  },
+  "warnings": [],
+  "error": null
+}

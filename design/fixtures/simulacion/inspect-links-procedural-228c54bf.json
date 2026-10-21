@@ -1,0 +1,75 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "inspect.links",
+  "ok": true,
+  "data": {
+    "block": "sha256:228c54bffe43dc8612a80b3ba55131b94a32082ebf492bb62cbbab1058a8d4a1",
+    "records": [
+      {
+        "block_id": "sha256:cf3df8f8b1072e0e11d081a5ef4d517f14412c257a29ddefa880f4223e303b88",
+        "record": {
+          "assisted_by": [
+            {
+              "id": "anthropic/claude-code",
+              "kind": "agent"
+            }
+          ],
+          "record_type": "derivation",
+          "block": "sha256:228c54bffe43dc8612a80b3ba55131b94a32082ebf492bb62cbbab1058a8d4a1",
+          "derived_from": [
+            "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44"
+          ],
+          "actor": {
+            "id": "afiorenza@frba.utn.edu.ar",
+            "kind": "human"
+          },
+          "at": "2026-10-13T12:32:07Z",
+          "task": "aracil-dinamica-sistemas",
+          "locator": "[pdf pages 36-47] secci\u00f3n 3.2, Tabla 1"
+        }
+      },
+      {
+        "block_id": "sha256:e6faeddd2cabb358708027efbcf5faf44071f130a332917d7f3ef3eee4e6c4ad",
+        "record": {
+          "record_type": "validation",
+          "block": "sha256:228c54bffe43dc8612a80b3ba55131b94a32082ebf492bb62cbbab1058a8d4a1",
+          "verdict": "validated",
+          "checks": [
+            "catalog-declaration-not-allowed",
+            "content-mismatch",
+            "contradiction",
+            "duplicate",
+            "evidence-mismatch",
+            "evidence-not-found",
+            "memory-type-not-allowed",
+            "relation-target-not-found",
+            "schema"
+          ],
+          "actor": {
+            "id": "afiorenza@frba.utn.edu.ar",
+            "kind": "human"
+          },
+          "at": "2026-10-13T12:32:07Z",
+          "task": "aracil-dinamica-sistemas",
+          "assisted_by": [
+            {
+              "id": "anthropic/claude-code",
+              "kind": "agent"
+            }
+          ]
+        }
+      }
+    ],
+    "count": 2,
+    "count_exact": true,
+    "truncated": false,
+    "provenance": {
+      "state": "indexed",
+      "complete": true,
+      "scanned": 2,
+      "unreadable": 0
+    }
+  },
+  "warnings": [],
+  "error": null
+}

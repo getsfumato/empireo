@@ -1,0 +1,695 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "query.search",
+  "ok": true,
+  "data": {
+    "matches": [
+      {
+        "block_id": "sha256:b5377d27b2bd98dd0074e730ce0ce156ea36abaf2dede5538f106af86dec8c7b",
+        "memory_type": "semantic",
+        "content": {
+          "kind": "fact",
+          "label": "Campos de aplicaci\u00f3n de la din\u00e1mica de sistemas",
+          "statement": "La din\u00e1mica de sistemas se ha aplicado a empresas (din\u00e1mica industrial), planificaci\u00f3n urbana y regional, modelos mundiales de poblaci\u00f3n-recursos-contaminaci\u00f3n, sistemas sociol\u00f3gicos, ecolog\u00eda y din\u00e1mica de poblaciones, difusi\u00f3n de contaminaci\u00f3n, estrategias energ\u00e9ticas y problemas de defensa y log\u00edstica.",
+          "subject": "din\u00e1mica de sistemas",
+          "evidence": [
+            "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44"
+          ]
+        },
+        "score": "1.00",
+        "sources": [
+          {
+            "block_id": "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44",
+            "locator": "[pdf pages 13-15] secci\u00f3n 1.3"
+          }
+        ],
+        "verified": true,
+        "resolvable": true,
+        "superseded_by": null
+      },
+      {
+        "block_id": "sha256:9eacb2388514cda97ce392924908a57996da2b2a483aff8ad1cfefb56422cd34",
+        "memory_type": "procedural",
+        "content": {
+          "label": "Proceso de modelado en din\u00e1mica de sistemas",
+          "goal": "Construir un modelo de din\u00e1mica de sistemas de un aspecto problem\u00e1tico de la realidad y usarlo para evaluar pol\u00edticas.",
+          "steps": [
+            {
+              "action": "Definici\u00f3n del problema: delimitar el problema y comprobar que se puede descomponer en elementos con magnitudes que var\u00edan en el tiempo e influencias entre ellos."
+            },
+            {
+              "action": "Conceptualizaci\u00f3n: definir los elementos y sus influencias, partiendo del modelo mental de los especialistas, hasta obtener el diagrama de influencias."
+            },
+            {
+              "action": "Formalizaci\u00f3n: convertir el diagrama de influencias en diagrama de Forrester, escribir las ecuaciones y programarlas en un computador."
+            },
+            {
+              "action": "Comportamiento del modelo: simular el modelo para obtener las trayectorias que genera."
+            },
+            {
+              "action": "Evaluaci\u00f3n: comprobar la consistencia l\u00f3gica de las hip\u00f3tesis, el ajuste con las trayectorias reales y la sensibilidad a par\u00e1metros e hip\u00f3tesis estructurales."
+            },
+            {
+              "action": "Explotaci\u00f3n: analizar pol\u00edticas alternativas sobre escenarios que representan las situaciones que enfrenta el usuario."
+            },
+            {
+              "action": "Iterar: volver a fases anteriores cuando una fase revela supuestos que deben revisarse."
+            }
+          ],
+          "success_criteria": [
+            "Se obtiene un modelo aceptable cuya estructura genera el comportamiento problem\u00e1tico observado."
+          ],
+          "subject": "din\u00e1mica de sistemas",
+          "evidence": [
+            "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44"
+          ]
+        },
+        "score": "0.99",
+        "sources": [
+          {
+            "block_id": "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44",
+            "locator": "[pdf pages 59-61] secci\u00f3n 4.2, Figura 26; glosario 21"
+          }
+        ],
+        "verified": true,
+        "resolvable": true,
+        "superseded_by": null
+      },
+      {
+        "block_id": "sha256:228c54bffe43dc8612a80b3ba55131b94a32082ebf492bb62cbbab1058a8d4a1",
+        "memory_type": "procedural",
+        "content": {
+          "label": "Pasar de una descripci\u00f3n verbal a un modelo simulable",
+          "goal": "Transformar los enunciados que describen un proceso en ecuaciones de nivel, flujo y auxiliares listas para simular.",
+          "steps": [
+            {
+              "action": "Escribir los enunciados b\u00e1sicos del proceso (por ejemplo R1 a R4 de la epidemia) como relaciones de influencia con signo entre variables."
+            },
+            {
+              "action": "Integrar las relaciones en un diagrama de influencias e identificar sus bucles de realimentaci\u00f3n y el signo de cada uno."
+            },
+            {
+              "action": "Identificar los niveles (acumulaciones) y sus flujos (variaciones por unidad de tiempo), si hace falta con an\u00e1lisis dimensional; las dem\u00e1s variables son auxiliares, par\u00e1metros constantes o ex\u00f3genas."
+            },
+            {
+              "action": "Dibujar el diagrama de Forrester con los \u00edconos de nivel, flujo, auxiliar, funci\u00f3n tabla y nube."
+            },
+            {
+              "action": "Escribir una ecuaci\u00f3n de nivel X(t+\u0394t) = X(t) + \u0394t\u00b7Flujo por cada nivel, una ecuaci\u00f3n de flujo por cada flujo y una expresi\u00f3n por cada auxiliar."
+            },
+            {
+              "action": "Asignar valores a los par\u00e1metros, sea por conocimiento de especialistas o por ajuste a datos hist\u00f3ricos, y fijar las condiciones iniciales de los niveles."
+            },
+            {
+              "action": "Simular con un paso \u0394t y un horizonte dados, y contrastar las trayectorias con el comportamiento esperado de los bucles dominantes."
+            }
+          ],
+          "subject": "din\u00e1mica de sistemas",
+          "evidence": [
+            "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44"
+          ]
+        },
+        "score": "0.99",
+        "sources": [
+          {
+            "block_id": "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44",
+            "locator": "[pdf pages 36-47] secci\u00f3n 3.2, Tabla 1"
+          }
+        ],
+        "verified": true,
+        "resolvable": true,
+        "superseded_by": null
+      },
+      {
+        "block_id": "sha256:bda03a124024e98a9acecaa7e53b1759029db12418d3c2d2936cd110712b8964",
+        "memory_type": "semantic",
+        "content": {
+          "kind": "formula",
+          "label": "Un modelo de din\u00e1mica de sistemas es un sistema din\u00e1mico",
+          "statement": "Sustituyendo en el modelo de epidemia x = PI, v = PT y p = IPC\u00b7TNC se obtiene dx/dt = p\u00b7x\u00b7(v \u2212 x), que es de la forma dx/dt = f(x, p): un sistema din\u00e1mico en sentido matem\u00e1tico (un espacio de estados con una regla de evoluci\u00f3n). As\u00ed, todo modelo de din\u00e1mica de sistemas es un sistema din\u00e1mico, y se le pueden aplicar conceptos como la estabilidad estructural.",
+          "subject": "din\u00e1mica de sistemas",
+          "evidence": [
+            "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44"
+          ],
+          "aliases": [
+            "ecuaci\u00f3n log\u00edstica"
+          ]
+        },
+        "score": "0.97",
+        "sources": [
+          {
+            "block_id": "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44",
+            "locator": "[pdf page 45] expresiones (3.6)-(3.7); glosario 28"
+          }
+        ],
+        "verified": true,
+        "resolvable": true,
+        "superseded_by": null
+      },
+      {
+        "block_id": "sha256:eeb9bc6a54dc211a0f7d1f6c27fc7902aa8fc2ad6afe5c0a42ecb66cf5872704",
+        "memory_type": "semantic",
+        "content": {
+          "kind": "concept",
+          "label": "Din\u00e1mica de sistemas: relacionar estructura y comportamiento",
+          "statement": "La din\u00e1mica de sistemas estudia c\u00f3mo la estructura de un sistema (la trama de influencias entre sus partes, representable como grafo) genera su comportamiento (las trayectorias de sus variables en el tiempo); su objetivo es conciliar ambas descripciones como dos caras de una misma moneda, con ayuda de modelos inform\u00e1ticos de simulaci\u00f3n.",
+          "subject": "din\u00e1mica de sistemas",
+          "evidence": [
+            "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44"
+          ],
+          "aliases": [
+            "system dynamics",
+            "estructura y comportamiento"
+          ]
+        },
+        "score": "0.96",
+        "sources": [
+          {
+            "block_id": "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44",
+            "locator": "[pdf pages 10-13] secciones 1.1-1.2; glosario 9"
+          }
+        ],
+        "verified": true,
+        "resolvable": true,
+        "superseded_by": null
+      }
+    ],
+    "verified_against": {
+      "canonical": "sha256:dd5813c72a157f6aa94ec8b6cc66c3ba2d7f60b55af9d90ad3ddfb5272abb98f",
+      "episodic": "sha256:c0c01102eae5c837f9d0e52d8bac887aefa2caaec890916d3fc2fe195c64bee2",
+      "procedural": "sha256:6829147c2d143f41dd2207751a74566221a5a5cdfa94203e042ec3cb39953126",
+      "provenance": "sha256:1d211c6e3a2edce68f7e015803c2ca4602fe5dae8eed2046e71c52f261421299",
+      "semantic": "sha256:e695f87ca04cfa817a9918a1cc7d7fcf05d2303f4f9c505c94fd6fdbdbcc9cad"
+    },
+    "truncated": true,
+    "authorship": {
+      "state": "authorized",
+      "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+      "key": "SHA256:9VoUJ2t4JR7Uuyc9cxmZYRTeXjQdosKgyyXCqOBCjPE",
+      "subject": "afiorenza@frba.utn.edu.ar",
+      "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+      "pinned": true
+    },
+    "all_verified": true,
+    "plan": {
+      "signature": "84028ee1dcee22c8",
+      "intent": "lexical",
+      "indices_consulted": {
+        "canonical": [
+          "hash_map",
+          "inverted"
+        ],
+        "episodic": [
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "procedural": [
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "provenance": [
+          "hash_map"
+        ],
+        "semantic": [
+          "hash_map",
+          "inverted",
+          "vector"
+        ]
+      },
+      "indices_available": {
+        "canonical": [
+          "bitmap",
+          "btree",
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "episodic": [
+          "bitmap",
+          "btree",
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "semantic": [
+          "bitmap",
+          "btree",
+          "graph",
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "procedural": [
+          "bitmap",
+          "btree",
+          "graph",
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "provenance": [
+          "bitmap",
+          "btree",
+          "graph",
+          "hash_map"
+        ]
+      },
+      "operators": [
+        {
+          "node_id": 0,
+          "op": "ExactLookup",
+          "scope": "canonical",
+          "params": {
+            "count": 1
+          },
+          "index": "hash_map",
+          "inputs": [],
+          "est_rows": 1,
+          "est_cost_us": 0.3,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 1,
+          "op": "TermScan",
+          "scope": "canonical",
+          "params": {
+            "k": 20,
+            "postings": 254,
+            "recall": 0.95,
+            "rows": 53,
+            "terms": 3
+          },
+          "index": "inverted",
+          "inputs": [],
+          "est_rows": 20,
+          "est_cost_us": 37.655,
+          "est_recall": 0.95,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 2,
+          "op": "Fuse",
+          "scope": "canonical",
+          "params": {
+            "k": 60,
+            "method": "rrf"
+          },
+          "index": null,
+          "inputs": [
+            0,
+            1
+          ],
+          "est_rows": 20,
+          "est_cost_us": 3.15,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 3,
+          "op": "ExactLookup",
+          "scope": "episodic",
+          "params": {
+            "count": 1
+          },
+          "index": "hash_map",
+          "inputs": [],
+          "est_rows": 1,
+          "est_cost_us": 0.3,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 4,
+          "op": "TermScan",
+          "scope": "episodic",
+          "params": {
+            "k": 20,
+            "postings": 1115,
+            "recall": 0.95,
+            "rows": 9,
+            "terms": 3
+          },
+          "index": "inverted",
+          "inputs": [],
+          "est_rows": 9,
+          "est_cost_us": 155.129,
+          "est_recall": 0.95,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 5,
+          "op": "BruteVector",
+          "scope": "episodic",
+          "params": {
+            "dimensions": 256,
+            "k": 20,
+            "vectors": 9
+          },
+          "index": "vector",
+          "inputs": [],
+          "est_rows": 9,
+          "est_cost_us": 4500.484,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": [
+            "exact scan of 9 masked vectors: recall 1.0"
+          ]
+        },
+        {
+          "node_id": 6,
+          "op": "Fuse",
+          "scope": "episodic",
+          "params": {
+            "k": 60,
+            "method": "rrf"
+          },
+          "index": null,
+          "inputs": [
+            3,
+            4,
+            5
+          ],
+          "est_rows": 15,
+          "est_cost_us": 2.85,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 7,
+          "op": "ExactLookup",
+          "scope": "procedural",
+          "params": {
+            "count": 1
+          },
+          "index": "hash_map",
+          "inputs": [],
+          "est_rows": 1,
+          "est_cost_us": 0.3,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 8,
+          "op": "TermScan",
+          "scope": "procedural",
+          "params": {
+            "k": 20,
+            "postings": 3223,
+            "recall": 0.95,
+            "rows": 19,
+            "terms": 3
+          },
+          "index": "inverted",
+          "inputs": [],
+          "est_rows": 19,
+          "est_cost_us": 442.741,
+          "est_recall": 0.95,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 9,
+          "op": "BruteVector",
+          "scope": "procedural",
+          "params": {
+            "dimensions": 256,
+            "k": 20,
+            "vectors": 19
+          },
+          "index": "vector",
+          "inputs": [],
+          "est_rows": 19,
+          "est_cost_us": 1.021,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": [
+            "exact scan of 19 masked vectors: recall 1.0"
+          ]
+        },
+        {
+          "node_id": 10,
+          "op": "Fuse",
+          "scope": "procedural",
+          "params": {
+            "k": 60,
+            "method": "rrf"
+          },
+          "index": null,
+          "inputs": [
+            7,
+            8,
+            9
+          ],
+          "est_rows": 31,
+          "est_cost_us": 5.85,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 11,
+          "op": "ExactLookup",
+          "scope": "provenance",
+          "params": {
+            "count": 1
+          },
+          "index": "hash_map",
+          "inputs": [],
+          "est_rows": 1,
+          "est_cost_us": 0.3,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 12,
+          "op": "ExactLookup",
+          "scope": "semantic",
+          "params": {
+            "count": 1
+          },
+          "index": "hash_map",
+          "inputs": [],
+          "est_rows": 1,
+          "est_cost_us": 0.3,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 13,
+          "op": "TermScan",
+          "scope": "semantic",
+          "params": {
+            "k": 20,
+            "postings": 7743,
+            "recall": 0.95,
+            "rows": 234,
+            "terms": 3
+          },
+          "index": "inverted",
+          "inputs": [],
+          "est_rows": 20,
+          "est_cost_us": 1059.444,
+          "est_recall": 0.95,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 14,
+          "op": "BruteVector",
+          "scope": "semantic",
+          "params": {
+            "dimensions": 256,
+            "k": 20,
+            "vectors": 93
+          },
+          "index": "vector",
+          "inputs": [],
+          "est_rows": 20,
+          "est_cost_us": 5.0,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": [
+            "exact scan of 93 masked vectors: recall 1.0"
+          ]
+        },
+        {
+          "node_id": 15,
+          "op": "Fuse",
+          "scope": "semantic",
+          "params": {
+            "k": 60,
+            "method": "rrf"
+          },
+          "index": null,
+          "inputs": [
+            12,
+            13,
+            14
+          ],
+          "est_rows": 32,
+          "est_cost_us": 6.15,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 16,
+          "op": "MergeModules",
+          "scope": null,
+          "params": {},
+          "index": null,
+          "inputs": [
+            2,
+            6,
+            10,
+            11,
+            15
+          ],
+          "est_rows": 99,
+          "est_cost_us": 14.85,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 17,
+          "op": "Accessibility",
+          "scope": null,
+          "params": {
+            "hidden": 0.05,
+            "include_superseded": false,
+            "ledger_blocks": 577
+          },
+          "index": null,
+          "inputs": [
+            16
+          ],
+          "est_rows": 94,
+          "est_cost_us": 29.7,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 18,
+          "op": "TopK",
+          "scope": null,
+          "params": {
+            "k": 5,
+            "reserve": 5
+          },
+          "index": null,
+          "inputs": [
+            17
+          ],
+          "est_rows": 10,
+          "est_cost_us": 6.245,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 19,
+          "op": "Resolve",
+          "scope": null,
+          "params": {},
+          "index": null,
+          "inputs": [
+            18
+          ],
+          "est_rows": 10,
+          "est_cost_us": 450.0,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 20,
+          "op": "Verify",
+          "scope": null,
+          "params": {
+            "scopes": [
+              "canonical",
+              "episodic",
+              "procedural",
+              "provenance",
+              "semantic"
+            ]
+          },
+          "index": null,
+          "inputs": [
+            19
+          ],
+          "est_rows": 10,
+          "est_cost_us": 96.0,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 21,
+          "op": "Bundle",
+          "scope": null,
+          "params": {},
+          "index": null,
+          "inputs": [
+            20
+          ],
+          "est_rows": 10,
+          "est_cost_us": 0.0,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        }
+      ],
+      "est_cost_us": 6817.77,
+      "est_recall": 0.9997,
+      "degradations": [
+        {
+          "kind": "index_empty",
+          "detail": "canonical.vector holds no blocks and was excluded",
+          "recall_before": null,
+          "recall_after": null
+        }
+      ]
+    }
+  },
+  "warnings": [
+    "the result is truncated: candidates were dropped, so there may be more"
+  ],
+  "error": null
+}

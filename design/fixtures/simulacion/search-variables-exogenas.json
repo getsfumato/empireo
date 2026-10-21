@@ -1,0 +1,691 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "query.search",
+  "ok": true,
+  "data": {
+    "matches": [
+      {
+        "block_id": "sha256:228c54bffe43dc8612a80b3ba55131b94a32082ebf492bb62cbbab1058a8d4a1",
+        "memory_type": "procedural",
+        "content": {
+          "label": "Pasar de una descripci\u00f3n verbal a un modelo simulable",
+          "goal": "Transformar los enunciados que describen un proceso en ecuaciones de nivel, flujo y auxiliares listas para simular.",
+          "steps": [
+            {
+              "action": "Escribir los enunciados b\u00e1sicos del proceso (por ejemplo R1 a R4 de la epidemia) como relaciones de influencia con signo entre variables."
+            },
+            {
+              "action": "Integrar las relaciones en un diagrama de influencias e identificar sus bucles de realimentaci\u00f3n y el signo de cada uno."
+            },
+            {
+              "action": "Identificar los niveles (acumulaciones) y sus flujos (variaciones por unidad de tiempo), si hace falta con an\u00e1lisis dimensional; las dem\u00e1s variables son auxiliares, par\u00e1metros constantes o ex\u00f3genas."
+            },
+            {
+              "action": "Dibujar el diagrama de Forrester con los \u00edconos de nivel, flujo, auxiliar, funci\u00f3n tabla y nube."
+            },
+            {
+              "action": "Escribir una ecuaci\u00f3n de nivel X(t+\u0394t) = X(t) + \u0394t\u00b7Flujo por cada nivel, una ecuaci\u00f3n de flujo por cada flujo y una expresi\u00f3n por cada auxiliar."
+            },
+            {
+              "action": "Asignar valores a los par\u00e1metros, sea por conocimiento de especialistas o por ajuste a datos hist\u00f3ricos, y fijar las condiciones iniciales de los niveles."
+            },
+            {
+              "action": "Simular con un paso \u0394t y un horizonte dados, y contrastar las trayectorias con el comportamiento esperado de los bucles dominantes."
+            }
+          ],
+          "subject": "din\u00e1mica de sistemas",
+          "evidence": [
+            "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44"
+          ]
+        },
+        "score": "1.00",
+        "sources": [
+          {
+            "block_id": "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44",
+            "locator": "[pdf pages 36-47] secci\u00f3n 3.2, Tabla 1"
+          }
+        ],
+        "verified": true,
+        "resolvable": true,
+        "superseded_by": null
+      },
+      {
+        "block_id": "sha256:789a1adcd527ccff383179a8eb7b612301b91b05cc726fc4bf4ca2b9a9dd86a8",
+        "memory_type": "episodic",
+        "content": {
+          "summary": "Para el martes 15 de septiembre de 2026 se planific\u00f3 en modalidad virtual el Trabajo Pr\u00e1ctico N.\u00ba 4 de Variables Aleatorias, obligatorio y grupal, con el grupo definido en el aula virtual. El cronograma indica BD Google Colab.",
+          "occurred_at": "2026-09-15T00:00:00Z",
+          "context": "Planificaci\u00f3n de septiembre de Simulaci\u00f3n seg\u00fan captura aportada el 2026-09-08. La imagen muestra mes y d\u00edas, pero no a\u00f1o: 2026 se infiere del contexto de la cursada y de la fecha de la captura. El timestamp representa \u00fanicamente la fecha planificada; no se informa horario. No acredita realizaci\u00f3n, asistencia ni entrega.",
+          "evidence": [
+            "sha256:10c58bf3e8dcdeb9030e205d82eb14e9502729da7675b97bd04d08ac5c100c54"
+          ],
+          "tags": [
+            "simulacion",
+            "planificacion-clase",
+            "septiembre-2026",
+            "modalidad-virtual",
+            "trabajo-practico-4",
+            "variables-aleatorias",
+            "google-colab",
+            "grupal",
+            "obligatorio"
+          ]
+        },
+        "score": "1.00",
+        "sources": [
+          {
+            "block_id": "sha256:10c58bf3e8dcdeb9030e205d82eb14e9502729da7675b97bd04d08ac5c100c54",
+            "locator": "Imagen, secci\u00f3n SEPTIEMBRE, p\u00e1rrafo Martes 15 (y=220-258)."
+          }
+        ],
+        "verified": true,
+        "resolvable": true,
+        "superseded_by": null
+      },
+      {
+        "block_id": "sha256:9fec77a32be5828f8e2c1d938d626916e2683684c556b849e185a8c77a188e9b",
+        "memory_type": "semantic",
+        "content": {
+          "kind": "concept",
+          "label": "Variables ex\u00f3genas como entradas independientes",
+          "statement": "Las variables ex\u00f3genas son entradas predeterminadas o proporcionadas independientemente del sistema modelado: act\u00faan sobre \u00e9l sin recibir acci\u00f3n de su parte y se dividen en datos no controlables y variables de control manipulables.",
+          "subject": "clasificaci\u00f3n de variables",
+          "evidence": [
+            "sha256:899ea5a8cf94302b49279521ea04fc707ec498d0dd02825b10fce4499129b8ae"
+          ],
+          "aliases": [
+            "entradas del modelo",
+            "variables independientes"
+          ]
+        },
+        "score": "0.99",
+        "sources": [
+          {
+            "block_id": "sha256:899ea5a8cf94302b49279521ea04fc707ec498d0dd02825b10fce4499129b8ae",
+            "locator": null
+          }
+        ],
+        "verified": true,
+        "resolvable": true,
+        "superseded_by": null
+      },
+      {
+        "block_id": "sha256:a018f3ae0bcdaeeed19ed6774a13fbbee4fe8283fc00a19241aff4c9bc92ff94",
+        "memory_type": "episodic",
+        "content": {
+          "summary": "Para el martes 1 de septiembre de 2026 se planific\u00f3 una clase presencial de Simulaci\u00f3n: estudio de casos de colas y colas con prioridades; Trabajo Pr\u00e1ctico N.\u00ba 3 de Variables Aleatorias; espacio de consultas. Tarea indicada: estudiar tiempo comprometido y trabajar la idea de TP.",
+          "occurred_at": "2026-09-01T00:00:00Z",
+          "context": "Planificaci\u00f3n de septiembre de Simulaci\u00f3n seg\u00fan captura aportada el 2026-09-08. La imagen muestra mes y d\u00edas, pero no a\u00f1o: 2026 se infiere del contexto de la cursada y de la fecha de la captura. El timestamp representa \u00fanicamente la fecha planificada; no se informa horario. No acredita realizaci\u00f3n, asistencia ni entrega.",
+          "evidence": [
+            "sha256:10c58bf3e8dcdeb9030e205d82eb14e9502729da7675b97bd04d08ac5c100c54"
+          ],
+          "tags": [
+            "simulacion",
+            "planificacion-clase",
+            "septiembre-2026",
+            "modalidad-presencial",
+            "colas",
+            "colas-con-prioridades",
+            "trabajo-practico-3",
+            "variables-aleatorias",
+            "tiempo-comprometido"
+          ]
+        },
+        "score": "0.98",
+        "sources": [
+          {
+            "block_id": "sha256:10c58bf3e8dcdeb9030e205d82eb14e9502729da7675b97bd04d08ac5c100c54",
+            "locator": "Imagen, secci\u00f3n SEPTIEMBRE, p\u00e1rrafo Martes 1 y l\u00ednea Tarea (y=68-130)."
+          }
+        ],
+        "verified": true,
+        "resolvable": true,
+        "superseded_by": null
+      },
+      {
+        "block_id": "sha256:32119054216ec5fdca368015d17281a4421509cedda279050c0231361dfe5580",
+        "memory_type": "semantic",
+        "content": {
+          "kind": "concept",
+          "label": "Clasificaci\u00f3n general de variables de simulaci\u00f3n",
+          "statement": "Las variables ex\u00f3genas se dividen en datos y variables de control, mientras que las variables end\u00f3genas se dividen en variables de estado y variables de resultado.",
+          "subject": "clasificaci\u00f3n de variables",
+          "evidence": [
+            "sha256:31f9858e7aba1980b241964ad49cf42210f1ea73b303f1026659e88a4738b792"
+          ],
+          "aliases": [
+            "variables ex\u00f3genas y end\u00f3genas",
+            "datos control estado resultado"
+          ]
+        },
+        "score": "0.98",
+        "sources": [
+          {
+            "block_id": "sha256:31f9858e7aba1980b241964ad49cf42210f1ea73b303f1026659e88a4738b792",
+            "locator": null
+          }
+        ],
+        "verified": true,
+        "resolvable": true,
+        "superseded_by": null
+      }
+    ],
+    "verified_against": {
+      "canonical": "sha256:dd5813c72a157f6aa94ec8b6cc66c3ba2d7f60b55af9d90ad3ddfb5272abb98f",
+      "episodic": "sha256:c0c01102eae5c837f9d0e52d8bac887aefa2caaec890916d3fc2fe195c64bee2",
+      "procedural": "sha256:6829147c2d143f41dd2207751a74566221a5a5cdfa94203e042ec3cb39953126",
+      "provenance": "sha256:1d211c6e3a2edce68f7e015803c2ca4602fe5dae8eed2046e71c52f261421299",
+      "semantic": "sha256:e695f87ca04cfa817a9918a1cc7d7fcf05d2303f4f9c505c94fd6fdbdbcc9cad"
+    },
+    "truncated": true,
+    "authorship": {
+      "state": "authorized",
+      "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+      "key": "SHA256:9VoUJ2t4JR7Uuyc9cxmZYRTeXjQdosKgyyXCqOBCjPE",
+      "subject": "afiorenza@frba.utn.edu.ar",
+      "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+      "pinned": true
+    },
+    "all_verified": true,
+    "plan": {
+      "signature": "ad6442c41ecfa548",
+      "intent": "lexical",
+      "indices_consulted": {
+        "canonical": [
+          "hash_map",
+          "inverted"
+        ],
+        "episodic": [
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "procedural": [
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "provenance": [
+          "hash_map"
+        ],
+        "semantic": [
+          "hash_map",
+          "inverted",
+          "vector"
+        ]
+      },
+      "indices_available": {
+        "canonical": [
+          "bitmap",
+          "btree",
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "episodic": [
+          "bitmap",
+          "btree",
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "semantic": [
+          "bitmap",
+          "btree",
+          "graph",
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "procedural": [
+          "bitmap",
+          "btree",
+          "graph",
+          "hash_map",
+          "inverted",
+          "vector"
+        ],
+        "provenance": [
+          "bitmap",
+          "btree",
+          "graph",
+          "hash_map"
+        ]
+      },
+      "operators": [
+        {
+          "node_id": 0,
+          "op": "ExactLookup",
+          "scope": "canonical",
+          "params": {
+            "count": 1
+          },
+          "index": "hash_map",
+          "inputs": [],
+          "est_rows": 1,
+          "est_cost_us": 0.3,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 1,
+          "op": "TermScan",
+          "scope": "canonical",
+          "params": {
+            "k": 20,
+            "postings": 254,
+            "recall": 0.95,
+            "rows": 53,
+            "terms": 2
+          },
+          "index": "inverted",
+          "inputs": [],
+          "est_rows": 20,
+          "est_cost_us": 36.655,
+          "est_recall": 0.95,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 2,
+          "op": "Fuse",
+          "scope": "canonical",
+          "params": {
+            "k": 60,
+            "method": "rrf"
+          },
+          "index": null,
+          "inputs": [
+            0,
+            1
+          ],
+          "est_rows": 20,
+          "est_cost_us": 3.15,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 3,
+          "op": "ExactLookup",
+          "scope": "episodic",
+          "params": {
+            "count": 1
+          },
+          "index": "hash_map",
+          "inputs": [],
+          "est_rows": 1,
+          "est_cost_us": 0.3,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 4,
+          "op": "TermScan",
+          "scope": "episodic",
+          "params": {
+            "k": 20,
+            "postings": 1115,
+            "recall": 0.95,
+            "rows": 9,
+            "terms": 2
+          },
+          "index": "inverted",
+          "inputs": [],
+          "est_rows": 9,
+          "est_cost_us": 154.129,
+          "est_recall": 0.95,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 5,
+          "op": "BruteVector",
+          "scope": "episodic",
+          "params": {
+            "dimensions": 256,
+            "k": 20,
+            "vectors": 9
+          },
+          "index": "vector",
+          "inputs": [],
+          "est_rows": 9,
+          "est_cost_us": 4500.484,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": [
+            "exact scan of 9 masked vectors: recall 1.0"
+          ]
+        },
+        {
+          "node_id": 6,
+          "op": "Fuse",
+          "scope": "episodic",
+          "params": {
+            "k": 60,
+            "method": "rrf"
+          },
+          "index": null,
+          "inputs": [
+            3,
+            4,
+            5
+          ],
+          "est_rows": 15,
+          "est_cost_us": 2.85,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 7,
+          "op": "ExactLookup",
+          "scope": "procedural",
+          "params": {
+            "count": 1
+          },
+          "index": "hash_map",
+          "inputs": [],
+          "est_rows": 1,
+          "est_cost_us": 0.3,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 8,
+          "op": "TermScan",
+          "scope": "procedural",
+          "params": {
+            "k": 20,
+            "postings": 3223,
+            "recall": 0.95,
+            "rows": 19,
+            "terms": 2
+          },
+          "index": "inverted",
+          "inputs": [],
+          "est_rows": 19,
+          "est_cost_us": 441.741,
+          "est_recall": 0.95,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 9,
+          "op": "BruteVector",
+          "scope": "procedural",
+          "params": {
+            "dimensions": 256,
+            "k": 20,
+            "vectors": 19
+          },
+          "index": "vector",
+          "inputs": [],
+          "est_rows": 19,
+          "est_cost_us": 1.021,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": [
+            "exact scan of 19 masked vectors: recall 1.0"
+          ]
+        },
+        {
+          "node_id": 10,
+          "op": "Fuse",
+          "scope": "procedural",
+          "params": {
+            "k": 60,
+            "method": "rrf"
+          },
+          "index": null,
+          "inputs": [
+            7,
+            8,
+            9
+          ],
+          "est_rows": 31,
+          "est_cost_us": 5.85,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 11,
+          "op": "ExactLookup",
+          "scope": "provenance",
+          "params": {
+            "count": 1
+          },
+          "index": "hash_map",
+          "inputs": [],
+          "est_rows": 1,
+          "est_cost_us": 0.3,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 12,
+          "op": "ExactLookup",
+          "scope": "semantic",
+          "params": {
+            "count": 1
+          },
+          "index": "hash_map",
+          "inputs": [],
+          "est_rows": 1,
+          "est_cost_us": 0.3,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 13,
+          "op": "TermScan",
+          "scope": "semantic",
+          "params": {
+            "k": 20,
+            "postings": 7743,
+            "recall": 0.95,
+            "rows": 234,
+            "terms": 2
+          },
+          "index": "inverted",
+          "inputs": [],
+          "est_rows": 20,
+          "est_cost_us": 1058.444,
+          "est_recall": 0.95,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 14,
+          "op": "BruteVector",
+          "scope": "semantic",
+          "params": {
+            "dimensions": 256,
+            "k": 20,
+            "vectors": 93
+          },
+          "index": "vector",
+          "inputs": [],
+          "est_rows": 20,
+          "est_cost_us": 5.0,
+          "est_recall": 1.0,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": [
+            "exact scan of 93 masked vectors: recall 1.0"
+          ]
+        },
+        {
+          "node_id": 15,
+          "op": "Fuse",
+          "scope": "semantic",
+          "params": {
+            "k": 60,
+            "method": "rrf"
+          },
+          "index": null,
+          "inputs": [
+            12,
+            13,
+            14
+          ],
+          "est_rows": 32,
+          "est_cost_us": 6.15,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 16,
+          "op": "MergeModules",
+          "scope": null,
+          "params": {},
+          "index": null,
+          "inputs": [
+            2,
+            6,
+            10,
+            11,
+            15
+          ],
+          "est_rows": 99,
+          "est_cost_us": 14.85,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 17,
+          "op": "Accessibility",
+          "scope": null,
+          "params": {
+            "hidden": 0.05,
+            "include_superseded": false,
+            "ledger_blocks": 577
+          },
+          "index": null,
+          "inputs": [
+            16
+          ],
+          "est_rows": 94,
+          "est_cost_us": 29.7,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 18,
+          "op": "TopK",
+          "scope": null,
+          "params": {
+            "k": 5,
+            "reserve": 5
+          },
+          "index": null,
+          "inputs": [
+            17
+          ],
+          "est_rows": 10,
+          "est_cost_us": 6.245,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 19,
+          "op": "Resolve",
+          "scope": null,
+          "params": {},
+          "index": null,
+          "inputs": [
+            18
+          ],
+          "est_rows": 10,
+          "est_cost_us": 450.0,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 20,
+          "op": "Verify",
+          "scope": null,
+          "params": {
+            "scopes": [
+              "canonical",
+              "episodic",
+              "procedural",
+              "provenance",
+              "semantic"
+            ]
+          },
+          "index": null,
+          "inputs": [
+            19
+          ],
+          "est_rows": 10,
+          "est_cost_us": 96.0,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        },
+        {
+          "node_id": 21,
+          "op": "Bundle",
+          "scope": null,
+          "params": {},
+          "index": null,
+          "inputs": [
+            20
+          ],
+          "est_rows": 10,
+          "est_cost_us": 0.0,
+          "est_recall": null,
+          "act_rows": null,
+          "act_cost_us": 0.0,
+          "notes": []
+        }
+      ],
+      "est_cost_us": 6813.77,
+      "est_recall": 0.9997,
+      "degradations": [
+        {
+          "kind": "index_empty",
+          "detail": "canonical.vector holds no blocks and was excluded",
+          "recall_before": null,
+          "recall_after": null
+        }
+      ]
+    }
+  },
+  "warnings": [
+    "the result is truncated: candidates were dropped, so there may be more"
+  ],
+  "error": null
+}

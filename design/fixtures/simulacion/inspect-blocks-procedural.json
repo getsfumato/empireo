@@ -1,0 +1,990 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "inspect.blocks",
+  "ok": true,
+  "data": {
+    "memory_type": "procedural",
+    "root": "sha256:6829147c2d143f41dd2207751a74566221a5a5cdfa94203e042ec3cb39953126",
+    "block_count": 21,
+    "matched": 21,
+    "offset": 0,
+    "limit": 80,
+    "rows": [
+      {
+        "block_id": "sha256:228c54bffe43dc8612a80b3ba55131b94a32082ebf492bb62cbbab1058a8d4a1",
+        "memory_type": "procedural",
+        "title": "Pasar de una descripci\u00f3n verbal a un modelo simulable",
+        "detail": "Transformar los enunciados que describen un proceso en ecuaciones de nivel, flujo y auxiliares listas para simular.",
+        "resolvable": true,
+        "subject": "din\u00e1mica de sistemas",
+        "evidence_count": 1,
+        "steps_count": 7,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:cf3df8f8b1072e0e11d081a5ef4d517f14412c257a29ddefa880f4223e303b88",
+              "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:256686ab7e7335d5ce733b4717cc3e8a97f7b52703758ec1242134cd6c173e7e",
+        "memory_type": "procedural",
+        "title": "Calcular permanencia por el \u00e1rea bajo NS",
+        "detail": "Obtener el promedio de permanencia acumulando la cantidad de personas entre eventos.",
+        "resolvable": true,
+        "subject": "m\u00e9tricas de sistemas de colas",
+        "evidence_count": 1,
+        "steps_count": 4,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:7a8eb7a396085173eb1b073b354536ca9da35aa2b172f8bc515a450a7d543f3e",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3b50cced0f2700a0d5c21acf5f3377a91c60a58facca8cdfa4577fe17b13faec",
+        "memory_type": "procedural",
+        "title": "Etapas del proceso de simulaci\u00f3n",
+        "detail": "Desarrollar un estudio de simulaci\u00f3n desde el planteo del problema hasta la comparaci\u00f3n de escenarios.",
+        "resolvable": true,
+        "subject": "proceso de simulaci\u00f3n",
+        "evidence_count": 1,
+        "steps_count": 7,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:d1282396beb937911f7610355a509ab6a943eb7a96a04527c89d58da2cf37e72",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:46d42ccbbb75c4e22408f712088fc346b240e6c7fb6cf8ca5277ba4e3a25d47b",
+        "memory_type": "procedural",
+        "title": "Construir la TEI y la TEF de un modelo",
+        "detail": "Representar qu\u00e9 eventos generan otros eventos y mantener el calendario de pr\u00f3ximas ocurrencias.",
+        "resolvable": true,
+        "subject": "metodolog\u00eda evento a evento",
+        "evidence_count": 1,
+        "steps_count": 7,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:1548698fb5f979df610fb052aea8ebc6e1700eaf71e975ac5e2938a3e59f7085",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:53bbb471f74114bf4437fc808a2550660abd6d38ecd60a916206a45f2aca45d7",
+        "memory_type": "procedural",
+        "title": "Avance de simulaci\u00f3n evento a evento",
+        "detail": "Actualizar un modelo din\u00e1mico saltando al pr\u00f3ximo evento programado.",
+        "resolvable": true,
+        "subject": "flujo de tiempo en simulaci\u00f3n",
+        "evidence_count": 1,
+        "steps_count": 9,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:2fa47c9a534dd55be25ab4cec0d7727a186b81b51fb91e94aa415d7b06230ce6",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:5a2b0ed2279ba47f0d8f02e2fc71076e42e64981d0f0b08b8a9071de2e4a2fb2",
+        "memory_type": "procedural",
+        "title": "Completar fila por fila una prueba de escritorio de una cola FIFO",
+        "detail": "Construir la traza de eventos de una cola de un servidor y obtener sus acumuladores y medidas finales.",
+        "resolvable": true,
+        "subject": "simulacion-prueba-escritorio",
+        "evidence_count": 1,
+        "steps_count": 7,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:aec0de9a2fea35cbfb81786de48f93bee5a6de0f3dc10f7704ccab3d2d863339",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:6e25f39d911e283868068a3de1559717aa181e3be429bbeb06a8efd28ff46502",
+        "memory_type": "procedural",
+        "title": "Construir una rutina de aceptaci\u00f3n y rechazo rectangular",
+        "detail": "Generar valores de una densidad acotada mediante puntos uniformes bajo su curva.",
+        "resolvable": true,
+        "subject": "generaci\u00f3n de variables aleatorias",
+        "evidence_count": 3,
+        "steps_count": 8,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:7ffc28c9f84b2201d81d12f6d129e92fa4f4ed976a19d97fce6434050be6274e",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:7c8e1785cd12bd84270ae9d11d0e238f3d83959d7f5ee85130af4bb2ffcc6b0d",
+        "memory_type": "procedural",
+        "title": "Simular arrepentimiento seg\u00fan la cantidad en el sistema",
+        "detail": "Decidir probabil\u00edsticamente si cada llegada se queda o se retira y calcular el porcentaje final de arrepentimiento.",
+        "resolvable": true,
+        "subject": "arrepentimiento en colas",
+        "evidence_count": 1,
+        "steps_count": 6,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:4bf43db417554512579da2548b32379b8f500f746ab44009dcd13a571250c0a3",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:8a1aa2fbe1b5713c82b3ac8ef4d8ef0532b025619a3b6d50a6ec130a371ff558",
+        "memory_type": "procedural",
+        "title": "Simular el modelo de stock a \u0394t constante",
+        "detail": "Recorrer d\u00eda a d\u00eda un modelo de inventario para obtener el costo de funcionamiento de cada combinaci\u00f3n de TP y SR.",
+        "resolvable": true,
+        "subject": "modelo de stock",
+        "evidence_count": 1,
+        "steps_count": 8,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:435e81b04bd46825f14b65a47c1696fd99644b8bc5a5ffa3967443818793c859",
+              "snapshot": "sha256:6fb8964e856691865e3319015a3b82094421b19f89b2dc4a3b7048a95f4bc125",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:90394e00ac93a34c8e9a092a3b4df0dbb178c23bc62d801a4e8846db67bf2034",
+        "memory_type": "procedural",
+        "title": "Vaciar el sistema despu\u00e9s del tiempo final",
+        "detail": "Finalizar una simulaci\u00f3n sin descartar a las personas admitidas antes del cierre.",
+        "resolvable": true,
+        "subject": "vaciamiento de sistemas de colas",
+        "evidence_count": 1,
+        "steps_count": 4,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:254f68eb203b3c5f8a335542027715e4089441162358035c5488cbb621d62770",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:9604a95dbb2660f58f95db4fa175af2eeecf8cad47e97e54b31eda96de4e4abf",
+        "memory_type": "procedural",
+        "title": "Completar y verificar una densidad con inc\u00f3gnitas",
+        "detail": "Obtener una densidad totalmente definida antes de construir su generador.",
+        "resolvable": true,
+        "subject": "generaci\u00f3n de variables aleatorias",
+        "evidence_count": 5,
+        "steps_count": 6,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:7cdc576406162fc7cfb710ec19f22a249b92d99d060cc9584882d94daf6549eb",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:9a37603de9799c92ed096a4744736e77fd4d8be307125af73ed4006925f9ab93",
+        "memory_type": "procedural",
+        "title": "Evaluar dotaciones de especialistas en una veterinaria",
+        "detail": "Comparar cantidades de especialistas en gatos y perros para reducir retiros sin atenci\u00f3n y medir la ociosidad.",
+        "resolvable": true,
+        "subject": "dise\u00f1o de escenarios de colas",
+        "evidence_count": 1,
+        "steps_count": 6,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:1fcc72a7d2956ae6ba9be961c95b34c269b8155b38a1a58cf995f09de7e4a918",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:9eacb2388514cda97ce392924908a57996da2b2a483aff8ad1cfefb56422cd34",
+        "memory_type": "procedural",
+        "title": "Proceso de modelado en din\u00e1mica de sistemas",
+        "detail": "Construir un modelo de din\u00e1mica de sistemas de un aspecto problem\u00e1tico de la realidad y usarlo para evaluar pol\u00edticas.",
+        "resolvable": true,
+        "subject": "din\u00e1mica de sistemas",
+        "evidence_count": 1,
+        "steps_count": 7,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:d5785a31701cf1888cb0bfc1461b2a8441c70dbbaa71b56172266a3bab90d235",
+              "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:a5a7715043d4fd9061f6a1c1f6d93c17f2f0a2d6044f7cbd14cb929cf1d7ba75",
+        "memory_type": "procedural",
+        "title": "Construir una rutina continua por transformada inversa",
+        "detail": "Generar realizaciones de una distribuci\u00f3n continua mediante su acumulada.",
+        "resolvable": true,
+        "subject": "generaci\u00f3n de variables aleatorias",
+        "evidence_count": 3,
+        "steps_count": 5,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:b9803a672d05dc0161e39535d1e007f90610e7d0f7b9f891498df981083dfb98",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:abe64209ccac03e04796bd88392e408174795de7ded59b3549c9b454fbb6812f",
+        "memory_type": "procedural",
+        "title": "Simular N puestos paralelos con una cola por puesto",
+        "detail": "Procesar evento a evento un sistema de servidores paralelos con colas separadas y medir la ociosidad individual.",
+        "resolvable": true,
+        "subject": "servidores paralelos con colas separadas",
+        "evidence_count": 1,
+        "steps_count": 8,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:edadc908dc6bbdc04f09ab68d815d15a189526420933a5adcd88c31cdc28f655",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:af3588d571fe250d925effb2206d171aa476bbb9dbecdfe7d6637fa9b2cc6b76",
+        "memory_type": "procedural",
+        "title": "Simular una cola \u00fanica con N puestos paralelos",
+        "detail": "Procesar llegadas y salidas evento a evento y obtener la ociosidad de cada puesto para comparar dotaciones.",
+        "resolvable": true,
+        "subject": "cola \u00fanica con servidores paralelos",
+        "evidence_count": 1,
+        "steps_count": 8,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:f777226a7f8d8088910ccd0b0e85a638dda3102a32cf4560ecb616d063a9341d",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:befad6127d64491b99eefc1ab680f6c00d1c17b4323a8fe92ceb52cde4b58b00",
+        "memory_type": "procedural",
+        "title": "Desarrollar el trabajo pr\u00e1ctico de generaci\u00f3n de distribuciones",
+        "detail": "Obtener funciones de densidad que ajusten datos reales y comprobar que pueden generar datos simulados coherentes.",
+        "resolvable": true,
+        "subject": "generaci\u00f3n de variables aleatorias con Python",
+        "evidence_count": 1,
+        "steps_count": 7,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:5e0587836d312bdec960183b4222d571d9479f14f0b0999fecdb9de09573d9e4",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:c3c0f4e3c42dddc9621e506fb92afb437ee65d10ddea617f26732dcadb4d0332",
+        "memory_type": "procedural",
+        "title": "Insertar el arrepentimiento en la rama de llegada",
+        "detail": "Decidir si una llegada entra o se retira sin alterar incorrectamente el estado del sistema.",
+        "resolvable": true,
+        "subject": "arrepentimiento en colas",
+        "evidence_count": 1,
+        "steps_count": 5,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:b8ce0c1c00c76de75bc2aab17732ed63f43db8ea59742db76bf82127c1bd8cdb",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:ea2a7f0f8261b5d052292ba1f72bee9b48fa6056e1dd321c9202f2805ae2501a",
+        "memory_type": "procedural",
+        "title": "Avance de simulaci\u00f3n por incremento constante",
+        "detail": "Actualizar un modelo din\u00e1mico mediante intervalos de tiempo de longitud fija.",
+        "resolvable": true,
+        "subject": "flujo de tiempo en simulaci\u00f3n",
+        "evidence_count": 1,
+        "steps_count": 8,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:33f0bafeef2cbcbb205c613f7aa41058a38fb7c00ffb4ab2ad937166826edffe",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:eb8ed5c85b2cc3fac0b31233f1abb3b4f2e77d375749eae272cc46e86fe24aac",
+        "memory_type": "procedural",
+        "title": "Guiar el estudio del TP3 siguiendo el resuelto y el origen de cada f\u00f3rmula",
+        "detail": "Acompa\u00f1ar a Alex en estos ejercicios con la secuencia que aclar\u00f3 las dudas durante esta sesi\u00f3n, comprobando aplicaci\u00f3n antes de dar el tema por dominado.",
+        "resolvable": true,
+        "subject": "generaci\u00f3n de variables aleatorias",
+        "evidence_count": 1,
+        "steps_count": 6,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:b8972aad2f0c2e73efe53f70846cbc1b7538ae82279e788526e1dd06f058542c",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:f587907269a590f006375eabbc345c766c9d4f8bd2be92c1cd1407efa1eb34c3",
+        "memory_type": "procedural",
+        "title": "Construir la l\u00ednea de tiempo de permanencias",
+        "detail": "Representar visualmente la permanencia de cada persona en intervalos discretos.",
+        "resolvable": true,
+        "subject": "simulacion-prueba-escritorio",
+        "evidence_count": 1,
+        "steps_count": 3,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 42,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:f0bba2cb95c9362cebb13152fb534a57c09bd7a111f5232bd0e5914586787a16",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      }
+    ],
+    "truncated": false,
+    "filter": null,
+    "installed": true,
+    "provenance": {
+      "state": "indexed",
+      "complete": true,
+      "scanned": 42,
+      "unreadable": 0
+    }
+  },
+  "warnings": [],
+  "error": null
+}

@@ -1,0 +1,3489 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "inspect.blocks",
+  "ok": true,
+  "data": {
+    "memory_type": "semantic",
+    "root": "sha256:e695f87ca04cfa817a9918a1cc7d7fcf05d2303f4f9c505c94fd6fdbdbcc9cad",
+    "block_count": 264,
+    "matched": 264,
+    "offset": 0,
+    "limit": 80,
+    "rows": [
+      {
+        "block_id": "sha256:0130d66d1ef598ebde09564eda9e2b2690ce002c95af5473d5b6196326fa48d5",
+        "memory_type": "semantic",
+        "title": "Programa y planificaci\u00f3n",
+        "detail": "",
+        "resolvable": true,
+        "origin": "catalog:class/tipo/Programa y planificaci\u00f3n",
+        "kind": "class",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:58e5740c1a2b39a1de2133863ff70d207b616a7fbc131a4c3480239c6cb13e9a",
+              "snapshot": "sha256:f174d31aada4e66599a8fa1bafe17b60c32c82dbad9903ff75bb4e974e77b864",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0206ea09ecafc5880202ba4a23d9fd80b86cea1fecd88a5641a288133606e578",
+        "memory_type": "semantic",
+        "title": "Datos como variables ex\u00f3genas no controlables",
+        "detail": "Los datos se observan en la realidad, no son controlables y se modelan mediante funciones de distribuci\u00f3n de probabilidad; la simulaci\u00f3n genera valores compatibles con esas distribuciones mediante m\u00e9todos como funci\u00f3n inversa o rechazo.",
+        "resolvable": true,
+        "subject": "variables dato",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:4e1c6dba1c465f0dc7d6429678c180a7a3d84df7d451c6c8dded548ed6d9185e",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:02ef2046bd77be50e93e1b01e5bd6fbbac383a724e4af2d03001af9729ebb8ee",
+        "memory_type": "semantic",
+        "title": "Cu\u00e1ndo recurrir a la simulaci\u00f3n",
+        "detail": "La simulaci\u00f3n resulta especialmente \u00fatil cuando experimentar u obtener informaci\u00f3n predictiva directamente del sistema real es dif\u00edcil, costoso, peligroso o imposible, y puede sustituir los pasos problem\u00e1ticos del procedimiento tradicional.",
+        "resolvable": true,
+        "subject": "fundamentos de simulaci\u00f3n",
+        "kind": "constraint",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:ae535adf42517c8f063adfa2d56487a98c4f29908038f6fd845d09808b5744b6",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:03fb88fa86f1f452420d59f2b6196a5485e8fa9334fbf12968d705fb7c0a8201",
+        "memory_type": "semantic",
+        "title": "Origen de x=a+(b-a)R1 e y=MR2 en rechazo",
+        "detail": "Las coordenadas de un candidato de rechazo provienen de los l\u00edmites del rect\u00e1ngulo envolvente, no de las rectas de la densidad. Multiplicar R1 uniforme por b-a genera una posici\u00f3n entre cero y esa amplitud; sumar a la sit\u00faa entre a y b. Multiplicar un segundo uniforme independiente R2 por M genera una altura entre cero y M. En el TP3 II, a=5, b=25 y M=1/15, por lo que x=5+20R1 e y=R2/15. M es una cota de altura, no una pendiente; y es auxiliar, no otra duraci\u00f3n ni probabilidad acumulada.",
+        "resolvable": true,
+        "subject": "generaci\u00f3n de variables aleatorias",
+        "kind": "formula",
+        "evidence_count": 4,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:1fd97a6bf92a73a13cc8200bf89b866b0350fcec1a07cd8200aa4ba699d42ad3",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:045626aa8d3594389399832b986b045c83807298be7cc5988b7fe5d21a250114",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:42e6f2d221ef3fe3d0a06382e81a5d5187560c39e9a570d196b2278e39cf229b",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0494f8247f4191922251bfb6e45604e6d51548351818107044c82789ffba28b1",
+        "memory_type": "semantic",
+        "title": "Hospital con m\u00e9dico famoso y ayudantes: TEI con condiciones",
+        "detail": "En el hospital, 85 % de los casos (baja severidad) esperan al primero de M ayudantes libres y 15 % (alta complejidad) son atendidos por el m\u00e9dico famoso s\u00f3lo si est\u00e1 libre; si no, se derivan. Datos: IA, tiempo de atenci\u00f3n de ayudantes TAy y del m\u00e9dico TAm; control: M; estado: NSay y TPSMF; resultados: porcentaje de tiempo ocioso del m\u00e9dico, porcentaje de pacientes derivados y promedio de permanencia. TEI: la llegada programa la siguiente llegada, una salida de ayudante SalidaAy(i) si NSay <= M y la salida del m\u00e9dico SalidaMF si TPSMF = HV; SalidaAy(i) se reprograma si NSay >= M; SalidaMF no programa eventos. TEF: TPLL, TPSAy(i) y TPSMF.",
+        "resolvable": true,
+        "subject": "sistemas de colas evento a evento",
+        "kind": "fact",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:713995ed79a8b99e7229db37ac7011817c3c5fd65acce397be86654f4008c4e0",
+              "snapshot": "sha256:947aae33eacdbea9dfeccf915e8500b69460e4674ee7b731b17f4d2c1a94b2f5",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:050cd4f4de3744895aa3adcdfb9f0341f2af22701bf70bf27aed842d42662817",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:ba9e77c403f0762deba32f75f7c2f2f8bf13b6a443d98b23d2a84c9a8d26f93e",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:06e762aaa501ec2f7a58ce109601b9933e5f1c4ec87809f9097ee97b54ee74d9",
+        "memory_type": "semantic",
+        "title": "An\u00e1lisis de sensibilidad",
+        "detail": "El an\u00e1lisis de sensibilidad estudia sistem\u00e1ticamente c\u00f3mo cambian las conclusiones de un modelo al variar los valores de los par\u00e1metros y las relaciones funcionales. La forma simple var\u00eda cada par\u00e1metro por separado un porcentaje; para captar variaciones conjuntas se usa Montecarlo: se sortean los par\u00e1metros seg\u00fan su dispersi\u00f3n, se simula muchas veces y se analiza estad\u00edsticamente la dispersi\u00f3n de las trayectorias. Sirve para saber si el modelo es robusto y d\u00f3nde est\u00e1n los puntos de actuaci\u00f3n m\u00e1s efectivos.",
+        "resolvable": true,
+        "subject": "din\u00e1mica de sistemas",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:211d7a7afc2593d5b5f754db0f73040c1a38cfe5fb9d66618f46aaf5d5e0db68",
+              "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:073223e2149edc445fd4d78b99c4526e2c33ebbcdbee0bde803c75bad0cbb5d4",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:5466e8a50884ee7ccf0b17a88fb5a18dfadb1add3b7c96a18dc01f6ccd8216f4",
+              "snapshot": "sha256:aa807341128c8316a420993a490d16c174ce11fe61a68f4e7df32c8aa9963785",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0a53a66b6d14024f837b59cf1094e88063333c91c5b93e761804a80f6877b379",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:b2038836ff1c888fd8ad9312d080831f8343f6e5f51759089e365da24e458d67",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0a5ef7e7c112938e33c38f9603a415d5b62720934242d81bb1b5e34966227984",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:9d24ac160137de3e482f4d3aef3f009c5291a610a8349c28f9eee71c0a56ae41",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0ada44e157ae421634f08abe192d7c43a197960a368c14064225fef313345478",
+        "memory_type": "semantic",
+        "title": "Relaci\u00f3n entre eventos y variables de estado",
+        "detail": "Las variables de estado describen la situaci\u00f3n evolutiva que se monitorea en el tiempo; un evento es un acontecimiento que modifica alguna de esas variables, por lo que los cambios de estado identifican los eventos relevantes del modelo.",
+        "resolvable": true,
+        "subject": "variables de estado y eventos",
+        "kind": "relation",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:75eee208eb1e8db543c582347bf25721c63a43006f613ab793ca5c8a8f653a94",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0b21da9e9e35ada20898d1e6990fe0be27c5783afcbb7124adc72c0f93e7fed4",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:6c19f42a3e835a26b3fd7e580b6d4f1b147a3f7fc9d1c88b80c06702c7f178c1",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0e8c2655a90f0df5ea29c9dae03c76e7204ee63c3e7b4165df6b2d7ce3488eff",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:4f3c422ecdecdb073c5fd78ab1dc7face06312f930efffccd463f5e542fe326e",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0ed82db294fcddb61484a2e3e1788d5c2e6869ae928aa0540ee7a20ab4ffbbb8",
+        "memory_type": "semantic",
+        "title": "Unidad 4 - Sistemas discretos",
+        "detail": "",
+        "resolvable": true,
+        "origin": "catalog:class/unidad/Unidad 4 - Sistemas discretos",
+        "kind": "class",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:4d9ceed596d7ab0c72756d0e9aef9183f5cd54af5a57c490cc55768e9eabc7d5",
+              "snapshot": "sha256:f174d31aada4e66599a8fa1bafe17b60c32c82dbad9903ff75bb4e974e77b864",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0f02fd8f764af9bab35e3243983d9c41e3c34cbe0ce1c222be5d522be5115622",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:23103235117c083b3e9a9897ac6b465255ff0f3ce38a96a7f6451a0d3d7442ca",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0f6d09510e05609243f16c256a3c22334abc05c6e7c25dcfa855424bfd029870",
+        "memory_type": "semantic",
+        "title": "Dise\u00f1o experimental para explotar el modelo",
+        "detail": "La explotaci\u00f3n del modelo requiere definir niveles y combinaciones de variables de control y el orden de los experimentos; luego el comportamiento observado debe recolectarse, procesarse e interpretarse en relaci\u00f3n con la realidad sobre la que se decidir\u00e1.",
+        "resolvable": true,
+        "subject": "dise\u00f1o de experimentos de simulaci\u00f3n",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:b74a894440f14723b7c6498c91688890af12c0115ea49c758b137ccb584ed9e6",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:1103e0c1d543942e2a54c80976b8cf176b64f8b2ca8349516ad7254e019ec371",
+        "memory_type": "semantic",
+        "title": "Relaci\u00f3n entre alternativas decisorias y resultados",
+        "detail": "Cada alternativa decisoria U\u1d62 se vincula con un resultado Y\u1d62 mediante la relaci\u00f3n Y\u1d62 = R\u1d62(U\u1d62); conocer esas relaciones permite predecir las consecuencias de cada acci\u00f3n y elegir la que mejor se ajuste al objetivo.",
+        "resolvable": true,
+        "subject": "simulaci\u00f3n y toma de decisiones",
+        "kind": "formula",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:6aa437fb4d366f6caef416a95dbaa4bac4a7001847c4d2227776a6a57cef7eda",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:15109b520da5e4899585165071c7b0c1af5bc692ca0352a2b383bb48a87a455c",
+        "memory_type": "semantic",
+        "title": "Control y resultado del caso de clases particulares en l\u00ednea",
+        "detail": "En el caso de clases particulares, la cantidad de profesores por materia para el turno tarde funciona como variable de control que se ensaya. El tiempo promedio de espera de los estudiantes funciona como variable de resultado y criterio de desempe\u00f1o que se busca minimizar.",
+        "resolvable": true,
+        "subject": "caso de simulaci\u00f3n de clases particulares en l\u00ednea",
+        "kind": "relation",
+        "evidence_count": 2,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:8fff10abbd1d61b5267cc9683800a563fd8d9e830e3836ca8963d8ba13a21e3a",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:1524262aa9e97eed0b83f9101fadc89c809b0eb98ce13db4b2aa32e4bd0ba56f",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:3c6072438e14988291e424ec3f17bebc87af6ce16bd899f4eb8cbb713db5b427",
+              "snapshot": "sha256:b9620b1d5fb1ed681dfcdde6aeb3e381f9cb298fcd53d7f68f628fe646df3df8",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:155e9537c6d22b2b2b60cb8cd9b10a2701ebc0f4177aaa740554b5b1a63b072a",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:1fa224e31dae5e0d38bd425b0b2dc9a22d08ae5f0913d435e5ec96dd37bf5213",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:16abb43012cab66decefc739a07a5de2a1f44767585b344abfbe994c8ac3a730",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:05bb66a3886238c1dd3e1f26ba52996fe4cdaffbb245efeb3867e8b485f5723f",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:175504d66b6bf5e8c02720793795f72e630264d042599b869c7f941ab47cb255",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:3689cec3f3bdc015c49d1bc754d54d3fbcf58aee4fe788af380bf9c7445ba16a",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:18b873ece14635f97b92791d57397c54fb61995b0d92a683aa3d55a66ad9890e",
+        "memory_type": "semantic",
+        "title": "Clave corregida del TP1 sobre modelo y utilidad de la simulaci\u00f3n",
+        "detail": "En la primera p\u00e1gina corregida del TP1 de la c\u00e1tedra Quiroga se acepta que un modelo es una representaci\u00f3n simplificada de la realidad. Tambi\u00e9n se considera verdadera la utilidad de la simulaci\u00f3n para reconocer variables importantes y sus relaciones, y se consideran falsas tanto la afirmaci\u00f3n de que los modelos usados sean est\u00e1ticos como la negaci\u00f3n de que la simulaci\u00f3n permita ensayar pol\u00edticas y reglas de decisi\u00f3n.",
+        "resolvable": true,
+        "subject": "TP1 de teor\u00eda de Simulaci\u00f3n, c\u00e1tedra Quiroga",
+        "kind": "fact",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:1d6033963b4eff2fac6530b21a038c274da095b13c7b073128ca21d55e9d97fb",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:18f5948238ea521c17b31fde5022ade67e34a0019aac6af832572d1651619c41",
+        "memory_type": "semantic",
+        "title": "Variables y eventos del modelo de stock",
+        "detail": "En el modelo de stock con \u0394t de un d\u00eda, los datos son las ventas diarias VD y la demora del proveedor DE en d\u00edas; las variables de control son el tama\u00f1o de pedido TP y el stock de reposici\u00f3n o punto de pedido SR; el estado es el stock ST disponible para la venta; el resultado es el costo de funcionamiento CFm (mensual, anual, etc.), compuesto por costo de almacenamiento (a1 por unidad por d\u00eda) y costo de emisi\u00f3n de pedido (a2 por pedido). Las ventas diarias son el evento propio, la llegada del pedido es el evento comprometido en \u0394t anteriores y la emisi\u00f3n del pedido es el evento que se compromete para \u0394t futuros; la TEF contiene la fecha de llegada del pedido FLL. Las ventas que no se pueden cubrir son ventas perdidas.",
+        "resolvable": true,
+        "subject": "modelo de stock",
+        "kind": "fact",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:1f529f09263f914448a883d46c8a90814b3ec55e30d20f27c3eeca4b47c5ae06",
+              "snapshot": "sha256:6fb8964e856691865e3319015a3b82094421b19f89b2dc4a3b7048a95f4bc125",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:199a200985c900702e6c036238ebc299aff9932b555ee00b47054334c6a542c6",
+        "memory_type": "semantic",
+        "title": "Atenci\u00f3n y derivaci\u00f3n seg\u00fan severidad",
+        "detail": "Los casos de baja severidad esperan al primer ayudante disponible, mientras que los casos de alta complejidad s\u00f3lo son atendidos por el m\u00e9dico principal si est\u00e1 libre y, en caso contrario, se derivan a otro hospital.",
+        "resolvable": true,
+        "subject": "colas con clases de prioridad y p\u00e9rdida",
+        "kind": "constraint",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:c2aedd442e414a737998d6d37ca43fb9d79c0a1a60f546fe171cf4c41cb4aded",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:19d64f19e87ff5306b40ee2a4c85f3a6e6551d5e27ca04a9220b2989747fa690",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:eb2cf1762bdc6f180a1e119f4abc5c7363770566bffdc136fdd847099575dcfc",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:1a6c76c4db4dd9a38b23f31243ab85f61cd642e5820e3d7ba7af1534d37d8cd5",
+        "memory_type": "semantic",
+        "title": "Colas con prioridad: variables y condiciones de atenci\u00f3n",
+        "detail": "En el ejercicio de dos puestos donde el puesto prioritario atiende s\u00f3lo su cola y el no prioritario atiende su cola s\u00f3lo si nadie espera en la prioritaria, los datos son IA y los tiempos de atenci\u00f3n de cada puesto, el control es impl\u00edcito, el estado es NSP y NSnoP y los resultados son promedio de permanencia, promedio de espera en cola y porcentaje de tiempo ocioso de cada puesto. TEI: llegada, salida prioritario y salida no prioritario; TEF: TPLL, TPSP y TPSnoP. Al analizar una llegada, el puesto prioritario inicia atenci\u00f3n cuando NSP = 1, y el no prioritario cuando (NSnoP = 1 y NSP <= 1) o (NSnoP = 0 y NSP = 2).",
+        "resolvable": true,
+        "subject": "sistemas de colas evento a evento",
+        "kind": "fact",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:342342ccca672acf9baa8d6b0bbd170123162421a820a00d0e4fe7fc5103c55d",
+              "snapshot": "sha256:947aae33eacdbea9dfeccf915e8500b69460e4674ee7b731b17f4d2c1a94b2f5",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:1bdba6f6e3d0255bfe8d7fac956e464a47dca8695cc68508087bf1a64c40b17c",
+        "memory_type": "semantic",
+        "title": "Variables end\u00f3genas generadas por la evoluci\u00f3n del modelo",
+        "detail": "Las variables end\u00f3genas se generan dentro del modelo, dependen de la evoluci\u00f3n del sistema y cambian con el tiempo; comprenden variables de estado y variables de resultado.",
+        "resolvable": true,
+        "subject": "clasificaci\u00f3n de variables",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:251aa5977c4a3eac78cb6d35c162c4a87da7148cf61a370f65b3291a9536f28c",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:1c62309e94dfaea7c61294bf11a74465ec4ad869e7f4c742b513eb7140d22c5a",
+        "memory_type": "semantic",
+        "title": "Incompatibilidad de especies en una sala de espera compartida",
+        "detail": "En la veterinaria, perros y gatos comparten sala de espera: una llegada que no puede iniciar atenci\u00f3n se retira si ya espera un animal de la otra especie; de lo contrario queda en la cola de su especialidad.",
+        "resolvable": true,
+        "subject": "colas con abandono condicionado",
+        "kind": "constraint",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:1120d2ff652e76589cd736df48e2afa3e36008aeded693e4804a73468dcf3859",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:1dcc928bf1d24c511ddaf7ef17bd124293e2085feb61e64e2b8555d81e3aaf16",
+        "memory_type": "semantic",
+        "title": "Variables de N puestos con colas separadas",
+        "detail": "Los intervalos entre arribos y tiempos de atenci\u00f3n por puesto son datos, N es el control, NS de i es la cantidad de elementos en la cola y servicio del puesto i, y el porcentaje ocioso de cada puesto es el resultado.",
+        "resolvable": true,
+        "subject": "servidores paralelos con colas separadas",
+        "kind": "relation",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:dfd94d2ef76ad355ea6659bf5c31417c588408036ddf39b703b4e1637db65c67",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:1eaf54b54740ae84bb5de17c814d3bdd7aa2d5020d17b9202214e32696066f82",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:d6c7b6fc3072cf1ca502d287cc62c980db3410dea07fb81deccaa10810ff317b",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:216d9d1c0e37146214270daf785febe8020bc0c970ea6a530fd2c07859cb4644",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:b7fca3f075c9fe738d7d3a88139e2b7300b1404cb8c15c4fda7f92391a760516",
+              "snapshot": "sha256:19304e2fb141399d6284bcd4fa25312c5ffe83936d18f0561b9abf3213ec942f",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:216df549794f00d400cdcb6daa88ac855d089538be9406e9ffd810c4e90a1ec1",
+        "memory_type": "semantic",
+        "title": "Informaci\u00f3n decisoria como respuesta esperada en el TP1",
+        "detail": "Ante la pregunta sobre qu\u00e9 tipo de informaci\u00f3n genera la simulaci\u00f3n, la respuesta marcada como correcta en el TP1 es informaci\u00f3n decisoria.",
+        "resolvable": true,
+        "subject": "TP1 de teor\u00eda de Simulaci\u00f3n, c\u00e1tedra Quiroga",
+        "kind": "fact",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:5cdafbfc5092209d0bd5242a1642ad3a1980467405dade4fc48dec8beeb9cf45",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:233e71395ff88bd6a1b0c78c494af8c82245be416e9356089847ee81ca47c992",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:29b944f2755f6b28cbed190523608a681c7b46f3183e5cd52c9091485b3e5cce",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:23a79cef313b85d76c51ef81f954a848e3a882bb01923dda65f3bd09572007b8",
+        "memory_type": "semantic",
+        "title": "Informaci\u00f3n cualitativa frente a datos num\u00e9ricos en el modelado",
+        "detail": "Los m\u00e9todos estad\u00edsticos consideran relevantes solo los registros num\u00e9ricos y ajustan el modelo a ellos; la din\u00e1mica de sistemas privilegia la informaci\u00f3n, aunque sea cualitativa, sobre c\u00f3mo interact\u00faan las partes. La informaci\u00f3n disponible decrece de los modelos mentales a la informaci\u00f3n escrita y a la cuantitativa, que es escasa; la din\u00e1mica de sistemas permite integrar las tres. Al integrarla mediante estructuras, el modelo genera comportamientos no triviales y produce conocimiento.",
+        "resolvable": true,
+        "subject": "din\u00e1mica de sistemas",
+        "kind": "fact",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:5d0d682af9e8f88392de00ddd1d5eb00faf5500a23b92ea32b673082aa28d48b",
+              "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:2493bdf0d0fbd65128027e578fdb2fb1b4ba8861bd80210a9739a5877031c30a",
+        "memory_type": "semantic",
+        "title": "Actualizaci\u00f3n de una llegada",
+        "detail": "Al procesar una llegada, T toma TPLL, NS y NT aumentan, STLL suma T y la pr\u00f3xima TPLL se obtiene agregando el siguiente intervalo entre arribos. Si el sistema estaba vac\u00edo, TPS se programa como T m\u00e1s el tiempo de atenci\u00f3n; si estaba ocupado, TPS no cambia. Cuando la llegada termina un per\u00edodo ocioso, STO suma la diferencia entre T e ITO.",
+        "resolvable": true,
+        "subject": "simulacion-prueba-escritorio",
+        "kind": "formula",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:aee52d4eea62c509319f1ffd7f4b6eed724f541258113c1e2314d5a869581cb8",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:267ecdda88ab1aaa9c769713dd44169150c86496f5d001672d2ab860d226d613",
+        "memory_type": "semantic",
+        "title": "TPs",
+        "detail": "",
+        "resolvable": true,
+        "origin": "catalog:class/tipo/TPs",
+        "kind": "class",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:bcc71c037b94241e32791ffddc3dc088b02f6f2685ec19e073b2719330982654",
+              "snapshot": "sha256:f174d31aada4e66599a8fa1bafe17b60c32c82dbad9903ff75bb4e974e77b864",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:26cf097f59a193595ce4263b2842ed2dfc117df171643ca75387a4a053fdbb19",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:fc345f783d76ff2bccaadd925d723ef9aaabe9fa7ee461a70d3679cebde3a7ef",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:289377844e6e0b1f3fc45377b5dae6892b3467c8a92fe1ea518faaf9da3644ed",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:d8f34aef76c123e774006f1df79533d53e1d3497a207669851e5a53005551091",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:28fbf5a29fec20026cfb3c7fbc797acae65d31948b2ab5edfb120d4e2f8dfa15",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:92ddca6ded5678f6bdfdeccc39100cf7eceab0b21c7aff042bfc86cebbded470",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:29ad828012b4c5b77352bf955d565b3c6f4a0449e3f818e33b75013910652c48",
+        "memory_type": "semantic",
+        "title": "Tabla de Eventos Futuros",
+        "detail": "La TEF contiene una variable por tipo de evento y cada variable guarda el instante en que ocurrir\u00e1 su pr\u00f3xima aparici\u00f3n; cuando un evento no est\u00e1 programado, su variable representa ausencia de ocurrencia futura.",
+        "resolvable": true,
+        "subject": "metodolog\u00eda evento a evento",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:6fb1b9776b50f4f9963f2fd042b13d97d163b789a0668dd2f03c03006eddcc52",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:2bcad765722324d04c7a6df8d4b35b08dd1d8f2dc2ca6d414d2997274e8810e8",
+        "memory_type": "semantic",
+        "title": "Ejercicio t\u00e9cnicos de aires acondicionados: variables, TEI y TEF",
+        "detail": "Una empresa repara equipos de aire acondicionado industriales que se rompen seg\u00fan una fdp entre 500 y 2500 horas; cada t\u00e9cnico repara en 2 a 5 horas seg\u00fan la falla y cuesta 840000 pesos anuales, y cada equipo parado cuesta 2000 pesos por hora. Datos: tiempo de reparaci\u00f3n y intervalo entre roturas. Control: cantidad de t\u00e9cnicos CTC. Estado: tiempo comprometido de cada t\u00e9cnico TCT(i). Resultado: costo anual (sueldos m\u00e1s equipos sin funcionar). TEI: la rotura de equipo es el \u00fanico evento y s\u00f3lo se programa a s\u00ed misma. TEF: TPRequi, tiempo de pr\u00f3xima rotura.",
+        "resolvable": true,
+        "subject": "metodolog\u00eda evento a evento",
+        "kind": "fact",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:0ff354395012694d6758b607ee4652342fb1ed1a61f4ae9f1cf7ad5990383032",
+              "snapshot": "sha256:e80cfcee6e782ee2d41fa6854c1ade2d1eda3a38c88683952d4a2be1883b9874",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:2bf4e3cbde4c27f8374c5d0d16e53d571c67eac396f8d3bc9111862328bea6c7",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:fa3e6a9f6bcedf9b3061e2d50f0bc432dae6592be3832ab2d6ca58993a4de71a",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:2c401e96d3e4bc55512c61806de342bffc9416b3491208b8129365f741ca34bb",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:fd8db1895bc9097d94636332c438afb18e35cb236f7f37aa6bbbde0e08456821",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:2e9cc049f22e43b417051ae04ca8d9d80f07920c9681c33769598dece3fbfb63",
+        "memory_type": "semantic",
+        "title": "Diagrama de influencias (diagrama causal)",
+        "detail": "El diagrama de influencias es un grafo orientado cuyos nodos son los elementos del sistema y cuyas flechas A\u2192B indican que A influye sobre B (B = f(A), sin conocer la forma de f); representa la estructura del sistema de modo cualitativo. Aracil prefiere 'diagrama de influencias' a 'diagrama causal' porque este \u00faltimo tiene connotaciones m\u00e1s fuertes.",
+        "resolvable": true,
+        "subject": "din\u00e1mica de sistemas",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:4be5292eccda2b9b3c14f0225e0dc0f641799fec01a504765686505b69e9d4e2",
+              "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:2f16ec7b80bfc396e8daf33923d8697aba1bb47712b8142070eb760ec2c286c0",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:2bf3d303cec5ccaeb55ee408b8e9a9d51a784f8fbd5abe2cd38884d1f4b8f791",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:32119054216ec5fdca368015d17281a4421509cedda279050c0231361dfe5580",
+        "memory_type": "semantic",
+        "title": "Clasificaci\u00f3n general de variables de simulaci\u00f3n",
+        "detail": "Las variables ex\u00f3genas se dividen en datos y variables de control, mientras que las variables end\u00f3genas se dividen en variables de estado y variables de resultado.",
+        "resolvable": true,
+        "subject": "clasificaci\u00f3n de variables",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:5ee70ad539704f6f19879cb0b69c5b6831f441a423800b7ab17ee4c639809cc5",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3384c660a8cfd4863403c66f6439a91a86eff6f1a46989e81f5e4949966a8176",
+        "memory_type": "semantic",
+        "title": "Clave corregida del TP1 sobre variables end\u00f3genas y de control",
+        "detail": "El TP1 identifica como end\u00f3genas a las variables que muestran la evoluci\u00f3n o se generan durante la simulaci\u00f3n. La variable que recibe un valor inicial, permanece sin cambios durante una corrida y permite ensayar hip\u00f3tesis de trabajo se identifica como variable de control.",
+        "resolvable": true,
+        "subject": "TP1 de teor\u00eda de Simulaci\u00f3n, c\u00e1tedra Quiroga",
+        "kind": "fact",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:80574c821b1b7a977dc788ba3465e742e4787432edc6bb5144395ac9394854fe",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:33dc14891b8824a7120a3510ac404519434f18b2a80769847d3893938840427f",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:f7e4863dfd860ff6e58e63ae3c6f40877dc42fa7822818bb714eec06ba144c09",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:357d41418b25031812b01a5d4b8de4d492543c920b003bfc82f1a2b8dae13421",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:3940f4e4a89a06d268391d1f8139c19c5d8a4f1d358a3404ce5c8acee0bebff1",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:36e3094e8411a0947dea9f1d201837f52601a528d5bb48c41c681f63cdc7775b",
+        "memory_type": "semantic",
+        "title": "Modelo de difusi\u00f3n de una epidemia",
+        "detail": "El modelo de epidemia de Aracil tiene un nivel, poblaci\u00f3n infectada PI; un flujo, tasa de contagio TC; y una auxiliar, poblaci\u00f3n vulnerable PV: PI(t+\u0394t) = PI(t) + \u0394t\u00b7TC; TC = IPC\u00b7TNC\u00b7PI\u00b7PV; PV = PT \u2212 PI, con par\u00e1metros IPC (infecciones por contagio), TNC (tasa normal de contagio) y PT (poblaci\u00f3n total). Contiene un bucle positivo PI\u2192TC\u2192PI y uno negativo PI\u2192PV\u2192TC\u2192PI, y genera crecimiento sigmoidal de PI. En el ejemplo DYNAMO: PI inicial 10, IPC 0.15, TNC 0.025, PT 100, DT 0.25, duraci\u00f3n 40.",
+        "resolvable": true,
+        "subject": "din\u00e1mica de sistemas",
+        "kind": "formula",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:2af5beae32e1a795f1926a4ad27a077c753b8d59d93e8435a0a99949cc8ca6a8",
+              "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:374046614fd44e3d7bd97cd83e6bcd77bc3edd2de7f6115873cf08c7066e6bc6",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:f5f4bc7f8631da277e4ef3552413fc144ce433c048fc83b48f5ae5b41f5a0abf",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3857f0ac14df3b1974946e4e8fda870b5d4484c85c700b96e71fe4ae215dd303",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:92378ec1512ff5fe880af1a383e3948d6f6c6ae4ef5d1a84e1c5c2cf3a3805ca",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:38625f6ac0c330ae396ab983bb7be8dbbcaa55feab201e5cec541ce801360928",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:e3a4c7d9834292c293378e3437ffac80fe606fbf9f8d458628eba89c1c59bd12",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:38645c199e90821b5f72c3ac185c67816f0c5c34c05ad799d4121d42d50c25af",
+        "memory_type": "semantic",
+        "title": "Arrepentimiento antes de ingresar a una cola",
+        "detail": "El arrepentimiento ocurre cuando una persona observa la cantidad presente antes de entrar y decide retirarse por la incertidumbre sobre cu\u00e1nto deber\u00e1 esperar; se representa mediante porcentajes condicionados por NS.",
+        "resolvable": true,
+        "subject": "arrepentimiento en colas",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:6eae0cdfc26ba55bd97c04ba898643e12174fa725db307a11ea0d9176fa9ffee",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:39314d2231ee90fb0714eeb2c12de0fdb0f5e0a4827a0c5ac98571069a18bf02",
+        "memory_type": "semantic",
+        "title": "Variables de nivel, flujo y auxiliares",
+        "detail": "Las variables de un diagrama de influencias se clasifican en tres tipos: de nivel o estado (acumulaciones cuya evoluci\u00f3n es la m\u00e1s significativa; su conjunto define el estado del sistema), de flujo (la variaci\u00f3n por unidad de tiempo de un nivel, dX/dt; cada nivel tiene uno o m\u00e1s flujos) y auxiliares (pasos intermedios para calcular los flujos a partir de los niveles). Un an\u00e1lisis dimensional ayuda: el flujo se mide en las unidades del nivel por unidad de tiempo.",
+        "resolvable": true,
+        "subject": "din\u00e1mica de sistemas",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:dad770a83d24e39d04febc353e48eebbc10be1b39718cacbcd000fd83367bcaf",
+              "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3996ad9c159d456962a912f37f96548d4ecfbd55e5ccdfcb571e52102fd5de66",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:ac47c3e06d83d8320cf0f606a1b4f269f2233d92aeb315e4161736d24b938add",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:39a7be7f08ff371a48fa5a9a3fbd7723a185b96bf735743bf81ae42d0416673b",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:86f89a73443e4f917ac0a6c52ec27fe238a2da9d0cd4067f8f68049b312e22c8",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3aea2962b28a4d8dc0493974cd0f1d5f963fd2a9ff28d6b0a133fc648a2e5f6c",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:0de6749e5c8fdee2bbdcf397ad978a3a61ac6968745010a26dd37f6bda978d53",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3b991cd3942f03ede83d028952ec9b3e5ad82e45d6895d6fa101afb9a8c48d84",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:d69e68fc1ed12614aa6cb780a71d66557041cd9aeab8e2bd5d96b7c93a8f8e4c",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3ca402249b7d0fdb816a77c88dd7a1b198bc1d1101e6b2d436c2621f0414321c",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:b6d970bcc6e9c573daef03e92e52d86f8b319aaf156d926339e143c6ee7dd440",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3ce3ba3b191e86e460070e90725943e9291ca3bf6499dffc1c59a8e2167478f2",
+        "memory_type": "semantic",
+        "title": "Siglas de una prueba de escritorio de cola",
+        "detail": "En una prueba de escritorio de una cola de un servidor: T es el tiempo del evento actual; NS es el n\u00famero de personas dentro del sistema, incluyendo atenci\u00f3n y espera; NT es el total acumulado de ingresos; TPLL es el tiempo de pr\u00f3xima llegada; TPS es el tiempo de pr\u00f3xima salida; STLL y STS acumulan las horas de llegada y salida; PPS es el promedio de permanencia; ITO marca el inicio de un intervalo ocioso; STO acumula el tiempo ocioso; PTO es su porcentaje; TF limita nuevas llegadas; y H.V. representa un valor muy grande usado cuando no hay un evento programado.",
+        "resolvable": true,
+        "subject": "simulacion-prueba-escritorio",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:55066aca2ce3ac9fef49fb1564206c22e0c5cd8794ec1a0e312c40d75ad41dac",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3d836bff4df59655b0e71f50af10bf557409bc931e16dea02dbb22232e993054",
+        "memory_type": "semantic",
+        "title": "Modelo, modelo mental y modelo inform\u00e1tico",
+        "detail": "Un modelo es una representaci\u00f3n simplificada de un aspecto de la realidad (como un mapa); en din\u00e1mica de sistemas interesa c\u00f3mo la estructura determina la evoluci\u00f3n temporal de las magnitudes relevantes. El modelo mental es la representaci\u00f3n informal que re\u00fane la experiencia de los especialistas y es el punto de partida; el modelo matem\u00e1tico son las ecuaciones; el modelo inform\u00e1tico es ese modelo programado en un computador para experimentar con \u00e9l.",
+        "resolvable": true,
+        "subject": "din\u00e1mica de sistemas",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:d3de769c5be79a8d95525f4dea525e1b9cd2391af53a0b99be27c9a8586628ff",
+              "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3e7006394f3c6dd44217fcf0ed1d03c4ed15b59f69bedf0340fbcf85302de47f",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:1ecad91023ec9e3d1944456185d59195aaea6404ecc8f29e60f3b1643b13f834",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:412a193a82e4de4e28113cced8b9186e072e69669a154e19ba778cf179d29a37",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:679488472a91ce940b8a1e7ef12d315bb298259dccc12bc16c05a5f478ba08fa",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:43a70e057741088239862732fec3946b1a37122fef36c52d55878010a85e8106",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:45bbbab54569ffb53b92bae485a21391c8033c844b54ad0e266c06aa8d9feabe",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:43b4ecd1b2e89578702cfc22c051ce40a118c2e4db0428e36538503458216093",
+        "memory_type": "semantic",
+        "title": "DYNAMO: tipos de ecuaci\u00f3n y notaci\u00f3n temporal",
+        "detail": "En DYNAMO cada ecuaci\u00f3n lleva una letra de tipo: l nivel, r flujo (rate), a auxiliar, c constante, n condici\u00f3n inicial. Los sufijos de tiempo j, k, l indican instantes (pi.k es el valor en k) y dos letras un intervalo (tc.kl es el flujo entre k y l); la l\u00ednea spec fija dt, length y savper.",
+        "resolvable": true,
+        "subject": "din\u00e1mica de sistemas",
+        "kind": "fact",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:c4876308041187e6b4013cf4bfb68123e6d036649953657c19099dc4a74b5eb1",
+              "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:44345ef844f19ccd548d9c2cc7e5bbdceb48b583a3455d58c5e5de1b836a5f8d",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:c73dacc26efc37ae719d794084a20dea25f4ca89a2fee461973be7a26db0bcf7",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:458093c39834e655f845ac93d108616fb3a9bb71c96c8976b73cb031931e2976",
+        "memory_type": "semantic",
+        "title": "Tabla de arrepentimiento del ejemplo de un puesto",
+        "detail": "En el ejemplo, con hasta tres personas nadie se retira; entre cuatro y seis se retira el cuarenta por ciento; entre siete y nueve se retira el setenta por ciento; y con diez o m\u00e1s se retira la totalidad.",
+        "resolvable": true,
+        "subject": "ejemplo de arrepentimiento para un puesto",
+        "kind": "fact",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:f7d72e0dfef05f408dfdc84026cee0f57f243aa0dbab7085a91627ca9fcba432",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4a9cb6165adc8e67e707382aa449daf770b728cb9293cf1cf39e6c78e14cc378",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:723f3a0fe0ea4b39a0fbf75af3a8191d8aee264fbeaf48236ed4d3ec96dc5dec",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4acec52dc6c0b6c2219d5427e470cba79cb87f4c7ccc7b87a68b5d145d4c7fa7",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:ea4a1adbd5d4071ef1faae1d3a4339931640ef5298bc4afd4d4221b91158693a",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4b381f587be0aaf181d0b857adfa95d19e6abca50bec06a9bfb84345d3b0f4e3",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:c2fdaf1f54ff4b2be86314cab08f76d21cc38df4d90d9d060ca32559fdd4c9f8",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4c8f5c1366b203793776efa3cf5aef57dd609189d88bdf8ea0108be392472c03",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:b4fc77808c565ca74241d67ab0ee7e168d9cf38b3772991a9be86c2ae1499182",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4cbcc308e1bd8ca273779e229c5a105ac4d764ed24095a3cbf861e24595e497e",
+        "memory_type": "semantic",
+        "title": "Controles y objetivo decisorio en la veterinaria",
+        "detail": "La decisi\u00f3n consiste en elegir cantidades de especialistas en perros y gatos para reducir los retiros sin atenci\u00f3n; as\u00ed, las dotaciones act\u00faan como variables de control y los porcentajes de retiro como variables de resultado.",
+        "resolvable": true,
+        "subject": "ejemplo de veterinaria",
+        "kind": "relation",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:085c286413488d382c7e63d267bd66e34a5616f2719b4d534fca81da81b691ae",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4d41acb5343c0a16a25df5e60cf452b9ea14b6b1612837a3b15b8329f1ef20e1",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:3a840fd656a06f44abdb3647fc17c560258fa020e2255ed9ee0f770db63d5b99",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4e41a813c1afea1ccc42e5a44248462e10eddaf4674e41e85a86563b36e886c9",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:ad9416fa45012ca876c5f04ca169d75f2a099ca1350c664705ae027d0397ecec",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4f4b3aa57384de0840e00b87817cbb5ed687f02fd49619691f85391b6eb15d39",
+        "memory_type": "semantic",
+        "title": "Relation \u00b7 classified_as",
+        "detail": "",
+        "resolvable": true,
+        "kind": "relation",
+        "evidence_count": 1,
+        "relations_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [],
+              "record_type": "derivation",
+              "provenance": "sha256:acae6f73a7ad6c110e345ad9b4574c149b9145df0340bba605a1726d00ffd688",
+              "snapshot": "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4f78b90abe3e7e99e5e87971fc6c4bccafafb1a62ea34e1c8d41fd4a6ec59ece",
+        "memory_type": "semantic",
+        "title": "Cadena unidireccional frente a realimentaci\u00f3n en la toma de decisiones",
+        "detail": "Es un error ver la decisi\u00f3n como cadena unidireccional (informaci\u00f3n\u2192decisi\u00f3n\u2192acci\u00f3n\u2192resultado): las decisiones se toman con informaci\u00f3n sobre los resultados de acciones previas, que a su vez fueron decisiones, por lo que la estructura correcta es de realimentaci\u00f3n. En un sistema complejo hay m\u00faltiples puntos de decisi\u00f3n, an\u00e1logos a los flujos, y m\u00faltiples bucles. Aracil desaconseja llamar 'lineal' a la cadena unidireccional y 'retroalimentaci\u00f3n' a la realimentaci\u00f3n.",
+        "resolvable": true,
+        "subject": "din\u00e1mica de sistemas",
+        "kind": "concept",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:98e54f1b813240a11fafb62fb3dd99133f39e9a90f083b89ed510b35440b4719",
+              "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:50ae2be6d27057cc52044fc04b2c306cbe62c1f3e6bdf2ccaadebb70ef648e73",
+        "memory_type": "semantic",
+        "title": "TEI de puestos paralelos con colas separadas",
+        "detail": "Una llegada siempre programa la pr\u00f3xima llegada y programa una salida del puesto elegido cuando su cantidad en sistema pasa a uno; una salida programa otra salida del mismo puesto cuando su cola a\u00fan conserva elementos.",
+        "resolvable": true,
+        "subject": "eventos de servidores con colas separadas",
+        "kind": "relation",
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 160,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:70b00a36978c10e6a61bba85673786db6542f4c1891eb4c4521922f2042cd6ae",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      }
+    ],
+    "truncated": true,
+    "filter": null,
+    "installed": true,
+    "provenance": {
+      "state": "indexed",
+      "complete": true,
+      "scanned": 160,
+      "unreadable": 0
+    }
+  },
+  "warnings": [],
+  "error": null
+}

@@ -1,0 +1,40 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "auth.trust_root",
+  "ok": true,
+  "data": {
+    "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+    "governed": true,
+    "authenticity": "authorized",
+    "pinned": true,
+    "pin": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+    "trust_root": {
+      "digest": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+      "revision": 1,
+      "namespace": "boltzmann.snapshot.v1",
+      "govern_quorum": 1
+    },
+    "keys": [
+      {
+        "fingerprint": "SHA256:9VoUJ2t4JR7Uuyc9cxmZYRTeXjQdosKgyyXCqOBCjPE",
+        "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEKkcAwC2gVVR4NlrKeD50syTUmffQ6AdQeFCtANkkeF",
+        "key_type": "ssh-ed25519",
+        "subject": "afiorenza@frba.utn.edu.ar",
+        "scopes": [
+          "ingest",
+          "commit",
+          "drop:canonical",
+          "redact",
+          "govern",
+          "propose"
+        ],
+        "since": 1,
+        "retired_from": null,
+        "compromised_from": null,
+        "active": true
+      }
+    ]
+  },
+  "warnings": [],
+  "error": null
+}

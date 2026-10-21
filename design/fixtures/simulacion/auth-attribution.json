@@ -1,0 +1,19 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "auth.attribution",
+  "ok": true,
+  "data": {
+    "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+    "verified": [
+      "afiorenza@frba.utn.edu.ar"
+    ],
+    "asserted": [],
+    "legacy": [],
+    "evidence_gaps": [],
+    "complete": true,
+    "fully_vouched": true,
+    "detail": ""
+  },
+  "warnings": [],
+  "error": null
+}

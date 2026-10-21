@@ -1,0 +1,47 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "project.show",
+  "ok": true,
+  "data": {
+    "name": "facultad",
+    "description": "Apuntes y material de la facultad, un brain por materia",
+    "config_file": "/Users/alexfiorenza/brains/facultad/vitruvio.toml",
+    "namespace": "docker.io/alexfiorenza",
+    "account": null,
+    "tag": "latest",
+    "brains": [
+      {
+        "name": "administracion-sistemas-informacion",
+        "path": "/Users/alexfiorenza/brains/facultad/brains/administracion-sistemas-informacion-v09",
+        "description": null,
+        "exists": true,
+        "repository": "docker.io/alexfiorenza/facultad-administracion-sistemas-informacion",
+        "explicit_reference": null,
+        "publish": true,
+        "selected": false
+      },
+      {
+        "name": "analisis-numerico",
+        "path": "/Users/alexfiorenza/brains/facultad/brains/analisis-numerico-v09",
+        "description": "Analisis numerico: metodos, error, estabilidad",
+        "exists": true,
+        "repository": "docker.io/alexfiorenza/facultad-analisis-numerico",
+        "explicit_reference": null,
+        "publish": true,
+        "selected": false
+      },
+      {
+        "name": "simulacion",
+        "path": "/Users/alexfiorenza/brains/facultad/brains/simulacion-v09",
+        "description": "Simulaci\u00f3n: apuntes y material de la materia",
+        "exists": true,
+        "repository": "docker.io/alexfiorenza/facultad-simulacion",
+        "explicit_reference": null,
+        "publish": true,
+        "selected": true
+      }
+    ]
+  },
+  "warnings": [],
+  "error": null
+}

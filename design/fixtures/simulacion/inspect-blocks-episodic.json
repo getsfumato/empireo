@@ -1,0 +1,512 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "inspect.blocks",
+  "ok": true,
+  "data": {
+    "memory_type": "episodic",
+    "root": "sha256:c0c01102eae5c837f9d0e52d8bac887aefa2caaec890916d3fc2fe195c64bee2",
+    "block_count": 9,
+    "matched": 9,
+    "offset": 0,
+    "limit": 80,
+    "rows": [
+      {
+        "block_id": "sha256:5c7ebf8ee23b9c79608b94e34fca6686621fff0cf85653643f42b85bd8f4a7f6",
+        "memory_type": "episodic",
+        "title": "Para el martes 8 de septiembre de 2026 se planific\u00f3 una clase virtual de Simulaci\u00f3n sobre almacenamiento intermedio y casos de TC/NS/AI, con ejercicios, un ejercicio individual de observar un diagrama e identificar eventos y otros elementos, y espacio de consultas.",
+        "detail": "Planificaci\u00f3n de septiembre de Simulaci\u00f3n seg\u00fan captura aportada el 2026-09-08. La imagen muestra mes y d\u00edas, pero no a\u00f1o: 2026 se infiere del contexto de la cursada y de la fecha de la captura. El timestamp representa \u00fanicamente la fecha planificada; no se informa horario. No acredita realizaci\u00f3n, asistencia ni entrega.",
+        "resolvable": true,
+        "occurred_at": "2026-09-08T00:00:00Z",
+        "tags": [
+          "simulacion",
+          "planificacion-clase",
+          "septiembre-2026",
+          "modalidad-virtual",
+          "almacenamiento-intermedio",
+          "tc-ns-ai",
+          "identificacion-de-eventos"
+        ],
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 18,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:f6c5f4e7dbeb687472be27d871238428dc2012271e2280d1387942e2ca89bd71",
+              "snapshot": "sha256:88ceb3b18c35601e3350fd98c2438001fc9fea5bc4c0c23b295a4ff225750d2f",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:5db420efd4975c14b0587fd76cc09138e89a69b1a8a5fa308b447fc58b934d7d",
+        "memory_type": "episodic",
+        "title": "Para el martes 18 de agosto de 2026 estaba planificada una clase presencial de Simulaci\u00f3n sobre metodolog\u00eda de avance evento a evento, el caso de un puesto y una cola, c\u00e1lculo de resultados y vaciamiento, junto con el Trabajo Pr\u00e1ctico N.\u00ba 1 de teor\u00eda individual.",
+        "detail": "Planificaci\u00f3n de pr\u00f3ximas clases del Aula Virtual de Simulaci\u00f3n. La fuente no informa aula ni horario; el timestamp representa \u00fanicamente la fecha planificada.",
+        "resolvable": true,
+        "occurred_at": "2026-08-18T00:00:00Z",
+        "tags": [
+          "simulacion",
+          "planificacion-clase",
+          "modalidad-presencial",
+          "avance-evento-a-evento",
+          "un-puesto-una-cola",
+          "trabajo-practico-1"
+        ],
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 18,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:bef70378f999698149c711a8ee695c77875612bf8a9a8d6f16e71c26612ffba3",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:789a1adcd527ccff383179a8eb7b612301b91b05cc726fc4bf4ca2b9a9dd86a8",
+        "memory_type": "episodic",
+        "title": "Para el martes 15 de septiembre de 2026 se planific\u00f3 en modalidad virtual el Trabajo Pr\u00e1ctico N.\u00ba 4 de Variables Aleatorias, obligatorio y grupal, con el grupo definido en el aula virtual. El cronograma indica BD Google Colab.",
+        "detail": "Planificaci\u00f3n de septiembre de Simulaci\u00f3n seg\u00fan captura aportada el 2026-09-08. La imagen muestra mes y d\u00edas, pero no a\u00f1o: 2026 se infiere del contexto de la cursada y de la fecha de la captura. El timestamp representa \u00fanicamente la fecha planificada; no se informa horario. No acredita realizaci\u00f3n, asistencia ni entrega.",
+        "resolvable": true,
+        "occurred_at": "2026-09-15T00:00:00Z",
+        "tags": [
+          "simulacion",
+          "planificacion-clase",
+          "septiembre-2026",
+          "modalidad-virtual",
+          "trabajo-practico-4",
+          "variables-aleatorias",
+          "google-colab",
+          "grupal",
+          "obligatorio"
+        ],
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 18,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:a15852eb6006694ccc3b34724c74ece7ec6b45158f018085413fd638575c4b31",
+              "snapshot": "sha256:88ceb3b18c35601e3350fd98c2438001fc9fea5bc4c0c23b295a4ff225750d2f",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:9faaf361a53ab937cb7a759aa76c39b04d50a7fbb6ad3aaae3c9c8cc3558ca9e",
+        "memory_type": "episodic",
+        "title": "En el sparring de Simulaci\u00f3n sobre variables aleatorias y el TP3, Alex trabaj\u00f3 la diferencia entre densidad, acumulada y generador, la inversa del ejercicio I y el rechazo del ejercicio II. Tras pedir explicaciones m\u00e1s lentas y seguir la resoluci\u00f3n concreta, manifest\u00f3 comprensi\u00f3n del origen de las coordenadas x e y y del criterio de aceptar puntos bajo la densidad.",
+        "detail": "Registro de una sesi\u00f3n documentada el 2026-08-30 en la tarea 01a01525-c6d1-7ff2-b658-72506a52dbc3. El timestamp ancla s\u00f3lo la fecha de registro; no afirma que el intercambio comenzara a medianoche ni fija las horas de los mensajes. La evidencia contiene extractos seleccionados y s\u00edntesis editoriales diferenciadas.",
+        "resolvable": true,
+        "occurred_at": "2026-08-30T00:00:00Z",
+        "tags": [
+          "simulacion",
+          "sparring",
+          "tp3",
+          "variables-aleatorias",
+          "transformada-inversa",
+          "aceptacion-rechazo",
+          "comprension-manifestada"
+        ],
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 18,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:630083a895faf29a5c2370d4759d0aff9bd6157095a07a8b278f903a175c7c69",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:a018f3ae0bcdaeeed19ed6774a13fbbee4fe8283fc00a19241aff4c9bc92ff94",
+        "memory_type": "episodic",
+        "title": "Para el martes 1 de septiembre de 2026 se planific\u00f3 una clase presencial de Simulaci\u00f3n: estudio de casos de colas y colas con prioridades; Trabajo Pr\u00e1ctico N.\u00ba 3 de Variables Aleatorias; espacio de consultas. Tarea indicada: estudiar tiempo comprometido y trabajar la idea de TP.",
+        "detail": "Planificaci\u00f3n de septiembre de Simulaci\u00f3n seg\u00fan captura aportada el 2026-09-08. La imagen muestra mes y d\u00edas, pero no a\u00f1o: 2026 se infiere del contexto de la cursada y de la fecha de la captura. El timestamp representa \u00fanicamente la fecha planificada; no se informa horario. No acredita realizaci\u00f3n, asistencia ni entrega.",
+        "resolvable": true,
+        "occurred_at": "2026-09-01T00:00:00Z",
+        "tags": [
+          "simulacion",
+          "planificacion-clase",
+          "septiembre-2026",
+          "modalidad-presencial",
+          "colas",
+          "colas-con-prioridades",
+          "trabajo-practico-3",
+          "variables-aleatorias",
+          "tiempo-comprometido"
+        ],
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 18,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:9168018bfc65aa2e0f184f7c73d5394bc561b0cb837b28cdc39c8cd925b752f7",
+              "snapshot": "sha256:88ceb3b18c35601e3350fd98c2438001fc9fea5bc4c0c23b295a4ff225750d2f",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:a11566c9ec96a77617862049ae0f0830ffb649c8682294cb60bb5d3c6f2f300c",
+        "memory_type": "episodic",
+        "title": "Para el martes 29 de septiembre de 2026 se planific\u00f3 en modalidad virtual el Trabajo Pr\u00e1ctico N.\u00ba 5: desarrollo grupal de un modelo de simulaci\u00f3n, obligatorio.",
+        "detail": "Planificaci\u00f3n de septiembre de Simulaci\u00f3n seg\u00fan captura aportada el 2026-09-08. La imagen muestra mes y d\u00edas, pero no a\u00f1o: 2026 se infiere del contexto de la cursada y de la fecha de la captura. El timestamp representa \u00fanicamente la fecha planificada; no se informa horario. No acredita realizaci\u00f3n, asistencia ni entrega.",
+        "resolvable": true,
+        "occurred_at": "2026-09-29T00:00:00Z",
+        "tags": [
+          "simulacion",
+          "planificacion-clase",
+          "septiembre-2026",
+          "modalidad-virtual",
+          "trabajo-practico-5",
+          "modelo-de-simulacion",
+          "grupal",
+          "obligatorio"
+        ],
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 18,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:bd8c40c2ec58297fa2ff2973950e54763836c74cc74095356e0eeb082d241219",
+              "snapshot": "sha256:88ceb3b18c35601e3350fd98c2438001fc9fea5bc4c0c23b295a4ff225750d2f",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:b497702899f3e284e616fd41aac05dea49ff9f2fd9f9383a638e03ba6a86e449",
+        "memory_type": "episodic",
+        "title": "Para el martes 22 de septiembre de 2026 el cronograma de Simulaci\u00f3n indica sin actividad por fecha de examen final.",
+        "detail": "Planificaci\u00f3n de septiembre de Simulaci\u00f3n seg\u00fan captura aportada el 2026-09-08. La imagen muestra mes y d\u00edas, pero no a\u00f1o: 2026 se infiere del contexto de la cursada y de la fecha de la captura. El timestamp representa \u00fanicamente la fecha planificada; no se informa horario. No acredita realizaci\u00f3n, asistencia ni entrega.",
+        "resolvable": true,
+        "occurred_at": "2026-09-22T00:00:00Z",
+        "tags": [
+          "simulacion",
+          "planificacion-clase",
+          "septiembre-2026",
+          "sin-actividad",
+          "examen-final"
+        ],
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 18,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:3743e354642a203216fa3e48e2116c7c66c4aebe4daa137205eb4e33618ad25b",
+              "snapshot": "sha256:88ceb3b18c35601e3350fd98c2438001fc9fea5bc4c0c23b295a4ff225750d2f",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:bac40c3cc3232fe78a0ae9f3a2bcbfdd1e75ff4897baf54d2a0a2bcda7e7ad96",
+        "memory_type": "episodic",
+        "title": "Para el martes 25 de agosto de 2026 estaba planificada una clase presencial de Simulaci\u00f3n en el aula 618, con explicaci\u00f3n de la tarea, repaso, el Trabajo Pr\u00e1ctico N.\u00ba 2 como ejercicio grupal de avance evento a evento y un espacio de consultas.",
+        "detail": "Planificaci\u00f3n de pr\u00f3ximas clases del Aula Virtual de Simulaci\u00f3n. La fuente no informa horario; el timestamp representa \u00fanicamente la fecha planificada.",
+        "resolvable": true,
+        "occurred_at": "2026-08-25T00:00:00Z",
+        "tags": [
+          "simulacion",
+          "planificacion-clase",
+          "modalidad-presencial",
+          "aula-618",
+          "avance-evento-a-evento",
+          "trabajo-practico-2"
+        ],
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 18,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:733fda73532c6604d84b8699c22e430dc88fde9a2b4082445ed7adfd6b976766",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:e58672a1508646a737f7a20abba93a830d43043fbf40c53a0840628fcb558a39",
+        "memory_type": "episodic",
+        "title": "Para el martes 11 de agosto de 2026 estaba planificada una clase virtual de Simulaci\u00f3n sobre conceptos te\u00f3ricos, el primer caso de un puesto y una cola, clasificaci\u00f3n de variables, TEI y un espacio de consultas.",
+        "detail": "Planificaci\u00f3n de pr\u00f3ximas clases del Aula Virtual de Simulaci\u00f3n. La fuente no informa horario; el timestamp representa \u00fanicamente la fecha planificada.",
+        "resolvable": true,
+        "occurred_at": "2026-08-11T00:00:00Z",
+        "tags": [
+          "simulacion",
+          "planificacion-clase",
+          "modalidad-virtual",
+          "un-puesto-una-cola",
+          "clasificacion-de-variables",
+          "tei"
+        ],
+        "evidence_count": 1,
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 18,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "derivation",
+              "provenance": "sha256:83410bd68d26dd09a8cf956c4e639eae9ea2d1fb2ed523503b777b95184f3ed2",
+              "snapshot": "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      }
+    ],
+    "truncated": false,
+    "filter": null,
+    "installed": true,
+    "provenance": {
+      "state": "indexed",
+      "complete": true,
+      "scanned": 18,
+      "unreadable": 0
+    }
+  },
+  "warnings": [],
+  "error": null
+}

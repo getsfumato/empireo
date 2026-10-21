@@ -1,0 +1,12 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "inspect.content",
+  "ok": true,
+  "data": {
+    "digest": "sha256:08bb2f679f75147944bad87173305cbcbd8c86c063986e8f73a14318bc5fb72c",
+    "path": "/Users/alexfiorenza/Documents/software_development/projects/sfumato/empireo/design/fixtures/simulacion/canonical-tp2-prueba-escritorio.md",
+    "size": 5974
+  },
+  "warnings": [],
+  "error": null
+}

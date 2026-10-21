@@ -1,0 +1,1141 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "inspect.blocks",
+  "ok": true,
+  "data": {
+    "memory_type": "provenance",
+    "root": "sha256:1d211c6e3a2edce68f7e015803c2ca4602fe5dae8eed2046e71c52f261421299",
+    "block_count": 641,
+    "matched": 641,
+    "offset": 0,
+    "limit": 80,
+    "rows": [
+      {
+        "block_id": "sha256:000dfda45941e8fa1c4fbc7d94631a1da3d7c489fb25cdde541c344c41951f5c",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:33dc14891b8824a7120a3510ac404519434f18b2a80769847d3893938840427f  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0033995f5c1d6ada18bde7e4b92034e8a5d61457d73f78b49ac07863e695eb5f",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:4e41a813c1afea1ccc42e5a44248462e10eddaf4674e41e85a86563b36e886c9  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:00526d7bc334e8bef7984247be8bf60664f8d1836c358a89060176ebc8b185b6",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:835520d37799027f51d3e47d97ad6f7a68325f4335ade713d6f1e5e414ee40a6  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:005ea662a9d31d6db5411fd3764a8f7a63818ad060d273fd1961fc342443e0c6",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:65d37d0468fdf53005ea2fb411bfd2afe601fb887213498c7e32b0bc890394ef  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0109d0dd2e07f5b630424b30900dc22a8a5ab8b764690acba1d53014cd4f7b54",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:8b5817adac8df5a78488efb3e8c6e640670671fa9d25fe4a9c1019150324417c  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:22Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:015f30b9703810f9610d9bcaf0188017da53d6f27439c91b9bc7087befc1e473",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:b497702899f3e284e616fd41aac05dea49ff9f2fd9f9383a638e03ba6a86e449  by afiorenza@frba.utn.edu.ar  2026-09-08T22:41:36Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:02a744c83b794c2498681ecfbad68285100eed8712a0e1a91795df3f3a83982a",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:9605792d93c57a22be5d49299dcc2995d0e22a5f0c566d2ed51c39e8bec0cac4  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:03bea8a480b1abd71a49be499ea12c7b30fa882c580280907a8e329b122eb86d",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:e6be094faf50591182e743ad0a2adcd90560e64ca9d740384d96e46eeeb90c3a  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:08Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:04528dd37f9a5bc97c4ab8c625ac6ded7a82d159e94eb33a0f13060b36470b39",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:8a1aa2fbe1b5713c82b3ac8ef4d8ef0532b025619a3b6d50a6ec130a371ff558  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:08Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0475e8fee8fff17a10c894249b339cc683ecaaac7ada9a2e2fe28ab3ec96b862",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:2ede388508ca2781583f242c08754d672c6aabd674024b104e717226415c7ad5  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:21Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:04eaa48fb5cad38fba0c1450ea6eeb5e8ac866b5c831fe68c409b89814b63507",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:bbc0182f059e80795b4d8dfc2e59758bde29178f7e7ed026c9d7d43a35dc4285  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:05bb66a3886238c1dd3e1f26ba52996fe4cdaffbb245efeb3867e8b485f5723f",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:16abb43012cab66decefc739a07a5de2a1f44767585b344abfbe994c8ac3a730  by afiorenza@frba.utn.edu.ar  2026-09-02T22:36:18Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:066a0ac22233ee7250611709a15078222a66a16c71c06f1ab17842cd882cfbac",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:38625f6ac0c330ae396ab983bb7be8dbbcaa55feab201e5cec541ce801360928  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:066ce85093260da3a7d08f4ff70baf468253d0f354878741e0faf2d40ee7954a",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:8cf3b6e0ab353ddf35fd3c8c86ca1834e8ed20f944cc2e4e5f6facffa8afbb5f  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:066f178601851b0738a80e81fe1f13ebee76d4de9e9c8c9c36618dde790f8684",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:667dc63b4e6024cd27bc18056ee4d46ea0087090feb0c87ebf46a12557bc216f  by afiorenza@frba.utn.edu.ar  2026-09-02T22:36:18Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:070491e59c310342209f856742a4a28953ede165d8e053888e7f358099f29dd4",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:f54d38a831a75840134ca519461e69de46df9873a1bd3310037c69ce5b8af6a5  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:07295d37ba368030e598365b73aab0aaf8ae2c529e4ae79510324726ce23f171",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:b8844ce7eccb4d8f1ef4453ce61ab13862a06a9465e78f8b3b9c01979b717988  by afiorenza@frba.utn.edu.ar  2026-10-13T12:32:07Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:074d95d49d68f859a61f0c75896f35a772023f789bd7729b5e4af4b938dbfe38",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:ffc020dceabff968246e7c346c7a6162131a80e4d19a5a8e2f6c15a92faf13e6  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:09Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:07b1c7c99d9ae71d5d81c35752725eedc28f1507b09678e3994147b982bc5476",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:844e457e69f2f5f5cbe74419f545357f7b0f302cbe6ef4894c9efd877788b1a4  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:080cc459865be2cce723cf84cc09219b7a297d1d6fd55a3d70415e960130ab07",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:08632004d7527ba47a56e8cd910cc525932559dd049b5e54b2700bebcd1c9559  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:21Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:085c286413488d382c7e63d267bd66e34a5616f2719b4d534fca81da81b691ae",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:4cbcc308e1bd8ca273779e229c5a105ac4d764ed24095a3cbf861e24595e497e  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0881580c035e4972e8a1bfa8371b9b79098c102e72e945b9f852748fd69a398a",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:3343e3f2bab66fa135bf10debb8350e8c7972c32c116b8e7942aaea275c79210  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:21Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:08b5259f651a5e570681d013495552bd2edd086486c3d1e71dc20cbcc2ec07ff",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:dc3c718b60ab93791ec0fc168c81be13def1fd8d9dd3e18126a2eebb8e5466c8  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:08fb911bacdf1e677a5b434142d335c3983864dfb057a64e09cfb84a8a266447",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:09bed85c8193ef2074f6d6178dfc014251f1340898e8411e782031a955302078  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:21Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:09abb7e4e67446486506d1d904c1c5945e2a464faa30850c2ee140cdfee81692",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:ef0032abc6d946411db9cab43af8721db2e0941fad9d85931cc007b84d80b02f  by afiorenza@frba.utn.edu.ar  2026-10-13T12:32:07Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0a2c9c8cc89c0dd2b01e4da770ef72f4fd32cbce7ad712246db35ce6e1f78476",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:7134c81055abb059cfaf16c8f43b9e75dba4518b6e6c087bc2e14963d99ce7dc  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0b2273157c8c7ed78a5d3839dab891f92dfce96e78c1b21cdc0e97f6484a8503",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:62909a7b866eea603fddf0546fccda1849776949ffe11d14c06295d83c654885  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0c2996a0c669661dd9b316c2b969a6e88c68660b98046ad4df42e3580a345abf",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:e3c7b161be8c087bb01306eb89076de4870158e56715e0fab1335099a53f7366  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0c7144f717be438440ac93bec25e55edfa1397ab431cb067fb94e1d53d47ad43",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:85ff86ed4849e79b5ac4b16738b0f307d691424b07715d1e97cbddaf22b47ff7  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:11Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0d291412ebe9550f9487c2f377a905edd6b0f20e2bbd6ac694aa8ad93c45e930",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:51f7a2aec7e6de1ae68369d91948b91d96ff29161eba54abbf42be43766850e8  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0d887238a49aca393667c37435841204877fc9a3f6e13625c220902e549d8c73",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:ed9e6608d4be1508d05eab64b95d8a01f1621158f6b18f5243069419f10638b4  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:09Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0de6749e5c8fdee2bbdcf397ad978a3a61ac6968745010a26dd37f6bda978d53",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:3aea2962b28a4d8dc0493974cd0f1d5f963fd2a9ff28d6b0a133fc648a2e5f6c  by afiorenza@frba.utn.edu.ar  2026-09-02T22:36:18Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0ed76678451726fb8081f2616d211b7cc18fe50f0ba6b3bc19247755d8403a26",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:8699b3556a6ea25e4dff3a32236f83b2f7f635ca66025c852608a10763cee3b1  by afiorenza@frba.utn.edu.ar  2026-10-13T12:32:07Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0ede4dc258294235274047d53e89c36cfc29c23d6ed89378b901ea2516f9b2ea",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:af509bb3b4832917773135cb5cdfe7417a7148be9a979ab7696687e5a8c0baa2  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0edefe9a280f2be20435fc3505b1b6129dea4cdf61b3b5f4ee21107e3569a9da",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:b6be1a38b60dfc75345abc7a8e8ccfe6ce2792e397feb140aa5c72a165f2ea12  by afiorenza@frba.utn.edu.ar  2026-10-13T12:32:07Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0fa77ed07ffd9c775435a198e8cc57dd0d14167de61f1bcc1d75c1854f3bce65",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:5db420efd4975c14b0587fd76cc09138e89a69b1a8a5fa308b447fc58b934d7d  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:0ff354395012694d6758b607ee4652342fb1ed1a61f4ae9f1cf7ad5990383032",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:2bcad765722324d04c7a6df8d4b35b08dd1d8f2dc2ca6d414d2997274e8810e8  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:09Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:101c369e210ea4fbb9fe93ab3eaed045237e0e28bc431e6b758353751fdaa037",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:d73e533080978858c2000250c8b6b1d1061a605be205792ad4cbf34607e628d5  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:10cfbdf0db4fcd604bedaeb3aba44c87758b87b7e37a9d33a0a7a034a786d882",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:0ed82db294fcddb61484a2e3e1788d5c2e6869ae928aa0540ee7a20ab4ffbbb8  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1120d2ff652e76589cd736df48e2afa3e36008aeded693e4804a73468dcf3859",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:1c62309e94dfaea7c61294bf11a74465ec4ad869e7f4c742b513eb7140d22c5a  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1140bbb14fff1159e96d8214f1a0c4a40d7c28f647892c32c92a27e82d011132",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:1524262aa9e97eed0b83f9101fadc89c809b0eb98ce13db4b2aa32e4bd0ba56f  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:32Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:116dbd72120397ac7d2aeac81ed83efd70a06c80b25b4cd622a66c5eb99d94e4",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:374046614fd44e3d7bd97cd83e6bcd77bc3edd2de7f6115873cf08c7066e6bc6  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:11ba165d57ff71df93b8130e70eda89bddeef5ab502a4f6d21e141ecdc29fa71",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:2bcad765722324d04c7a6df8d4b35b08dd1d8f2dc2ca6d414d2997274e8810e8  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:09Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:124e8f7df87acc9721cb3f8557f44b1c64085f943c62a57e8bb97fd6642699f0",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:c3c0f4e3c42dddc9621e506fb92afb437ee65d10ddea617f26732dcadb4d0332  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:13689b8384e166f3c08a61e3f0aac90021d710b71553e2ccaf185e328aba4fc1",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:0f6d09510e05609243f16c256a3c22334abc05c6e7c25dcfa855424bfd029870  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:13b521503f56ad6ea73af10deaaf89050f314f3b67f36e07d5c5069a11ed69c7",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:39314d2231ee90fb0714eeb2c12de0fdb0f5e0a4827a0c5ac98571069a18bf02  by afiorenza@frba.utn.edu.ar  2026-10-13T12:32:07Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:13fe7a773f1d541aaeb5c06ba9a6b2c2b4ad4e468ef0dd2e5f5902f9676b00db",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:99f9f544d5a1aafc88ddcfd009dcf94590288831716edca16f5f009d63cc3fe3  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:146bda082c6947ac12c699c1e1fc8e2f19f042c3ba795851d12027b3493f93ee",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:d7be1d3855b7ad175b837f21e20165daf1ddd973bf89cf4767f0c3d116d709cc  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:14839e3980f1d4e74bea07ba475ced4fb2909a7da83f61ded123bf1581b6058c",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:a6d7a5d1a8b9b19d519b7610472e9a9f1b5d79707d1db80ae6385234901dd61d  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:22Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1487551d211d857e1c52514a4830b8b7f038fd9924e2b62156275296e7fbdbfb",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:a027b03a720a3cc1c8966cb2d887c737aa3c6e7f5bfcaedd844a6da76e5f10ec  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:10Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:151304f147c05f3fd3356051eeb4841b6332ec2e73d0cadf307a342010891254",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:3aea2962b28a4d8dc0493974cd0f1d5f963fd2a9ff28d6b0a133fc648a2e5f6c  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1548698fb5f979df610fb052aea8ebc6e1700eaf71e975ac5e2938a3e59f7085",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:46d42ccbbb75c4e22408f712088fc346b240e6c7fb6cf8ca5277ba4e3a25d47b  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:15624631e31cab0b24ff0c5eaaf87dc4cc223a2b66a385a21ba0c0687ce2b46e",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:dd0a29c3b0329cb4faf05f20d91f27fea8e78f641353e1d13a04f09c3f383eef  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1609732e64be9461ce056aaead16e2b4a481ccce558e73e2d453b6a88197bced",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:073223e2149edc445fd4d78b99c4526e2c33ebbcdbee0bde803c75bad0cbb5d4  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:30Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:16548bfe5474a94b69cb675dfae2a83be79481da9f8e416da6ac6ad54d595c3e",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:4acec52dc6c0b6c2219d5427e470cba79cb87f4c7ccc7b87a68b5d145d4c7fa7  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:16f77e20bd6365833699d698abfad132c4bdd0844e38fdae7d296be93a0cb857",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:69e8305e556a8faa8ea8a0122dff5b9aca854f6912b34f23e7487f3a23c62f43  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:17797d64870338450d11da37d62d29eaa4d1cef8e630f91a4fa45aca5e61749a",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:a519541ff243c4ed770382aeaa2bc9291618bfca250104c17478c2e5670bbc6b  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:33Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:184cdcab089014ea201449d3425f65b266ff27d12768b8475dcf49264cfd70c1",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:bbc0182f059e80795b4d8dfc2e59758bde29178f7e7ed026c9d7d43a35dc4285  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1ae5c0d43a7174efd9b470cd56ce469ad04b9cda1cdb1465963069a05cd31cc3",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:4a9cb6165adc8e67e707382aa449daf770b728cb9293cf1cf39e6c78e14cc378  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1b40d74b63cf46eeaa4c2afec5c9ec2547c7b89bbe62d2cfef2a5809fadf07c6",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:5c7ebf8ee23b9c79608b94e34fca6686621fff0cf85653643f42b85bd8f4a7f6  by afiorenza@frba.utn.edu.ar  2026-09-08T22:41:36Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1b87b1ccdcdfa0af6c9fa09bd545b749b9d510a1d18dc8e4b35fb636de04b56d",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:fd67dde617f297e78d7f58b8485ac67dd2a73441f683e0261725bc7f797025b4  by afiorenza@frba.utn.edu.ar  2026-09-02T22:36:18Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1b94fe478e44781f05c0cbceac894a7b22420242efa71a4db72d080300284102",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:b143b9d27cbbd70221096bf84ec3c038ea28ddaf017daa91b50ffcdfbc39151d  by afiorenza@frba.utn.edu.ar  2026-09-02T22:36:18Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1baa1e374892fe12cf9973c5bd48fc5eacd8d02277352b82a4b4dc5b04166c07",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:38645c199e90821b5f72c3ac185c67816f0c5c34c05ad799d4121d42d50c25af  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1c112d8b17ff6b36576d902b90279aba44a4a9b775a9e59fe0eff9e19c635eb9",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:aa772a4ffcf2628ea5a3fa98c4742f6da0700eaf7625de43a35aad76296981b6  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1cd2194e69368ef6bf63eead021c8f5569ed15ef0cb560120e13b1827404680c",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:f95daab9bdc131554bffd9042383817c82fcf6334782bd794fe8fd2c32831c7d  by afiorenza@frba.utn.edu.ar  2026-09-02T22:36:18Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1d6033963b4eff2fac6530b21a038c274da095b13c7b073128ca21d55e9d97fb",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:18b873ece14635f97b92791d57397c54fb61995b0d92a683aa3d55a66ad9890e  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1d794fe675a6516492b8530e27f0a4676d73b40720d424e9baafebc705064d06",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:c50164e1437f445f4b8d19559c000e3ea82a872e6506416007e5dd3ff815acda  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1dd3acb194ca70be57862855e41d096aae9b7ab64ae606c3a955109a8a52764a",
+        "memory_type": "provenance",
+        "title": "registration",
+        "detail": "sha256:c6d2a43f269bfd561befc0f321d1a62fddd560f1fb6ca6c76bc7e1c4dd761f97  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:22Z",
+        "resolvable": true,
+        "record_type": "registration",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1e386c8efae6938c106a6bcf744109d8efe097884a8bc399e0a71dc2f1622e84",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:8d06123d6f9bb776ec9463896c13a7504fbef0e3c801923e7ae3e2b42eebbbde  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:30Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1e4c9783341214cef2743034e5b48e52f477e520fa2485d9e63aea44a4cf0bbf",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:b7ee6a1fb50aaa2618bda06721dd76b81f96642501ba40d1c3db5106ffb3ab93  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1e6853268b99be3442cf89d843f6a5eccbaec086645a19b3fa912b743b0d4d27",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:5c53950e2fa8af9dc61526140493d4a507be469ccfbae143ea00a576bfacd233  by afiorenza@frba.utn.edu.ar  2026-09-02T22:36:18Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1e9e1cff040efaa82fba9f65f22c2864c3ef765b27ebb1d21552c6cf2015bc56",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:85ff86ed4849e79b5ac4b16738b0f307d691424b07715d1e97cbddaf22b47ff7  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:11Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1ecad91023ec9e3d1944456185d59195aaea6404ecc8f29e60f3b1643b13f834",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:3e7006394f3c6dd44217fcf0ed1d03c4ed15b59f69bedf0340fbcf85302de47f  by afiorenza@frba.utn.edu.ar  2026-09-02T22:36:18Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1f15355c3cb11d5ceb2239d6f1ed1de61c3d87db23c1da0694383cd201004365",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:28fbf5a29fec20026cfb3c7fbc797acae65d31948b2ab5edfb120d4e2f8dfa15  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1f529f09263f914448a883d46c8a90814b3ec55e30d20f27c3eeca4b47c5ae06",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:18f5948238ea521c17b31fde5022ade67e34a0019aac6af832572d1651619c41  by afiorenza@frba.utn.edu.ar  2026-10-08T12:01:08Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1fa224e31dae5e0d38bd425b0b2dc9a22d08ae5f0913d435e5ec96dd37bf5213",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:155e9537c6d22b2b2b60cb8cd9b10a2701ebc0f4177aaa740554b5b1a63b072a  by afiorenza@frba.utn.edu.ar  2026-09-02T22:36:18Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1fcc72a7d2956ae6ba9be961c95b34c269b8155b38a1a58cf995f09de7e4a918",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:9a37603de9799c92ed096a4744736e77fd4d8be307125af73ed4006925f9ab93  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:1fd97a6bf92a73a13cc8200bf89b866b0350fcec1a07cd8200aa4ba699d42ad3",
+        "memory_type": "provenance",
+        "title": "derivation",
+        "detail": "sha256:03fb88fa86f1f452420d59f2b6196a5485e8fa9334fbf12968d705fb7c0a8201  by afiorenza@frba.utn.edu.ar  2026-09-01T18:10:23Z",
+        "resolvable": true,
+        "record_type": "derivation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:20a14adf221eeb53fb0b011daef6ea2b5a49782bedd00c826e2ebddbd3b29c23",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:bda7157052cd5ab301935488cd88ae87e6f1afb188811d9a2841d832bc3f8ffb  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      },
+      {
+        "block_id": "sha256:20be143ccb6191f7cea9a12aab468d83547519f6624cd348ea38f96c99e03f3c",
+        "memory_type": "provenance",
+        "title": "validation",
+        "detail": "sha256:667dc63b4e6024cd27bc18056ee4d46ea0087090feb0c87ebf46a12557bc216f  by afiorenza@frba.utn.edu.ar  2026-09-07T23:50:55Z",
+        "resolvable": true,
+        "record_type": "validation",
+        "authorship": {
+          "applicable": false,
+          "complete": true,
+          "provenance": null,
+          "claims": []
+        }
+      }
+    ],
+    "truncated": true,
+    "filter": null,
+    "installed": true,
+    "provenance": null
+  },
+  "warnings": [],
+  "error": null
+}

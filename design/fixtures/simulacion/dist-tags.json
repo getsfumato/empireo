@@ -1,0 +1,28 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "dist.tags",
+  "ok": true,
+  "data": {
+    "reference": "docker.io/alexfiorenza/facultad-simulacion",
+    "tags": [
+      "latest",
+      "vitruvio-preflight"
+    ],
+    "entries": [
+      {
+        "tag": "latest",
+        "kind": "default",
+        "branch": "main"
+      },
+      {
+        "tag": "vitruvio-preflight",
+        "kind": "release",
+        "branch": null
+      }
+    ],
+    "warnings": [],
+    "published": true
+  },
+  "warnings": [],
+  "error": null
+}

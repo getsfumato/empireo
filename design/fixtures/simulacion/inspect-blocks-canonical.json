@@ -1,0 +1,2523 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "inspect.blocks",
+  "ok": true,
+  "data": {
+    "memory_type": "canonical",
+    "root": "sha256:dd5813c72a157f6aa94ec8b6cc66c3ba2d7f60b55af9d90ad3ddfb5272abb98f",
+    "block_count": 53,
+    "matched": 53,
+    "offset": 0,
+    "limit": 80,
+    "rows": [
+      {
+        "block_id": "sha256:028798101b8f6705d709e34a1c7cf8fc40a73a853452696542a65389d34f2c91",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778764/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778764/native-v1",
+        "media_type": "application/pdf",
+        "size": 583491,
+        "blob": "sha256:8931a483cfb259214cb354ca674bab34e9b6e8ddae2d71b487f163dabc69cefa",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                },
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:b21721af7d3fa7ddb4b5df48255961c306336696bc16f9e0190451dfed21ce50",
+              "snapshot": "sha256:f0ac98f57869e390da0699f504f9eff04fc2fc974b072d8e648d1cfb7429f435",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:07988fc3ded837c5c9b9f144bd5fab15bde321c5edaef838920f221332dd74cd",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778765/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778765/native-v1",
+        "media_type": "application/pdf",
+        "size": 207822,
+        "blob": "sha256:db9433f1c154b3d48a134690940ac97986543751315392290eab9c8f72db93f8",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:e943de7580c3288b6d3bd913dd5b470b93eed6c019b807d83184f08fd21e57f2",
+              "snapshot": "sha256:55ea7463122b6d25236c4be6db7f0535654fddc7ddb203fff7609082206e1e75",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:08632004d7527ba47a56e8cd910cc525932559dd049b5e54b2700bebcd1c9559",
+        "memory_type": "canonical",
+        "title": "TP1_p1.jpg",
+        "detail": "/Users/alexfiorenza/Downloads/TPs RESUELTOS (Quiroga)/TP1_p1.jpg",
+        "resolvable": true,
+        "origin": "/Users/alexfiorenza/Downloads/TPs RESUELTOS (Quiroga)/TP1_p1.jpg",
+        "media_type": "image/jpeg",
+        "size": 680122,
+        "blob": "sha256:d4afa9197a8a2ba56c87cc3c2ec3136bb39a74ee99eb11d7429d1b1d15ed22e3",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:080cc459865be2cce723cf84cc09219b7a297d1d6fd55a3d70415e960130ab07",
+              "snapshot": "sha256:c32e74c8ec75f742358c93cd9c0ed89085a0c8b1bc2055dcdc8a555a1e6551f5",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:09bed85c8193ef2074f6d6178dfc014251f1340898e8411e782031a955302078",
+        "memory_type": "canonical",
+        "title": "diagrama-tp2-dos-colas-claro.html",
+        "detail": "/Users/alexfiorenza/.codex/visualizations/2026/08/18/01a01525-c6d1-7ff2-b658-72506a52dbc3/diagrama-tp2-dos-colas-claro.html",
+        "resolvable": true,
+        "origin": "/Users/alexfiorenza/.codex/visualizations/2026/08/18/01a01525-c6d1-7ff2-b658-72506a52dbc3/diagrama-tp2-dos-colas-claro.html",
+        "media_type": "text/html",
+        "size": 402215,
+        "blob": "sha256:de4ad4d4a6e1182b142716451ab47d1014740ad2b17935e36d9a203a1ae7ac6b",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:08fb911bacdf1e677a5b434142d335c3983864dfb057a64e09cfb84a8a266447",
+              "snapshot": "sha256:b1f37a4159adfa2a9f531710b18082ed4a8cf767b341d3ef40504e5e9fccf6b2",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:0a2b91597d7872cc8e832768f256360859f7747f51c831d66d7a3e4075a35ab0",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778761/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778761/native-v1",
+        "media_type": "application/pdf",
+        "size": 1193237,
+        "blob": "sha256:ba0e8458d7b21c45c621ef05158e252422624a39c7058b423be5e264164fa990",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                },
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:4d6fae61c4f5f4b3bf57cc3b0b57d4dcef91f36c688b227be3bef85630c60b87",
+              "snapshot": "sha256:d55d7da219f492a334fe4fb48a80bac2364dab1a163014662c8b52d5a63918e1",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:10c58bf3e8dcdeb9030e205d82eb14e9502729da7675b97bd04d08ac5c100c54",
+        "memory_type": "canonical",
+        "title": "Captura aportada por el usuario el 2026-09-08: planificaci\u00f3n de Simulaci\u00f3n, septiembre; a\u00f1o no visible en la imagen.",
+        "detail": "",
+        "resolvable": true,
+        "origin": "Captura aportada por el usuario el 2026-09-08: planificaci\u00f3n de Simulaci\u00f3n, septiembre; a\u00f1o no visible en la imagen.",
+        "media_type": "image/png",
+        "size": 103252,
+        "blob": "sha256:71ef748f1c9abeb4adfdee2d21108e519a5777713fea596c9925d26e315335ff",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:37914424f492b0ff4ca93d8f1a39f7478633c5b71f53340b0e6bcc21b681624a",
+              "snapshot": "sha256:a4ac4f493737cf9c9f9abb287f42ce8c448188cb731f28b088b0eab261dc094c",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:2ede388508ca2781583f242c08754d672c6aabd674024b104e717226415c7ad5",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778810/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778810/native-v1",
+        "media_type": "application/pdf",
+        "size": 1474405,
+        "blob": "sha256:9dcac3fc9a66d5397bf2aee4ce87b0c7269f8af58022c6b2ce246139c026064f",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:0475e8fee8fff17a10c894249b339cc683ecaaac7ada9a2e2fe28ab3ec96b862",
+              "snapshot": "sha256:2aa9124b3cfdac5f936728da5730686d74b4167a842d1bf7964e530542b3ba0c",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:31f9858e7aba1980b241964ad49cf42210f1ea73b303f1026659e88a4738b792",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778754/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778754/native-v1",
+        "media_type": "application/pdf",
+        "size": 16214462,
+        "blob": "sha256:b9e6be1466adc67b27dc7167954d86681c2fc0dbb19301f65d331a8bf3ae6fa2",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:ebfe9ba68fb9e67ef1ee89834b591286038eeb2361f989450e441c09d7dac0ab",
+              "snapshot": "sha256:60ac07aba6f159425e42220b2221865685f99bc21f689c9d2338b18c7d8a703c",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:333c6bf83bd887626ab58d0113c64f19d776229c829d1482a4e13ee1404c6578",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778800/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778800/native-v1",
+        "media_type": "application/pdf",
+        "size": 1607656,
+        "blob": "sha256:99e376897db6f1478f811bb3e0d8ca50d80bf74699699993144b66e86142c1e7",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:6c1908ff1a9ca4a796becf9db4753d5849638425c7c63b75160763565a2ca85f",
+              "snapshot": "sha256:99ae8e3f1a9a9f7bd511a5f34b8fe882cfd0116027d80caec9dac72b2a9c6e4e",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3343e3f2bab66fa135bf10debb8350e8c7972c32c116b8e7942aaea275c79210",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778796/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778796/native-v1",
+        "media_type": "application/pdf",
+        "size": 3893768,
+        "blob": "sha256:1ea239136c65eab686fce1cd8e04a79ef3c59ec53c2782dde27d3f7ab89684b0",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:0881580c035e4972e8a1bfa8371b9b79098c102e72e945b9f852748fd69a398a",
+              "snapshot": "sha256:2f3ada345410e9b5f139d89fdbd0182c64f264f6627fd1b1cef1dc00fd223225",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3599a8e165d7c08ca54c555e680334ee3ce3b2df60d4e2f21b48d653312214ac",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778803/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778803/native-v1",
+        "media_type": "application/pdf",
+        "size": 1440404,
+        "blob": "sha256:dbfaaf8cc2e0ded07d0472518d045c467bca289ca79eb2c73ff6d7dabe022844",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:e8ac306582f8dd924d4e25c757e9d792697e188811f5b7688e7343c51f10d8de",
+              "snapshot": "sha256:c3a61d609ffe6e8e6bf4600c135165d4925a0632c7bef0a17045fba1379d3f68",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:3b5dda4e5a452e914a9d6ea36abe6b58f6670b49b62c702d2a729dbaca15c163",
+        "memory_type": "canonical",
+        "title": "TP1_p2.jpg",
+        "detail": "/Users/alexfiorenza/Downloads/TPs RESUELTOS (Quiroga)/TP1_p2.jpg",
+        "resolvable": true,
+        "origin": "/Users/alexfiorenza/Downloads/TPs RESUELTOS (Quiroga)/TP1_p2.jpg",
+        "media_type": "image/jpeg",
+        "size": 395427,
+        "blob": "sha256:a75811bc2a15f6ed8a83bde75945aaa8dddbe8b6672a8168bcd9f8a56d26912a",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:f022a2b1f326690740a2763e33ef6e641e01b29f9622119f3f26ecc0f88d1c58",
+              "snapshot": "sha256:ea756704e2869c50a667e90a808e29386dd5ca7b59635cc5e67b3b11ff8fe50f",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:410a0701f3fb608a1887148ce0855fe103a7fa12b641865fac421014a2dd0c75",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778794/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778794/native-v1",
+        "media_type": "application/pdf",
+        "size": 1258690,
+        "blob": "sha256:6724c6da767314fef887f7a1100d84fca5e946174f82f7a94a60e380108d82c5",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:cac6e7f36d6b1def788015629fae5f47dd634dcc004a6d4db6905ee34d107e51",
+              "snapshot": "sha256:ef1ce1d83c5e8194023c22121963211072eef3f9cfc4037416c622bd72f2705d",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:448786798f4aea5ffd76604a4a99a94ea188db131892c8f3324d4503ad68e589",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778755/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778755/native-v1",
+        "media_type": "application/pdf",
+        "size": 454003,
+        "blob": "sha256:6f3ac8fbe00280db4a87c0926f6dcfa61e28d90e0fda05750b621313c65dd694",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:33696a3753bedffc065bead93eb9ba761714c8361fb2638312acfa8336f30c10",
+              "snapshot": "sha256:48a6310a2b36650ae19462abd292f13d383a6affc4aa17aef80d12b5bbb8680f",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4587a35472b0c60dc2bc65519dcc452e7e72ffd83e301e1cc7e8e4e30abaa3f2",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778757/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778757/native-v1",
+        "media_type": "application/pdf",
+        "size": 162067,
+        "blob": "sha256:1c2cc5805b25547a7c2a015ee699cd9b359bd487faea05ed73b8fa670b7a0ad8",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:3238670d9d624d89d57a0cd5d1d64abdbdbb4fb212865248b624bf0f655a794a",
+              "snapshot": "sha256:1964ac70f31922a78932d242daa5c49128401b8e00f2addbc0797272d395f446",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:4af6be94ecd9bdc28106f10ae5bc994d7baf9826d72ad3c04051b4b79aedd32c",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778789/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778789/native-v1",
+        "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "size": 368155,
+        "blob": "sha256:79dec30d0f87cf67bbbff8dc786426b66c0c5a6303e82944a0129ea2b791050a",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:c997165fd758ebeb8656b3fa2d60b82f5b0d1f78c426b9511572fd9d6ec00878",
+              "snapshot": "sha256:0c0e8218c414688300ee2967656dbf85a7d19b7b48a5b555ad8a9b1af9e98039",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:5490244230e8f1c5a0e7c2fc1d11ecafba3bcf770a4475bccef5d04c81cbea34",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778779/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778779/native-v1",
+        "media_type": "application/pdf",
+        "size": 64323,
+        "blob": "sha256:2b469c65c65d186fc2fb75f9ecbe07a977cf1b234e941ee88d8573db83c8607a",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:493501fcc486a4d6817246494a2ee8174a6f0dc67cccffdefd9a8177fc77b6fa",
+              "snapshot": "sha256:f56af10256676685b34c01f503da09d4f014782c3c01157e74a22bd00d18a0a5",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:5b423ed2fa6ec893a0875758ac304b9469d8b7a589438ece2b5ffcf09756701f",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778792/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778792/native-v1",
+        "media_type": "application/pdf",
+        "size": 1183313,
+        "blob": "sha256:e90a9caf4e1a0a5f10ebe92ae53a4d0782eb74d04042671c07ebf3355f0934a3",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:f4019a7f2eb989fb31fcde5782f3344e36fbe4f041097ce7cd8d189c869a2e78",
+              "snapshot": "sha256:b71f7cab05729f6bdabdaf74e0762a297f43b7a5a24dd0da63a313457b3f9e0d",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:5b8137234b27f73428b24a794397d2cf72d717744685333a75f371346856be4f",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778768/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778768/native-v1",
+        "media_type": "video/x-ms-wmv",
+        "size": 23471354,
+        "blob": "sha256:f88cd249f103654a17a765eb21bf740215fe9910349c6dcac7a44bfb1e21d085",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:62a0a80599a72d82accc870c80c9485a85b19f55abb0f80104f6c4428353e700",
+              "snapshot": "sha256:8acbd20236afa82027c74614ac4d56305abb7f39a3e49e2c6da8eab07e877bfd",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:61099b5a4d6acfe78e3e93660f470d7508311a6c2c9c54b4bdae62e780560bc0",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778788/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778788/native-v1",
+        "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "size": 1681158,
+        "blob": "sha256:08d396c3c56cdb8a991ffb8770b66de42db2882423cbb791479b213ca1d826ad",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:f70a2c684f8fed4c29936783fdb31c54a3dea70e85b3286b83276f52f8ba6942",
+              "snapshot": "sha256:6a07224cae6c1934e523fdde835a6e5167d901022e593dd420f94e875d0c06b1",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:63ae20d7744bf84228135f2acc1debc1441ecdd8c0459b8f15f3aa761289774d",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778805/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778805/native-v1",
+        "media_type": "application/pdf",
+        "size": 14240652,
+        "blob": "sha256:e66e96218b2aa95e8535b08ba571c2da2eca72d000467712107723b41134e940",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:43d258a0a25d8300aeab163c9c7522add9c63640f4c42b1af9a36ce5ecc6773a",
+              "snapshot": "sha256:fd67e3717c8bebce480f5d7e0a50d76f340289d2c04cb2070f4bf91dee172657",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:6d1dd75f85129935c1950444b2b6d6b8f3bd5c5a79067a34c9b6330d1cdf8783",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778807/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778807/native-v1",
+        "media_type": "application/pdf",
+        "size": 336365,
+        "blob": "sha256:609c523753622f80e6d419e63a4689db29b196f89cbb94eaac729a7207865520",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:fa7482df47bfa7b31677fce8458cf4b4ba8a3a8b12b8fb29a2d792d82d920ff3",
+              "snapshot": "sha256:66e139ca9a6c45a7d56cec90f19e893bdca535ac3421e9a488ed70f5a2eb8836",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:6d866e45f4e987ecabdb4f3a50abfabbae08b33c9017ca47c9e995ce76e3c1ca",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778784/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778784/native-v1",
+        "media_type": "application/pdf",
+        "size": 523299,
+        "blob": "sha256:dde03b83ccf61c9f45a8e546f38b82350b40f8fb400123276252da75aa5c4c33",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                },
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:b770b0c993bb5be70c0c93fb843f8b21c6d6cdef9fa573878abe3dd4329e9a74",
+              "snapshot": "sha256:24074919a5154bc9cd862e325bd4cff7eb4464b822c899129429a9dcec693fb8",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:6ee7f879b1f728e67a2c6024c2795a9aec18c932915c97bcbd0ddc7f204c399a",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778802/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778802/native-v1",
+        "media_type": "application/pdf",
+        "size": 742169,
+        "blob": "sha256:ca59cae0a30d30341f70b3b352fd17029e1af3cf6825fd7f5e3769df82653d14",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:c55ca4559b03875fd80b0eb7a0c9093ddd1298a0316ecd2b6968695277ac4126",
+              "snapshot": "sha256:ffda4cac457b6c22b82c24f5b41c45a2eea3fb3496706d1648fbb4f22fd3d798",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:6f09fab939cb7ea2d2b6ff65f7f3fd0f1b334eff9851572a6fdb33259058ac6d",
+        "memory_type": "canonical",
+        "title": "tp3-hoja-2",
+        "detail": "codex://threads/01a01525-c6d1-7ff2-b658-72506a52dbc3/attachments/10868FFE-770A-45F5-83EE-E81F5881FCCC/tp3-hoja-2",
+        "resolvable": true,
+        "origin": "codex://threads/01a01525-c6d1-7ff2-b658-72506a52dbc3/attachments/10868FFE-770A-45F5-83EE-E81F5881FCCC/tp3-hoja-2",
+        "media_type": "image/jpeg",
+        "size": 262300,
+        "blob": "sha256:45231109541cd0c1f088d8299a39f8179bf5a59128b5310c7d8296432d4233d2",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:302e9708e4376d8363876ee5bf65c35e57ee4e9ca5f714e4acb3c4044a8f0378",
+              "snapshot": "sha256:54e283b670a07622a7b8fe004328450f98923f2499ea37f7231c39f80db68fb4",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:70ca5a54261099b17b5fa542d61eec52af26ba08f14d2e533282f8b9814c770f",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778797/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778797/native-v1",
+        "media_type": "application/pdf",
+        "size": 1031854,
+        "blob": "sha256:d1edf1cbf5e976822c5309b326ba6dba7cf3ec01b98d6d801ba01cebb77100e6",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:7061a3b55ed681b813a326371ba62dd94f71128c8fdc900c1ab961791984ed2a",
+              "snapshot": "sha256:c36c61774465d94ba727f84af86e4c6a18abe7b9a936b433273efe3f311f70dc",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:77eff0154362f784e2ba0fa1ec56d7d4dc7fc8994a5f056fb7e3cdfc2e2b4a62",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778753/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778753/native-v1",
+        "media_type": "application/pdf",
+        "size": 120904,
+        "blob": "sha256:f89a9ef656ac3156a23477fdf48c5631ea86e230ebdda4cf2be13538cc1e7113",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:ee612d83c111086f181c86b94272e6a2e64e1eece0aa20132e7dea569dcc1c35",
+              "snapshot": "sha256:ea2568f51b56d8f6d504253f79f37090e1606d0f950f716834e1aeb1b0b1a7e2",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:7bea1d68a5159770635edc359c41e19e0d14404ba83b80e62ec9d8bf9ae94238",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778770/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778770/native-v1",
+        "media_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "size": 1058335,
+        "blob": "sha256:4aff362e0aee2f677fb341753ca1cd8394514283c8651f523863c1002ada5ce1",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:d255d32114504aa7a7bd9dd3ef9994b86366880f45d65995e17a8074c86c1415",
+              "snapshot": "sha256:34313d3b9325c6bc89795e8d72ca4f6cdb5e82d01a71b685fbb291c997670682",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:899ea5a8cf94302b49279521ea04fc707ec498d0dd02825b10fce4499129b8ae",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778756/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778756/native-v1",
+        "media_type": "application/pdf",
+        "size": 141152,
+        "blob": "sha256:dbf6d4566ead4512a903dffd059762f770692e1ce2d6e3ca77ac9acbd4776a2a",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:5fe52dbba8819c67dbdf8929b13dd9ed357ab2bb364a9c4efa4dfb8489d801dd",
+              "snapshot": "sha256:9c64c4b4b1a221a912cd446303a81eaa93fcbd16f76284d2c4dac3df6a07b2d6",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:8ab763eee8e3151cc25f893b8978fbe5d5f9e9df6cc6e42d05aaf2cdaaad70d1",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778769/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778769/native-v1",
+        "media_type": "application/pdf",
+        "size": 951573,
+        "blob": "sha256:e5bd8c425ed928a5761fabe5767c539745388967cbe2b2ad9bb824c8e4eee5fd",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:c3deddcccf54df9d17b3308a65448bda13c172fdb7dc3698ab5177fdb884d959",
+              "snapshot": "sha256:6fb146eb475b6777b5fe000fe33fe19dcbbb55e8312b61b7c211f30638ca2b37",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:8b213b6436ecc62bfbdb9a68aa61458b08b160d1f075480e0e433a09c8054a79",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778798/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778798/native-v1",
+        "media_type": "application/pdf",
+        "size": 2121739,
+        "blob": "sha256:6726f506b5683ac73407bf75496631c9412a90d87a886a4ca531bb56748896fd",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:7f59fa1e5a340415556a604d992655bbd4cf57042962356dd0e13565918ee418",
+              "snapshot": "sha256:0296fe81d17a8b41115d7572a7c1de350b41b16a23a512c2b7538f08586f5ba0",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:8b5817adac8df5a78488efb3e8c6e640670671fa9d25fe4a9c1019150324417c",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778767/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778767/native-v1",
+        "media_type": "application/pdf",
+        "size": 808929,
+        "blob": "sha256:44164bf91a1be4e6fc381040daeef40fd904772bdabc891b484d5fd04fd105c2",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:0109d0dd2e07f5b630424b30900dc22a8a5ab8b764690acba1d53014cd4f7b54",
+              "snapshot": "sha256:312e998b5542cf5cf0be7e53052c63b3311eab4563c545e7e82579e1399c1c27",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:9d742a8c3b5e953fd9924667ccee99d86e2ba150be636b99019983b85d1e720f",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778771/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778771/native-v1",
+        "media_type": "application/pdf",
+        "size": 866967,
+        "blob": "sha256:966324e61d8faca91e42b01786098c43c9c0ba9ba1793b27c1f3f98426e2b855",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:215dd952d8b1fde72dd23e0ea5c021f5133c07b3c17ae59e2dfcc9a0d195bb38",
+              "snapshot": "sha256:669bd0c179d2b2de6c3c3e0fa83d1c88c1677d62d6043e271f74c7966fdae87e",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:a4e3cbf24da579eb86703d05e327a30d3f4d5ba5a159aae23607e07de1c7136e",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778793/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778793/native-v1",
+        "media_type": "application/pdf",
+        "size": 1916612,
+        "blob": "sha256:b39d072f3b376416fb2815ae8cfa15bd11a288cc33875feea03ab1ac1f50523c",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:d118284e57a4b42a38f2a4ca9e6ccb9a82b4e342c7ae70805fa62d409de05d31",
+              "snapshot": "sha256:a17af9f955725cf4a9b0cae77886e242c42cafdafc27a1c5cf282b7b6a91feda",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:a6d7a5d1a8b9b19d519b7610472e9a9f1b5d79707d1db80ae6385234901dd61d",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778811/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778811/native-v1",
+        "media_type": "application/pdf",
+        "size": 922885,
+        "blob": "sha256:ed9a14db2d434ada8c6ddf687a5265485a5f7c66c873d9368d609d97fc498fbb",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:14839e3980f1d4e74bea07ba475ced4fb2909a7da83f61ded123bf1581b6058c",
+              "snapshot": "sha256:89a6ead894db846427c31c33d29f63f6d474f484abac6cf0f9247d8694ac94a3",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:b08cbe706dae4ddbe61829930685d43226f14a7b03adb9b45963d6c5e5f206e4",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778809/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778809/native-v1",
+        "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "size": 603733,
+        "blob": "sha256:2bbbe903fd7d1eee2944a7f9482a02919fab838bac66aa175f865e2edfc375d1",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:99a82acafc5378f6b87bccbfa858583f4f00e67dccdcb9b77c90fbe0deaaa508",
+              "snapshot": "sha256:de256c8a368380539e66f365bec36898351592ae6b73612055d59a3ed055b01c",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:b74e73a37ac6d16a19d6919a4c22b883dd584d2f1996400f79f1974a6675a3eb",
+        "memory_type": "canonical",
+        "title": "tp2-prueba-escritorio-resuelta",
+        "detail": "codex://facultad/simulacion/tp2-prueba-escritorio-resuelta",
+        "resolvable": true,
+        "origin": "codex://facultad/simulacion/tp2-prueba-escritorio-resuelta",
+        "media_type": "text/markdown",
+        "size": 5974,
+        "blob": "sha256:08bb2f679f75147944bad87173305cbcbd8c86c063986e8f73a14318bc5fb72c",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:c15322a81d2377825f515b214fc4e890aaa30debec6efd3801f11cd09489e911",
+              "snapshot": "sha256:24d8465cc42196d25f6f98656305ee22270e33ae33aece2d800621cd9e6c2ae7",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:b84ba15065583a0afd57c8cbcebd9042e2bd517ce7450ec1ca7d113be80761a0",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778795/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778795/native-v1",
+        "media_type": "application/pdf",
+        "size": 3031340,
+        "blob": "sha256:f6899a204fea25b48643949f37ce0f331b64f6a2a93411d328d4789cfdd0d255",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:5ab05517ee22e4aa14063be39a22f4056b6fe5a9aa5801cf1884f4a53cc1cd58",
+              "snapshot": "sha256:7e37a7e2ba6c22e99ae3eaf32cdb2402502d69e5ba1c7641a4912c6cf15ced63",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:c1c98d8f37f510be524475cbdfec1147f0017c63b09025d81a62128c14b906a1",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778804/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778804/native-v1",
+        "media_type": "application/pdf",
+        "size": 144204,
+        "blob": "sha256:c8dcdc4e9e586feeef40dec6633f553c6832bf34d7254871be44d348b486ca6c",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:96fa120f7e04e95f2735f38208bde619f7254774c4df5eb8485e0abbb45d9a6e",
+              "snapshot": "sha256:c72c10c4a49e68c27001cb9f19de0592df46531e239aa1aaba2ce1779f09e14c",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:c455e9917d5b9d94d01fa770f186130f462dd083da86752bdfbbafcaae4ee9e8",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778806/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778806/native-v1",
+        "media_type": "application/pdf",
+        "size": 8896283,
+        "blob": "sha256:5e2bf49099ef228e92c79a12325d80283d53414db2d91f63220ac570fb824b25",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:75b2d6eac18e6dadf7adea2d6a733bae99c154b5d999b7224fa65bcc1d20a624",
+              "snapshot": "sha256:ab4d07c168acdf0eda5c4d1e03a780c2e31af29c18588b4cb1d7bf8d0633516e",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:c6d2a43f269bfd561befc0f321d1a62fddd560f1fb6ca6c76bc7e1c4dd761f97",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778813/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778813/native-v1",
+        "media_type": "application/pdf",
+        "size": 6071463,
+        "blob": "sha256:7a2ad68e8db20899d4ddc8fa0d8d5aad02a4f7fdc028bfcd8bfe917f6df49da6",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:1dd3acb194ca70be57862855e41d096aae9b7ab64ae606c3a955109a8a52764a",
+              "snapshot": "sha256:a11a718c42f4d2fde6a18c756fbc55573ae1f904898bb97e1312c81c7a88c21f",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:c7c8bd23f4858f8826e278d365e542a0eee4447a59fceb2fd407ee9bf439a5f3",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778773/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778773/native-v1",
+        "media_type": "application/pdf",
+        "size": 657880,
+        "blob": "sha256:513096f8a0e994080ff9e92cb61a79e0995913346ead7e26c3527b8821b1c211",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "anthropic/claude-code",
+                  "kind": "agent"
+                },
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:ae06c2680fd6355cfde371232f5d060077adef44145581e9db3ae8a0192279bf",
+              "snapshot": "sha256:60bf3189f2b477b63fb2883c32c77ba8e5f8c4f0325f91eed942951c72ea1b47",
+              "actor_verified": false,
+              "snapshot_authenticity": "unsigned",
+              "snapshot_authorized": false,
+              "signature_subjects": [],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:c9010be9e0356ac31c64ce062222d9d93df86a5d32774d2af88dd03c3af2ca29",
+        "memory_type": "canonical",
+        "title": "tp3-hoja-1",
+        "detail": "codex://threads/01a01525-c6d1-7ff2-b658-72506a52dbc3/attachments/10868FFE-770A-45F5-83EE-E81F5881FCCC/tp3-hoja-1",
+        "resolvable": true,
+        "origin": "codex://threads/01a01525-c6d1-7ff2-b658-72506a52dbc3/attachments/10868FFE-770A-45F5-83EE-E81F5881FCCC/tp3-hoja-1",
+        "media_type": "image/jpeg",
+        "size": 240972,
+        "blob": "sha256:30f685cf4555d0ac2bfb0333a8ddd16f03619a24284b3fda7f7e39e284873e04",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:6dc8108209d03dcbd16171b19e6feee6a062316aa92a6354c92f30e33402af55",
+              "snapshot": "sha256:3b5f6a10ec59e00f60a449ffc1ecd63dd746c6394ced9a7bd812e6b9ec858187",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:cac5272b7c3a5ff844a366468f056c1af2ad05dd363e657430d29ee23e989046",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778801/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778801/native-v1",
+        "media_type": "application/pdf",
+        "size": 7584430,
+        "blob": "sha256:62e3b1b1125e5e5fe8e72fd697de74e7407693a33fa991d06ebcd3cbfbf96a45",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:47dad18db1b1e9235453c261dc19cb400018b0ec91bd251df7c011812bfe9029",
+              "snapshot": "sha256:fc9e868a0ad8147ad93398ad4ecebed4cad046cea94046157b5c974e93721eb5",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:cb0f8f4b7c3d13d83de9fa2cddfc990d0b4dd3ce7c871153514942d1d5120a44",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778791/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778791/native-v1",
+        "media_type": "application/pdf",
+        "size": 2725791,
+        "blob": "sha256:de7eec5954711a127d04f71909b69e507f8ae67e8819563bd801404eefacd6d9",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:7e0ff6678f836b1001f191052e82fdfee7b54e508acb3ef3af6b0e13e0339866",
+              "snapshot": "sha256:35fe565ff5437224a5ef8fd453ce18c9ca9560f9e9abec5a0d5fdb274dd2c0d5",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:d174a3365ab6cdb972554ff0966432bea23f9ec0568a8c8506f995c3eec577f7",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778799/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778799/native-v1",
+        "media_type": "application/pdf",
+        "size": 5929485,
+        "blob": "sha256:8099bb85153b0f465b11b66d9991b9e6e6d8995bdf8c85619b91908c5f01595c",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:5fecfeea1d90b8b9e585b238f7fc8e4d8ed6b8316fab69ec72983034d884773e",
+              "snapshot": "sha256:313579d8f0a442a0d7da182d35897c987b3dfc824f42e343658fa8d960ada603",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:d9c8935ac91aba1923586f3c0795227c34dc10a82de98aec0853506d0b94af49",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778790/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778790/native-v1",
+        "media_type": "application/pdf",
+        "size": 692302,
+        "blob": "sha256:e96a0df7d7e06c0d63dfa7eaa3adcdf8e333faad58b475de77a2327b12cac517",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:3ffa386be7a078f6aa53b41696b5b1a7c75c5bbfc47f3c28e55042e69c50161e",
+              "snapshot": "sha256:736bc66352526652532735901811bad114093dce6e40d39595e43f953a310e96",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:db4a1fd5cc554ee426bdc99f8ad99c8b7f93587d8ae60f959a71b806556401f9",
+        "memory_type": "canonical",
+        "title": "1778749",
+        "detail": "aulasvirtuales-cli://course/30030/resource/1778749",
+        "resolvable": true,
+        "origin": "aulasvirtuales-cli://course/30030/resource/1778749",
+        "media_type": "text/plain",
+        "size": 487,
+        "blob": "sha256:d48792e2bc7a7dff2e2918f42e05e5577177fc483f60b523c0e46468ad569e1e",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:c3bc1a9d13915803dfe4b5247f930e2f814b1203d36e7f3e32feb5b33d881e3c",
+              "snapshot": "sha256:74d7abde17d8d94f5a1213330db2f8bde528e469b35a99905a14a6331ebc9ab7",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:dc3c718b60ab93791ec0fc168c81be13def1fd8d9dd3e18126a2eebb8e5466c8",
+        "memory_type": "canonical",
+        "title": "extractos-y-verificaciones-v1",
+        "detail": "codex://threads/01a01525-c6d1-7ff2-b658-72506a52dbc3/sparring-variables-aleatorias/2026-08-30/extractos-y-verificaciones-v1",
+        "resolvable": true,
+        "origin": "codex://threads/01a01525-c6d1-7ff2-b658-72506a52dbc3/sparring-variables-aleatorias/2026-08-30/extractos-y-verificaciones-v1",
+        "media_type": "text/markdown",
+        "size": 12257,
+        "blob": "sha256:ba644df341ed4cab4b9e2655e02c2a457921af5455cc325dc1920f49ee46446b",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:08b5259f651a5e570681d013495552bd2edd086486c3d1e71dc20cbcc2ec07ff",
+              "snapshot": "sha256:ae847780d9269f3654d64c48e3573e8bbc898b8a4075829fcd2ba544877ed0d8",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:e5e5aba8276146d5d3d9420363a8e4a4bc3ee778cc50307114c2f7a67b3b3de0",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778766/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778766/native-v1",
+        "media_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "size": 629042,
+        "blob": "sha256:65bafa9ca7c0549a919ebd0d05cb9aa664c1095453853a787af357d860953f22",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:8ec7fe5f3de0a6961ef69ce5b9fae3467c7026759abe028d6580dbed49122ac3",
+              "snapshot": "sha256:c09ac283d0346633c459a16ab5ed06e6af6d99bc7444f5ca37a702f201c27010",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:ed2877749f1ca3cbf70bf1cb80c496c02dbb427ca74c3cbe2c39557be93a018c",
+        "memory_type": "canonical",
+        "title": "tp3-hoja-3",
+        "detail": "codex://threads/01a01525-c6d1-7ff2-b658-72506a52dbc3/attachments/10868FFE-770A-45F5-83EE-E81F5881FCCC/tp3-hoja-3",
+        "resolvable": true,
+        "origin": "codex://threads/01a01525-c6d1-7ff2-b658-72506a52dbc3/attachments/10868FFE-770A-45F5-83EE-E81F5881FCCC/tp3-hoja-3",
+        "media_type": "image/jpeg",
+        "size": 1467913,
+        "blob": "sha256:0431d052888adf1fc91da30a8cbf5398cc238c0cef0316bf583994585354bbd6",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:d4118365f50293e1e9718c37f5a98ae82d8016b63cd1f7863e717a250157c625",
+              "snapshot": "sha256:4677d7748147a97e86a46fd58d291cdff48fe4420b2cc1a2cea30b04e6d4f283",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:f54d38a831a75840134ca519461e69de46df9873a1bd3310037c69ce5b8af6a5",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778812/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778812/native-v1",
+        "media_type": "application/msword",
+        "size": 860160,
+        "blob": "sha256:1485957868e7c14f2fad2b839e54112c88b17f55e0196ed5b27d6aa3e3bce07f",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:070491e59c310342209f856742a4a28953ede165d8e053888e7f358099f29dd4",
+              "snapshot": "sha256:dc25c43800facac03628102b75e165847331a6739808e169d73ae765767a2312",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      },
+      {
+        "block_id": "sha256:fe32cdd0d815d822f832e1f31b9aa792caf6121a8078dd17c151cf9d81467a5d",
+        "memory_type": "canonical",
+        "title": "native-v1",
+        "detail": "aulasvirtuales://courses/30030/resources/1778808/native-v1",
+        "resolvable": true,
+        "origin": "aulasvirtuales://courses/30030/resources/1778808/native-v1",
+        "media_type": "application/pdf",
+        "size": 3843107,
+        "blob": "sha256:ea676331ae3046095c94299bf4c05f21b0f8e5e84699240de665888ad74e5000",
+        "authorship": {
+          "applicable": true,
+          "complete": true,
+          "provenance": {
+            "state": "indexed",
+            "complete": true,
+            "scanned": 335,
+            "unreadable": 0
+          },
+          "claims": [
+            {
+              "actor": {
+                "id": "afiorenza@frba.utn.edu.ar",
+                "kind": "human"
+              },
+              "assisted_by": [
+                {
+                  "id": "openai/codex",
+                  "kind": "agent"
+                }
+              ],
+              "record_type": "registration",
+              "provenance": "sha256:d0e0d8231919fc3709d44cfff3407f14896b34c0fb1894c123be81da79262870",
+              "snapshot": "sha256:343786477d100da1a387878142d4c339a801a80ef3c3d9aedb203a9fdf0c4679",
+              "actor_verified": true,
+              "snapshot_authenticity": "authorized",
+              "snapshot_authorized": true,
+              "signature_subjects": [
+                "afiorenza@frba.utn.edu.ar"
+              ],
+              "trust_root": "sha256:c2045a135e2f74b9cb4725d77d54481c2dc765d64c8f46f196235f517c21e434",
+              "pinned": true,
+              "complete": true
+            }
+          ]
+        }
+      }
+    ],
+    "truncated": false,
+    "filter": null,
+    "installed": true,
+    "provenance": {
+      "state": "indexed",
+      "complete": true,
+      "scanned": 335,
+      "unreadable": 0
+    }
+  },
+  "warnings": [],
+  "error": null
+}

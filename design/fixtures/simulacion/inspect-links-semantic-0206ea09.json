@@ -1,0 +1,66 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "inspect.links",
+  "ok": true,
+  "data": {
+    "block": "sha256:0206ea09ecafc5880202ba4a23d9fd80b86cea1fecd88a5641a288133606e578",
+    "records": [
+      {
+        "block_id": "sha256:4e1c6dba1c465f0dc7d6429678c180a7a3d84df7d451c6c8dded548ed6d9185e",
+        "record": {
+          "assisted_by": [
+            {
+              "id": "openai/codex",
+              "kind": "agent"
+            }
+          ],
+          "record_type": "derivation",
+          "block": "sha256:0206ea09ecafc5880202ba4a23d9fd80b86cea1fecd88a5641a288133606e578",
+          "derived_from": [
+            "sha256:899ea5a8cf94302b49279521ea04fc707ec498d0dd02825b10fce4499129b8ae"
+          ],
+          "actor": {
+            "id": "afiorenza@frba.utn.edu.ar",
+            "kind": "human"
+          },
+          "at": "2026-09-01T18:10:23Z",
+          "task": "migration:sha256:96fd8d343f40c9b17fcb5310f6083c55f69d2d9ef38666739817df5be69b9fec"
+        }
+      },
+      {
+        "block_id": "sha256:89b96d4d79f285317fb6f72d3b294bb9d5542c2802a9fb793b2d161795cdc3f6",
+        "record": {
+          "record_type": "validation",
+          "block": "sha256:0206ea09ecafc5880202ba4a23d9fd80b86cea1fecd88a5641a288133606e578",
+          "verdict": "validated",
+          "checks": [
+            "vitruvio:migration/current-state"
+          ],
+          "actor": {
+            "id": "afiorenza@frba.utn.edu.ar",
+            "kind": "human"
+          },
+          "at": "2026-09-01T18:10:23Z",
+          "task": "migration:sha256:96fd8d343f40c9b17fcb5310f6083c55f69d2d9ef38666739817df5be69b9fec",
+          "assisted_by": [
+            {
+              "id": "openai/codex",
+              "kind": "agent"
+            }
+          ]
+        }
+      }
+    ],
+    "count": 2,
+    "count_exact": true,
+    "truncated": false,
+    "provenance": {
+      "state": "indexed",
+      "complete": true,
+      "scanned": 2,
+      "unreadable": 0
+    }
+  },
+  "warnings": [],
+  "error": null
+}

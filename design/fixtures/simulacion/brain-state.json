@@ -1,0 +1,215 @@
+{
+  "vitruvio": "0.31.0",
+  "command": "brain.state",
+  "ok": true,
+  "data": {
+    "brain": "/Users/alexfiorenza/brains/facultad/brains/simulacion-v09",
+    "brain_origin": "flag",
+    "state": {
+      "boltzmann": 1,
+      "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+      "retained": [
+        "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+        "sha256:31027096901507f20c1aef13c0aee28c62e8b9b9fe53777872bba7f0b80d58a6",
+        "sha256:b9620b1d5fb1ed681dfcdde6aeb3e381f9cb298fcd53d7f68f628fe646df3df8",
+        "sha256:aa807341128c8316a420993a490d16c174ce11fe61a68f4e7df32c8aa9963785",
+        "sha256:19304e2fb141399d6284bcd4fa25312c5ffe83936d18f0561b9abf3213ec942f",
+        "sha256:34af20234606ad07a2d427de9a1b0bad31af3dda1830d422fcdc42c551259a78",
+        "sha256:947aae33eacdbea9dfeccf915e8500b69460e4674ee7b731b17f4d2c1a94b2f5",
+        "sha256:e80cfcee6e782ee2d41fa6854c1ade2d1eda3a38c88683952d4a2be1883b9874",
+        "sha256:6fb8964e856691865e3319015a3b82094421b19f89b2dc4a3b7048a95f4bc125",
+        "sha256:24074919a5154bc9cd862e325bd4cff7eb4464b822c899129429a9dcec693fb8"
+      ],
+      "origin": {
+        "reference": "registry-1.docker.io/alexfiorenza/facultad-simulacion",
+        "tag": "latest",
+        "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+        "partial": false
+      }
+    },
+    "snapshot": {
+      "digest": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+      "block_count": 988,
+      "installed": [
+        "canonical",
+        "episodic",
+        "semantic",
+        "procedural",
+        "provenance"
+      ],
+      "boltzmann": 1,
+      "modules": {
+        "canonical": {
+          "memory_type": "canonical",
+          "root": "sha256:dd5813c72a157f6aa94ec8b6cc66c3ba2d7f60b55af9d90ad3ddfb5272abb98f",
+          "composition": "sha256:8a1b439f606b55be0ff1c5c611517a5d82de48519a2084f1e22e01718d6f0182",
+          "block_count": 53,
+          "layout": "rfc6962-sorted/1",
+          "embedding_model": null,
+          "index_digest": null,
+          "tombstones": null
+        },
+        "episodic": {
+          "memory_type": "episodic",
+          "root": "sha256:c0c01102eae5c837f9d0e52d8bac887aefa2caaec890916d3fc2fe195c64bee2",
+          "composition": "sha256:b9027cc07a0b2a062840507c5f961d424ec775b8dc0d7d7090c44a15b3ca9942",
+          "block_count": 9,
+          "layout": "rfc6962-sorted/1",
+          "embedding_model": "hashing/bow@fold1#d256,f32,l2,none,none,none,vitruvio-projection-4,vitruvio-chunker-1",
+          "index_digest": "sha256:e4b3e1a8947f3cb42d38de05c2a848147747dd3aebea5d41385cf23167712f00",
+          "tombstones": null
+        },
+        "procedural": {
+          "memory_type": "procedural",
+          "root": "sha256:6829147c2d143f41dd2207751a74566221a5a5cdfa94203e042ec3cb39953126",
+          "composition": "sha256:95d2e47ff2abf673fffa017b5da195a0635d321e4b853571429ac2385df21575",
+          "block_count": 21,
+          "layout": "rfc6962-sorted/1",
+          "embedding_model": "hashing/bow@fold1#d256,f32,l2,none,none,none,vitruvio-projection-4,vitruvio-chunker-1",
+          "index_digest": "sha256:bc8d439afbf4574257c6d991ae565b602eba3e86fc1786188a1906908f9f7f2b",
+          "tombstones": null
+        },
+        "provenance": {
+          "memory_type": "provenance",
+          "root": "sha256:1d211c6e3a2edce68f7e015803c2ca4602fe5dae8eed2046e71c52f261421299",
+          "composition": "sha256:c3302e61208a8969970c4b4492b88674a1436c68e894dc793db7b7b332d03889",
+          "block_count": 641,
+          "layout": "rfc6962-sorted/1",
+          "embedding_model": null,
+          "index_digest": null,
+          "tombstones": null
+        },
+        "semantic": {
+          "memory_type": "semantic",
+          "root": "sha256:e695f87ca04cfa817a9918a1cc7d7fcf05d2303f4f9c505c94fd6fdbdbcc9cad",
+          "composition": "sha256:e25635cb548f2926ca9e99243624c738de4b37e90050fd8100f20a2e1f4789a3",
+          "block_count": 264,
+          "layout": "rfc6962-sorted/1",
+          "embedding_model": "hashing/bow@fold1#d256,f32,l2,none,none,none,vitruvio-projection-4,vitruvio-chunker-1",
+          "index_digest": "sha256:8e33beaef8a28a1eb924e1abc8b54925e7287fa0150f7d2c03871e92198ee46e",
+          "tombstones": null
+        }
+      },
+      "created_at": "2026-10-13T12:32:08Z",
+      "parents": [
+        "sha256:31027096901507f20c1aef13c0aee28c62e8b9b9fe53777872bba7f0b80d58a6"
+      ],
+      "labels": {
+        "vitruvio.migrated-from": "sha256:96fd8d343f40c9b17fcb5310f6083c55f69d2d9ef38666739817df5be69b9fec"
+      },
+      "trust_root": {
+        "boltzmann": 1,
+        "revision": 1,
+        "namespace": "boltzmann.snapshot.v1",
+        "govern_quorum": 1,
+        "keys": [
+          {
+            "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEKkcAwC2gVVR4NlrKeD50syTUmffQ6AdQeFCtANkkeF",
+            "subject": "afiorenza@frba.utn.edu.ar",
+            "scopes": [
+              "ingest",
+              "commit",
+              "drop:canonical",
+              "redact",
+              "govern",
+              "propose"
+            ],
+            "since": 1,
+            "retired_from": null,
+            "compromised_from": null
+          }
+        ]
+      }
+    },
+    "installed": [
+      "canonical",
+      "episodic",
+      "semantic",
+      "procedural",
+      "provenance"
+    ],
+    "block_count": 988,
+    "origin": {
+      "reference": "registry-1.docker.io/alexfiorenza/facultad-simulacion",
+      "tag": "latest",
+      "snapshot": "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+      "partial": false
+    },
+    "ancestry": [
+      "sha256:6f1fc601816ad608c139cb907e5dd0d253088cb53584d84bea48ecf26327d293",
+      "sha256:31027096901507f20c1aef13c0aee28c62e8b9b9fe53777872bba7f0b80d58a6",
+      "sha256:b9620b1d5fb1ed681dfcdde6aeb3e381f9cb298fcd53d7f68f628fe646df3df8",
+      "sha256:aa807341128c8316a420993a490d16c174ce11fe61a68f4e7df32c8aa9963785",
+      "sha256:19304e2fb141399d6284bcd4fa25312c5ffe83936d18f0561b9abf3213ec942f",
+      "sha256:34af20234606ad07a2d427de9a1b0bad31af3dda1830d422fcdc42c551259a78",
+      "sha256:947aae33eacdbea9dfeccf915e8500b69460e4674ee7b731b17f4d2c1a94b2f5",
+      "sha256:e80cfcee6e782ee2d41fa6854c1ade2d1eda3a38c88683952d4a2be1883b9874",
+      "sha256:6fb8964e856691865e3319015a3b82094421b19f89b2dc4a3b7048a95f4bc125",
+      "sha256:24074919a5154bc9cd862e325bd4cff7eb4464b822c899129429a9dcec693fb8",
+      "sha256:60bf3189f2b477b63fb2883c32c77ba8e5f8c4f0325f91eed942951c72ea1b47",
+      "sha256:f0ac98f57869e390da0699f504f9eff04fc2fc974b072d8e648d1cfb7429f435",
+      "sha256:d55d7da219f492a334fe4fb48a80bac2364dab1a163014662c8b52d5a63918e1",
+      "sha256:88ceb3b18c35601e3350fd98c2438001fc9fea5bc4c0c23b295a4ff225750d2f",
+      "sha256:a4ac4f493737cf9c9f9abb287f42ce8c448188cb731f28b088b0eab261dc094c",
+      "sha256:f174d31aada4e66599a8fa1bafe17b60c32c82dbad9903ff75bb4e974e77b864",
+      "sha256:be82ea7423b99e573de57f367de8b9ed81fd2ff2e0c4409209d61454feace492",
+      "sha256:268efe252b1f6400a07fcce705fdc5eda9e16f51bb472271b3365af0e4115c40",
+      "sha256:343786477d100da1a387878142d4c339a801a80ef3c3d9aedb203a9fdf0c4679",
+      "sha256:dc25c43800facac03628102b75e165847331a6739808e169d73ae765767a2312",
+      "sha256:4677d7748147a97e86a46fd58d291cdff48fe4420b2cc1a2cea30b04e6d4f283",
+      "sha256:c09ac283d0346633c459a16ab5ed06e6af6d99bc7444f5ca37a702f201c27010",
+      "sha256:ae847780d9269f3654d64c48e3573e8bbc898b8a4075829fcd2ba544877ed0d8",
+      "sha256:74d7abde17d8d94f5a1213330db2f8bde528e469b35a99905a14a6331ebc9ab7",
+      "sha256:736bc66352526652532735901811bad114093dce6e40d39595e43f953a310e96",
+      "sha256:313579d8f0a442a0d7da182d35897c987b3dfc824f42e343658fa8d960ada603",
+      "sha256:35fe565ff5437224a5ef8fd453ce18c9ca9560f9e9abec5a0d5fdb274dd2c0d5",
+      "sha256:fc9e868a0ad8147ad93398ad4ecebed4cad046cea94046157b5c974e93721eb5",
+      "sha256:3b5f6a10ec59e00f60a449ffc1ecd63dd746c6394ced9a7bd812e6b9ec858187",
+      "sha256:a11a718c42f4d2fde6a18c756fbc55573ae1f904898bb97e1312c81c7a88c21f",
+      "sha256:ab4d07c168acdf0eda5c4d1e03a780c2e31af29c18588b4cb1d7bf8d0633516e",
+      "sha256:c72c10c4a49e68c27001cb9f19de0592df46531e239aa1aaba2ce1779f09e14c",
+      "sha256:7e37a7e2ba6c22e99ae3eaf32cdb2402502d69e5ba1c7641a4912c6cf15ced63",
+      "sha256:24d8465cc42196d25f6f98656305ee22270e33ae33aece2d800621cd9e6c2ae7",
+      "sha256:de256c8a368380539e66f365bec36898351592ae6b73612055d59a3ed055b01c",
+      "sha256:89a6ead894db846427c31c33d29f63f6d474f484abac6cf0f9247d8694ac94a3",
+      "sha256:a17af9f955725cf4a9b0cae77886e242c42cafdafc27a1c5cf282b7b6a91feda",
+      "sha256:669bd0c179d2b2de6c3c3e0fa83d1c88c1677d62d6043e271f74c7966fdae87e",
+      "sha256:312e998b5542cf5cf0be7e53052c63b3311eab4563c545e7e82579e1399c1c27",
+      "sha256:0296fe81d17a8b41115d7572a7c1de350b41b16a23a512c2b7538f08586f5ba0",
+      "sha256:6fb146eb475b6777b5fe000fe33fe19dcbbb55e8312b61b7c211f30638ca2b37",
+      "sha256:9c64c4b4b1a221a912cd446303a81eaa93fcbd16f76284d2c4dac3df6a07b2d6",
+      "sha256:34313d3b9325c6bc89795e8d72ca4f6cdb5e82d01a71b685fbb291c997670682",
+      "sha256:ea2568f51b56d8f6d504253f79f37090e1606d0f950f716834e1aeb1b0b1a7e2",
+      "sha256:c36c61774465d94ba727f84af86e4c6a18abe7b9a936b433273efe3f311f70dc",
+      "sha256:54e283b670a07622a7b8fe004328450f98923f2499ea37f7231c39f80db68fb4",
+      "sha256:ffda4cac457b6c22b82c24f5b41c45a2eea3fb3496706d1648fbb4f22fd3d798",
+      "sha256:66e139ca9a6c45a7d56cec90f19e893bdca535ac3421e9a488ed70f5a2eb8836",
+      "sha256:fd67e3717c8bebce480f5d7e0a50d76f340289d2c04cb2070f4bf91dee172657",
+      "sha256:6a07224cae6c1934e523fdde835a6e5167d901022e593dd420f94e875d0c06b1",
+      "sha256:8acbd20236afa82027c74614ac4d56305abb7f39a3e49e2c6da8eab07e877bfd",
+      "sha256:b71f7cab05729f6bdabdaf74e0762a297f43b7a5a24dd0da63a313457b3f9e0d",
+      "sha256:f56af10256676685b34c01f503da09d4f014782c3c01157e74a22bd00d18a0a5",
+      "sha256:0c0e8218c414688300ee2967656dbf85a7d19b7b48a5b555ad8a9b1af9e98039",
+      "sha256:1964ac70f31922a78932d242daa5c49128401b8e00f2addbc0797272d395f446",
+      "sha256:48a6310a2b36650ae19462abd292f13d383a6affc4aa17aef80d12b5bbb8680f",
+      "sha256:ef1ce1d83c5e8194023c22121963211072eef3f9cfc4037416c622bd72f2705d",
+      "sha256:ea756704e2869c50a667e90a808e29386dd5ca7b59635cc5e67b3b11ff8fe50f",
+      "sha256:c3a61d609ffe6e8e6bf4600c135165d4925a0632c7bef0a17045fba1379d3f68",
+      "sha256:2f3ada345410e9b5f139d89fdbd0182c64f264f6627fd1b1cef1dc00fd223225",
+      "sha256:99ae8e3f1a9a9f7bd511a5f34b8fe882cfd0116027d80caec9dac72b2a9c6e4e",
+      "sha256:60ac07aba6f159425e42220b2221865685f99bc21f689c9d2338b18c7d8a703c",
+      "sha256:2aa9124b3cfdac5f936728da5730686d74b4167a842d1bf7964e530542b3ba0c",
+      "sha256:b1f37a4159adfa2a9f531710b18082ed4a8cf767b341d3ef40504e5e9fccf6b2",
+      "sha256:c32e74c8ec75f742358c93cd9c0ed89085a0c8b1bc2055dcdc8a555a1e6551f5",
+      "sha256:55ea7463122b6d25236c4be6db7f0535654fddc7ddb203fff7609082206e1e75",
+      "sha256:93344b1a36a57d43cf5652dfbf107ceeccbe19432598139cbb541e927ea77b78"
+    ],
+    "actor": {
+      "id": "afiorenza@frba.utn.edu.ar",
+      "kind": "human",
+      "name": null
+    }
+  },
+  "warnings": [],
+  "error": null
+}
