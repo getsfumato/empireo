@@ -75,12 +75,17 @@ git forge cannot say any of those things; a generic knowledge base cannot prove 
 - Name: **empireo**, after Dante's Empyrean (Paradiso XXX–XXXIII), the light beyond the spheres. Lowercase
   wordmark.
 - Independent product: not presented as a sub-brand of vitruvio or sfumato; its own identity and typography.
-- Voice: **literary**. The Comedy is the thread: section names may borrow from spheres and cantos, quotes are
-  welcome, the tone is evocative; protocol terms are never paraphrased.
-- Palette is pinned to three images and measured from them, not chosen: Delacroix's *La Barque de Dante*
-  (grounds, parchment), the *Oktubre* cover by Patricio Rey y sus Redonditos de Ricota (black, vermilion), and
-  Domenico di Michelino's *Dante and the Comedy* (the robe red, the verdigris spheres, the ochre walls).
-  Gustave Doré's engraving of Paradiso XXXI (the Empyrean, concentric rings of light) is the motif, not a color.
+- Voice: **literary, without quotation**. The Comedy is the thread: each surface carries a running head naming
+  its sphere or canto, the tone is evocative, but no verses are quoted in the interface; protocol terms are never
+  paraphrased.
+- Palette is pinned to three images and measured from them, not chosen, and the *Oktubre* cover (Patricio Rey y
+  sus Redonditos de Ricota, art by Rocambole) leads: its black is the ground, its paper white and greys are the
+  text, its red is committed at page scale (rules, the active tab, the primary action, the wordmark). Domenico di
+  Michelino's *Dante and the Comedy* gives the verdict colours (the verdigris spheres, the ochre trim); Delacroix's
+  *La Barque de Dante* gives the barque motif. Gustave Doré's Paradiso XXXI (the Empyrean's rings) is a motif.
+- Illustrations are original linocuts in the cover's spirit, authored as SVG in two inks (paper white, red) on
+  black: one small motif per surface in the folio's margin (rings, folio, sun, barque, key, flags). No hero plate:
+  the landing is type and the sign-in. The cover itself is never reproduced.
 - Two verdicts rule: integrity and authenticity are never collapsed into one badge or one color.
 
 ## Evidence on Hand
