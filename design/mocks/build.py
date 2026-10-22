@@ -488,7 +488,7 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 /* top bar */
 .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--pitch) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 2px solid var(--vermilion); }
 .top .in { display: flex; align-items: center; gap: 1.1rem; min-height: 50px; padding: 0 var(--gutter); }
-.wordmark { font-family: var(--text); font-weight: 700; font-size: 1.3rem; letter-spacing: .02em; color: var(--vermilion); }
+.wordmark { display: block; flex: none; } .wordmark svg { display: block; height: 1.5rem; width: auto; }
 .crumbs { display: flex; align-items: center; gap: .35rem; font-size: .95rem; min-width: 0; white-space: nowrap; overflow: hidden; }
 .crumbs b { overflow: hidden; text-overflow: ellipsis; }
 .crumbs span.sep { color: var(--faint); }
@@ -632,7 +632,7 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 .landing { max-width: 34rem; margin: 0 auto; padding: clamp(3rem, 12vh, 7rem) var(--gutter) 5rem; display: grid; gap: 2.4rem; }
 .hero { display: grid; gap: 1rem; min-width: 0; text-align: center; justify-items: center; }
 .hero .read { text-align: center; }
-.hero .big { font-family: var(--text); font-weight: 700; font-size: clamp(3rem, 8vw, 5.6rem); line-height: .95; letter-spacing: -.01em; color: var(--vermilion); }
+.hero .logo { width: min(100%, 17rem); } .hero .logo svg { display: block; width: 100%; height: auto; }
 
 .signin { min-width: 0; border: var(--rule); border-radius: 6px; background: var(--soot); padding: 1.3rem; display: grid; gap: .7rem; max-width: 26rem; justify-self: center; width: 100%; }
 .signin .btn { justify-content: center; width: 100%; padding: .7rem; }
@@ -723,6 +723,23 @@ SCRIPT = """<script>
 })();
 </script>"""
 
+# --------------------------------------------------------------------------------------------- brand
+
+import re
+from urllib.parse import quote
+
+BRAND = ROOT.parent / "brand" / "logo"
+
+
+def brand_svg(name: str) -> str:
+    """A canonical logo file inlined, sized by CSS: the width/height attributes are dropped, the viewBox stays."""
+    svg = (BRAND / name).read_text(encoding="utf-8")
+    return re.sub(r' width="[^"]*" height="[^"]*"', "", svg, count=1)
+
+
+FAVICON = "data:image/svg+xml," + quote((BRAND / "favicon.svg").read_text(encoding="utf-8"), safe="")
+
+
 # --------------------------------------------------------------------------------------------- shell
 
 
@@ -737,7 +754,7 @@ def topbar(locale: str, page: str, with_crumbs: bool = True, with_search: bool =
             f'<select class="sel" aria-label="tag"><option>latest · main</option><option>v1</option></select></nav>'
         )
     return (
-        f'<header class="top"><div class="in"><a class="wordmark" href="../index.html">empireo</a>{crumbs}'
+        f'<header class="top"><div class="in"><a class="wordmark" href="../index.html">{brand_svg("lockup-h-s-on-pitch.svg")}</a>{crumbs}'
         f'<span class="spacer"></span>' + (f'<label class="search">{ic("search")}<input id="q-{page}" type="search" placeholder="{e(t["search"])}"><kbd>/</kbd></label>' if with_search else "") +
         f'<a class="lang" href="../{other}/{page}.html" lang="{other}"><span class="full">{t["lang"]}</span><span class="abbr">{other.upper()}</span></a>'
         f'<a class="avatar" href="settings.html" aria-label="{e(t["account"])}">A</a></div></header>'
@@ -774,10 +791,10 @@ def document(locale: str, page: str, body: str, fragment: bool = False) -> str:
         "empireo" if page == "landing" else f"{PAGE_TITLES[locale][page]} · empireo")
     head = f'<title>{e(title)}</title><link rel="stylesheet" href="{FONTS}"><style>{CSS}</style>'
     if fragment:
-        return head + ICONS + body + SCRIPT
+        return '<meta charset="utf-8">' + head + ICONS + body + SCRIPT
     return (
         f'<!doctype html><html lang="{locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
-        f'{head}</head><body>{ICONS}{body}{SCRIPT}</body></html>'
+        f'<link rel="icon" type="image/svg+xml" href="{FAVICON}">{head}</head><body>{ICONS}{body}{SCRIPT}</body></html>'
     )
 
 
@@ -1216,7 +1233,7 @@ def page_landing(locale: str) -> str:
     body = (
         topbar(locale, "landing", with_crumbs=False, with_search=False)
         + f'<main class="landing"><section class="hero">'
-        f'<div class="big">empireo</div><p class="read lit" style="font-size:1.25rem">{e(t["landing_tag"])}</p>'
+        f'<div class="logo">{brand_svg("lockup-v-on-pitch.svg")}</div><p class="read lit" style="font-size:1.25rem">{e(t["landing_tag"])}</p>'
         f'<p class="read">{e(t["landing_lede"])}</p></section>'
         f'<section class="signin" aria-label="{e(t["sign_in"])}"><h2>{t["sign_in"]}</h2>'
         f'<button class="btn" type="button">{ic("github")} {t["with_github"]}</button><button class="btn" type="button">{ic("google")} {t["with_google"]}</button>'
@@ -1275,9 +1292,9 @@ def page_index() -> str:
                      ("vermilion", "#e52216"), ("robe", "#bc2925"), ("dried", "#6f1915"), ("verdigris", "#7d9177"), ("ochre", "#ae8554"))
     )
     body = (
-        '<style>.hubwrap{max-width:1100px;margin:0 auto;padding:2rem var(--gutter) 4rem;display:grid;gap:1.6rem}.hub{margin:0;padding-left:1.4rem;display:grid;gap:.55rem;font-family:var(--text);font-size:1.02rem}.hub b{font-weight:500}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:2rem}.sw{display:inline-block;width:1.6rem;height:1.6rem;border-radius:3px;border:1px solid var(--ash);margin-right:.3rem}</style>'
-        '<meta charset="utf-8"><meta name="claude:viewport-fit-sides" content="cover">'
-        + f'<main class="hubwrap"><div class="runhead">PARADISO · XXX · <b>EMPIREO</b></div><h1 style="font-size:2.2rem;color:var(--vermilion)">empireo · mocks</h1>'
+        '<style>.hubwrap{max-width:1100px;margin:0 auto;padding:2rem var(--gutter) 4rem;display:grid;gap:1.6rem}.hub{margin:0;padding-left:1.4rem;display:grid;gap:.55rem;font-family:var(--text);font-size:1.02rem}.hub b{font-weight:500}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:2rem}.sw{display:inline-block;width:1.6rem;height:1.6rem;border-radius:3px;border:1px solid var(--ash);margin-right:.3rem}.hubtitle{display:flex;align-items:center;gap:.7rem;margin:0;font:700 2rem/1 var(--text);color:var(--vermilion)}.hubtitle svg{display:block;height:2.6rem;width:auto}</style>'
+        '<meta name="claude:viewport-fit-sides" content="cover">'
+        + f'<main class="hubwrap"><div class="runhead">PARADISO · XXX · <b>EMPIREO</b></div><h1 class="hubtitle">{brand_svg("lockup-h-m-on-pitch.svg")}<span>· mocks</span></h1>'
         f'<p class="read">Ten surfaces of the empireo POC, built on the real <code>simulacion</code> brain (988 blocks, 67 snapshots, one governed trust root). '
         f'Every digest, title and verdict is real except the proposal, which says so. Desktop and phone; English and Spanish.</p>'
         f'<div class="cols">{"".join(cols)}</div>'
