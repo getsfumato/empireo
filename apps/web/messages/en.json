@@ -1,6 +1,11 @@
 {
-  "Locale": { "en": "English", "es": "Español" },
-  "TopBar": { "signIn": "Sign in" },
+  "Locale": {
+    "en": "English",
+    "es": "Español"
+  },
+  "TopBar": {
+    "signIn": "Sign in"
+  },
   "Landing": {
     "tagline": "Knowledge that any model can read, and none of them owns.",
     "lede": "Your brains as repositories: the evidence, what was derived from it, who signed it, what changed.",
@@ -19,13 +24,20 @@
     "title": "Projects",
     "lede": "Signed in as {handle}. A project holds brains; each brain is a repository in the registry.",
     "emptyTitle": "No projects yet",
-    "emptyBody": "The hosted registry arrives next. Until then, register the SSH key you sign with and mint a token for the CLI.",
+    "emptyBody": "Create a project, register a brain in it, and push from the CLI.",
     "you": "You",
     "account": "Account",
     "keys": "SSH keys",
+    "tokens": "Access tokens",
+    "newProject": "New project",
+    "brains": "brains",
+    "noBrains": "No brains registered yet."
+  },
+  "Settings": {
+    "title": "Settings",
+    "keys": "SSH keys",
     "tokens": "Access tokens"
   },
-  "Settings": { "title": "Settings", "keys": "SSH keys", "tokens": "Access tokens" },
   "Keys": {
     "heading": "SSH keys",
     "lede": "The public keys you sign snapshots with. When a trust root or a signature names one of them, the page says @you.",
@@ -59,5 +71,123 @@
     "writeScope": "Allow pushing (registry:write)",
     "create": "Create token",
     "failed": "That did not work."
+  },
+  "Common": {
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "NewProject": {
+    "title": "New project",
+    "lede": "A project groups brains. Its slug becomes part of every repository name under it.",
+    "slug": "Slug",
+    "rule": "Lowercase, digits and single separators. Repositories will be named",
+    "name": "Name",
+    "description": "Description",
+    "create": "Create project",
+    "failed": "That did not work."
+  },
+  "NewBrain": {
+    "title": "Register a brain",
+    "slug": "Slug",
+    "rule": "The repository the CLI pushes to:",
+    "description": "Description",
+    "visibility": "Visibility",
+    "private": "private: members of the project",
+    "public": "public: anyone can pull",
+    "create": "Register brain",
+    "failed": "That did not work."
+  },
+  "Project": {
+    "brains": "Brains",
+    "brainsCount": "brains",
+    "noBrains": "No brains registered yet.",
+    "registry": "Repositories"
+  },
+  "Members": {
+    "title": "Members",
+    "remove": "Remove",
+    "handle": "handle",
+    "add": "Add",
+    "failed": "That did not work."
+  },
+  "Brain": {
+    "tabs": {
+      "overview": "Overview",
+      "history": "History",
+      "trust": "Trust",
+      "settings": "Settings"
+    },
+    "public": "public",
+    "private": "private",
+    "blocks": "blocks",
+    "notPushed": "not pushed yet",
+    "unverified": "unverified",
+    "head": "Head snapshot",
+    "parent": "parent",
+    "parents": "parents",
+    "integrity": "Integrity",
+    "authenticity": "Authenticity",
+    "unverifiedWhy": "integrity is recomputed from the bytes when the brain is installed; the registry alone cannot vouch for it",
+    "signedOverHead": "signed over the head by",
+    "noSignatures": "no signature refers to the head",
+    "module": "Module",
+    "root": "Merkle root",
+    "index": "Travelling index",
+    "none": "none",
+    "moduleDesc": {
+      "canonical": "What was observed: the sources, byte for byte.",
+      "episodic": "What happened, in context. Append-only.",
+      "semantic": "What was consolidated: concepts, facts, relations.",
+      "procedural": "How a task is done, step by step.",
+      "provenance": "Where each block came from, and what became of it."
+    },
+    "emptyTitle": "Nothing pushed yet",
+    "emptyBody": "The repository exists in the registry; the page fills in when the first snapshot arrives.",
+    "trustRoot": "Trust root",
+    "signedBy": "Keys in force",
+    "claimed": "claimed",
+    "scopes": "Scopes",
+    "noTrustRoot": "No trust root travels with this head.",
+    "latest": "Latest snapshots",
+    "allHistory": "All history",
+    "tags": "Tags and branches",
+    "release": "release",
+    "pull": "Pull this brain",
+    "snapshots": "snapshots",
+    "historyLede": "Every snapshot names its parents by digest; the chain is the proof of order. The first parent is the history a change was made onto.",
+    "noHistory": "No history has travelled yet.",
+    "headMarker": "head",
+    "trustLede": "The keys authorised to sign for this brain travel inside every snapshot. A verifier asks one question per signature: was this key authorised, with the scope the change required, at this position in the chain?",
+    "signaturesOverHead": "Signatures over the head",
+    "indexVerdict": "read from the registry; scopes and quorum are judged at install",
+    "keysInForce": "Keys in force",
+    "fingerprint": "Fingerprint",
+    "subject": "Subject",
+    "since": "since",
+    "active": "active",
+    "retired": "retired from",
+    "claimedScopes": "claimed",
+    "outcome": "outcome",
+    "notInTrustRoot": "not in the trust root",
+    "otherSignatures": "signatures over other snapshots"
+  },
+  "BrainSettings": {
+    "title": "Settings",
+    "lede": "Visibility decides who the registry lets pull; members of the project always can, and only its owner and maintainers can push.",
+    "general": "General",
+    "description": "Description",
+    "visibility": "Visibility",
+    "private": "private",
+    "public": "public",
+    "visibilityHint": "Changing visibility takes effect on the next registry token, within minutes.",
+    "defaultTag": "Default tag",
+    "save": "Save",
+    "sync": "Re-read the registry",
+    "saved": "Saved.",
+    "synced": "Index refreshed: {tag} is {state}.",
+    "syncedEmpty": "Index refreshed: nothing published yet.",
+    "failed": "That did not work.",
+    "publish": "Publish from the CLI",
+    "publishHint": "Log in once with an access token, then push. The page updates when the registry reports the push."
   }
 }

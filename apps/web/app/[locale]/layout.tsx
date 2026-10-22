@@ -6,6 +6,7 @@ import { setRequestLocale } from "next-intl/server";
 import { Alegreya, Alegreya_SC, Alegreya_Sans, Chivo_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 
+import { IconSprite } from "@/components/Icon";
 import { TopBar } from "@/components/TopBar";
 import { routing } from "@/i18n/routing";
 import { clerkAppearance } from "@/lib/clerk-appearance";
@@ -47,6 +48,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           afterSignOutUrl={`/${locale}`}
         >
           <NextIntlClientProvider>
+            <IconSprite />
             <TopBar />
             {children}
           </NextIntlClientProvider>

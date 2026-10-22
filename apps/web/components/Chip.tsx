@@ -1,0 +1,18 @@
+import { Icon } from "./Icon";
+
+export function Chip({ kind = "", icon, children }: { kind?: "" | "ok" | "warn" | "bad" | "mono"; icon?: string; children: React.ReactNode }) {
+  return (
+    <span className={`chip ${kind}`.trim()}>
+      {icon ? <Icon name={icon} /> : null}
+      {children}
+    </span>
+  );
+}
+
+/** The chip kind for an authenticity state: verdigris for authorized, ochre for the unsigned and attributable, red otherwise. */
+export function authKind(state: string | null | undefined): "" | "ok" | "warn" | "bad" {
+  if (state === "authorized") return "ok";
+  if (state === "unsigned" || state === "attributable" || state === "unknown") return "warn";
+  if (!state) return "";
+  return "bad";
+}

@@ -1,6 +1,11 @@
 {
-  "Locale": { "en": "English", "es": "Español" },
-  "TopBar": { "signIn": "Iniciar sesión" },
+  "Locale": {
+    "en": "English",
+    "es": "Español"
+  },
+  "TopBar": {
+    "signIn": "Iniciar sesión"
+  },
   "Landing": {
     "tagline": "Conocimiento que cualquier modelo puede leer y ninguno posee.",
     "lede": "Tus brains como repositorios: la evidencia, lo que se derivó de ella, quién la firmó, qué cambió.",
@@ -19,13 +24,20 @@
     "title": "Proyectos",
     "lede": "Sesión iniciada como {handle}. Un proyecto agrupa brains; cada brain es un repositorio en el registry.",
     "emptyTitle": "Todavía no hay proyectos",
-    "emptyBody": "El registry hospedado llega en la próxima fase. Mientras tanto, registrá la clave SSH con la que firmás y creá un token para la CLI.",
+    "emptyBody": "Creá un proyecto, registrá un brain y hacé push desde la CLI.",
     "you": "Vos",
     "account": "Cuenta",
     "keys": "Claves SSH",
+    "tokens": "Tokens de acceso",
+    "newProject": "Proyecto nuevo",
+    "brains": "brains",
+    "noBrains": "Todavía no hay brains registrados."
+  },
+  "Settings": {
+    "title": "Configuración",
+    "keys": "Claves SSH",
     "tokens": "Tokens de acceso"
   },
-  "Settings": { "title": "Configuración", "keys": "Claves SSH", "tokens": "Tokens de acceso" },
   "Keys": {
     "heading": "Claves SSH",
     "lede": "Las claves públicas con las que firmás snapshots. Cuando un trust root o una firma nombra una de ellas, la página dice @vos.",
@@ -59,5 +71,123 @@
     "writeScope": "Permitir push (registry:write)",
     "create": "Crear token",
     "failed": "No funcionó."
+  },
+  "Common": {
+    "copy": "Copiar",
+    "copied": "Copiado"
+  },
+  "NewProject": {
+    "title": "Proyecto nuevo",
+    "lede": "Un proyecto agrupa brains. Su slug forma parte del nombre de cada repositorio que contenga.",
+    "slug": "Slug",
+    "rule": "Minúsculas, dígitos y separadores simples. Los repositorios se van a llamar",
+    "name": "Nombre",
+    "description": "Descripción",
+    "create": "Crear proyecto",
+    "failed": "No funcionó."
+  },
+  "NewBrain": {
+    "title": "Registrar un brain",
+    "slug": "Slug",
+    "rule": "El repositorio al que la CLI hace push:",
+    "description": "Descripción",
+    "visibility": "Visibilidad",
+    "private": "privado: miembros del proyecto",
+    "public": "público: cualquiera puede hacer pull",
+    "create": "Registrar brain",
+    "failed": "No funcionó."
+  },
+  "Project": {
+    "brains": "Brains",
+    "brainsCount": "brains",
+    "noBrains": "Todavía no hay brains registrados.",
+    "registry": "Repositorios"
+  },
+  "Members": {
+    "title": "Miembros",
+    "remove": "Quitar",
+    "handle": "handle",
+    "add": "Agregar",
+    "failed": "No funcionó."
+  },
+  "Brain": {
+    "tabs": {
+      "overview": "Overview",
+      "history": "History",
+      "trust": "Trust",
+      "settings": "Configuración"
+    },
+    "public": "público",
+    "private": "privado",
+    "blocks": "bloques",
+    "notPushed": "sin push todavía",
+    "unverified": "sin verificar",
+    "head": "Snapshot head",
+    "parent": "parent",
+    "parents": "parents",
+    "integrity": "Integridad",
+    "authenticity": "Autenticidad",
+    "unverifiedWhy": "la integridad se recalcula desde los bytes al instalar el brain; el registry solo no puede garantizarla",
+    "signedOverHead": "firmado sobre el head por",
+    "noSignatures": "ninguna firma refiere al head",
+    "module": "Módulo",
+    "root": "Merkle root",
+    "index": "Índice viajero",
+    "none": "ninguno",
+    "moduleDesc": {
+      "canonical": "Lo observado: las fuentes, byte a byte.",
+      "episodic": "Lo que pasó, en contexto. Solo se agrega.",
+      "semantic": "Lo consolidado: conceptos, hechos, relaciones.",
+      "procedural": "Cómo se hace una tarea, paso a paso.",
+      "provenance": "De dónde salió cada bloque, y qué fue de él."
+    },
+    "emptyTitle": "Sin push todavía",
+    "emptyBody": "El repositorio existe en el registry; la página se llena cuando llega el primer snapshot.",
+    "trustRoot": "Trust root",
+    "signedBy": "Claves vigentes",
+    "claimed": "declarada",
+    "scopes": "Scopes",
+    "noTrustRoot": "Ningún trust root viaja con este head.",
+    "latest": "Últimos snapshots",
+    "allHistory": "Toda la historia",
+    "tags": "Tags y branches",
+    "release": "release",
+    "pull": "Traer este brain",
+    "snapshots": "snapshots",
+    "historyLede": "Cada snapshot nombra a sus parents por digest; la cadena es la prueba del orden. El first parent es la historia sobre la que se hizo un cambio.",
+    "noHistory": "Todavía no viajó historia.",
+    "headMarker": "head",
+    "trustLede": "Las claves autorizadas a firmar este brain viajan dentro de cada snapshot. El verificador hace una pregunta por firma: ¿estaba esta clave autorizada, con el scope que el cambio requería, en esta posición de la cadena?",
+    "signaturesOverHead": "Firmas sobre el head",
+    "indexVerdict": "leído del registry; scopes y quorum se juzgan al instalar",
+    "keysInForce": "Claves vigentes",
+    "fingerprint": "Fingerprint",
+    "subject": "Subject",
+    "since": "desde",
+    "active": "activa",
+    "retired": "retirada desde",
+    "claimedScopes": "declarados",
+    "outcome": "resultado",
+    "notInTrustRoot": "fuera del trust root",
+    "otherSignatures": "firmas sobre otros snapshots"
+  },
+  "BrainSettings": {
+    "title": "Configuración",
+    "lede": "La visibilidad decide a quién deja hacer pull el registry; los miembros del proyecto siempre pueden, y solo su owner y maintainers pueden hacer push.",
+    "general": "General",
+    "description": "Descripción",
+    "visibility": "Visibilidad",
+    "private": "privado",
+    "public": "público",
+    "visibilityHint": "Un cambio de visibilidad rige desde el próximo token del registry, en minutos.",
+    "defaultTag": "Tag por defecto",
+    "save": "Guardar",
+    "sync": "Releer el registry",
+    "saved": "Guardado.",
+    "synced": "Índice actualizado: {tag} está {state}.",
+    "syncedEmpty": "Índice actualizado: todavía no hay nada publicado.",
+    "failed": "No funcionó.",
+    "publish": "Publicar desde la CLI",
+    "publishHint": "Iniciá sesión una vez con un token de acceso y hacé push. La página se actualiza cuando el registry reporta el push."
   }
 }
