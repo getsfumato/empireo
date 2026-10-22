@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class ProjectIn(BaseModel):
+    slug: str = Field(min_length=1, max_length=100)
+    name: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+
+
+class ProjectPatch(BaseModel):
+    name: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+
+
+class MemberIn(BaseModel):
+    handle: str = Field(min_length=1, max_length=39)
+    role: str = Field(pattern="^(maintainer|reader)$")
+
+
+class MemberOut(BaseModel):
+    handle: str
+    role: str
+    display_name: str | None
+    avatar_url: str | None
+
+
+class BrainIn(BaseModel):
+    slug: str = Field(min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=2000)
+    visibility: str = Field(default="private", pattern="^(public|private)$")
+
+
+class BrainPatch(BaseModel):
+    description: str | None = Field(default=None, max_length=2000)
+    visibility: str | None = Field(default=None, pattern="^(public|private)$")
+    default_tag: str | None = Field(default=None, max_length=128)
+
+
+class HeadOut(BaseModel):
+    tag: str
+    branch: str | None
+    manifest_digest: str
+    snapshot_digest: str
+    protocol_version: int | None
+    trust_root_digest: str | None
+    module_summary: dict[str, Any]
+    history_count: int | None
+    authenticity: str
+    signers: list[dict[str, Any]]
+    resolved_at: datetime
+
+
+class BrainSummary(BaseModel):
+    id: uuid.UUID
+    slug: str
+    description: str | None
+    visibility: str
+    provider: str
+    repository: str
+    default_tag: str
+    created_at: datetime
+    head: HeadOut | None
+
+
+class ProjectOut(BaseModel):
+    id: uuid.UUID
+    owner: str
+    slug: str
+    name: str
+    description: str | None
+    created_at: datetime
+    role: str | None  # the caller's role, None for a visitor
+    brains: list[BrainSummary]

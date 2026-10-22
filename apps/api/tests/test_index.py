@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import base64
+import struct
+from datetime import UTC, datetime
+
+from empireo_api.brains.indexer import (
+    HeadData,
+    IndexResult,
+    SignatureData,
+    SnapshotData,
+    TrustedKeyData,
+    apply_index,
+    head_verdict,
+)
+from empireo_api.db import Brain
+from sqlalchemy import select
+
+from tests.test_projects import onboard
+
+FP = "SHA256:9VoUJ2t4JR7Uuyc9cxmZYRTeXjQdosKgyyXCqOBCjPE"
+HEAD = "sha256:" + "6f" * 32
+OLD = "sha256:" + "31" * 32
+
+
+def key_line(seed: bytes) -> str:
+    blob = struct.pack(">I", 11) + b"ssh-ed25519" + struct.pack(">I", 32) + seed
+    return "ssh-ed25519 " + base64.b64encode(blob).decode()
+
+
+def result(outcome: str = "valid", in_root: bool = True) -> IndexResult:
+    head = HeadData(
+        tag="latest",
+        manifest_digest="sha256:" + "dd" * 32,
+        snapshot_digest=HEAD,
+        protocol_version=2,
+        schema_versions={"semantic": [1, 2, 3]},
+        trust_root_digest="sha256:" + "c2" * 32,
+        module_summary={"canonical": {"block_count": 53, "size": 107212399, "root": "sha256:" + "aa" * 32}},
+        history_count=2,
+        signatures=[
+            SignatureData("sha256:" + "e5" * 32, HEAD, FP, ["commit"], "sha256:" + "01" * 32, outcome),
+            SignatureData(
+                "sha256:" + "2d" * 32, "sha256:" + "93" * 32, FP, ["govern"], "sha256:" + "02" * 32, "other_snapshot"
+            ),
+        ],
+        trust_root_keys=[
+            TrustedKeyData(
+                FP if in_root else "SHA256:other",
+                key_line(b"\x07" * 32),
+                "afiorenza@frba.utn.edu.ar",
+                ["commit", "govern"],
+                1,
+                None,
+                None,
+                True,
+            )
+        ],
+    )
+    return IndexResult(
+        heads={"latest": head},
+        snapshots={
+            OLD: SnapshotData(OLD, [], datetime(2026, 10, 8, tzinfo=UTC), None, None, 892, {}),
+            HEAD: SnapshotData(
+                HEAD,
+                [OLD],
+                datetime(2026, 10, 13, tzinfo=UTC),
+                {"k": "v"},
+                "sha256:" + "c2" * 32,
+                988,
+                {"semantic": {"block_count": 264}},
+            ),
+        },
+        tags=["latest"],
+    )
+
+
+def test_head_verdict():
+    assert head_verdict(result().heads["latest"])[0] == "authorized"
+    assert head_verdict(result(outcome="invalid").heads["latest"])[0] == "unauthorized"
+    assert head_verdict(result(in_root=False).heads["latest"])[0] == "unauthorized"
+    unsigned = result()
+    unsigned.heads["latest"].signatures = []
+    assert head_verdict(unsigned.heads["latest"])[0] == "unsigned"
+
+
+async def test_apply_index_and_read_back(client, auth, session_factory):
+    alice = await onboard(client, auth, "alice")
+    await client.post("/api/projects", json={"slug": "facultad"}, headers=alice)
+    await client.post(
+        "/api/projects/alice/facultad/brains", json={"slug": "simulacion", "visibility": "public"}, headers=alice
+    )
+    # alice registers the signing key: the fingerprint of key_line(b"\x07"*32) is what the trust root names
+    from empireo_api.ssh_keys.fingerprint import parse_public_key
+
+    line = key_line(b"\x07" * 32)
+    fp = parse_public_key(line).fingerprint
+    assert (await client.post("/api/me/ssh-keys", json={"public_key": line}, headers=alice)).status_code == 201
+    res = result()
+    for s in res.heads["latest"].signatures:
+        s.fingerprint = fp
+    res.heads["latest"].trust_root_keys[0].fingerprint = fp
+    async with session_factory() as session:
+        brain = (await session.execute(select(Brain).where(Brain.slug == "simulacion"))).scalar_one()
+        heads = await apply_index(session, brain, res)
+        assert len(heads) == 1 and heads[0].authenticity == "authorized" and heads[0].branch == "main"
+        # idempotent
+        await apply_index(session, brain, res)
+
+    r = await client.get("/api/b/alice/facultad/simulacion")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["head"]["tag"] == "latest" and body["head"]["module_summary"]["canonical"]["block_count"] == 53
+    assert (
+        body["snapshot"]["digest"] == HEAD
+        and body["snapshot"]["parents"] == [OLD]
+        and body["snapshot"]["authenticity"] == "authorized"
+    )
+    assert [s["outcome"] for s in body["signatures"]] == ["valid", "other_snapshot"]
+    assert body["signatures"][0]["handle"] == "alice"
+    assert body["trust_root"][0]["handle"] == "alice" and body["trust_root"][0]["active"] is True
+    assert body["head"]["signers"][0]["in_trust_root"] is True
+    assert [t["tag"] for t in body["tags"]] == ["latest"]
+    history = (await client.get("/api/b/alice/facultad/simulacion/history")).json()
+    assert [h["digest"] for h in history] == [HEAD, OLD]
+    summary = (await client.get("/api/projects/alice/facultad")).json()["brains"][0]
+    assert summary["head"]["authenticity"] == "authorized"

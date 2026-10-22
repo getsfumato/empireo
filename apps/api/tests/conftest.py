@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from empireo_api.auth.clerk import ClerkProfile, ClerkVerifier
 from empireo_api.db import Base, get_session, make_engine
 from empireo_api.main import create_app
+from empireo_api.registry_token.keys import SigningKey
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -100,6 +101,13 @@ async def app(session_factory, signer):
     verifier.load_jwks(signer.jwks)
     app.state.clerk_verifier = verifier
     app.state.clerk_users = FakeClerkUsers()
+    app.state.token_signing_key = SigningKey.generate("empireo-dev")
+    app.state.reindex_calls = []
+
+    async def fake_reindex(repository, tags, key):
+        app.state.reindex_calls.append((repository, tags))
+
+    app.state.reindex = fake_reindex
     app.state.github_keys = {}
 
     async def fetch_github(login: str) -> str:

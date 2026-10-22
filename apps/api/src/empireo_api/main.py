@@ -10,6 +10,11 @@ from fastapi import APIRouter, FastAPI
 from empireo_api import __version__
 from empireo_api.auth.clerk import users_from_settings, verifier_from_settings
 from empireo_api.auth.webhook import router as webhook_router
+from empireo_api.brains.router import router as brains_router
+from empireo_api.projects.router import router as projects_router
+from empireo_api.registry_events.router import router as registry_events_router
+from empireo_api.registry_token.keys import SigningKey
+from empireo_api.registry_token.router import router as registry_token_router
 from empireo_api.settings import scrub_environment, settings
 from empireo_api.ssh_keys.router import router as ssh_keys_router
 from empireo_api.tokens.router import router as tokens_router
@@ -29,6 +34,12 @@ async def lifespan(app: FastAPI):
         app.state.clerk_users = users_from_settings()
     if app.state.clerk_verifier is None:
         log.warning("Clerk is not configured: every /api/me route answers 503")
+    if getattr(app.state, "token_signing_key", None) is None:
+        if settings.token_key_path.exists():
+            app.state.token_signing_key = SigningKey.load(settings.token_key_path, settings.token_kid)
+        else:
+            app.state.token_signing_key = None
+            log.warning("no registry token key at %s: /v2/token answers 503", settings.token_key_path)
     yield
 
 
@@ -47,8 +58,12 @@ def create_app() -> FastAPI:
     api.include_router(users_router)
     api.include_router(ssh_keys_router)
     api.include_router(tokens_router)
+    api.include_router(projects_router)
+    api.include_router(brains_router)
     app.include_router(api)
     app.include_router(webhook_router)
+    app.include_router(registry_token_router)
+    app.include_router(registry_events_router)
     return app
 
 

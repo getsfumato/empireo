@@ -65,3 +65,18 @@ async def current_user(
 
 CurrentUser = Annotated[User, Depends(current_user)]
 DbSession = Annotated[AsyncSession, Depends(get_session)]
+
+
+async def optional_user(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> User | None:
+    """The user when a session is present and valid; None for an anonymous visitor. A bad token is still a 401:
+    a visitor who presents credentials should learn that they were refused."""
+    if bearer_or_cookie(request) is None:
+        return None
+    claims = await get_claims(request)
+    return await current_user(request, claims, session)
+
+
+OptionalUser = Annotated[User | None, Depends(optional_user)]

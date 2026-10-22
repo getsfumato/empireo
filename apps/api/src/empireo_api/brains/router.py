@@ -1,0 +1,232 @@
+"""/b/{owner}/{project}/{brain}: the repository page, from the index."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
+from empireo_api.brains.indexer import index_brain
+from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User
+from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
+from empireo_api.projects.service import brain_summary, head_out, require_brain
+from empireo_api.registry_token.access import role_in
+
+router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["brains"])
+
+
+class SnapshotOut(BaseModel):
+    digest: str
+    parents: list[str]
+    created_at: datetime | None
+    labels: dict[str, Any] | None
+    trust_root_digest: str | None
+    block_count: int
+    modules: dict[str, Any]
+    authenticity: str
+    source: str
+
+
+class SignatureOut(BaseModel):
+    referrer_digest: str
+    snapshot_digest: str
+    key_fingerprint: str
+    scopes: list[str]
+    outcome: str | None
+    handle: str | None
+    seen_at: datetime
+
+
+class TrustKeyOut(BaseModel):
+    fingerprint: str
+    public_key: str
+    subject: str | None
+    scopes: list[str]
+    since: int
+    retired_from: int | None
+    compromised_from: str | None
+    active: bool
+    handle: str | None
+
+
+class BrainOut(BaseModel):
+    brain: BrainSummary
+    owner: str
+    project: str
+    role: str | None
+    head: HeadOut | None
+    snapshot: SnapshotOut | None
+    signatures: list[SignatureOut]
+    trust_root: list[TrustKeyOut]
+    tags: list[HeadOut]
+    pull_reference: str
+
+
+async def _handles(session, ids: set[uuid.UUID]) -> dict[uuid.UUID, str | None]:
+    if not ids:
+        return {}
+    rows = await session.execute(select(User.id, User.handle).where(User.id.in_(ids)))
+    return {uid: handle for uid, handle in rows}
+
+
+async def brain_out(session, project_row, brain, owner: str, project: str, user, tag: str | None) -> BrainOut:
+    head = head_out(brain, tag)
+    snapshot = None
+    signatures: list[SignatureOut] = []
+    keys: list[TrustKeyOut] = []
+    if head is not None:
+        head_row = next(h for h in brain.heads if h.tag == head.tag)
+        row = await session.get(IndexedSnapshot, {"brain_id": brain.id, "digest": head.snapshot_digest})
+        if row is not None:
+            snapshot = SnapshotOut(
+                digest=row.digest,
+                parents=row.parents or [],
+                created_at=row.created_at,
+                labels=row.labels,
+                trust_root_digest=row.trust_root_digest,
+                block_count=row.block_count,
+                modules=row.modules or {},
+                authenticity=row.authenticity,
+                source=row.source,
+            )
+        sig_rows = (
+            (
+                await session.execute(
+                    select(Signature).where(
+                        Signature.brain_id == brain.id,
+                        Signature.referrer_digest.in_(head_row.signature_refs or []),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        key_rows = (
+            (
+                await session.execute(
+                    select(TrustRootKey)
+                    .where(TrustRootKey.brain_id == brain.id, TrustRootKey.snapshot_digest == head.snapshot_digest)
+                    .order_by(TrustRootKey.since)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        order = {d: i for i, d in enumerate(head_row.signature_refs or [])}
+        sig_rows = sorted(sig_rows, key=lambda r: order.get(r.referrer_digest, len(order)))
+        handles = await _handles(session, {r.user_id for r in [*sig_rows, *key_rows] if r.user_id})
+        signatures = [
+            SignatureOut(
+                referrer_digest=s.referrer_digest,
+                snapshot_digest=s.snapshot_digest,
+                key_fingerprint=s.key_fingerprint,
+                scopes=s.scopes or [],
+                outcome=s.outcome,
+                handle=handles.get(s.user_id) if s.user_id else None,
+                seen_at=s.seen_at,
+            )
+            for s in sig_rows
+        ]
+        keys = [
+            TrustKeyOut(
+                fingerprint=k.fingerprint,
+                public_key=k.public_key,
+                subject=k.subject,
+                scopes=k.scopes or [],
+                since=k.since,
+                retired_from=k.retired_from,
+                compromised_from=k.compromised_from,
+                active=k.active,
+                handle=handles.get(k.user_id) if k.user_id else None,
+            )
+            for k in key_rows
+        ]
+    return BrainOut(
+        brain=brain_summary(brain),
+        owner=owner,
+        project=project,
+        role=role_in(project_row, user),
+        head=head,
+        snapshot=snapshot,
+        signatures=signatures,
+        trust_root=keys,
+        tags=[h for h in (head_out(brain, t.tag) for t in brain.heads) if h is not None],
+        pull_reference=brain.repository,
+    )
+
+
+@router.get("", response_model=BrainOut)
+async def get_brain(
+    owner: str, project: str, brain: str, user: OptionalUser, session: DbSession, tag: str | None = None
+) -> BrainOut:
+    project_row, row = await require_brain(session, owner, project, brain, user)
+    return await brain_out(session, project_row, row, owner, project, user, tag)
+
+
+@router.get("/history", response_model=list[SnapshotOut])
+async def history(
+    owner: str, project: str, brain: str, user: OptionalUser, session: DbSession, limit: int = 100
+) -> list[SnapshotOut]:
+    _, row = await require_brain(session, owner, project, brain, user)
+    rows = (
+        await session.execute(
+            select(IndexedSnapshot)
+            .where(IndexedSnapshot.brain_id == row.id)
+            .order_by(IndexedSnapshot.created_at.desc().nullslast())
+            .limit(limit)
+        )
+    ).scalars()
+    return [
+        SnapshotOut(
+            digest=s.digest,
+            parents=s.parents or [],
+            created_at=s.created_at,
+            labels=s.labels,
+            trust_root_digest=s.trust_root_digest,
+            block_count=s.block_count,
+            modules=s.modules or {},
+            authenticity=s.authenticity,
+            source=s.source,
+        )
+        for s in rows
+    ]
+
+
+@router.patch("", response_model=BrainSummary)
+async def patch_brain(
+    owner: str, project: str, brain: str, body: BrainPatch, user: CurrentUser, session: DbSession
+) -> BrainSummary:
+    _, row = await require_brain(session, owner, project, brain, user, write=True)
+    if body.description is not None:
+        row.description = body.description
+    if body.visibility is not None:
+        row.visibility = body.visibility
+    if body.default_tag is not None:
+        row.default_tag = body.default_tag.strip() or "latest"
+    await session.commit()
+    _, row = await require_brain(session, owner, project, brain, user)
+    return brain_summary(row)
+
+
+@router.post("/sync", response_model=BrainOut)
+async def sync(
+    owner: str, project: str, brain: str, request: Request, user: CurrentUser, session: DbSession
+) -> BrainOut:
+    project_row, row = await require_brain(session, owner, project, brain, user)
+    if role_in(project_row, user) is None:
+        raise HTTPException(403, {"code": "forbidden", "message": "members only"})
+    key = getattr(request.app.state, "token_signing_key", None)
+    if key is None:
+        raise HTTPException(503, {"code": "token_key_missing", "message": "the registry token key is not configured"})
+    result = await index_brain(session, row, key)
+    if not result.heads and result.errors:
+        raise HTTPException(
+            502, {"code": "index_failed", "message": "; ".join(f"{k}: {v}" for k, v in result.errors.items())[:500]}
+        )
+    project_row, row = await require_brain(session, owner, project, brain, user)
+    return await brain_out(session, project_row, row, owner, project, user, None)

@@ -1,16 +1,19 @@
-"""Tables of phase 3: who the user is (identity lives in Clerk), their SSH keys, their registry tokens.
+"""The tables of docs/der.md that exist so far.
 
-The remaining tables of docs/der.md (projects, brains, heads, snapshots, signatures, proposals, registry events)
-arrive with the phases that read and write them.
+Phase 3: who the user is (identity lives in Clerk), their SSH keys, their registry tokens. Phase 4: projects and
+their members, brains as repositories, and the cheap index of what the registry holds (heads per tag, the snapshot
+chain from the history layer, signatures, trust-root keys) plus the registry's push notifications. Installs and
+proposals arrive with phases 5 and 7.
 """
 
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from empireo_api.db.base import Base, new_id, utcnow
@@ -32,6 +35,7 @@ class User(Base):
 
     ssh_keys: Mapped[list[SshKey]] = relationship(back_populates="user", cascade="all, delete-orphan")
     tokens: Mapped[list[PersonalAccessToken]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    projects: Mapped[list[Project]] = relationship(back_populates="owner", cascade="all, delete-orphan")
 
 
 class SshKey(Base):
@@ -66,3 +70,159 @@ class PersonalAccessToken(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship(back_populates="tokens")
+
+
+# ------------------------------------------------------------------------------------------------ phase 4
+
+
+class Project(Base):
+    __tablename__ = "projects"
+    __table_args__ = (UniqueConstraint("owner_user_id", "slug", name="uq_projects_owner_slug"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    owner_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    slug: Mapped[str] = mapped_column(String(100))  # a valid OCI path component, like the handle
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    # selectin everywhere the routers walk: in asyncio a lazy load is an error, not a query
+    owner: Mapped[User] = relationship(lazy="selectin", back_populates="projects")
+    members: Mapped[list[ProjectMember]] = relationship(
+        lazy="selectin", back_populates="project", cascade="all, delete-orphan"
+    )
+    brains: Mapped[list[Brain]] = relationship(
+        lazy="selectin", back_populates="project", cascade="all, delete-orphan", order_by="Brain.slug"
+    )
+
+
+class ProjectMember(Base):
+    __tablename__ = "project_members"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16))  # owner | maintainer | reader
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    project: Mapped[Project] = relationship(back_populates="members")
+    user: Mapped[User] = relationship()
+
+
+class Brain(Base):
+    __tablename__ = "brains"
+    __table_args__ = (UniqueConstraint("project_id", "slug", name="uq_brains_project_slug"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    slug: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str | None] = mapped_column(Text)
+    visibility: Mapped[str] = mapped_column(String(16), default="private")  # public | private
+    provider: Mapped[str] = mapped_column(String(16), default="hosted")  # hosted | external
+    # <host>/<handle>/<project>-<brain>; the token scope names it without the host.
+    repository: Mapped[str] = mapped_column(String(300), unique=True)
+    default_tag: Mapped[str] = mapped_column(String(128), default="latest")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    project: Mapped[Project] = relationship(lazy="selectin", back_populates="brains")
+    heads: Mapped[list[BrainHead]] = relationship(
+        lazy="selectin", back_populates="brain", cascade="all, delete-orphan", order_by="BrainHead.tag"
+    )
+    snapshots: Mapped[list[IndexedSnapshot]] = relationship(cascade="all, delete-orphan")
+    signatures: Mapped[list[Signature]] = relationship(cascade="all, delete-orphan")
+    trust_root_keys: Mapped[list[TrustRootKey]] = relationship(cascade="all, delete-orphan")
+
+
+class BrainHead(Base):
+    """What a tag points at, read from the registry without installing anything."""
+
+    __tablename__ = "brain_heads"
+
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"), primary_key=True)
+    tag: Mapped[str] = mapped_column(String(128), primary_key=True)
+    manifest_digest: Mapped[str] = mapped_column(String(80))
+    snapshot_digest: Mapped[str] = mapped_column(String(80))
+    branch: Mapped[str | None] = mapped_column(String(128))  # main | <name> | null for a release tag
+    protocol_version: Mapped[int | None] = mapped_column(Integer)
+    schema_versions: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    trust_root_digest: Mapped[str | None] = mapped_column(String(80))
+    module_summary: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict
+    )  # kind -> {block_count, size, root, ...}
+    history_count: Mapped[int | None] = mapped_column(Integer)
+    signature_refs: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    authenticity: Mapped[str] = mapped_column(String(16), default="unknown")  # the index's verdict on the head
+    signers: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    resolved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    pushed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+    brain: Mapped[Brain] = relationship(back_populates="heads")
+
+
+class IndexedSnapshot(Base):
+    """One snapshot document of a brain's history, as the history layer or an install reported it."""
+
+    __tablename__ = "snapshots"
+
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"), primary_key=True)
+    digest: Mapped[str] = mapped_column(String(80), primary_key=True)
+    parents: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )  # declared by the writer, never normative
+    labels: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    trust_root_digest: Mapped[str | None] = mapped_column(String(80))
+    block_count: Mapped[int] = mapped_column(Integer, default=0)
+    modules: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    actors: Mapped[list[Any] | None] = mapped_column(JSONB)
+    authenticity: Mapped[str] = mapped_column(String(16), default="unknown")
+    authorized: Mapped[bool | None] = mapped_column(Boolean)
+    integrity: Mapped[bool | None] = mapped_column(Boolean)
+    source: Mapped[str] = mapped_column(String(16), default="history_layer")  # history_layer | runtime
+    indexed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class Signature(Base):
+    __tablename__ = "signatures"
+
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"), primary_key=True)
+    referrer_digest: Mapped[str] = mapped_column(String(80), primary_key=True)
+    snapshot_digest: Mapped[str] = mapped_column(String(80), index=True)
+    key_fingerprint: Mapped[str] = mapped_column(String(64))
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    record_digest: Mapped[str] = mapped_column(String(80))
+    outcome: Mapped[str | None] = mapped_column(String(32))  # valid | invalid | <reason>
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class TrustRootKey(Base):
+    __tablename__ = "trust_root_keys"
+
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"), primary_key=True)
+    snapshot_digest: Mapped[str] = mapped_column(String(80), primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), primary_key=True)
+    public_key: Mapped[str] = mapped_column(Text)
+    subject: Mapped[str | None] = mapped_column(String(320))
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    since: Mapped[int] = mapped_column(Integer)
+    retired_from: Mapped[int | None] = mapped_column(Integer)
+    compromised_from: Mapped[str | None] = mapped_column(String(80))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class RegistryEvent(Base):
+    __tablename__ = "registry_events"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)  # the registry's event id
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    action: Mapped[str] = mapped_column(String(16))
+    repository: Mapped[str] = mapped_column(String(300), index=True)
+    tag: Mapped[str | None] = mapped_column(String(128))
+    digest: Mapped[str | None] = mapped_column(String(80))
+    media_type: Mapped[str | None] = mapped_column(String(200))
+    actor: Mapped[str | None] = mapped_column(String(200))
+    raw: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
