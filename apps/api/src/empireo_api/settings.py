@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SCRUBBED_ENV = (
@@ -36,7 +36,7 @@ def scrub_environment() -> list[str]:
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="EMPIREO_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="EMPIREO_", env_file=(".env", "apps/api/.env"), extra="ignore")
 
     host: str = "127.0.0.1"
     port: int = 8000
@@ -59,10 +59,55 @@ class Settings(BaseSettings):
     token_ttl_seconds: int = 300
     registry_hook_secret: str = "dev-registry-hook-secret"
 
-    # Clerk
-    clerk_jwks_url: str | None = None
-    clerk_issuer: str | None = None
-    clerk_webhook_secret: str | None = None
+    # Clerk. The web app's keys are accepted under their own names so one env file can feed both processes.
+    clerk_publishable_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("EMPIREO_CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"),
+    )
+    clerk_secret_key: str | None = Field(
+        default=None, validation_alias=AliasChoices("EMPIREO_CLERK_SECRET_KEY", "CLERK_SECRET_KEY")
+    )
+    clerk_webhook_secret: str | None = Field(
+        default=None, validation_alias=AliasChoices("EMPIREO_CLERK_WEBHOOK_SECRET", "CLERK_WEBHOOK_SIGNING_SECRET")
+    )
+    clerk_issuer: str | None = Field(
+        default=None, description="Frontend API URL; derived from the publishable key when unset"
+    )
+    clerk_jwks_url: str | None = Field(default=None, description="Defaults to <issuer>/.well-known/jwks.json")
+    clerk_authorized_parties: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    clerk_leeway_seconds: int = 10
+    clerk_api_url: str = "https://api.clerk.com"
+
+    # Web
+    api_prefix: str = "/api"
+
+    @property
+    def clerk_issuer_resolved(self) -> str | None:
+        if self.clerk_issuer:
+            return self.clerk_issuer.rstrip("/")
+        if self.clerk_publishable_key:
+            return issuer_from_publishable_key(self.clerk_publishable_key)
+        return None
+
+    @property
+    def clerk_jwks_url_resolved(self) -> str | None:
+        if self.clerk_jwks_url:
+            return self.clerk_jwks_url
+        issuer = self.clerk_issuer_resolved
+        return f"{issuer}/.well-known/jwks.json" if issuer else None
+
+
+def issuer_from_publishable_key(key: str) -> str | None:
+    """pk_test_<base64(frontend-api-domain + '$')> -> https://frontend-api-domain."""
+    import base64
+
+    try:
+        _, _, encoded = key.strip().partition("_test_") if "_test_" in key else key.strip().partition("_live_")
+        padded = encoded + "=" * (-len(encoded) % 4)
+        domain = base64.b64decode(padded).decode("ascii").rstrip("$")
+    except Exception:  # noqa: BLE001 - a malformed key is simply not a key
+        return None
+    return f"https://{domain}" if domain else None
 
 
 settings = Settings()

@@ -1,0 +1,67 @@
+"""Request dependencies: the verified claims, and the user row they name."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, Request
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from empireo_api.auth.clerk import AuthError, Claims, ClerkProfile, ClerkUsers, ClerkVerifier
+from empireo_api.db import User, get_session
+
+SESSION_COOKIE = "__session"
+
+
+def bearer_or_cookie(request: Request) -> str | None:
+    header = request.headers.get("authorization", "")
+    if header.lower().startswith("bearer "):
+        return header[7:].strip() or None
+    return request.cookies.get(SESSION_COOKIE)
+
+
+async def get_claims(request: Request) -> Claims:
+    verifier: ClerkVerifier | None = getattr(request.app.state, "clerk_verifier", None)
+    if verifier is None:
+        raise HTTPException(503, {"code": "auth_unconfigured", "message": "Clerk is not configured on this API"})
+    token = bearer_or_cookie(request)
+    if not token:
+        raise HTTPException(401, {"code": "unauthenticated", "message": "no session"})
+    try:
+        return await verifier.verify(token)
+    except AuthError as exc:
+        raise HTTPException(401, {"code": exc.code, "message": str(exc)}) from exc
+
+
+def apply_profile(user: User, profile: ClerkProfile) -> None:
+    user.email = profile.email
+    user.display_name = profile.display_name
+    user.avatar_url = profile.avatar_url
+    user.github_login = profile.github_login
+
+
+async def current_user(
+    request: Request,
+    claims: Annotated[Claims, Depends(get_claims)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> User:
+    user = (await session.execute(select(User).where(User.clerk_user_id == claims.sub))).scalar_one_or_none()
+    if user is not None:
+        return user
+    # First sight of this user: the webhook may not have arrived yet. Create the row from the Backend API when
+    # a secret key is configured; otherwise from the token alone (onboarding completes the rest).
+    user = User(clerk_user_id=claims.sub)
+    clerk_users: ClerkUsers | None = getattr(request.app.state, "clerk_users", None)
+    if clerk_users is not None:
+        profile = await clerk_users.get(claims.sub)
+        if profile is not None:
+            apply_profile(user, profile)
+    session.add(user)
+    await session.commit()
+    await session.refresh(user)
+    return user
+
+
+CurrentUser = Annotated[User, Depends(current_user)]
+DbSession = Annotated[AsyncSession, Depends(get_session)]

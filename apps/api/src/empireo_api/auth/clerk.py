@@ -1,0 +1,177 @@
+"""Clerk session tokens, verified locally.
+
+The web app signs users in with Clerk; what reaches this API is Clerk's session JWT, in the `__session` cookie
+(same origin, through the Next rewrite) or an `Authorization: Bearer` header (server components). It is an RS256
+token issued by the instance's Frontend API; the keys are published at <issuer>/.well-known/jwks.json. Nothing
+here calls Clerk per request: the JWKS is cached and refetched only when a token names a key we do not hold.
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from typing import Any
+
+import httpx
+import jwt
+
+from empireo_api.settings import settings
+
+
+class AuthError(Exception):
+    """A request that carries no acceptable session. Mapped to 401 by the API layer."""
+
+    def __init__(self, message: str, code: str = "unauthenticated") -> None:
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class Claims:
+    sub: str
+    sid: str | None
+    azp: str | None
+    exp: int
+    raw: dict[str, Any] = field(repr=False)
+
+
+@dataclass
+class ClerkProfile:
+    """What the API keeps about a Clerk user. Built from a Backend API user object or a webhook payload."""
+
+    clerk_user_id: str
+    username: str | None
+    email: str | None
+    display_name: str | None
+    avatar_url: str | None
+    github_login: str | None
+
+    @classmethod
+    def from_clerk_user(cls, data: dict[str, Any]) -> ClerkProfile:
+        emails = {e.get("id"): e.get("email_address") for e in data.get("email_addresses") or []}
+        email = emails.get(data.get("primary_email_address_id")) or next(iter(emails.values()), None)
+        names = " ".join(part for part in (data.get("first_name"), data.get("last_name")) if part)
+        github = None
+        for account in data.get("external_accounts") or []:
+            provider = account.get("provider") or ""
+            if provider in ("oauth_github", "github"):
+                github = account.get("username") or None
+        return cls(
+            clerk_user_id=data["id"],
+            username=(data.get("username") or None),
+            email=email,
+            display_name=names or data.get("username") or None,
+            avatar_url=data.get("image_url") or None,
+            github_login=github,
+        )
+
+
+class ClerkVerifier:
+    def __init__(
+        self,
+        issuer: str,
+        jwks_url: str,
+        authorized_parties: list[str],
+        leeway: int = 10,
+        jwks_ttl: int = 3600,
+        client: httpx.AsyncClient | None = None,
+    ) -> None:
+        self.issuer = issuer.rstrip("/")
+        self.jwks_url = jwks_url
+        self.authorized_parties = set(authorized_parties)
+        self.leeway = leeway
+        self.jwks_ttl = jwks_ttl
+        self._client = client
+        self._keys: dict[str, Any] = {}
+        self._fetched_at = 0.0
+
+    async def fetch_jwks(self) -> dict[str, Any]:
+        client = self._client or httpx.AsyncClient(timeout=10)
+        try:
+            response = await client.get(self.jwks_url)
+            response.raise_for_status()
+            return response.json()
+        finally:
+            if client is not self._client:
+                await client.aclose()
+
+    def load_jwks(self, document: dict[str, Any]) -> None:
+        self._keys = {k["kid"]: jwt.PyJWK(k).key for k in document.get("keys", []) if k.get("kid")}
+        self._fetched_at = time.monotonic()
+
+    async def key_for(self, kid: str) -> Any:
+        stale = time.monotonic() - self._fetched_at > self.jwks_ttl
+        if kid not in self._keys or stale:
+            self.load_jwks(await self.fetch_jwks())
+        try:
+            return self._keys[kid]
+        except KeyError:
+            raise AuthError("unknown signing key", "unknown_key") from None
+
+    async def verify(self, token: str) -> Claims:
+        try:
+            header = jwt.get_unverified_header(token)
+        except jwt.PyJWTError as exc:
+            raise AuthError(f"malformed token: {exc}", "malformed") from exc
+        kid = header.get("kid")
+        if not kid:
+            raise AuthError("token names no key", "malformed")
+        key = await self.key_for(kid)
+        try:
+            payload = jwt.decode(
+                token,
+                key,
+                algorithms=["RS256"],
+                issuer=self.issuer,
+                leeway=self.leeway,
+                options={"require": ["exp", "iat", "sub"], "verify_aud": False},
+            )
+        except jwt.ExpiredSignatureError as exc:
+            raise AuthError("session expired", "expired") from exc
+        except jwt.PyJWTError as exc:
+            raise AuthError(f"invalid token: {exc}", "invalid") from exc
+        azp = payload.get("azp")
+        if azp and azp not in self.authorized_parties:
+            raise AuthError(f"unauthorized party {azp}", "azp")
+        if payload.get("sts") == "pending":
+            raise AuthError("session pending", "pending")
+        return Claims(sub=payload["sub"], sid=payload.get("sid"), azp=azp, exp=int(payload["exp"]), raw=payload)
+
+
+class ClerkUsers:
+    """The one Backend API call this phase needs: a user's profile, fetched when a session names a user we have
+    not seen (the webhook normally arrives first)."""
+
+    def __init__(
+        self, secret_key: str, api_url: str = "https://api.clerk.com", client: httpx.AsyncClient | None = None
+    ) -> None:
+        self.secret_key = secret_key
+        self.api_url = api_url.rstrip("/")
+        self._client = client
+
+    async def get(self, clerk_user_id: str) -> ClerkProfile | None:
+        client = self._client or httpx.AsyncClient(timeout=10)
+        try:
+            response = await client.get(
+                f"{self.api_url}/v1/users/{clerk_user_id}", headers={"Authorization": f"Bearer {self.secret_key}"}
+            )
+            if response.status_code == 404:
+                return None
+            response.raise_for_status()
+            return ClerkProfile.from_clerk_user(response.json())
+        finally:
+            if client is not self._client:
+                await client.aclose()
+
+
+def verifier_from_settings() -> ClerkVerifier | None:
+    issuer, jwks = settings.clerk_issuer_resolved, settings.clerk_jwks_url_resolved
+    if not issuer or not jwks:
+        return None
+    return ClerkVerifier(issuer, jwks, settings.clerk_authorized_parties, leeway=settings.clerk_leeway_seconds)
+
+
+def users_from_settings() -> ClerkUsers | None:
+    if not settings.clerk_secret_key:
+        return None
+    return ClerkUsers(settings.clerk_secret_key, settings.clerk_api_url)
