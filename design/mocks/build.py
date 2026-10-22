@@ -234,7 +234,7 @@ T = {
         "your_tokens": "Your tokens",
         "activity": "Recent activity",
         "landing_tag": "Knowledge that any model can read, and none of them owns.",
-        "landing_lede": "Publish a brain from the vitruvio CLI and see it here as a repository: its evidence, what was derived from it, who signed it and what changed.",
+        "landing_lede": "Your brains as repositories: the evidence, what was derived from it, who signed it, what changed.",
         "sign_in": "Sign in",
         "with_github": "Continue with GitHub",
         "with_google": "Continue with Google",
@@ -384,7 +384,7 @@ T = {
         "your_tokens": "Tus tokens",
         "activity": "Actividad reciente",
         "landing_tag": "Conocimiento que cualquier modelo puede leer y ninguno posee.",
-        "landing_lede": "Publicá un brain desde la CLI de vitruvio y velo acá como un repositorio: su evidencia, lo que se derivó de ella, quién lo firmó y qué cambió.",
+        "landing_lede": "Tus brains como repositorios: la evidencia, lo que se derivó de ella, quién lo firmó, qué cambió.",
         "sign_in": "Iniciar sesión",
         "with_github": "Continuar con GitHub",
         "with_google": "Continuar con Google",
@@ -411,16 +411,16 @@ T = {
 
 # Running head and epigraph per surface. Technical names stay on the tabs; the sphere lives in the running head.
 RUNHEADS = {
-    "landing": ("PARADISO · I", "La gloria di colui che tutto move / per l’universo penetra, e risplende"),
-    "projects": ("PARADISO · II · LUNA", "O voi che siete in piccioletta barca, / desiderosi d’ascoltar, seguiti…"),
-    "brain": ("PARADISO · XXX · EMPIREO", "luce intellettüal, piena d’amore"),
-    "blocks": ("INFERNO · XXVI · STELLE FISSE", "fatti non foste a viver come bruti, / ma per seguir virtute e canoscenza"),
-    "block": ("INFERNO · V", "Galeotto fu ’l libro e chi lo scrisse"),
-    "catalog": ("PARADISO · X · SOLE", "Leva dunque, lettore, a l’alte rote / teco la vista"),
-    "history": ("PARADISO · XXXIII · PRIMO MOBILE", "l’amor che move il sole e l’altre stelle"),
-    "trust": ("PARADISO · XVIII · GIOVE", "DILIGITE IUSTITIAM QUI IUDICATIS TERRAM"),
-    "proposal": ("PARADISO · V · MERCURIO", "Lo maggior don che Dio per sua larghezza / fesse creando… fu de la volontà la libertate"),
-    "settings": ("PURGATORIO · IX · LA PORTA", "Da Pier le tegno; e dissemi ch’i’ erri / anzi ad aprir ch’a tenerla serrata"),
+    "landing": ("PARADISO · I", ""),
+    "projects": ("PARADISO · II · LUNA", ""),
+    "brain": ("PARADISO · XXX · EMPIREO", ""),
+    "blocks": ("INFERNO · XXVI · STELLE FISSE", ""),
+    "block": ("INFERNO · V", ""),
+    "catalog": ("PARADISO · X · SOLE", ""),
+    "history": ("PARADISO · XXXIII · PRIMO MOBILE", ""),
+    "trust": ("PARADISO · XVIII · GIOVE", ""),
+    "proposal": ("PARADISO · V · MERCURIO", ""),
+    "settings": ("PURGATORIO · IX · LA PORTA", ""),
 }
 
 PAGE_TITLES = {
@@ -439,14 +439,18 @@ TAB_FILES = ["brain", "blocks", "catalog", "history", "trust", "proposal", "sett
 # --------------------------------------------------------------------------------------------- css
 
 CSS = r"""
-/* empireo mocks. Tokens are measured (see DESIGN.md); the page commits to one dark look: a black cloth binding. */
+/* empireo mocks. Tokens are measured (see DESIGN.md); the page commits to one look: the Oktubre cover's black, its paper white, its red. */
 :root {
   color-scheme: dark;
-  --pitch: #14100d; --soot: #1b1714; --smoke: #25211d; --ash: #383430; --cinder: #4f4b46;
-  --lit: #f1e3d2; --veiled: #bcaf9e; --muted: #9a8f83; --faint: #8a8075;
-  --vermilion: #e32418; --vermilion-lit: #f4543e; --vermilion-pale: #ffb2a3; --robe: #ba2619; --dried: #7b1b16;
-  --verdigris: #7d9177; --verdigris-lit: #a2b69b; --verdigris-dim: #5a6d55; --sphere: #2d3f29;
-  --ochre: #ae8554; --ochre-lit: #c99e6c; --ochre-ground: #2e2518;
+  /* grounds: the cover's black and its greys, neutral-cool */
+  --pitch: #131313; --soot: #191a19; --smoke: #242625; --ash: #373a38; --cinder: #4b4f4c;
+  /* paper: the cover's white and greys, three tiers of text and one of chrome */
+  --lit: #e7ebe4; --veiled: #acb2ac; --muted: #8c928d; --faint: #7f8681; --paper: #e7ebe4;
+  /* red: the cover's red, committed at page scale */
+  --vermilion: #e52216; --vermilion-lit: #f4543e; --vermilion-pale: #ffb0a3; --robe: #bc2925; --dried: #6f1915;
+  /* verdicts, from Michelino's spheres and the robe's trim; the ok ground is the cover's green-black */
+  --verdigris: #7d9177; --verdigris-lit: #a2b69b; --verdigris-dim: #5a6d55; --sphere: #18201a;
+  --ochre: #ae8554; --ochre-lit: #c99e6c; --ochre-ground: #2a2117;
   --text: "Alegreya", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sc: "Alegreya SC", "Alegreya", Georgia, serif;
   --ui: "Alegreya Sans", "Gill Sans", "Segoe UI", system-ui, sans-serif;
@@ -458,7 +462,7 @@ CSS = r"""
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { background: var(--pitch); color: var(--veiled); font: 400 16px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
-::selection { background: var(--dried); color: var(--lit); }
+::selection { background: var(--vermilion); color: var(--pitch); }
 a { color: var(--vermilion-lit); text-decoration: none; text-underline-offset: .18em; }
 a:hover { color: var(--lit); text-decoration: underline; }
 :focus-visible { outline: 1.5px solid var(--vermilion); outline-offset: 3px; border-radius: 2px; }
@@ -482,10 +486,9 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* top bar */
-.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--pitch) 92%, transparent); backdrop-filter: blur(6px); border-bottom: var(--rule); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--pitch) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 2px solid var(--vermilion); }
 .top .in { display: flex; align-items: center; gap: 1.1rem; min-height: 50px; padding: 0 var(--gutter); }
-.wordmark { font-family: var(--text); font-weight: 700; font-size: 1.25rem; letter-spacing: .02em; color: var(--lit); }
-.wordmark i { font-style: normal; color: var(--vermilion-lit); }
+.wordmark { font-family: var(--text); font-weight: 700; font-size: 1.3rem; letter-spacing: .02em; color: var(--vermilion); }
 .crumbs { display: flex; align-items: center; gap: .35rem; font-size: .95rem; min-width: 0; white-space: nowrap; overflow: hidden; }
 .crumbs b { overflow: hidden; text-overflow: ellipsis; }
 .crumbs span.sep { color: var(--faint); }
@@ -502,9 +505,10 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 /* tabs */
 .tabs { border-bottom: var(--rule); }
 .tabs .in { display: flex; gap: .25rem; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
-.tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem .7rem .6rem; color: var(--veiled); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-size: .95rem; }
-.tabs a:hover { color: var(--lit); text-decoration: none; }
-.tabs a[aria-current="page"] { color: var(--lit); border-bottom-color: var(--vermilion); }
+.tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .75rem; margin: .35rem 0; color: var(--veiled); border-radius: 2px; white-space: nowrap; font-size: .95rem; }
+.tabs a:hover { color: var(--lit); background: var(--soot); text-decoration: none; }
+.tabs a[aria-current="page"] { color: var(--paper); background: var(--robe); font-weight: 500; }
+.tabs a[aria-current="page"] .count { color: var(--paper); background: transparent; border-color: var(--paper); }
 .tabs .count { font-family: var(--mono); font-size: .76rem; color: var(--muted); background: var(--soot); border: var(--rule); border-radius: 999px; padding: 0 .4rem; }
 
 /* folio: the glossed page */
@@ -517,10 +521,10 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 .folio.two { grid-template-columns: 11rem minmax(0, 1fr); }
 .folio.wide { grid-template-columns: 11rem minmax(0, 1fr); }
 .runhead { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--muted); position: relative; padding-top: .35rem; }
-.runhead .rings { position: absolute; left: -3.4rem; top: -3.2rem; width: 10rem; height: 10rem; pointer-events: none; opacity: .5; }
+.motif-wrap { margin: -.2rem 0 .9rem; }
+.motif-wrap svg { width: 7.5rem; height: auto; display: block; }
 .runhead b { color: var(--vermilion-lit); font-weight: 500; }
-.epigraph { font-family: var(--text); font-style: italic; font-size: .95rem; line-height: 1.4; color: var(--muted); margin-top: .8rem; max-width: 11rem; }
-.epigraph small { display: block; font-style: normal; font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; margin-top: .4rem; color: var(--faint); }
+
 .marginal { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--faint); margin-top: 1.6rem; display: grid; gap: .5rem; }
 .marginal a { color: var(--muted); }
 .gloss h2, .text h2.sc { margin-bottom: .45rem; }
@@ -552,9 +556,10 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 /* buttons */
 .btn { display: inline-flex; align-items: center; gap: .45rem; font: 500 .92rem/1 var(--ui); padding: .55rem .9rem; border-radius: 4px; border: 1px solid var(--ash); background: var(--soot); color: var(--lit); cursor: pointer; transition: background .16s var(--ease), border-color .16s var(--ease); }
 .btn:hover { background: var(--smoke); border-color: var(--cinder); text-decoration: none; }
-.btn.primary { background: var(--robe); border-color: var(--robe); color: #fff7f0; }
-.btn.primary:hover { background: var(--robe); border-color: var(--vermilion-lit); }
+.btn.primary { background: var(--robe); border-color: var(--robe); color: var(--paper); font-weight: 700; }
+.btn.primary:hover { background: var(--dried); border-color: var(--robe); }
 .btn.sm { padding: .35rem .6rem; font-size: .82rem; }
+.btn.on { border-color: var(--lit); color: var(--lit); background: var(--smoke); }
 .cmd { display: flex; align-items: center; gap: .6rem; background: var(--soot); border: var(--rule); border-radius: 4px; padding: .55rem .7rem; font-family: var(--mono); font-size: .78rem; color: var(--lit); overflow-x: auto; }
 .cmd code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 pre.cmd code { white-space: pre; }
@@ -624,17 +629,15 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 .notice { border: 1px solid var(--ochre); background: var(--ochre-ground); color: var(--ochre-lit); border-radius: 4px; padding: .6rem .8rem; font-size: .88rem; }
 
 /* cards (sign-in only) and landing */
-.landing { max-width: 1400px; margin: 0 auto; padding: 2.5rem var(--gutter) 5rem; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 3rem; align-items: start; }
-.hero { display: grid; gap: 1.2rem; position: relative; min-width: 0; }
-.hero .big { font-family: var(--text); font-weight: 700; font-size: clamp(3rem, 8vw, 5.6rem); line-height: .95; letter-spacing: -.01em; color: var(--lit); }
-.hero .big i { font-style: normal; color: var(--vermilion-lit); }
-.hero .rings { position: absolute; right: -2rem; top: -3rem; width: 26rem; height: 26rem; pointer-events: none; opacity: .5; }
-.facts { display: grid; gap: 1.1rem; margin-top: 1.4rem; max-width: 36rem; }
-.fact { display: grid; gap: .2rem; padding-top: .8rem; border-top: 1px solid var(--smoke); }
-.fact b { color: var(--lit); font-weight: 500; font-family: var(--text); font-size: 1.05rem; display: block; }
-.signin { min-width: 0; border: var(--rule); border-radius: 6px; background: var(--soot); padding: 1.3rem; display: grid; gap: .7rem; max-width: 24rem; justify-self: end; width: 100%; }
+.landing { max-width: 34rem; margin: 0 auto; padding: clamp(3rem, 12vh, 7rem) var(--gutter) 5rem; display: grid; gap: 2.4rem; }
+.hero { display: grid; gap: 1rem; min-width: 0; text-align: center; justify-items: center; }
+.hero .read { text-align: center; }
+.hero .big { font-family: var(--text); font-weight: 700; font-size: clamp(3rem, 8vw, 5.6rem); line-height: .95; letter-spacing: -.01em; color: var(--vermilion); }
+
+.signin { min-width: 0; border: var(--rule); border-radius: 6px; background: var(--soot); padding: 1.3rem; display: grid; gap: .7rem; max-width: 26rem; justify-self: center; width: 100%; }
 .signin .btn { justify-content: center; width: 100%; padding: .7rem; }
-.signin .or { text-align: center; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--faint); }
+.signin .or { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .8rem; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--muted); }
+.signin .or::before, .signin .or::after { content: ""; border-top: var(--rule); }
 
 /* dashboard */
 .projects { display: grid; gap: 1.2rem; }
@@ -650,12 +653,11 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 @media (max-width: 980px) {
   .folio, .folio.two, .folio.wide { grid-template-columns: minmax(0, 1fr); }
   .folio > .margin, .folio > .text, .folio > .gloss { grid-column: 1; }
-  .folio > .margin { display: flex; align-items: baseline; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
-  .epigraph { margin-top: 0; max-width: none; }
+  .folio > .margin { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .motif-wrap { margin: 0; }
+  .motif-wrap svg { width: 3.5rem; }
   .marginal { display: none; }
-  .landing { grid-template-columns: minmax(0, 1fr); }
-  .signin { justify-self: stretch; max-width: none; }
-  .hero .rings { display: none; }
+  .signin { max-width: none; }
   .brainrow { grid-template-columns: minmax(0, 1fr) auto; }
   .brainrow .digest { grid-column: 1 / -1; }
 }
@@ -664,7 +666,15 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
   .search { display: none; }
   .crumbs { font-size: .9rem; flex: 1; }
   .crumbs .sel { display: none; }
-  .crumbs a { overflow: hidden; text-overflow: ellipsis; max-width: 5.5rem; }
+  .crumbs .anc { display: none; }
+  .tabs .in { padding-right: 0; mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent); }
+  .tabs a { padding: .55rem 1rem; }
+  .tbl.stack td:nth-child(4) { display: none; }
+  .tbl.stack thead { display: none; }
+  .tbl.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .8rem; padding: .6rem 0; border-bottom: 1px solid var(--smoke); }
+  .tbl.stack td { display: block; padding: 0; border: 0; }
+  .tbl.stack td.t { grid-column: 1 / -1; }
+  .tbl.stack td.num::before { content: attr(data-label) " "; font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--muted); }
   .crumbs b { flex-shrink: 0; }
   .lang .full { display: none; }
   .stamps { grid-template-columns: 1fr; }
@@ -722,12 +732,12 @@ def topbar(locale: str, page: str, with_crumbs: bool = True, with_search: bool =
     crumbs = ""
     if with_crumbs:
         crumbs = (
-            f'<nav class="crumbs" aria-label="breadcrumb"><a href="projects.html">{HANDLE}</a><span class="sep">/</span>'
-            f'<a href="projects.html">{PROJECT_SLUG}</a><span class="sep">/</span><b>{BRAIN}</b>'
+            f'<nav class="crumbs" aria-label="breadcrumb"><a class="anc" href="projects.html">{HANDLE}</a><span class="sep anc">/</span>'
+            f'<a class="anc" href="projects.html">{PROJECT_SLUG}</a><span class="sep anc">/</span><b>{BRAIN}</b>'
             f'<select class="sel" aria-label="tag"><option>latest · main</option><option>v1</option></select></nav>'
         )
     return (
-        f'<header class="top"><div class="in"><a class="wordmark" href="../index.html">emp<i>i</i>reo</a>{crumbs}'
+        f'<header class="top"><div class="in"><a class="wordmark" href="../index.html">empireo</a>{crumbs}'
         f'<span class="spacer"></span>' + (f'<label class="search">{ic("search")}<input id="q-{page}" type="search" placeholder="{e(t["search"])}"><kbd>/</kbd></label>' if with_search else "") +
         f'<a class="lang" href="../{other}/{page}.html" lang="{other}"><span class="full">{t["lang"]}</span><span class="abbr">{other.upper()}</span></a>'
         f'<a class="avatar" href="settings.html" aria-label="{e(t["account"])}">A</a></div></header>'
@@ -746,9 +756,8 @@ def tabs(locale: str, current: str) -> str:
     return "".join(out)
 
 
-RINGS = '<svg class="rings" viewBox="0 0 160 160" aria-hidden="true">' + "".join(
-    f'<circle cx="80" cy="80" r="{r}" fill="none" stroke="#f1e3d2" stroke-opacity="{max(0.04, 0.30 - r / 300):.2f}"/>' for r in range(6, 80, 7)
-) + '</svg>'
+import linocut
+
 
 
 def runhead(page: str, locale: str, extra: str = "") -> str:
@@ -756,8 +765,7 @@ def runhead(page: str, locale: str, extra: str = "") -> str:
     parts = head.split(" · ")
     label = f'<span>{" · ".join(parts[:-1])}</span><br><b>{parts[-1]}</b>' if len(parts) > 1 else head
     return (
-        f'<aside class="margin"><div class="runhead">{RINGS}{label}</div>'
-        f'<p class="epigraph">{e(verse).replace(" / ", "<br>")}<small>Dante</small></p>{extra}</aside>'
+        f'<aside class="margin">{("<div class=motif-wrap>" + linocut.MOTIFS[page]() + "</div>") if linocut.MOTIFS.get(page) else ""}<div class="runhead">{label}</div>{extra}</aside>'
     )
 
 
@@ -839,7 +847,7 @@ def page_brain(locale: str) -> str:
     desc = PROJECT["brains"][2]["description"]
     modules = "".join(
         f'<tr><td class="t"><a href="blocks.html">{m}</a><span class="detail">{e(t["module_desc"][m])}</span></td>'
-        f'<td class="num">{HEAD["modules"][m]["block_count"]}</td>'
+        f'<td class="num" data-label="{e(t["blocks"])}">{HEAD["modules"][m]["block_count"]}</td>'
         f'<td><span class="digest" title="{e(HEAD["modules"][m]["root"])}">{short(HEAD["modules"][m]["root"], 12)}…</span></td>'
         f'<td class="muted">{("vector · " + HEAD["modules"][m]["embedding_model"].split("@")[0]) if HEAD["modules"][m].get("embedding_model") else t["none"]}</td></tr>'
         for m in MODULES
@@ -857,13 +865,13 @@ def page_brain(locale: str) -> str:
         f'<div class="line"><span class="digest" title="{e(HEAD["digest"])}"><b>{short(HEAD["digest"], 16)}</b>…</span> '
         f'<span class="muted">{when(head_c.get("created_at"), locale)} · {HEAD["block_count"]} {t["blocks"]} · {len(head_c.get("parents") or [])} {t["parent"] if len(head_c.get("parents") or []) == 1 else t["parents"]}</span></div></div>'
         f"{verdict_stamps(locale)}"
-        f'<div class="scroll"><table class="tbl"><thead><tr><th>{t["module"]}</th><th class="num">{t["blocks"]}</th><th>{t["root"]}</th><th>{t["index"]}</th></tr></thead><tbody>{modules}</tbody></table></div>'
+        f'<div class="scroll"><table class="tbl stack"><thead><tr><th>{t["module"]}</th><th class="num">{t["blocks"]}</th><th>{t["root"]}</th><th>{t["index"]}</th></tr></thead><tbody>{modules}</tbody></table></div>'
     )
     gloss = (
-        f'<section><h2 class="sc">{t["pull"]}</h2>{copy_cmd(pull, locale, primary=True, label=t["copy_pull"])}</section>'
-        + trust_gloss(locale)
+        trust_gloss(locale)
         + f'<section><h2 class="sc">{t["latest"]}</h2>{latest}<p style="margin-top:.6rem"><a href="history.html">{t["all_history"]} · {len(HISTORY["commits"])} {ic("chev")}</a></p></section>'
         + f'<section><h2 class="sc">{t["tags"]}</h2><ul style="margin:0;padding-left:1.1rem">{tags_html}</ul></section>'
+        + f'<section><h2 class="sc">{t["pull"]}</h2>{copy_cmd(pull, locale)}</section>'
     )
     body = topbar(locale, "brain") + tabs(locale, "brain") + f'<main class="folio">{runhead("brain", locale)}<div class="text">{text}</div><div class="gloss">{gloss}</div></main>'
     return document(locale, "brain", body)
@@ -874,7 +882,7 @@ def page_blocks(locale: str) -> str:
     sem = BLOCKS["semantic"]
     rows = sem["rows"][:30]
     module_tabs = "".join(
-        f'<a class="btn sm{" primary" if m == "semantic" else ""}" href="blocks.html">{m} <span class="mono">{HEAD["modules"][m]["block_count"]}</span></a>'
+        f'<a class="btn sm{" on" if m == "semantic" else ""}" href="blocks.html"{" aria-current=page" if m == "semantic" else ""}>{m} <span class="mono">{HEAD["modules"][m]["block_count"]}</span></a>'
         for m in MODULES
     )
     trs = []
@@ -903,7 +911,6 @@ def page_blocks(locale: str) -> str:
         kinds[r.get("kind") or "—"] = kinds.get(r.get("kind") or "—", 0) + 1
     kinds_html = "".join(f'<dt>{e(k)}</dt><dd>{v}</dd>' for k, v in sorted(kinds.items(), key=lambda kv: -kv[1]))
     gloss = (
-        f'<section><h2 class="sc">{t["pull_module"]}</h2>{copy_cmd(f"vitruvio dist pull {REPO} --tag latest --module semantic", locale, primary=True, label=t["copy"])}</section>'
         f'<section><h2 class="sc">kinds</h2><dl>{kinds_html}</dl><p class="muted" style="margin-top:.5rem;font-size:.8rem">{"of the first 80 rows" if locale == "en" else "de las primeras 80 filas"}</p></section>'
         f'<section><h2 class="sc">{"Resolvable" if locale == "en" else "Resolubles"}</h2><dl>'
         + "".join(f'<dt>{m}</dt><dd>{len(RESOLV["resolvable"].get(m, []))} / {HEAD["modules"][m]["block_count"]}</dd>' for m in MODULES)
@@ -948,7 +955,7 @@ def page_block(locale: str) -> str:
     text = (
         f'<div class="entry"><h1>{e(r.get("title") or "")}</h1>'
         f'<p class="meta"><span>semantic</span>{chip("", r.get("kind") or "")}<span class="digest" title="{e(r["block_id"])}">{short(r["block_id"], 16)}…</span>'
-        f'<button class="btn primary sm" type="button" data-copy="{e(r["block_id"])}" data-copied="{e(t["copied"])}">{ic("copy")} {e(t["copy_id"])}</button></p></div>'
+        f'<button class="btn sm" type="button" data-copy="{e(r["block_id"])}" data-copied="{e(t["copied"])}">{ic("copy")} {e(t["copy_id"])}</button></p></div>'
         f'<div class="entry"><h2 class="sc">{t["statement"]}</h2><p class="read">{e(r.get("detail") or "")}</p>'
         f'<p class="muted" style="margin-top:.4rem">{t["subject"]}: <span class="lit">{e(r.get("subject") or "—")}</span></p></div>'
         f'<div class="entry"><h2 class="sc">{t["cites"]} · {len(derivation.get("derived_from") or [])}</h2>'
@@ -1033,7 +1040,6 @@ def page_catalog(locale: str) -> str:
     if chosen:
         gloss = (
             f'<section id="class"><h2 class="sc">{e(CATALOG["schemes"][0]["name"])} / {e(chosen["label"])}</h2>'
-            f'{copy_cmd(f"vitruvio --project facultad --brain simulacion catalog browse {CATALOG["schemes"][0]["name"]}/{chosen["label"]}", locale, primary=True, label=t["copy"])}'
             f'<p class="digest" title="{e(chosen["class_id"])}">class {short(chosen["class_id"], 12)}…</p>'
             f'<div class="scroll" style="margin-top:.6rem"><table class="tbl"><thead><tr><th>{t["source"]}</th><th>media</th><th class="num">size</th><th>id</th></tr></thead><tbody>{"".join(srcs)}</tbody></table></div></section>'
         )
@@ -1063,7 +1069,6 @@ def page_history(locale: str) -> str:
         f'<div class="rail">{"".join(rows)}</div>'
     )
     gloss = (
-        f'<section><h2 class="sc">{t["from_cli"]}</h2>{copy_cmd("vitruvio --project facultad --brain simulacion history --graph", locale, primary=True, label=t["copy"])}</section>'
         f'<section><h2 class="sc">retained</h2><p class="muted">{count(HISTORY.get("retained"))} {"retained roots" if locale == "en" else "roots retenidos"} · {count(HISTORY.get("reachable"))} {"reachable" if locale == "en" else "alcanzables"}</p></section>'
         + trust_gloss(locale)
     )
@@ -1099,7 +1104,6 @@ def page_trust(locale: str) -> str:
         f'<section><h2 class="sc">{t["trust_root"]}</h2><dl><dt>digest</dt><dd class="digest" title="{e(tr["digest"])}">{short(tr["digest"], 16)}…</dd>'
         f'<dt>namespace</dt><dd class="mono">{e(tr["namespace"])}</dd><dt>{t["quorum"]}</dt><dd>{tr["govern_quorum"]}</dd>'
         f'<dt>required scopes</dt><dd>{" ".join(chip("", s) for s in AUTH["required_scopes"])}</dd></dl></section>'
-        f'<section><h2 class="sc">{t["from_cli"]}</h2>{copy_cmd("vitruvio --project facultad --brain simulacion auth status", locale, primary=True, label=t["copy"])}</section>'
         f'<section><h2 class="sc">{t["attribution"]}</h2><p class="muted">{e(t["attribution_text"])}</p><dl style="margin-top:.5rem"><dt>{t["verified"]}</dt><dd>{e(verified)}</dd><dt>asserted</dt><dd>{len(ATTR.get("asserted", []))}</dd><dt>legacy</dt><dd>{len(ATTR.get("legacy", []))}</dd></dl></section>'
     )
     body = topbar(locale, "trust") + tabs(locale, "trust") + f'<main class="folio">{runhead("trust", locale)}<div class="text">{text}</div><div class="gloss">{gloss}</div></main>'
@@ -1146,7 +1150,7 @@ def page_proposal(locale: str) -> str:
         f'<tr><td class="t">provenance</td><td class="num">26</td><td class="num">0</td><td class="num">0</td></tr></tbody></table></div></div>'
         f'<div class="entry"><h2 class="sc">{t["verdicts"]}</h2><div class="scroll"><table class="tbl"><thead><tr><th>block</th><th>kind</th><th>{t["verdict"]}</th><th>issue</th></tr></thead><tbody>{vr}</tbody></table></div></div>'
         f'<div class="entry"><h2 class="sc">{t["strategy"]}</h2><div class="scroll"><table class="tbl"><thead><tr><th>strategy</th><th class="num">parents</th><th>{t["snapshots_kept"]}</th><th>{t["their_sig"]}</th></tr></thead><tbody>{strategies}</tbody></table></div></div>'
-        f'<div class="entry"><h2 class="sc">{t["merge_cli"]}</h2><p class="read" style="font-size:.98rem">{e(t["merge_text"])}</p>{copy_cmd(merge_cmd, locale, pre=True, primary=True, label=t["copy_merge"])}</div>'
+        f'<details class="entry"><summary>{t["merge_cli"]}</summary><p class="read" style="font-size:.98rem;margin:.6rem 0">{e(t["merge_text"])}</p>{copy_cmd(merge_cmd, locale, pre=True)}</details>'
     )
     gloss = (
         f'<section><h2 class="sc">{t["offered"]}</h2><dl><dt>digest</dt><dd class="digest" title="{e(offered)}">{short(offered, 16)}…</dd><dt>parents</dt><dd class="digest">{short(ancestor)}</dd>'
@@ -1170,9 +1174,9 @@ def page_settings(locale: str) -> str:
         f'<div class="list"><div class="it"><div><span class="lit">laptop · vitruvio</span> <span class="mono muted">empi_a9f3…</span><div class="d">{t["scope_read"]} · {t["scope_write"]} · {t["last_used"]} {when("2026-10-21T13:58:00Z", locale)} · {t["expires"]} 2027-04-19</div></div><button class="btn sm" type="button">{ic("x")} revoke</button></div>'
         f'<div class="it"><div><span class="lit">ci · github actions</span> <span class="mono muted">empi_77c1…</span><div class="d">{t["scope_read"]} · {t["last_used"]} {t["never"]}</div></div><button class="btn sm" type="button">{ic("x")} revoke</button></div></div>'
         f'<p><button class="btn" type="button">{ic("plus")} {t["new_token"]}</button></p>'
+        f'<p class="muted" style="font-size:.88rem">{t["login_cli"]}: <code>vitruvio registry login empireo.sh --username {HANDLE} --token-stdin</code></p>'
     )
     gloss = (
-        f'<section><h2 class="sc">{t["login_cli"]}</h2>{copy_cmd("vitruvio registry login empireo.sh --username " + HANDLE + " --token-stdin", locale)}</section>'
         f'<section><h2 class="sc">{t["registries"]}</h2><p class="muted">{e(t["registries_text"])}</p><dl style="margin-top:.6rem"><dt>{t["host"]}</dt><dd class="mono">docker.io</dd><dt>{t["user"]}</dt><dd>alexfiorenza</dd></dl></section>'
     )
     body = topbar(locale, "settings") + tabs(locale, "settings") + f'<main class="folio">{runhead("settings", locale)}<div class="text">{text}</div><div class="gloss">{gloss}</div></main>'
@@ -1209,25 +1213,14 @@ def page_projects(locale: str) -> str:
 
 def page_landing(locale: str) -> str:
     t = T[locale]
-    rings = '<svg class="rings" viewBox="0 0 400 400" aria-hidden="true">' + "".join(
-        f'<circle cx="200" cy="200" r="{r}" fill="none" stroke="#f1e3d2" stroke-opacity="{0.26 - r / 900:.2f}" stroke-width="{1 if r > 60 else 1.4}"/>'
-        for r in range(14, 200, 11)
-    ) + '<circle cx="200" cy="200" r="5" fill="#f1e3d2"/></svg>'
-    facts = "".join(
-        f'<div class="fact"><b>{e(t[f"fact{i}"])}</b><span class="muted">{e(t[f"fact{i}_t"])}</span></div>'
-        for i in (1, 2, 3)
-    )
     body = (
         topbar(locale, "landing", with_crumbs=False, with_search=False)
-        + f'<main class="landing"><section class="hero">{rings}<div class="runhead">{RUNHEADS["landing"][0]}</div>'
-        f'<div class="big">emp<i>i</i>reo</div><p class="read lit" style="font-size:1.25rem">{e(t["landing_tag"])}</p>'
-        f'<p class="read">{e(t["landing_lede"])}</p>'
-        f'<p class="epigraph" style="max-width:30rem">{e(RUNHEADS["landing"][1]).replace(" / ", "<br>")}<small>Paradiso I, 1–2</small></p>'
-        f'<div class="facts">{facts}</div>'
-        f'<div style="margin-top:1.4rem;max-width:36rem"><h3 style="margin-bottom:.5rem">{t["try"]}</h2>{copy_cmd("curl -fsSL https://vitruvio.sh/install.sh | sh && vitruvio registry login empireo.sh", locale)}</div></section>'
+        + f'<main class="landing"><section class="hero">'
+        f'<div class="big">empireo</div><p class="read lit" style="font-size:1.25rem">{e(t["landing_tag"])}</p>'
+        f'<p class="read">{e(t["landing_lede"])}</p></section>'
         f'<section class="signin" aria-label="{e(t["sign_in"])}"><h2>{t["sign_in"]}</h2>'
         f'<button class="btn" type="button">{ic("github")} {t["with_github"]}</button><button class="btn" type="button">{ic("google")} {t["with_google"]}</button>'
-        f'<span class="or">·</span><button class="btn primary" type="button">{ic("passkey")} {t["with_passkey"]}</button>'
+        f'<span class="or">{"or" if locale == "en" else "o"}</span><button class="btn primary" type="button">{ic("passkey")} {t["with_passkey"]}</button>'
         f'<p class="muted" style="font-size:.8rem;text-align:center">{"Identity by Clerk. empireo keeps only your handle and your public keys." if locale == "en" else "Identidad por Clerk. empireo guarda solo tu handle y tus claves públicas."}</p></section></main>'
     )
     return document(locale, "landing", body)
@@ -1241,7 +1234,7 @@ PAGES = {
 
 HUB_DESC = {
     "en": {
-        "landing": "Sign in. The one Persuade surface: what a brain is, in three facts, and the install command.",
+        "landing": "Sign in. The one Persuade surface: the name, one line, and the ways in.",
         "projects": "Your projects and their brains, each with its head and its two verdicts.",
         "brain": "The repository page: head snapshot, verdict stamps, five modules, trust and commits in the gloss.",
         "blocks": "A module as a table: title, kind, subject, evidence count, who claims it and whether a signature vouches.",
@@ -1253,7 +1246,7 @@ HUB_DESC = {
         "settings": "SSH keys matched to trust roots, personal access tokens for the registry, external registries.",
     },
     "es": {
-        "landing": "Inicio de sesión. La única superficie Persuade: qué es un brain, en tres hechos, y el comando de instalación.",
+        "landing": "Inicio de sesión. La única superficie Persuade: el nombre, una línea y las formas de entrar.",
         "projects": "Tus proyectos y sus brains, cada uno con su head y sus dos veredictos.",
         "brain": "La página de repositorio: snapshot head, sellos de veredicto, cinco módulos, trust y commits en la glosa.",
         "blocks": "Un módulo como tabla: título, kind, subject, evidencia, quién lo declara y si una firma lo respalda.",
@@ -1278,17 +1271,17 @@ def page_index() -> str:
         cols.append(f'<section><h2>{"English" if locale == "en" else "Español"}</h2><ol class="hub">{items}</ol></section>')
     swatches = "".join(
         f'<span class="sw" style="background:{c}" title="{n} {c}"></span>'
-        for n, c in (("pitch", "#14100d"), ("soot", "#1b1714"), ("smoke", "#25211d"), ("ash", "#383430"), ("lit", "#f1e3d2"), ("veiled", "#bcaf9e"), ("muted", "#9a8f83"),
-                     ("vermilion", "#e32418"), ("robe", "#ba2619"), ("verdigris", "#7d9177"), ("sphere", "#2d3f29"), ("ochre", "#ae8554"))
+        for n, c in (("pitch", "#131313"), ("soot", "#191a19"), ("smoke", "#242625"), ("ash", "#373a38"), ("paper lit", "#e7ebe4"), ("paper veiled", "#acb2ac"), ("paper muted", "#8c928d"),
+                     ("vermilion", "#e52216"), ("robe", "#bc2925"), ("dried", "#6f1915"), ("verdigris", "#7d9177"), ("ochre", "#ae8554"))
     )
     body = (
         '<style>.hubwrap{max-width:1100px;margin:0 auto;padding:2rem var(--gutter) 4rem;display:grid;gap:1.6rem}.hub{margin:0;padding-left:1.4rem;display:grid;gap:.55rem;font-family:var(--text);font-size:1.02rem}.hub b{font-weight:500}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:2rem}.sw{display:inline-block;width:1.6rem;height:1.6rem;border-radius:3px;border:1px solid var(--ash);margin-right:.3rem}</style>'
         '<meta charset="utf-8"><meta name="claude:viewport-fit-sides" content="cover">'
-        + f'<main class="hubwrap"><div class="runhead">PARADISO · XXX · <b>EMPIREO</b></div><h1 style="font-size:2.2rem">emp<i style="font-style:normal;color:var(--vermilion-lit)">i</i>reo · mocks</h1>'
+        + f'<main class="hubwrap"><div class="runhead">PARADISO · XXX · <b>EMPIREO</b></div><h1 style="font-size:2.2rem;color:var(--vermilion)">empireo · mocks</h1>'
         f'<p class="read">Ten surfaces of the empireo POC, built on the real <code>simulacion</code> brain (988 blocks, 67 snapshots, one governed trust root). '
         f'Every digest, title and verdict is real except the proposal, which says so. Desktop and phone; English and Spanish.</p>'
         f'<div class="cols">{"".join(cols)}</div>'
-        f'<section><h2>Palette</h2><p style="margin:.5rem 0 .4rem">{swatches}</p><p class="muted" style="font-size:.85rem">Measured by k-means in CIELab from Delacroix, the Oktubre cover and Michelino; rules and provenance in DESIGN.md.</p></section></main>'
+        f'<section><h2>Palette</h2><p style="margin:.5rem 0 .4rem">{swatches}</p><p class="muted" style="font-size:.85rem">Oktubre leads: the cover&#39;s black, paper and red, measured by k-means in CIELab; verdict colours from Michelino. The margin motifs are original linocuts in SVG. Rules and provenance in DESIGN.md.</p></section></main>'
     )
     return document("en", "landing", body, fragment=True).replace("<title>empireo</title>", "<title>empireo mocks</title>")
 

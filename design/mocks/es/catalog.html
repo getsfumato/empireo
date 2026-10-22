@@ -1,12 +1,16 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Catalog · simulacion · empireo</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Alegreya+SC:wght@400;500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Chivo+Mono:wght@400;500&display=swap"><style>
-/* empireo mocks. Tokens are measured (see DESIGN.md); the page commits to one dark look: a black cloth binding. */
+/* empireo mocks. Tokens are measured (see DESIGN.md); the page commits to one look: the Oktubre cover's black, its paper white, its red. */
 :root {
   color-scheme: dark;
-  --pitch: #14100d; --soot: #1b1714; --smoke: #25211d; --ash: #383430; --cinder: #4f4b46;
-  --lit: #f1e3d2; --veiled: #bcaf9e; --muted: #9a8f83; --faint: #8a8075;
-  --vermilion: #e32418; --vermilion-lit: #f4543e; --vermilion-pale: #ffb2a3; --robe: #ba2619; --dried: #7b1b16;
-  --verdigris: #7d9177; --verdigris-lit: #a2b69b; --verdigris-dim: #5a6d55; --sphere: #2d3f29;
-  --ochre: #ae8554; --ochre-lit: #c99e6c; --ochre-ground: #2e2518;
+  /* grounds: the cover's black and its greys, neutral-cool */
+  --pitch: #131313; --soot: #191a19; --smoke: #242625; --ash: #373a38; --cinder: #4b4f4c;
+  /* paper: the cover's white and greys, three tiers of text and one of chrome */
+  --lit: #e7ebe4; --veiled: #acb2ac; --muted: #8c928d; --faint: #7f8681; --paper: #e7ebe4;
+  /* red: the cover's red, committed at page scale */
+  --vermilion: #e52216; --vermilion-lit: #f4543e; --vermilion-pale: #ffb0a3; --robe: #bc2925; --dried: #6f1915;
+  /* verdicts, from Michelino's spheres and the robe's trim; the ok ground is the cover's green-black */
+  --verdigris: #7d9177; --verdigris-lit: #a2b69b; --verdigris-dim: #5a6d55; --sphere: #18201a;
+  --ochre: #ae8554; --ochre-lit: #c99e6c; --ochre-ground: #2a2117;
   --text: "Alegreya", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sc: "Alegreya SC", "Alegreya", Georgia, serif;
   --ui: "Alegreya Sans", "Gill Sans", "Segoe UI", system-ui, sans-serif;
@@ -18,7 +22,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { background: var(--pitch); color: var(--veiled); font: 400 16px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
-::selection { background: var(--dried); color: var(--lit); }
+::selection { background: var(--vermilion); color: var(--pitch); }
 a { color: var(--vermilion-lit); text-decoration: none; text-underline-offset: .18em; }
 a:hover { color: var(--lit); text-decoration: underline; }
 :focus-visible { outline: 1.5px solid var(--vermilion); outline-offset: 3px; border-radius: 2px; }
@@ -42,10 +46,9 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* top bar */
-.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--pitch) 92%, transparent); backdrop-filter: blur(6px); border-bottom: var(--rule); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--pitch) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 2px solid var(--vermilion); }
 .top .in { display: flex; align-items: center; gap: 1.1rem; min-height: 50px; padding: 0 var(--gutter); }
-.wordmark { font-family: var(--text); font-weight: 700; font-size: 1.25rem; letter-spacing: .02em; color: var(--lit); }
-.wordmark i { font-style: normal; color: var(--vermilion-lit); }
+.wordmark { font-family: var(--text); font-weight: 700; font-size: 1.3rem; letter-spacing: .02em; color: var(--vermilion); }
 .crumbs { display: flex; align-items: center; gap: .35rem; font-size: .95rem; min-width: 0; white-space: nowrap; overflow: hidden; }
 .crumbs b { overflow: hidden; text-overflow: ellipsis; }
 .crumbs span.sep { color: var(--faint); }
@@ -62,9 +65,10 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 /* tabs */
 .tabs { border-bottom: var(--rule); }
 .tabs .in { display: flex; gap: .25rem; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
-.tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem .7rem .6rem; color: var(--veiled); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-size: .95rem; }
-.tabs a:hover { color: var(--lit); text-decoration: none; }
-.tabs a[aria-current="page"] { color: var(--lit); border-bottom-color: var(--vermilion); }
+.tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .75rem; margin: .35rem 0; color: var(--veiled); border-radius: 2px; white-space: nowrap; font-size: .95rem; }
+.tabs a:hover { color: var(--lit); background: var(--soot); text-decoration: none; }
+.tabs a[aria-current="page"] { color: var(--paper); background: var(--robe); font-weight: 500; }
+.tabs a[aria-current="page"] .count { color: var(--paper); background: transparent; border-color: var(--paper); }
 .tabs .count { font-family: var(--mono); font-size: .76rem; color: var(--muted); background: var(--soot); border: var(--rule); border-radius: 999px; padding: 0 .4rem; }
 
 /* folio: the glossed page */
@@ -77,10 +81,10 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 .folio.two { grid-template-columns: 11rem minmax(0, 1fr); }
 .folio.wide { grid-template-columns: 11rem minmax(0, 1fr); }
 .runhead { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--muted); position: relative; padding-top: .35rem; }
-.runhead .rings { position: absolute; left: -3.4rem; top: -3.2rem; width: 10rem; height: 10rem; pointer-events: none; opacity: .5; }
+.motif-wrap { margin: -.2rem 0 .9rem; }
+.motif-wrap svg { width: 7.5rem; height: auto; display: block; }
 .runhead b { color: var(--vermilion-lit); font-weight: 500; }
-.epigraph { font-family: var(--text); font-style: italic; font-size: .95rem; line-height: 1.4; color: var(--muted); margin-top: .8rem; max-width: 11rem; }
-.epigraph small { display: block; font-style: normal; font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; margin-top: .4rem; color: var(--faint); }
+
 .marginal { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--faint); margin-top: 1.6rem; display: grid; gap: .5rem; }
 .marginal a { color: var(--muted); }
 .gloss h2, .text h2.sc { margin-bottom: .45rem; }
@@ -112,9 +116,10 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 /* buttons */
 .btn { display: inline-flex; align-items: center; gap: .45rem; font: 500 .92rem/1 var(--ui); padding: .55rem .9rem; border-radius: 4px; border: 1px solid var(--ash); background: var(--soot); color: var(--lit); cursor: pointer; transition: background .16s var(--ease), border-color .16s var(--ease); }
 .btn:hover { background: var(--smoke); border-color: var(--cinder); text-decoration: none; }
-.btn.primary { background: var(--robe); border-color: var(--robe); color: #fff7f0; }
-.btn.primary:hover { background: var(--robe); border-color: var(--vermilion-lit); }
+.btn.primary { background: var(--robe); border-color: var(--robe); color: var(--paper); font-weight: 700; }
+.btn.primary:hover { background: var(--dried); border-color: var(--robe); }
 .btn.sm { padding: .35rem .6rem; font-size: .82rem; }
+.btn.on { border-color: var(--lit); color: var(--lit); background: var(--smoke); }
 .cmd { display: flex; align-items: center; gap: .6rem; background: var(--soot); border: var(--rule); border-radius: 4px; padding: .55rem .7rem; font-family: var(--mono); font-size: .78rem; color: var(--lit); overflow-x: auto; }
 .cmd code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 pre.cmd code { white-space: pre; }
@@ -184,17 +189,15 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 .notice { border: 1px solid var(--ochre); background: var(--ochre-ground); color: var(--ochre-lit); border-radius: 4px; padding: .6rem .8rem; font-size: .88rem; }
 
 /* cards (sign-in only) and landing */
-.landing { max-width: 1400px; margin: 0 auto; padding: 2.5rem var(--gutter) 5rem; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 3rem; align-items: start; }
-.hero { display: grid; gap: 1.2rem; position: relative; min-width: 0; }
-.hero .big { font-family: var(--text); font-weight: 700; font-size: clamp(3rem, 8vw, 5.6rem); line-height: .95; letter-spacing: -.01em; color: var(--lit); }
-.hero .big i { font-style: normal; color: var(--vermilion-lit); }
-.hero .rings { position: absolute; right: -2rem; top: -3rem; width: 26rem; height: 26rem; pointer-events: none; opacity: .5; }
-.facts { display: grid; gap: 1.1rem; margin-top: 1.4rem; max-width: 36rem; }
-.fact { display: grid; gap: .2rem; padding-top: .8rem; border-top: 1px solid var(--smoke); }
-.fact b { color: var(--lit); font-weight: 500; font-family: var(--text); font-size: 1.05rem; display: block; }
-.signin { min-width: 0; border: var(--rule); border-radius: 6px; background: var(--soot); padding: 1.3rem; display: grid; gap: .7rem; max-width: 24rem; justify-self: end; width: 100%; }
+.landing { max-width: 34rem; margin: 0 auto; padding: clamp(3rem, 12vh, 7rem) var(--gutter) 5rem; display: grid; gap: 2.4rem; }
+.hero { display: grid; gap: 1rem; min-width: 0; text-align: center; justify-items: center; }
+.hero .read { text-align: center; }
+.hero .big { font-family: var(--text); font-weight: 700; font-size: clamp(3rem, 8vw, 5.6rem); line-height: .95; letter-spacing: -.01em; color: var(--vermilion); }
+
+.signin { min-width: 0; border: var(--rule); border-radius: 6px; background: var(--soot); padding: 1.3rem; display: grid; gap: .7rem; max-width: 26rem; justify-self: center; width: 100%; }
 .signin .btn { justify-content: center; width: 100%; padding: .7rem; }
-.signin .or { text-align: center; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--faint); }
+.signin .or { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .8rem; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--muted); }
+.signin .or::before, .signin .or::after { content: ""; border-top: var(--rule); }
 
 /* dashboard */
 .projects { display: grid; gap: 1.2rem; }
@@ -210,12 +213,11 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 @media (max-width: 980px) {
   .folio, .folio.two, .folio.wide { grid-template-columns: minmax(0, 1fr); }
   .folio > .margin, .folio > .text, .folio > .gloss { grid-column: 1; }
-  .folio > .margin { display: flex; align-items: baseline; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
-  .epigraph { margin-top: 0; max-width: none; }
+  .folio > .margin { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .motif-wrap { margin: 0; }
+  .motif-wrap svg { width: 3.5rem; }
   .marginal { display: none; }
-  .landing { grid-template-columns: minmax(0, 1fr); }
-  .signin { justify-self: stretch; max-width: none; }
-  .hero .rings { display: none; }
+  .signin { max-width: none; }
   .brainrow { grid-template-columns: minmax(0, 1fr) auto; }
   .brainrow .digest { grid-column: 1 / -1; }
 }
@@ -224,7 +226,15 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
   .search { display: none; }
   .crumbs { font-size: .9rem; flex: 1; }
   .crumbs .sel { display: none; }
-  .crumbs a { overflow: hidden; text-overflow: ellipsis; max-width: 5.5rem; }
+  .crumbs .anc { display: none; }
+  .tabs .in { padding-right: 0; mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent); }
+  .tabs a { padding: .55rem 1rem; }
+  .tbl.stack td:nth-child(4) { display: none; }
+  .tbl.stack thead { display: none; }
+  .tbl.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .8rem; padding: .6rem 0; border-bottom: 1px solid var(--smoke); }
+  .tbl.stack td { display: block; padding: 0; border: 0; }
+  .tbl.stack td.t { grid-column: 1 / -1; }
+  .tbl.stack td.num::before { content: attr(data-label) " "; font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--muted); }
   .crumbs b { flex-shrink: 0; }
   .lang .full { display: none; }
   .stamps { grid-template-columns: 1fr; }
@@ -251,7 +261,7 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-2.8 17.5c.4.1.6-.2.6-.4v-1.6c-2.5.5-3-1.1-3-1.1-.4-1-1-1.3-1-1.3-.8-.6.1-.6.1-.6.9.1 1.4.9 1.4.9.8 1.4 2.1 1 2.6.8.1-.6.3-1 .6-1.2-2-.2-4.1-1-4.1-4.4 0-1 .3-1.8.9-2.4-.1-.2-.4-1.1.1-2.4 0 0 .8-.2 2.5.9a8.6 8.6 0 0 1 4.6 0c1.7-1.2 2.5-.9 2.5-.9.5 1.3.2 2.2.1 2.4.6.6.9 1.4.9 2.4 0 3.4-2.1 4.2-4.1 4.4.3.3.6.8.6 1.6v2.4c0 .2.2.5.6.4A9 9 0 0 0 12 3Z"/></symbol>
 <symbol id="i-google" viewBox="0 0 24 24"><path d="M20 12.2c0-.7-.1-1.2-.2-1.7H12v3.3h4.5a3.9 3.9 0 0 1-1.7 2.6v2.1h2.8c1.6-1.5 2.4-3.7 2.4-6.3Z"/><path d="M12 20c2.3 0 4.2-.8 5.6-2.1l-2.8-2.1c-.8.5-1.7.8-2.8.8-2.2 0-4-1.5-4.7-3.4H4.5v2.2A8.5 8.5 0 0 0 12 20Z"/><path d="M7.3 13.2a5 5 0 0 1 0-3.2V7.8H4.5a8.5 8.5 0 0 0 0 7.6l2.8-2.2Z"/><path d="M12 6.6c1.3 0 2.4.4 3.3 1.3l2.4-2.4A8.5 8.5 0 0 0 4.5 7.8l2.8 2.2C8 8.1 9.8 6.6 12 6.6Z"/></symbol>
 <symbol id="i-passkey" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.5 3-6 7-6 1.2 0 2.3.2 3.2.6"/><circle cx="17.5" cy="14.5" r="2.5"/><path d="M17.5 17v4l1.5-1.2M17.5 19.5 16 18.5"/></symbol>
-</svg><header class="top"><div class="in"><a class="wordmark" href="../index.html">emp<i>i</i>reo</a><nav class="crumbs" aria-label="breadcrumb"><a href="projects.html">afiorenza</a><span class="sep">/</span><a href="projects.html">facultad</a><span class="sep">/</span><b>simulacion</b><select class="sel" aria-label="tag"><option>latest · main</option><option>v1</option></select></nav><span class="spacer"></span><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q-catalog" type="search" placeholder="Buscar en este brain"><kbd>/</kbd></label><a class="lang" href="../en/catalog.html" lang="en"><span class="full">English</span><span class="abbr">EN</span></a><a class="avatar" href="settings.html" aria-label="Cuenta">A</a></div></header><nav class="tabs" aria-label="brain"><div class="in"><a href="brain.html">Overview</a><a href="blocks.html">Modules <span class="count">988</span></a><a href="catalog.html" aria-current="page">Catalog</a><a href="history.html">History</a><a href="trust.html">Trust</a><a href="proposal.html">Proposals <span class="count">1</span></a><a href="settings.html">Settings</a></div></nav><main class="folio"><aside class="margin"><div class="runhead"><svg class="rings" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="6" fill="none" stroke="#f1e3d2" stroke-opacity="0.28"/><circle cx="80" cy="80" r="13" fill="none" stroke="#f1e3d2" stroke-opacity="0.26"/><circle cx="80" cy="80" r="20" fill="none" stroke="#f1e3d2" stroke-opacity="0.23"/><circle cx="80" cy="80" r="27" fill="none" stroke="#f1e3d2" stroke-opacity="0.21"/><circle cx="80" cy="80" r="34" fill="none" stroke="#f1e3d2" stroke-opacity="0.19"/><circle cx="80" cy="80" r="41" fill="none" stroke="#f1e3d2" stroke-opacity="0.16"/><circle cx="80" cy="80" r="48" fill="none" stroke="#f1e3d2" stroke-opacity="0.14"/><circle cx="80" cy="80" r="55" fill="none" stroke="#f1e3d2" stroke-opacity="0.12"/><circle cx="80" cy="80" r="62" fill="none" stroke="#f1e3d2" stroke-opacity="0.09"/><circle cx="80" cy="80" r="69" fill="none" stroke="#f1e3d2" stroke-opacity="0.07"/><circle cx="80" cy="80" r="76" fill="none" stroke="#f1e3d2" stroke-opacity="0.05"/></svg><span>PARADISO · X</span><br><b>SOLE</b></div><p class="epigraph">Leva dunque, lettore, a l’alte rote<br>teco la vista<small>Dante</small></p></aside><div class="text"><div class="entry"><h1>Schemes</h1><p class="read">Las clasificaciones son bloques semánticos: un scheme declara un eje, una class es un nodo y un placement archiva una fuente canónica. Reorganizar no mueve evidencia.</p></div><div class="axes"><div class="axis"><h2 class="sc">tipo · 5 classes</h2><div class="cls"><a href="#class">Bibliografía e índices</a><span class="n">1 fuentes</span></div><div class="cls on"><a href="#class">Ejercicios</a><span class="n">5 fuentes</span></div><div class="cls"><a href="#class">Programa y planificación</a><span class="n">2 fuentes</span></div><div class="cls"><a href="#class">TPs</a><span class="n">10 fuentes</span></div><div class="cls"><a href="#class">Teoría</a><span class="n">34 fuentes</span></div></div><div class="axis"><h2 class="sc">unidad · 5 classes</h2><div class="cls"><a href="#class">Unidad 1 - Sistemas y modelos</a><span class="n">18 fuentes</span></div><div class="cls"><a href="#class">Unidad 2 - Simulación</a><span class="n">17 fuentes</span></div><div class="cls"><a href="#class">Unidad 3 - Variables aleatorias</a><span class="n">21 fuentes</span></div><div class="cls"><a href="#class">Unidad 4 - Sistemas discretos</a><span class="n">25 fuentes</span></div><div class="cls"><a href="#class">Unidad 5 - Sistemas continuos</a><span class="n">6 fuentes</span></div></div></div></div><div class="gloss"><section id="class"><h2 class="sc">tipo / Ejercicios</h2><div class="cmd stack"><code>vitruvio --project facultad --brain simulacion catalog browse tipo/Ejercicios</code><button class="btn primary" type="button" data-copy="vitruvio --project facultad --brain simulacion catalog browse tipo/Ejercicios" data-copied="Copiado"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg> Copiar</button></div><p class="digest" title="sha256:bbc0182f059e80795b4d8dfc2e59758bde29178f7e7ed026c9d7d43a35dc4285">class bbc0182f059e…</p><div class="scroll" style="margin-top:.6rem"><table class="tbl"><thead><tr><th>Fuente</th><th>media</th><th class="num">size</th><th>id</th></tr></thead><tbody><tr><td class="t">native-v1</td><td class="muted">application/pdf</td><td class="num">570 KB</td><td><span class="digest" title="sha256:028798101b8f6705d709e34a1c7cf8fc40a73a853452696542a65389d34f2c91">02879810</span></td></tr><tr><td class="t">native-v1</td><td class="muted">application/pdf</td><td class="num">203 KB</td><td><span class="digest" title="sha256:07988fc3ded837c5c9b9f144bd5fab15bde321c5edaef838920f221332dd74cd">07988fc3</span></td></tr><tr><td class="t">native-v1</td><td class="muted">application/pdf</td><td class="num">1.1 MB</td><td><span class="digest" title="sha256:0a2b91597d7872cc8e832768f256360859f7747f51c831d66d7a3e4075a35ab0">0a2b9159</span></td></tr><tr><td class="t">native-v1</td><td class="muted">application/pdf</td><td class="num">2.9 MB</td><td><span class="digest" title="sha256:b84ba15065583a0afd57c8cbcebd9042e2bd517ce7450ec1ca7d113be80761a0">b84ba150</span></td></tr><tr><td class="t">native-v1</td><td class="muted">application/pdf</td><td class="num">141 KB</td><td><span class="digest" title="sha256:c1c98d8f37f510be524475cbdfec1147f0017c63b09025d81a62128c14b906a1">c1c98d8f</span></td></tr></tbody></table></div></section></div></main><script>
+</svg><header class="top"><div class="in"><a class="wordmark" href="../index.html">empireo</a><nav class="crumbs" aria-label="breadcrumb"><a class="anc" href="projects.html">afiorenza</a><span class="sep anc">/</span><a class="anc" href="projects.html">facultad</a><span class="sep anc">/</span><b>simulacion</b><select class="sel" aria-label="tag"><option>latest · main</option><option>v1</option></select></nav><span class="spacer"></span><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q-catalog" type="search" placeholder="Buscar en este brain"><kbd>/</kbd></label><a class="lang" href="../en/catalog.html" lang="en"><span class="full">English</span><span class="abbr">EN</span></a><a class="avatar" href="settings.html" aria-label="Cuenta">A</a></div></header><nav class="tabs" aria-label="brain"><div class="in"><a href="brain.html">Overview</a><a href="blocks.html">Modules <span class="count">988</span></a><a href="catalog.html" aria-current="page">Catalog</a><a href="history.html">History</a><a href="trust.html">Trust</a><a href="proposal.html">Proposals <span class="count">1</span></a><a href="settings.html">Settings</a></div></nav><main class="folio"><aside class="margin"><div class=motif-wrap><svg class="motif" viewBox="0 0 160 160" role="img" aria-label="A sun with cut rays" xmlns="http://www.w3.org/2000/svg"><defs><filter id="gouge" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="2" seed="23" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/></filter></defs><g filter="url(#gouge)"><path d="M113.9,82.3 L124.1,83.5 L135.1,85.4 L145.0,84.7 L155.0,85.1 L145.1,83.2 L135.4,81.4 L124.1,82.2 Z" fill="var(--paper)"/><path d="M111.8,92.1 L120.1,97.0 L128.3,101.6 L137.1,103.6 L145.9,105.1 L137.9,101.3 L129.6,98.3 L121.1,94.8 Z" fill="var(--paper)"/><path d="M107.3,100.2 L111.5,104.8 L116.0,110.0 L122.8,113.0 L129.5,116.6 L124.2,112.1 L118.4,106.7 L113.4,103.6 Z" fill="var(--paper)"/><path d="M94.9,110.6 L97.7,117.7 L100.0,123.6 L103.8,130.6 L107.4,136.4 L105.9,129.0 L103.3,122.0 L99.0,115.9 Z" fill="var(--paper)"/><path d="M83.6,113.8 L83.5,123.5 L82.7,133.8 L85.2,144.1 L87.9,154.8 L87.7,144.3 L86.6,133.4 L85.5,123.8 Z" fill="var(--paper)"/><path d="M75.5,113.7 L72.7,121.6 L70.8,129.1 L71.5,136.3 L71.4,144.2 L73.2,137.0 L74.8,129.7 L75.1,121.6 Z" fill="var(--paper)"/><path d="M62.0,108.8 L57.8,113.8 L53.2,119.5 L50.2,125.4 L48.2,130.9 L52.0,126.1 L55.8,121.1 L59.4,114.4 Z" fill="var(--paper)"/><path d="M52.7,100.2 L43.7,105.2 L35.1,110.5 L27.7,117.1 L20.7,124.0 L29.1,119.0 L37.6,113.9 L44.7,106.8 Z" fill="var(--paper)"/><path d="M48.5,92.8 L38.8,95.5 L29.3,97.4 L20.2,103.1 L11.8,107.8 L21.6,104.0 L30.7,100.8 L40.0,96.3 Z" fill="var(--paper)"/><path d="M46.0,78.7 L37.8,77.9 L30.3,75.9 L21.4,76.8 L13.7,77.5 L21.9,78.4 L30.2,78.7 L38.5,78.9 Z" fill="var(--paper)"/><path d="M48.2,67.9 L40.9,63.5 L33.9,58.8 L26.4,57.6 L19.0,56.8 L26.2,59.8 L32.3,63.2 L40.8,65.1 Z" fill="var(--paper)"/><path d="M53.5,58.6 L47.2,50.9 L40.7,43.9 L32.0,39.1 L23.7,34.5 L30.9,40.3 L38.4,46.7 L45.9,52.3 Z" fill="var(--paper)"/><path d="M64.5,49.7 L62.7,41.9 L59.8,32.9 L53.6,26.1 L48.5,18.4 L51.8,26.0 L56.1,34.8 L60.6,42.5 Z" fill="var(--paper)"/><path d="M75.0,46.4 L74.5,38.4 L73.9,31.3 L71.8,24.0 L70.5,16.3 L71.1,24.2 L71.1,31.7 L72.8,39.6 Z" fill="var(--paper)"/><path d="M84.7,46.3 L86.5,39.3 L89.5,31.7 L88.8,24.1 L88.8,16.1 L86.5,24.1 L85.1,31.1 L85.3,38.2 Z" fill="var(--paper)"/><path d="M95.0,49.5 L100.7,42.4 L106.3,34.2 L108.8,24.7 L112.1,14.7 L107.7,23.1 L102.6,32.3 L99.0,40.5 Z" fill="var(--paper)"/><path d="M107.6,60.2 L114.1,57.2 L120.3,55.2 L124.6,50.1 L128.8,45.0 L123.8,48.0 L117.9,51.9 L112.9,56.4 Z" fill="var(--paper)"/><path d="M111.4,66.9 L121.1,63.6 L130.6,60.4 L139.0,56.2 L147.2,51.9 L138.7,55.2 L129.5,57.6 L120.8,62.5 Z" fill="var(--paper)"/><circle cx="80" cy="80" r="24" fill="var(--vermilion)"/></g></svg></div><div class="runhead"><span>PARADISO · X</span><br><b>SOLE</b></div></aside><div class="text"><div class="entry"><h1>Schemes</h1><p class="read">Las clasificaciones son bloques semánticos: un scheme declara un eje, una class es un nodo y un placement archiva una fuente canónica. Reorganizar no mueve evidencia.</p></div><div class="axes"><div class="axis"><h2 class="sc">tipo · 5 classes</h2><div class="cls"><a href="#class">Bibliografía e índices</a><span class="n">1 fuentes</span></div><div class="cls on"><a href="#class">Ejercicios</a><span class="n">5 fuentes</span></div><div class="cls"><a href="#class">Programa y planificación</a><span class="n">2 fuentes</span></div><div class="cls"><a href="#class">TPs</a><span class="n">10 fuentes</span></div><div class="cls"><a href="#class">Teoría</a><span class="n">34 fuentes</span></div></div><div class="axis"><h2 class="sc">unidad · 5 classes</h2><div class="cls"><a href="#class">Unidad 1 - Sistemas y modelos</a><span class="n">18 fuentes</span></div><div class="cls"><a href="#class">Unidad 2 - Simulación</a><span class="n">17 fuentes</span></div><div class="cls"><a href="#class">Unidad 3 - Variables aleatorias</a><span class="n">21 fuentes</span></div><div class="cls"><a href="#class">Unidad 4 - Sistemas discretos</a><span class="n">25 fuentes</span></div><div class="cls"><a href="#class">Unidad 5 - Sistemas continuos</a><span class="n">6 fuentes</span></div></div></div></div><div class="gloss"><section id="class"><h2 class="sc">tipo / Ejercicios</h2><p class="digest" title="sha256:bbc0182f059e80795b4d8dfc2e59758bde29178f7e7ed026c9d7d43a35dc4285">class bbc0182f059e…</p><div class="scroll" style="margin-top:.6rem"><table class="tbl"><thead><tr><th>Fuente</th><th>media</th><th class="num">size</th><th>id</th></tr></thead><tbody><tr><td class="t">native-v1</td><td class="muted">application/pdf</td><td class="num">570 KB</td><td><span class="digest" title="sha256:028798101b8f6705d709e34a1c7cf8fc40a73a853452696542a65389d34f2c91">02879810</span></td></tr><tr><td class="t">native-v1</td><td class="muted">application/pdf</td><td class="num">203 KB</td><td><span class="digest" title="sha256:07988fc3ded837c5c9b9f144bd5fab15bde321c5edaef838920f221332dd74cd">07988fc3</span></td></tr><tr><td class="t">native-v1</td><td class="muted">application/pdf</td><td class="num">1.1 MB</td><td><span class="digest" title="sha256:0a2b91597d7872cc8e832768f256360859f7747f51c831d66d7a3e4075a35ab0">0a2b9159</span></td></tr><tr><td class="t">native-v1</td><td class="muted">application/pdf</td><td class="num">2.9 MB</td><td><span class="digest" title="sha256:b84ba15065583a0afd57c8cbcebd9042e2bd517ce7450ec1ca7d113be80761a0">b84ba150</span></td></tr><tr><td class="t">native-v1</td><td class="muted">application/pdf</td><td class="num">141 KB</td><td><span class="digest" title="sha256:c1c98d8f37f510be524475cbdfec1147f0017c63b09025d81a62128c14b906a1">c1c98d8f</span></td></tr></tbody></table></div></section></div></main><script>
 (function(){
   for (const b of document.querySelectorAll('[data-copy]')) {
     b.addEventListener('click', async () => {

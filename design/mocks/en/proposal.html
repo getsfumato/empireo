@@ -1,12 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Proposal · simulacion · empireo</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Alegreya+SC:wght@400;500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Chivo+Mono:wght@400;500&display=swap"><style>
-/* empireo mocks. Tokens are measured (see DESIGN.md); the page commits to one dark look: a black cloth binding. */
+/* empireo mocks. Tokens are measured (see DESIGN.md); the page commits to one look: the Oktubre cover's black, its paper white, its red. */
 :root {
   color-scheme: dark;
-  --pitch: #14100d; --soot: #1b1714; --smoke: #25211d; --ash: #383430; --cinder: #4f4b46;
-  --lit: #f1e3d2; --veiled: #bcaf9e; --muted: #9a8f83; --faint: #8a8075;
-  --vermilion: #e32418; --vermilion-lit: #f4543e; --vermilion-pale: #ffb2a3; --robe: #ba2619; --dried: #7b1b16;
-  --verdigris: #7d9177; --verdigris-lit: #a2b69b; --verdigris-dim: #5a6d55; --sphere: #2d3f29;
-  --ochre: #ae8554; --ochre-lit: #c99e6c; --ochre-ground: #2e2518;
+  /* grounds: the cover's black and its greys, neutral-cool */
+  --pitch: #131313; --soot: #191a19; --smoke: #242625; --ash: #373a38; --cinder: #4b4f4c;
+  /* paper: the cover's white and greys, three tiers of text and one of chrome */
+  --lit: #e7ebe4; --veiled: #acb2ac; --muted: #8c928d; --faint: #7f8681; --paper: #e7ebe4;
+  /* red: the cover's red, committed at page scale */
+  --vermilion: #e52216; --vermilion-lit: #f4543e; --vermilion-pale: #ffb0a3; --robe: #bc2925; --dried: #6f1915;
+  /* verdicts, from Michelino's spheres and the robe's trim; the ok ground is the cover's green-black */
+  --verdigris: #7d9177; --verdigris-lit: #a2b69b; --verdigris-dim: #5a6d55; --sphere: #18201a;
+  --ochre: #ae8554; --ochre-lit: #c99e6c; --ochre-ground: #2a2117;
   --text: "Alegreya", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sc: "Alegreya SC", "Alegreya", Georgia, serif;
   --ui: "Alegreya Sans", "Gill Sans", "Segoe UI", system-ui, sans-serif;
@@ -18,7 +22,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { background: var(--pitch); color: var(--veiled); font: 400 16px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
-::selection { background: var(--dried); color: var(--lit); }
+::selection { background: var(--vermilion); color: var(--pitch); }
 a { color: var(--vermilion-lit); text-decoration: none; text-underline-offset: .18em; }
 a:hover { color: var(--lit); text-decoration: underline; }
 :focus-visible { outline: 1.5px solid var(--vermilion); outline-offset: 3px; border-radius: 2px; }
@@ -42,10 +46,9 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* top bar */
-.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--pitch) 92%, transparent); backdrop-filter: blur(6px); border-bottom: var(--rule); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--pitch) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 2px solid var(--vermilion); }
 .top .in { display: flex; align-items: center; gap: 1.1rem; min-height: 50px; padding: 0 var(--gutter); }
-.wordmark { font-family: var(--text); font-weight: 700; font-size: 1.25rem; letter-spacing: .02em; color: var(--lit); }
-.wordmark i { font-style: normal; color: var(--vermilion-lit); }
+.wordmark { font-family: var(--text); font-weight: 700; font-size: 1.3rem; letter-spacing: .02em; color: var(--vermilion); }
 .crumbs { display: flex; align-items: center; gap: .35rem; font-size: .95rem; min-width: 0; white-space: nowrap; overflow: hidden; }
 .crumbs b { overflow: hidden; text-overflow: ellipsis; }
 .crumbs span.sep { color: var(--faint); }
@@ -62,9 +65,10 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 /* tabs */
 .tabs { border-bottom: var(--rule); }
 .tabs .in { display: flex; gap: .25rem; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
-.tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem .7rem .6rem; color: var(--veiled); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-size: .95rem; }
-.tabs a:hover { color: var(--lit); text-decoration: none; }
-.tabs a[aria-current="page"] { color: var(--lit); border-bottom-color: var(--vermilion); }
+.tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .75rem; margin: .35rem 0; color: var(--veiled); border-radius: 2px; white-space: nowrap; font-size: .95rem; }
+.tabs a:hover { color: var(--lit); background: var(--soot); text-decoration: none; }
+.tabs a[aria-current="page"] { color: var(--paper); background: var(--robe); font-weight: 500; }
+.tabs a[aria-current="page"] .count { color: var(--paper); background: transparent; border-color: var(--paper); }
 .tabs .count { font-family: var(--mono); font-size: .76rem; color: var(--muted); background: var(--soot); border: var(--rule); border-radius: 999px; padding: 0 .4rem; }
 
 /* folio: the glossed page */
@@ -77,10 +81,10 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 .folio.two { grid-template-columns: 11rem minmax(0, 1fr); }
 .folio.wide { grid-template-columns: 11rem minmax(0, 1fr); }
 .runhead { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--muted); position: relative; padding-top: .35rem; }
-.runhead .rings { position: absolute; left: -3.4rem; top: -3.2rem; width: 10rem; height: 10rem; pointer-events: none; opacity: .5; }
+.motif-wrap { margin: -.2rem 0 .9rem; }
+.motif-wrap svg { width: 7.5rem; height: auto; display: block; }
 .runhead b { color: var(--vermilion-lit); font-weight: 500; }
-.epigraph { font-family: var(--text); font-style: italic; font-size: .95rem; line-height: 1.4; color: var(--muted); margin-top: .8rem; max-width: 11rem; }
-.epigraph small { display: block; font-style: normal; font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; margin-top: .4rem; color: var(--faint); }
+
 .marginal { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--faint); margin-top: 1.6rem; display: grid; gap: .5rem; }
 .marginal a { color: var(--muted); }
 .gloss h2, .text h2.sc { margin-bottom: .45rem; }
@@ -112,9 +116,10 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 /* buttons */
 .btn { display: inline-flex; align-items: center; gap: .45rem; font: 500 .92rem/1 var(--ui); padding: .55rem .9rem; border-radius: 4px; border: 1px solid var(--ash); background: var(--soot); color: var(--lit); cursor: pointer; transition: background .16s var(--ease), border-color .16s var(--ease); }
 .btn:hover { background: var(--smoke); border-color: var(--cinder); text-decoration: none; }
-.btn.primary { background: var(--robe); border-color: var(--robe); color: #fff7f0; }
-.btn.primary:hover { background: var(--robe); border-color: var(--vermilion-lit); }
+.btn.primary { background: var(--robe); border-color: var(--robe); color: var(--paper); font-weight: 700; }
+.btn.primary:hover { background: var(--dried); border-color: var(--robe); }
 .btn.sm { padding: .35rem .6rem; font-size: .82rem; }
+.btn.on { border-color: var(--lit); color: var(--lit); background: var(--smoke); }
 .cmd { display: flex; align-items: center; gap: .6rem; background: var(--soot); border: var(--rule); border-radius: 4px; padding: .55rem .7rem; font-family: var(--mono); font-size: .78rem; color: var(--lit); overflow-x: auto; }
 .cmd code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 pre.cmd code { white-space: pre; }
@@ -184,17 +189,15 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 .notice { border: 1px solid var(--ochre); background: var(--ochre-ground); color: var(--ochre-lit); border-radius: 4px; padding: .6rem .8rem; font-size: .88rem; }
 
 /* cards (sign-in only) and landing */
-.landing { max-width: 1400px; margin: 0 auto; padding: 2.5rem var(--gutter) 5rem; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 3rem; align-items: start; }
-.hero { display: grid; gap: 1.2rem; position: relative; min-width: 0; }
-.hero .big { font-family: var(--text); font-weight: 700; font-size: clamp(3rem, 8vw, 5.6rem); line-height: .95; letter-spacing: -.01em; color: var(--lit); }
-.hero .big i { font-style: normal; color: var(--vermilion-lit); }
-.hero .rings { position: absolute; right: -2rem; top: -3rem; width: 26rem; height: 26rem; pointer-events: none; opacity: .5; }
-.facts { display: grid; gap: 1.1rem; margin-top: 1.4rem; max-width: 36rem; }
-.fact { display: grid; gap: .2rem; padding-top: .8rem; border-top: 1px solid var(--smoke); }
-.fact b { color: var(--lit); font-weight: 500; font-family: var(--text); font-size: 1.05rem; display: block; }
-.signin { min-width: 0; border: var(--rule); border-radius: 6px; background: var(--soot); padding: 1.3rem; display: grid; gap: .7rem; max-width: 24rem; justify-self: end; width: 100%; }
+.landing { max-width: 34rem; margin: 0 auto; padding: clamp(3rem, 12vh, 7rem) var(--gutter) 5rem; display: grid; gap: 2.4rem; }
+.hero { display: grid; gap: 1rem; min-width: 0; text-align: center; justify-items: center; }
+.hero .read { text-align: center; }
+.hero .big { font-family: var(--text); font-weight: 700; font-size: clamp(3rem, 8vw, 5.6rem); line-height: .95; letter-spacing: -.01em; color: var(--vermilion); }
+
+.signin { min-width: 0; border: var(--rule); border-radius: 6px; background: var(--soot); padding: 1.3rem; display: grid; gap: .7rem; max-width: 26rem; justify-self: center; width: 100%; }
 .signin .btn { justify-content: center; width: 100%; padding: .7rem; }
-.signin .or { text-align: center; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--faint); }
+.signin .or { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .8rem; font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--muted); }
+.signin .or::before, .signin .or::after { content: ""; border-top: var(--rule); }
 
 /* dashboard */
 .projects { display: grid; gap: 1.2rem; }
@@ -210,12 +213,11 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 @media (max-width: 980px) {
   .folio, .folio.two, .folio.wide { grid-template-columns: minmax(0, 1fr); }
   .folio > .margin, .folio > .text, .folio > .gloss { grid-column: 1; }
-  .folio > .margin { display: flex; align-items: baseline; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
-  .epigraph { margin-top: 0; max-width: none; }
+  .folio > .margin { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .motif-wrap { margin: 0; }
+  .motif-wrap svg { width: 3.5rem; }
   .marginal { display: none; }
-  .landing { grid-template-columns: minmax(0, 1fr); }
-  .signin { justify-self: stretch; max-width: none; }
-  .hero .rings { display: none; }
+  .signin { max-width: none; }
   .brainrow { grid-template-columns: minmax(0, 1fr) auto; }
   .brainrow .digest { grid-column: 1 / -1; }
 }
@@ -224,7 +226,15 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
   .search { display: none; }
   .crumbs { font-size: .9rem; flex: 1; }
   .crumbs .sel { display: none; }
-  .crumbs a { overflow: hidden; text-overflow: ellipsis; max-width: 5.5rem; }
+  .crumbs .anc { display: none; }
+  .tabs .in { padding-right: 0; mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent); }
+  .tabs a { padding: .55rem 1rem; }
+  .tbl.stack td:nth-child(4) { display: none; }
+  .tbl.stack thead { display: none; }
+  .tbl.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .8rem; padding: .6rem 0; border-bottom: 1px solid var(--smoke); }
+  .tbl.stack td { display: block; padding: 0; border: 0; }
+  .tbl.stack td.t { grid-column: 1 / -1; }
+  .tbl.stack td.num::before { content: attr(data-label) " "; font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--muted); }
   .crumbs b { flex-shrink: 0; }
   .lang .full { display: none; }
   .stamps { grid-template-columns: 1fr; }
@@ -251,15 +261,15 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-2.8 17.5c.4.1.6-.2.6-.4v-1.6c-2.5.5-3-1.1-3-1.1-.4-1-1-1.3-1-1.3-.8-.6.1-.6.1-.6.9.1 1.4.9 1.4.9.8 1.4 2.1 1 2.6.8.1-.6.3-1 .6-1.2-2-.2-4.1-1-4.1-4.4 0-1 .3-1.8.9-2.4-.1-.2-.4-1.1.1-2.4 0 0 .8-.2 2.5.9a8.6 8.6 0 0 1 4.6 0c1.7-1.2 2.5-.9 2.5-.9.5 1.3.2 2.2.1 2.4.6.6.9 1.4.9 2.4 0 3.4-2.1 4.2-4.1 4.4.3.3.6.8.6 1.6v2.4c0 .2.2.5.6.4A9 9 0 0 0 12 3Z"/></symbol>
 <symbol id="i-google" viewBox="0 0 24 24"><path d="M20 12.2c0-.7-.1-1.2-.2-1.7H12v3.3h4.5a3.9 3.9 0 0 1-1.7 2.6v2.1h2.8c1.6-1.5 2.4-3.7 2.4-6.3Z"/><path d="M12 20c2.3 0 4.2-.8 5.6-2.1l-2.8-2.1c-.8.5-1.7.8-2.8.8-2.2 0-4-1.5-4.7-3.4H4.5v2.2A8.5 8.5 0 0 0 12 20Z"/><path d="M7.3 13.2a5 5 0 0 1 0-3.2V7.8H4.5a8.5 8.5 0 0 0 0 7.6l2.8-2.2Z"/><path d="M12 6.6c1.3 0 2.4.4 3.3 1.3l2.4-2.4A8.5 8.5 0 0 0 4.5 7.8l2.8 2.2C8 8.1 9.8 6.6 12 6.6Z"/></symbol>
 <symbol id="i-passkey" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.5 3-6 7-6 1.2 0 2.3.2 3.2.6"/><circle cx="17.5" cy="14.5" r="2.5"/><path d="M17.5 17v4l1.5-1.2M17.5 19.5 16 18.5"/></symbol>
-</svg><header class="top"><div class="in"><a class="wordmark" href="../index.html">emp<i>i</i>reo</a><nav class="crumbs" aria-label="breadcrumb"><a href="projects.html">afiorenza</a><span class="sep">/</span><a href="projects.html">facultad</a><span class="sep">/</span><b>simulacion</b><select class="sel" aria-label="tag"><option>latest · main</option><option>v1</option></select></nav><span class="spacer"></span><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q-proposal" type="search" placeholder="Search this brain"><kbd>/</kbd></label><a class="lang" href="../es/proposal.html" lang="es"><span class="full">Español</span><span class="abbr">ES</span></a><a class="avatar" href="settings.html" aria-label="Account">A</a></div></header><nav class="tabs" aria-label="brain"><div class="in"><a href="brain.html">Overview</a><a href="blocks.html">Modules <span class="count">988</span></a><a href="catalog.html">Catalog</a><a href="history.html">History</a><a href="trust.html">Trust</a><a href="proposal.html" aria-current="page">Proposals <span class="count">1</span></a><a href="settings.html">Settings</a></div></nav><main class="folio"><aside class="margin"><div class="runhead"><svg class="rings" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="6" fill="none" stroke="#f1e3d2" stroke-opacity="0.28"/><circle cx="80" cy="80" r="13" fill="none" stroke="#f1e3d2" stroke-opacity="0.26"/><circle cx="80" cy="80" r="20" fill="none" stroke="#f1e3d2" stroke-opacity="0.23"/><circle cx="80" cy="80" r="27" fill="none" stroke="#f1e3d2" stroke-opacity="0.21"/><circle cx="80" cy="80" r="34" fill="none" stroke="#f1e3d2" stroke-opacity="0.19"/><circle cx="80" cy="80" r="41" fill="none" stroke="#f1e3d2" stroke-opacity="0.16"/><circle cx="80" cy="80" r="48" fill="none" stroke="#f1e3d2" stroke-opacity="0.14"/><circle cx="80" cy="80" r="55" fill="none" stroke="#f1e3d2" stroke-opacity="0.12"/><circle cx="80" cy="80" r="62" fill="none" stroke="#f1e3d2" stroke-opacity="0.09"/><circle cx="80" cy="80" r="69" fill="none" stroke="#f1e3d2" stroke-opacity="0.07"/><circle cx="80" cy="80" r="76" fill="none" stroke="#f1e3d2" stroke-opacity="0.05"/></svg><span>PARADISO · V</span><br><b>MERCURIO</b></div><p class="epigraph">Lo maggior don che Dio per sua larghezza<br>fesse creando… fu de la volontà la libertate<small>Dante</small></p></aside><div class="text"><div class="entry"><div class="titleline"><h1>#1 · Episodes and procedures from the class of 8 September</h1><span class="chip warn">open</span><span class="chip ">example</span></div><p class="meta"><span><span class="handle">lucia</span> from <span class="mono">empireo.sh/lucia/facultad-simulacion</span></span><span><span class="mono">latest</span> <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg> <span class="mono">main</span></span></p></div><div class="notice">Example data: the offered snapshot and its verdicts are invented for this mock; everything else on the page is real.</div><div class="stamps"><div class="stamp ok"><span class="k">Integrity</span><span class="seal">intact</span><p class="why">every offered block hashes to its id and every module recomputes to the root the offered snapshot names</p></div><div class="stamp warn"><span class="k">Authenticity</span><span class="seal">attributable</span><p class="why">signed by SHA256:Q2r8…mLk9 (lucia@frba.utn.edu.ar), a key this trust root does not list: identified, no authority</p></div></div><div class="entry"><h2 class="sc">Changes by module</h2><div class="scroll"><table class="tbl"><thead><tr><th>Module</th><th class="num">added by them</th><th class="num">added by us</th><th class="num">removed</th></tr></thead><tbody><tr><td class="t">canonical</td><td class="num">2</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="t">episodic</td><td class="num">3</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="t">semantic</td><td class="num">6</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="t">procedural</td><td class="num">2</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="t">provenance</td><td class="num">26</td><td class="num">0</td><td class="num">0</td></tr></tbody></table></div></div><div class="entry"><h2 class="sc">Verdicts, block by block</h2><div class="scroll"><table class="tbl"><thead><tr><th>block</th><th>kind</th><th>verdict</th><th>issue</th></tr></thead><tbody><tr><td class="t">Hospital con médico famoso y ayudantes: TEI con condiciones<span class="detail">En el hospital, 85 % de los casos (baja severidad) esperan al primero de M ayudantes libres y 15 % (alta compl…</span></td><td><span class="chip ">fact</span></td><td><span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>validated</span></td><td class="muted" style="font-size:.85rem"></td></tr><tr><td class="t">Relation · classified_as<span class="detail">…</span></td><td><span class="chip ">relation</span></td><td><span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>validated</span></td><td class="muted" style="font-size:.85rem"></td></tr><tr><td class="t">Relation · classified_as<span class="detail">…</span></td><td><span class="chip ">relation</span></td><td><span class="chip bad"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>contradicted</span></td><td class="muted" style="font-size:.85rem">conflicts with 03fb88fa</td></tr><tr><td class="t">Relación entre alternativas decisorias y resultados<span class="detail">Cada alternativa decisoria Uᵢ se vincula con un resultado Yᵢ mediante la relación Yᵢ = Rᵢ(Uᵢ); conocer esas re…</span></td><td><span class="chip ">formula</span></td><td><span class="chip warn"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg>pending_review</span></td><td class="muted" style="font-size:.85rem">needs a person</td></tr><tr><td class="t">Relation · classified_as<span class="detail">…</span></td><td><span class="chip ">relation</span></td><td><span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>validated</span></td><td class="muted" style="font-size:.85rem"></td></tr><tr><td class="t">Atención y derivación según severidad<span class="detail">Los casos de baja severidad esperan al primer ayudante disponible, mientras que los casos de alta complejidad …</span></td><td><span class="chip ">constraint</span></td><td><span class="chip bad"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>rejected</span></td><td class="muted" style="font-size:.85rem">duplicate of 06e762aa</td></tr></tbody></table></div></div><div class="entry"><h2 class="sc">What each strategy keeps</h2><div class="scroll"><table class="tbl"><thead><tr><th>strategy</th><th class="num">parents</th><th>their snapshots kept</th><th>their signature survives</th></tr></thead><tbody><tr><td class="t">merge</td><td class="num">2</td><td><span class="chip ok">yes</span></td><td><span class="chip ok">yes</span></td></tr><tr><td class="t">rebase</td><td class="num">1</td><td><span class="chip warn">no</span></td><td><span class="chip warn">no</span></td></tr><tr><td class="t">squash</td><td class="num">1</td><td><span class="chip warn">no</span></td><td><span class="chip warn">no</span></td></tr></tbody></table></div></div><div class="entry"><h2 class="sc">Merge from the CLI</h2><p class="read" style="font-size:.98rem">empireo never signs for you. Fetch, reconcile and push from your machine; this page closes itself when the head contains the offered snapshot.</p><pre class="cmd stack"><code>vitruvio --project facultad --brain simulacion \
+</svg><header class="top"><div class="in"><a class="wordmark" href="../index.html">empireo</a><nav class="crumbs" aria-label="breadcrumb"><a class="anc" href="projects.html">afiorenza</a><span class="sep anc">/</span><a class="anc" href="projects.html">facultad</a><span class="sep anc">/</span><b>simulacion</b><select class="sel" aria-label="tag"><option>latest · main</option><option>v1</option></select></nav><span class="spacer"></span><label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="q-proposal" type="search" placeholder="Search this brain"><kbd>/</kbd></label><a class="lang" href="../es/proposal.html" lang="es"><span class="full">Español</span><span class="abbr">ES</span></a><a class="avatar" href="settings.html" aria-label="Account">A</a></div></header><nav class="tabs" aria-label="brain"><div class="in"><a href="brain.html">Overview</a><a href="blocks.html">Modules <span class="count">988</span></a><a href="catalog.html">Catalog</a><a href="history.html">History</a><a href="trust.html">Trust</a><a href="proposal.html" aria-current="page">Proposals <span class="count">1</span></a><a href="settings.html">Settings</a></div></nav><main class="folio"><aside class="margin"><div class=motif-wrap><svg class="motif" viewBox="0 0 160 160" role="img" aria-label="Three red flags" xmlns="http://www.w3.org/2000/svg"><defs><filter id="gouge" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="2" seed="13" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/></filter></defs><g filter="url(#gouge)"><path d="M36.0,146.0 L36.9,118.3 L38.5,91.4 L38.1,63.7 L38.5,36.0 L37.0,64.1 L35.7,91.3 L35.6,118.2 Z" fill="var(--paper)"/><path d="M38.5,36.0 L67.3,39.1 L95.6,39.0 L123.0,41.5 L120.9,58.6 L117.1,75.0 L114.5,92.3 L88.4,92.3 L65.3,91.8 L39.5,89.5 L39.9,70.6 L39.3,53.7 Z" fill="var(--vermilion)"/><path d="M51.2,49.2 L62.5,51.4 L73.6,53.9 L85.3,55.6 L97.6,58.0 L85.2,55.4 L73.9,52.5 L62.8,51.4 Z" fill="var(--paper)"/><path d="M78.0,150.0 L77.2,117.5 L77.2,85.2 L76.2,53.3 L74.5,22.0 L74.6,53.2 L74.2,85.3 L76.4,117.3 Z" fill="var(--paper)"/><path d="M74.5,22.0 L105.2,23.7 L134.0,25.3 L164.7,28.4 L160.9,45.0 L159.0,64.1 L155.6,81.7 L128.0,80.2 L99.5,78.3 L73.1,78.7 L73.0,59.1 L74.3,39.7 Z" fill="var(--vermilion)"/><path d="M88.0,37.4 L100.3,40.9 L112.5,43.3 L125.3,45.2 L137.6,47.6 L125.7,44.9 L112.9,41.6 L100.9,39.2 Z" fill="var(--paper)"/><path d="M118.0,148.0 L119.7,123.3 L121.8,99.8 L122.4,76.0 L122.5,52.0 L120.7,75.8 L119.6,99.7 L118.6,123.8 Z" fill="var(--paper)"/><path d="M122.5,52.0 L140.4,53.0 L159.6,53.9 L178.6,56.8 L176.6,73.0 L176.2,85.8 L173.0,102.2 L157.6,100.8 L141.6,100.6 L124.3,99.7 L123.0,84.8 L122.1,67.8 Z" fill="var(--vermilion)"/><path d="M130.9,63.5 L138.6,66.3 L145.8,68.1 L153.7,69.7 L161.8,71.2 L154.5,68.4 L146.2,66.4 L138.9,65.0 Z" fill="var(--paper)"/></g></svg></div><div class="runhead"><span>PARADISO · V</span><br><b>MERCURIO</b></div></aside><div class="text"><div class="entry"><div class="titleline"><h1>#1 · Episodes and procedures from the class of 8 September</h1><span class="chip warn">open</span><span class="chip ">example</span></div><p class="meta"><span><span class="handle">lucia</span> from <span class="mono">empireo.sh/lucia/facultad-simulacion</span></span><span><span class="mono">latest</span> <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg> <span class="mono">main</span></span></p></div><div class="notice">Example data: the offered snapshot and its verdicts are invented for this mock; everything else on the page is real.</div><div class="stamps"><div class="stamp ok"><span class="k">Integrity</span><span class="seal">intact</span><p class="why">every offered block hashes to its id and every module recomputes to the root the offered snapshot names</p></div><div class="stamp warn"><span class="k">Authenticity</span><span class="seal">attributable</span><p class="why">signed by SHA256:Q2r8…mLk9 (lucia@frba.utn.edu.ar), a key this trust root does not list: identified, no authority</p></div></div><div class="entry"><h2 class="sc">Changes by module</h2><div class="scroll"><table class="tbl"><thead><tr><th>Module</th><th class="num">added by them</th><th class="num">added by us</th><th class="num">removed</th></tr></thead><tbody><tr><td class="t">canonical</td><td class="num">2</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="t">episodic</td><td class="num">3</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="t">semantic</td><td class="num">6</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="t">procedural</td><td class="num">2</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="t">provenance</td><td class="num">26</td><td class="num">0</td><td class="num">0</td></tr></tbody></table></div></div><div class="entry"><h2 class="sc">Verdicts, block by block</h2><div class="scroll"><table class="tbl"><thead><tr><th>block</th><th>kind</th><th>verdict</th><th>issue</th></tr></thead><tbody><tr><td class="t">Hospital con médico famoso y ayudantes: TEI con condiciones<span class="detail">En el hospital, 85 % de los casos (baja severidad) esperan al primero de M ayudantes libres y 15 % (alta compl…</span></td><td><span class="chip ">fact</span></td><td><span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>validated</span></td><td class="muted" style="font-size:.85rem"></td></tr><tr><td class="t">Relation · classified_as<span class="detail">…</span></td><td><span class="chip ">relation</span></td><td><span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>validated</span></td><td class="muted" style="font-size:.85rem"></td></tr><tr><td class="t">Relation · classified_as<span class="detail">…</span></td><td><span class="chip ">relation</span></td><td><span class="chip bad"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>contradicted</span></td><td class="muted" style="font-size:.85rem">conflicts with 03fb88fa</td></tr><tr><td class="t">Relación entre alternativas decisorias y resultados<span class="detail">Cada alternativa decisoria Uᵢ se vincula con un resultado Yᵢ mediante la relación Yᵢ = Rᵢ(Uᵢ); conocer esas re…</span></td><td><span class="chip ">formula</span></td><td><span class="chip warn"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg>pending_review</span></td><td class="muted" style="font-size:.85rem">needs a person</td></tr><tr><td class="t">Relation · classified_as<span class="detail">…</span></td><td><span class="chip ">relation</span></td><td><span class="chip ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>validated</span></td><td class="muted" style="font-size:.85rem"></td></tr><tr><td class="t">Atención y derivación según severidad<span class="detail">Los casos de baja severidad esperan al primer ayudante disponible, mientras que los casos de alta complejidad …</span></td><td><span class="chip ">constraint</span></td><td><span class="chip bad"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>rejected</span></td><td class="muted" style="font-size:.85rem">duplicate of 06e762aa</td></tr></tbody></table></div></div><div class="entry"><h2 class="sc">What each strategy keeps</h2><div class="scroll"><table class="tbl"><thead><tr><th>strategy</th><th class="num">parents</th><th>their snapshots kept</th><th>their signature survives</th></tr></thead><tbody><tr><td class="t">merge</td><td class="num">2</td><td><span class="chip ok">yes</span></td><td><span class="chip ok">yes</span></td></tr><tr><td class="t">rebase</td><td class="num">1</td><td><span class="chip warn">no</span></td><td><span class="chip warn">no</span></td></tr><tr><td class="t">squash</td><td class="num">1</td><td><span class="chip warn">no</span></td><td><span class="chip warn">no</span></td></tr></tbody></table></div></div><details class="entry"><summary>Merge from the CLI</summary><p class="read" style="font-size:.98rem;margin:.6rem 0">empireo never signs for you. Fetch, reconcile and push from your machine; this page closes itself when the head contains the offered snapshot.</p><pre class="cmd stack"><code>vitruvio --project facultad --brain simulacion \
   dist fetch empireo.sh/lucia/facultad-simulacion --tag latest --no-reconcile
 vitruvio --project facultad --brain simulacion reconcile plan 3c9e4f1a7b2d
 vitruvio --project facultad --brain simulacion reconcile merge
-vitruvio --project facultad --brain simulacion dist push</code><button class="btn primary" type="button" data-copy="vitruvio --project facultad --brain simulacion \
+vitruvio --project facultad --brain simulacion dist push</code><button class="btn sm" type="button" data-copy="vitruvio --project facultad --brain simulacion \
   dist fetch empireo.sh/lucia/facultad-simulacion --tag latest --no-reconcile
 vitruvio --project facultad --brain simulacion reconcile plan 3c9e4f1a7b2d
 vitruvio --project facultad --brain simulacion reconcile merge
-vitruvio --project facultad --brain simulacion dist push" data-copied="Copied"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg> Copy merge commands</button></pre></div></div><div class="gloss"><section><h2 class="sc">Offered snapshot</h2><dl><dt>digest</dt><dd class="digest" title="sha256:3c9e4f1a7b2d8e5c6a0f9d4b1e7c2a8f5d3b6e9c0a1f4d7b2e8c5a9f3d6b1e4c">3c9e4f1a7b2d8e5c…</dd><dt>parents</dt><dd class="digest">6f1fc601</dd><dt>common ancestor</dt><dd><span class="digest">6f1fc601</span><br><span class="muted">descends from the current head: a clean three-way reconciliation</span></dd><dt>blocks</dt><dd>+39</dd><dt>stance</dt><dd>offered</dd></dl></section><section><h2 class="sc">Members</h2><dl><dt>owner</dt><dd><span class="handle">afiorenza</span></dd><dt>contributor</dt><dd><span class="handle">lucia</span> <span class="muted">(no role; own repository)</span></dd></dl></section></div></main><script>
+vitruvio --project facultad --brain simulacion dist push" data-copied="Copied"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg> Copy</button></pre></details></div><div class="gloss"><section><h2 class="sc">Offered snapshot</h2><dl><dt>digest</dt><dd class="digest" title="sha256:3c9e4f1a7b2d8e5c6a0f9d4b1e7c2a8f5d3b6e9c0a1f4d7b2e8c5a9f3d6b1e4c">3c9e4f1a7b2d8e5c…</dd><dt>parents</dt><dd class="digest">6f1fc601</dd><dt>common ancestor</dt><dd><span class="digest">6f1fc601</span><br><span class="muted">descends from the current head: a clean three-way reconciliation</span></dd><dt>blocks</dt><dd>+39</dd><dt>stance</dt><dd>offered</dd></dl></section><section><h2 class="sc">Members</h2><dl><dt>owner</dt><dd><span class="handle">afiorenza</span></dd><dt>contributor</dt><dd><span class="handle">lucia</span> <span class="muted">(no role; own repository)</span></dd></dl></section></div></main><script>
 (function(){
   for (const b of document.querySelectorAll('[data-copy]')) {
     b.addEventListener('click', async () => {
