@@ -38,3 +38,6 @@ fixtures/**/blobs/
 **/.impeccable/review/
 **/.impeccable/mocks/
 **/.impeccable/build/
+
+# Clerk CLI link (local)
+.clerk/
