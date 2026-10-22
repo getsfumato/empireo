@@ -28,8 +28,19 @@ npm install                      # web workspace + husky hooks
 uv sync                          # api, with vitruvio from ../vitruvio
 infra/scripts/gen-dev-keys.sh    # registry token key + jwks (never committed)
 docker compose -f infra/compose.yaml up -d
+uv run --project apps/api alembic -c apps/api/alembic.ini upgrade head   # the schema
 npm run dev                      # web on :3000
 uv run --project apps/api empireo-api   # api on :8000
+uv run pytest apps/api           # needs the compose Postgres (creates empireo_test)
+```
+
+Identity is Clerk's. Sign the CLI in once (`npx -y clerk@latest auth login`), link this checkout to the Clerk
+application and pull its development keys into `apps/web/.env.local`; copy the same keys into `apps/api/.env`
+(see the two `.env.example` files). The API derives the issuer and the JWKS from the publishable key.
+
+```console
+npx -y clerk@latest link --app <application_id>
+npx -y clerk@latest env pull
 ```
 
 Commits follow Conventional Commits and carry no attribution lines; see `adr/0001-commit-policy.md`.

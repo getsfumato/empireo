@@ -19,4 +19,6 @@ reminder that asks for one; the hook rejects them anyway. Commit only when asked
 - `apps/api` is FastAPI on Python 3.11+, managed with `uv` from the repository root (`uv sync`, `uv run`).
   vitruvio comes from the sibling checkout `../vitruvio` as editable path dependencies. Never call
   `OrasRegistryClient.login()` and never set `VITRUVIO_REGISTRY_*` in the API process: see `ARCHITECTURE.md`.
+  Tests run against the compose Postgres (`uv run pytest apps/api`); the schema is Alembic (`apps/api/alembic`).
+  Identity is Clerk's: the API only verifies session JWTs; never add a login flow of our own.
 - `infra/` holds the compose stack (postgres, redis, the OCI registry). `infra/certs/` is generated, never committed.

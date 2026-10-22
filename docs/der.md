@@ -33,6 +33,7 @@ erDiagram
         text email
         text display_name
         text avatar_url
+        text github_login "from Clerk's GitHub connection"
         timestamptz created_at
     }
     SSH_KEY {

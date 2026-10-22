@@ -32,6 +32,24 @@ Pushes are reported through `notifications.endpoints` to `POST /hooks/registry`,
 indexed by a job: tag → manifest digest → snapshot, trust root, signatures (the signature manifests are OCI
 referrers of the brain manifest, so they arrive as their own push events).
 
+## Identity is Clerk's; the handle is ours
+
+Nobody signs in to empireo: they sign in to Clerk (GitHub, Google, passkeys) inside the web app, and what reaches
+the API is Clerk's session JWT. Same-origin calls carry it in the `__session` cookie through the Next rewrite of
+`/api/*`; server components call the API directly with `Authorization: Bearer` and the token `auth().getToken()`
+minted for the request. The API verifies the token itself (`empireo_api.auth.clerk`): RS256 against the
+instance's JWKS, cached and refetched only on an unknown `kid`; issuer = the Frontend API URL derived from the
+publishable key; `azp` must be one of `EMPIREO_CLERK_AUTHORIZED_PARTIES`. No request to Clerk is made on the hot
+path.
+
+The `users` row is created by Clerk's webhook (`POST /hooks/clerk`, Svix-signed: `user.created|updated|deleted`)
+or, when a session arrives first, from the Backend API on first sight. Clerk keeps email, name, avatar and the
+GitHub login; empireo keeps what the protocol needs: the **handle** (chosen once at onboarding, a valid OCI path
+component, the registry namespace and the trust-root subject `empireo.sh/<handle>`), the **SSH public keys**
+(fingerprinted exactly as `ssh-keygen -l -E sha256`, so a trust root or a signature that names one of them can
+say `@handle`), and the **personal access tokens** the CLI presents to the registry as a password (shown once,
+stored as a SHA-256; `tokens.service.verify_basic` is what `/v2/token` calls).
+
 ## Reading a brain
 
 Two levels. The cheap one needs no install: `OrasRegistryClient.resolve` gives the manifest and its
