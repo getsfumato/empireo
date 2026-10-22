@@ -277,13 +277,9 @@
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "The landing title only, set in Vermilion."
-      },
       "wordmark": {
         "displayName": "Wordmark",
-        "purpose": "empireo in the top bar, wholly in Vermilion."
+        "purpose": "Never live text: the S lockup from design/brand/logo (rings + empireo in Michelangelus Bold outlines) inlined at 1.5rem in the top bar; the stacked lockup on the landing."
       },
       "headline": {
         "displayName": "Headline",

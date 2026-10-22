@@ -73,7 +73,8 @@ git forge cannot say any of those things; a generic knowledge base cannot prove 
 ## Brand Commitments
 
 - Name: **empireo**, after Dante's Empyrean (Paradiso XXX–XXXIII), the light beyond the spheres. Lowercase
-  wordmark.
+  wordmark in Michelangelus Bold, shipped as outlines; the mark is the Empyrean rings around a red point
+  (`design/brand`, decided 2026-10-22).
 - Independent product: not presented as a sub-brand of vitruvio or sfumato; its own identity and typography.
 - Voice: **literary, without quotation**. The Comedy is the thread: each surface carries a running head naming
   its sphere or canto, the tone is evocative, but no verses are quoted in the interface; protocol terms are never

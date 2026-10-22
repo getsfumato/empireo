@@ -25,17 +25,11 @@ colors:
   ochre-lit: "#c99e6c"
   ochre-ground: "#2a2117"
 typography:
-  display:
-    fontFamily: "Alegreya, Iowan Old Style, Palatino Linotype, Georgia, serif"
-    fontSize: "clamp(3rem, 8vw, 5.6rem)"
-    fontWeight: 700
-    lineHeight: 0.95
-    letterSpacing: "-0.01em"
   wordmark:
-    fontFamily: "Alegreya, Iowan Old Style, Palatino Linotype, Georgia, serif"
-    fontSize: "1.3rem"
+    fontFamily: "Michelangelus Bold as SVG outlines (design/brand/logo); never loaded as a font"
+    fontSize: "1.5rem lockup height in the top bar; min(100%, 17rem) stacked on the landing"
     fontWeight: 700
-    letterSpacing: "0.02em"
+    letterSpacing: "0"
   headline:
     fontFamily: "Alegreya, Iowan Old Style, Palatino Linotype, Georgia, serif"
     fontSize: "clamp(1.6rem, 2.6vw, 2.1rem)"
@@ -404,10 +398,11 @@ numbers.
 
 ### Hierarchy
 
-- **Display** (Alegreya 700, `clamp(3rem, 8vw, 5.6rem)`, line-height .95,
-  `-.01em`, Vermilion): the landing title only.
-- **Wordmark** (Alegreya 700, `1.3rem`, `.02em`, Vermilion): "empireo" in the top
-  bar, set entirely in red.
+- **Wordmark**: never live text. The horizontal S lockup from `design/brand/logo`
+  (the Empyrean rings beside "empireo" in Michelangelus Bold, as outlines) is
+  inlined as SVG `1.5rem` tall in the top bar; the landing carries the stacked
+  lockup at `min(100%, 17rem)`. Paper rings, Vermilion point, Vermilion word on
+  the cover's black. See Logo below.
 - **Headline** (Alegreya 500, `clamp(1.6rem, 2.6vw, 2.1rem)`, 1.15, `text-wrap:
   balance`): the page's `h1` — the brain name, the module name, a block title.
 - **Title** (Alegreya 500, `1.45rem`, 1.15): plain `h2`; the project name on the
@@ -580,6 +575,22 @@ sphere name on its own line in Vermilion Lit 500 (`PARADISO · XXX` / **EMPIREO*
 There is no epigraph below it. Below `980px` the motif and the running head sit side
 by side in a wrapping row.
 
+### The Logo (signature)
+
+The mark is the Empyrean: four rings around a red point, each ring cut open
+once, the openings turned by the golden angle from ring to ring so none line
+up. The point has the diameter of the tittle of the i in the wordmark, which is
+"empireo" in Michelangelus Bold shipped as SVG outlines (the licence allows use,
+not distribution: the TTFs never enter the repository and the product never
+loads the font). The mark is drawn four times for four size bands (one ring up
+to `20px`, two to `40px`, three to `72px`, four above) and the rendered height
+picks the construction. On the cover's black the rings are Paper and the point
+and the word are Vermilion; on paper the rings and the word are Pitch and the
+point and the tittle are Vermilion. One ink: the point takes the ink. Clear
+space is one x-height of the word. Where it lives: the S lockup at `1.5rem` in
+the top bar, the stacked lockup on the landing, `favicon.svg` on the black tile,
+`og-image.svg` for cards. Files and construction: `design/brand/`.
+
 ### The Stamps (signature)
 
 Two verdicts, side by side, ruled above and below with hairlines, in a grid of
@@ -676,7 +687,8 @@ date, authenticity chip and actors.
 ### Navigation
 
 - **Top bar:** sticky, Pitch at 92% over a `6px` blur, a `2px` Vermilion rule
-  below. The wordmark is Alegreya 700 `1.3rem` `.02em` set wholly in Vermilion.
+  below. The wordmark is the S lockup from `design/brand/logo` inlined at
+  `1.5rem`: paper rings, red point, red word.
   Crumbs are Alegreya Sans `.95rem`: links in Veiled, separators in Faint, the
   current brain in Lit 500, followed by the tag select; on phones only the brain
   name remains. Language switch in Label voice; avatar a `26px` Sphere disc with a
