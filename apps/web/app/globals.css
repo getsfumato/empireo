@@ -187,6 +187,7 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 .list { display: grid; }
 .list .it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; padding: .75rem 0; border-bottom: 1px solid var(--smoke); align-items: center; }
 .list .it .d { color: var(--muted); font-size: .85rem; }
+.list .it > div { min-width: 0; } .list .it .digest { overflow-wrap: anywhere; }
 .notice { border: 1px solid var(--ochre); background: var(--ochre-ground); color: var(--ochre-lit); border-radius: 4px; padding: .6rem .8rem; font-size: .88rem; }
 
 /* cards (sign-in only) and landing */
@@ -247,7 +248,8 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 /* app-only: the Clerk card sits where the mocks' sign-in card sat, and the settings sub-navigation */
 .signin.clerk { padding: 0; background: transparent; border: 0; display: block; }
 .signin.clerk > div { width: 100%; }
-.subnav { display: flex; gap: .25rem; flex-wrap: wrap; }
+.subnav { display: flex; gap: .25rem; flex-wrap: wrap; margin-top: 1.2rem; }
+@media (max-width: 980px) { .subnav { margin-top: 0; } }
 .subnav a { padding: .45rem .7rem; border-radius: 2px; color: var(--veiled); font-size: .95rem; }
 .subnav a:hover { background: var(--soot); color: var(--lit); text-decoration: none; }
 .subnav a[aria-current="page"] { color: var(--paper); background: var(--robe); font-weight: 500; }

@@ -14,9 +14,7 @@ export default async function SettingsLayout({ children, params }: LayoutProps<"
         <div className="runhead">
           PARADISO · XXIV · <b>LA CHIAVE</b>
         </div>
-        <div className="marginal">
-          <SettingsNav />
-        </div>
+        <SettingsNav />
       </div>
       <div className="text">{children}</div>
     </main>
