@@ -1,0 +1,25 @@
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+import { Tokens, type Token } from "@/components/Tokens";
+import type { Locale } from "@/i18n/routing";
+import { apiFetch } from "@/lib/api";
+import { requireOnboarded } from "@/lib/session";
+
+const REGISTRY_HOST = process.env.NEXT_PUBLIC_EMPIREO_REGISTRY_HOST ?? "localhost:5050";
+
+export default async function TokensPage({ params }: PageProps<"/[locale]/settings/tokens">) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const me = await requireOnboarded(locale as Locale);
+  const t = await getTranslations("Tokens");
+  const tokens = await apiFetch<Token[]>("/me/tokens");
+  return (
+    <>
+      <div className="entry">
+        <h1>{t("heading")}</h1>
+        <p className="read">{t("lede")}</p>
+      </div>
+      <Tokens initial={tokens} handle={me.handle ?? ""} registryHost={REGISTRY_HOST} />
+    </>
+  );
+}

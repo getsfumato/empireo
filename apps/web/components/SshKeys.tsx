@@ -1,0 +1,139 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
+import { useCallback, useState, type FormEvent } from "react";
+
+import { clientApi, ClientApiError } from "@/lib/client-api";
+
+export type SshKey = {
+  id: string;
+  fingerprint: string;
+  key_type: string;
+  public_key: string;
+  title: string | null;
+  source: string;
+  created_at: string;
+  verified_at: string | null;
+};
+
+export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLogin: string | null }) {
+  const t = useTranslations("Keys");
+  const format = useFormatter();
+  const [keys, setKeys] = useState<SshKey[]>(initial);
+  const [publicKey, setPublicKey] = useState("");
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setKeys(await clientApi<SshKey[]>("/me/ssh-keys"));
+    } catch (err) {
+      setError(err instanceof ClientApiError ? err.message : t("failed"));
+    }
+  }, [t]);
+
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await clientApi("/me/ssh-keys", { method: "POST", body: JSON.stringify({ public_key: publicKey, title: title || null }) });
+      setPublicKey("");
+      setTitle("");
+      await load();
+    } catch (err) {
+      setError(err instanceof ClientApiError ? err.message : t("failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function importGithub() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await clientApi<{ login: string; added: SshKey[]; skipped: number }>("/me/ssh-keys/import-github", {
+        method: "POST",
+        body: JSON.stringify({ login: githubLogin }),
+      });
+      setNotice(t("imported", { added: result.added.length, skipped: result.skipped, login: result.login }));
+      await load();
+    } catch (err) {
+      setError(err instanceof ClientApiError ? err.message : t("failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: string) {
+    setError(null);
+    try {
+      await clientApi(`/me/ssh-keys/${id}`, { method: "DELETE" });
+      await load();
+    } catch (err) {
+      setError(err instanceof ClientApiError ? err.message : t("failed"));
+    }
+  }
+
+  return (
+    <>
+      <div className="list" aria-live="polite">
+        {keys.length === 0 ? (
+          <p className="muted">{t("none")}</p>
+        ) : (
+          keys.map((key) => (
+            <div className="it" key={key.id}>
+              <div>
+                <span className="lit">{key.title ?? key.key_type}</span>
+                <br />
+                <span className="digest">
+                  <b>{key.fingerprint}</b>
+                </span>
+                <div className="d">
+                  {key.key_type} · {key.source} · {format.dateTime(new Date(key.created_at), { dateStyle: "medium" })}
+                </div>
+              </div>
+              <button className="btn sm" type="button" onClick={() => remove(key.id)}>
+                {t("remove")}
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+      {notice ? <p className="notice">{notice}</p> : null}
+      {error ? <p className="field-error">{error}</p> : null}
+      <form className="form" onSubmit={add}>
+        <h2 className="sc">{t("addTitle")}</h2>
+        <label>
+          {t("publicKey")}
+          <textarea
+            name="public_key"
+            value={publicKey}
+            onChange={(e) => setPublicKey(e.target.value)}
+            placeholder="ssh-ed25519 AAAA… you@machine"
+            spellCheck={false}
+            required
+          />
+        </label>
+        <label>
+          {t("title")}
+          <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
+        </label>
+        <div className="row">
+          <button className="btn primary" type="submit" disabled={busy || !publicKey.trim()}>
+            {t("add")}
+          </button>
+          {githubLogin ? (
+            <button className="btn" type="button" onClick={importGithub} disabled={busy}>
+              {t("importGithub", { login: githubLogin })}
+            </button>
+          ) : null}
+        </div>
+      </form>
+    </>
+  );
+}

@@ -1,13 +1,63 @@
 {
-  "Home": {
+  "Locale": { "en": "English", "es": "Español" },
+  "TopBar": { "signIn": "Iniciar sesión" },
+  "Landing": {
     "tagline": "Conocimiento que cualquier modelo puede leer y ninguno posee.",
-    "lede": "Proyectos, brains como repositorios, firmas verificables, pull requests de conocimiento.",
-    "cta": "Iniciar sesión",
-    "docs": "Qué es un Boltzmann brain",
-    "language": "Idioma"
+    "lede": "Tus brains como repositorios: la evidencia, lo que se derivó de ella, quién la firmó, qué cambió.",
+    "signIn": "Iniciar sesión",
+    "signUp": "Crear una cuenta"
   },
-  "Locale": {
-    "en": "English",
-    "es": "Español"
+  "Onboarding": {
+    "title": "Elegí tu handle",
+    "lede": "Tu handle nombra tu namespace en el registry y el subject de tu clave en el trust root. Se elige una vez.",
+    "handle": "Handle",
+    "rule": "Minúsculas, dígitos y separadores simples. Tus brains van a vivir bajo",
+    "submit": "Continuar",
+    "failed": "No funcionó. Probá de nuevo."
+  },
+  "Projects": {
+    "title": "Proyectos",
+    "lede": "Sesión iniciada como {handle}. Un proyecto agrupa brains; cada brain es un repositorio en el registry.",
+    "emptyTitle": "Todavía no hay proyectos",
+    "emptyBody": "El registry hospedado llega en la próxima fase. Mientras tanto, registrá la clave SSH con la que firmás y creá un token para la CLI.",
+    "you": "Vos",
+    "account": "Cuenta",
+    "keys": "Claves SSH",
+    "tokens": "Tokens de acceso"
+  },
+  "Settings": { "title": "Configuración", "keys": "Claves SSH", "tokens": "Tokens de acceso" },
+  "Keys": {
+    "heading": "Claves SSH",
+    "lede": "Las claves públicas con las que firmás snapshots. Cuando un trust root o una firma nombra una de ellas, la página dice @vos.",
+    "loading": "Cargando…",
+    "none": "Todavía no hay claves.",
+    "remove": "Quitar",
+    "addTitle": "Agregar una clave",
+    "publicKey": "Clave pública",
+    "title": "Título",
+    "add": "Agregar clave",
+    "importGithub": "Importar desde GitHub ({login})",
+    "imported": "Importadas {added} de {login}; {skipped} ya registradas.",
+    "failed": "No funcionó."
+  },
+  "Tokens": {
+    "heading": "Tokens de acceso",
+    "lede": "Lo que la CLI de vitruvio presenta al registry como contraseña. Un token se muestra una sola vez.",
+    "loading": "Cargando…",
+    "none": "Todavía no hay tokens.",
+    "onceLabel": "Tu token nuevo",
+    "onceHint": "Copialo ahora; no se vuelve a mostrar. Después iniciá sesión en la CLI:",
+    "created": "creado",
+    "expires": "vence",
+    "lastUsed": "usado",
+    "revoked": "revocado",
+    "revoke": "Revocar",
+    "dead": "inactivo",
+    "newTitle": "Token nuevo",
+    "name": "Nombre",
+    "namePlaceholder": "laptop",
+    "writeScope": "Permitir push (registry:write)",
+    "create": "Crear token",
+    "failed": "No funcionó."
   }
 }

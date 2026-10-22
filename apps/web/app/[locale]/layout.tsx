@@ -1,17 +1,26 @@
+import { esES } from "@clerk/localizations/es-ES";
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
+import { Alegreya, Alegreya_SC, Alegreya_Sans, Chivo_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 
+import { TopBar } from "@/components/TopBar";
 import { routing } from "@/i18n/routing";
+import { clerkAppearance } from "@/lib/clerk-appearance";
 
 import "../globals.css";
 
+const text = Alegreya({ subsets: ["latin"], weight: ["400", "500", "700"], style: ["normal", "italic"], variable: "--font-text", display: "swap" });
+const sc = Alegreya_SC({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-sc", display: "swap" });
+const ui = Alegreya_Sans({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-ui", display: "swap" });
+const mono = Chivo_Mono({ subsets: ["latin"], weight: ["400"], variable: "--font-mono", display: "swap" });
+
 export const metadata: Metadata = {
-  title: "empireo",
+  title: { default: "empireo", template: "%s · empireo" },
   description: "A forge for Boltzmann brains.",
+  openGraph: { images: ["/brand/og-image.svg"] },
 };
 
 export function generateStaticParams() {
@@ -26,9 +35,22 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang={locale} className={`${text.variable} ${sc.variable} ${ui.variable} ${mono.variable}`}>
       <body>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <ClerkProvider
+          appearance={clerkAppearance}
+          localization={locale === "es" ? esES : undefined}
+          signInUrl={`/${locale}/sign-in`}
+          signUpUrl={`/${locale}/sign-up`}
+          signInFallbackRedirectUrl={`/${locale}/projects`}
+          signUpFallbackRedirectUrl={`/${locale}/projects`}
+          afterSignOutUrl={`/${locale}`}
+        >
+          <NextIntlClientProvider>
+            <TopBar />
+            {children}
+          </NextIntlClientProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

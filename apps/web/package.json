@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "geist": "^1.8.1",
+    "@clerk/localizations": "^4.24.0",
+    "@clerk/nextjs": "^7.9.19",
     "next": "16.4.2",
     "next-intl": "^4.14.9",
     "react": "19.3.0",

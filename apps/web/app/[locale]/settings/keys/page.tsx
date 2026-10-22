@@ -1,0 +1,23 @@
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+import { SshKeys, type SshKey } from "@/components/SshKeys";
+import type { Locale } from "@/i18n/routing";
+import { apiFetch } from "@/lib/api";
+import { requireOnboarded } from "@/lib/session";
+
+export default async function KeysPage({ params }: PageProps<"/[locale]/settings/keys">) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const me = await requireOnboarded(locale as Locale);
+  const t = await getTranslations("Keys");
+  const keys = await apiFetch<SshKey[]>("/me/ssh-keys");
+  return (
+    <>
+      <div className="entry">
+        <h1>{t("heading")}</h1>
+        <p className="read">{t("lede")}</p>
+      </div>
+      <SshKeys initial={keys} githubLogin={me.github_login} />
+    </>
+  );
+}

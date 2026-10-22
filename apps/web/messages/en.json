@@ -1,13 +1,63 @@
 {
-  "Home": {
+  "Locale": { "en": "English", "es": "Español" },
+  "TopBar": { "signIn": "Sign in" },
+  "Landing": {
     "tagline": "Knowledge that any model can read, and none of them owns.",
-    "lede": "Projects, brains as repositories, signatures you can check, pull requests of knowledge.",
-    "cta": "Sign in",
-    "docs": "What is a Boltzmann brain",
-    "language": "Language"
+    "lede": "Your brains as repositories: the evidence, what was derived from it, who signed it, what changed.",
+    "signIn": "Sign in",
+    "signUp": "Create an account"
   },
-  "Locale": {
-    "en": "English",
-    "es": "Español"
+  "Onboarding": {
+    "title": "Choose your handle",
+    "lede": "Your handle names your registry namespace and the subject of your trust-root key. It is chosen once.",
+    "handle": "Handle",
+    "rule": "Lowercase letters, digits and single separators. Your brains will live under",
+    "submit": "Continue",
+    "failed": "That did not work. Try again."
+  },
+  "Projects": {
+    "title": "Projects",
+    "lede": "Signed in as {handle}. A project holds brains; each brain is a repository in the registry.",
+    "emptyTitle": "No projects yet",
+    "emptyBody": "The hosted registry arrives next. Until then, register the SSH key you sign with and mint a token for the CLI.",
+    "you": "You",
+    "account": "Account",
+    "keys": "SSH keys",
+    "tokens": "Access tokens"
+  },
+  "Settings": { "title": "Settings", "keys": "SSH keys", "tokens": "Access tokens" },
+  "Keys": {
+    "heading": "SSH keys",
+    "lede": "The public keys you sign snapshots with. When a trust root or a signature names one of them, the page says @you.",
+    "loading": "Loading…",
+    "none": "No keys yet.",
+    "remove": "Remove",
+    "addTitle": "Add a key",
+    "publicKey": "Public key",
+    "title": "Title",
+    "add": "Add key",
+    "importGithub": "Import from GitHub ({login})",
+    "imported": "Imported {added} from {login}; {skipped} already registered.",
+    "failed": "That did not work."
+  },
+  "Tokens": {
+    "heading": "Access tokens",
+    "lede": "What the vitruvio CLI presents to the registry as a password. A token is shown once.",
+    "loading": "Loading…",
+    "none": "No tokens yet.",
+    "onceLabel": "Your new token",
+    "onceHint": "Copy it now; it will not be shown again. Then log the CLI in:",
+    "created": "created",
+    "expires": "expires",
+    "lastUsed": "last used",
+    "revoked": "revoked",
+    "revoke": "Revoke",
+    "dead": "inactive",
+    "newTitle": "New token",
+    "name": "Name",
+    "namePlaceholder": "laptop",
+    "writeScope": "Allow pushing (registry:write)",
+    "create": "Create token",
+    "failed": "That did not work."
   }
 }

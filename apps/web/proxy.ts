@@ -1,10 +1,15 @@
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import createMiddleware from "next-intl/middleware";
 
 import { routing } from "./i18n/routing";
 
-// Locale negotiation and the /{locale} prefix. The API lives behind /api (rewritten to the FastAPI service in
-// next.config.ts) and never carries a locale.
-export default createMiddleware(routing);
+// Clerk first (it reads the session and sets its headers), then next-intl's locale negotiation and /{locale}
+// prefix. Routes are not protected here: each page that needs a session checks it itself. The API lives behind
+// /api (rewritten to the FastAPI service in next.config.ts), never carries a locale and verifies the session
+// token on its own, so it is excluded from the matcher.
+const handleI18nRouting = createMiddleware(routing);
+
+export default clerkMiddleware((_auth, request) => handleI18nRouting(request));
 
 export const config = {
   matcher: ["/((?!api|_next|_vercel|.*\\..*).*)"],

@@ -1,34 +1,33 @@
+import { SignIn } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { Link } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { redirect } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
 
-import styles from "./page.module.css";
-
+/** The landing: the stacked lockup, one line, and the ways in. Signed-in visitors go straight to their projects. */
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations("Home");
-  const names = await getTranslations("Locale");
+  const { isAuthenticated } = await auth();
+  if (isAuthenticated) redirect({ href: "/projects", locale: locale as Locale });
+  const t = await getTranslations("Landing");
 
   return (
-    <main className={styles.stage}>
-      <div className={styles.column}>
-        <h1 className={styles.wordmark}>empireo</h1>
-        <p className={styles.tagline}>{t("tagline")}</p>
-        <p className={styles.lede}>{t("lede")}</p>
-        <nav className={styles.row} aria-label="primary">
-          <Link href="/sign-in">{t("cta")}</Link>
-          <a href="https://vitruvio.sh/docs/concepts/what-is-a-boltzmann-brain">{t("docs")}</a>
-        </nav>
-        <nav className={styles.locales} aria-label={t("language")}>
-          {routing.locales.map((candidate) => (
-            <Link key={candidate} href="/" locale={candidate} aria-current={candidate === locale ? "true" : undefined}>
-              {names(candidate)}
-            </Link>
-          ))}
-        </nav>
-      </div>
+    <main className="landing">
+      <section className="hero">
+        <div className="logo">
+          {/* eslint-disable-next-line @next/next/no-img-element -- fixed-colour SVG */}
+          <img src="/brand/lockup-v-on-pitch.svg" alt="empireo" width={686} height={457} />
+        </div>
+        <p className="read lit" style={{ fontSize: "1.25rem" }}>
+          {t("tagline")}
+        </p>
+        <p className="read">{t("lede")}</p>
+      </section>
+      <section className="signin clerk" aria-label={t("signIn")}>
+        <SignIn routing="hash" signUpUrl={`/${locale}/sign-up`} />
+      </section>
     </main>
   );
 }
