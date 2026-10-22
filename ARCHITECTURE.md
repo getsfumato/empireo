@@ -50,6 +50,20 @@ component, the registry namespace and the trust-root subject `empireo.sh/<handle
 say `@handle`), and the **personal access tokens** the CLI presents to the registry as a password (shown once,
 stored as a SHA-256; `tokens.service.verify_basic` is what `/v2/token` calls).
 
+### The cheap index
+
+Nothing is installed to show a repository page. When the registry reports a manifest push (`POST /hooks/registry`,
+one notification per manifest: the brain's and each signature referrer's) or a member asks for a re-read, the API
+mints itself a pull token for that repository and reads, per tag: the manifest (modules, block counts, Merkle
+roots, protocol and schema versions), the snapshot document that is its config (parents, labels, the trust root),
+the history layer when it travels (every snapshot document of the chain), and the signature manifests that refer
+to the brain manifest, each record verified over the snapshot it names. `brain_heads`, `snapshots`, `signatures`
+and `trust_root_keys` hold the result; fingerprints that match a registered SSH key resolve to a handle. The
+head's authenticity as the index reads it is `authorized` when every signature over it verifies and names a key
+the trust root lists, `unsigned` when none does, `unauthorized` otherwise; scopes and quorum are judged at install
+(phase 5), and integrity is never claimed from the registry alone: the page says "unverified" until an install
+recomputes it. Indexing is serialized per repository, because one push arrives as several notifications.
+
 ## Reading a brain
 
 Two levels. The cheap one needs no install: `OrasRegistryClient.resolve` gives the manifest and its

@@ -45,6 +45,16 @@ npx -y clerk@latest env pull
 
 Commits follow Conventional Commits and carry no attribution lines; see `adr/0001-commit-policy.md`.
 
+## Publish a brain
+
+1. Sign in, choose a handle, register the SSH key you sign with (so trust roots and signatures show your handle)
+   and mint an access token with `registry:write`.
+2. Create a project and register a brain in it. The repository is `<registry>/<handle>/<project>-<brain>`.
+3. From the CLI, once: `vitruvio registry login localhost:5050 --username <handle> --token-stdin` with a
+   `vitruvio.toml` whose `[registry]` sets `insecure = true` for the plain-HTTP development registry.
+4. `vitruvio dist push localhost:5050/<handle>/<project>-<brain> --tag latest --insecure`. The registry notifies the
+   API and the page fills in: head, modules, history, trust root, signatures.
+
 ## License
 
 MIT.

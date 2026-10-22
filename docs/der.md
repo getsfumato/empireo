@@ -100,6 +100,9 @@ erDiagram
         text trust_root_digest
         jsonb module_summary
         text[] signature_refs
+        int history_count "snapshots in the history layer"
+        text authenticity "the index's reading of the head"
+        jsonb signers
         timestamptz resolved_at
         uuid pushed_by_user_id FK "nullable"
     }
@@ -131,6 +134,7 @@ erDiagram
         bool authorized
         bool integrity
         text source "history_layer|runtime"
+        timestamptz indexed_at
     }
     SIGNATURE {
         uuid brain_id PK,FK
