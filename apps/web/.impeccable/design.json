@@ -1,59 +1,419 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-21T17:09:52Z",
+  "generatedAt": "2026-10-22T00:00:00Z",
   "title": "Design System: empireo",
   "extensions": {
     "colorMeta": {
-      "vermilion": { "role": "primary", "displayName": "Vermilion", "canonical": "#e32418", "origin": "Oktubre cover title band (13.5% of the cover), k-means in CIELab", "tonalRamp": ["#7b1b16", "#ba2619", "#e32418", "#f4543e", "#ffb2a3"] },
-      "vermilion-lit": { "role": "primary", "displayName": "Vermilion Lit", "canonical": "#f4543e", "origin": "Vermilion, L raised, a/b fixed", "tonalRamp": ["#7b1b16", "#ba2619", "#e32418", "#f4543e", "#ffb2a3"] },
-      "vermilion-pale": { "role": "primary", "displayName": "Vermilion Pale", "canonical": "#ffb2a3", "origin": "Vermilion, L raised for text on Dried Blood", "tonalRamp": ["#7b1b16", "#ba2619", "#e32418", "#f4543e", "#ffb2a3"] },
-      "robe": { "role": "primary", "displayName": "Robe", "canonical": "#ba2619", "origin": "Dante's robe in Michelino's Dante and the Comedy", "tonalRamp": ["#7b1b16", "#ba2619", "#e32418", "#f4543e", "#ffb2a3"] },
-      "dried-blood": { "role": "primary", "displayName": "Dried Blood", "canonical": "#7b1b16", "origin": "Robe, L lowered; the bad-verdict ground", "tonalRamp": ["#7b1b16", "#ba2619", "#e32418", "#f4543e", "#ffb2a3"] },
-      "robe-ink": { "role": "primary", "displayName": "Robe Ink", "canonical": "#fff7f0", "origin": "Not measured: Lit pushed nearer white so the primary button label holds on Robe. The one legibility exception.", "tonalRamp": ["#8a8075", "#9a8f83", "#bcaf9e", "#f1e3d2", "#fff7f0"] },
-      "verdigris": { "role": "secondary", "displayName": "Verdigris", "canonical": "#7d9177", "origin": "The spheres of Michelino's heaven", "tonalRamp": ["#2d3f29", "#5a6d55", "#7d9177", "#a2b69b"] },
-      "verdigris-lit": { "role": "secondary", "displayName": "Verdigris Lit", "canonical": "#a2b69b", "origin": "Verdigris, L raised for text on Sphere", "tonalRamp": ["#2d3f29", "#5a6d55", "#7d9177", "#a2b69b"] },
-      "verdigris-dim": { "role": "secondary", "displayName": "Verdigris Dim", "canonical": "#5a6d55", "origin": "Verdigris, L lowered; the ok chip border", "tonalRamp": ["#2d3f29", "#5a6d55", "#7d9177", "#a2b69b"] },
-      "sphere": { "role": "secondary", "displayName": "Sphere", "canonical": "#2d3f29", "origin": "Verdigris, L lowered; the ok chip ground and the avatar", "tonalRamp": ["#2d3f29", "#5a6d55", "#7d9177", "#a2b69b"] },
-      "ochre": { "role": "tertiary", "displayName": "Ochre", "canonical": "#ae8554", "origin": "The robe's trim and Florence's walls in Michelino", "tonalRamp": ["#2e2518", "#ae8554", "#c99e6c"] },
-      "ochre-lit": { "role": "tertiary", "displayName": "Ochre Lit", "canonical": "#c99e6c", "origin": "Ochre, L raised for text on Ochre Ground", "tonalRamp": ["#2e2518", "#ae8554", "#c99e6c"] },
-      "ochre-ground": { "role": "tertiary", "displayName": "Ochre Ground", "canonical": "#2e2518", "origin": "Ochre, L lowered; the warn chip and notice ground", "tonalRamp": ["#2e2518", "#ae8554", "#c99e6c"] },
-      "pitch": { "role": "neutral", "displayName": "Pitch", "canonical": "#14100d", "origin": "Oktubre black (#141313) warmed by Michelino's umber (#261c13); the page", "tonalRamp": ["#14100d", "#1b1714", "#25211d", "#383430", "#4f4b46"] },
-      "soot": { "role": "neutral", "displayName": "Soot", "canonical": "#1b1714", "origin": "Pitch, L raised; panels and inputs", "tonalRamp": ["#14100d", "#1b1714", "#25211d", "#383430", "#4f4b46"] },
-      "smoke": { "role": "neutral", "displayName": "Smoke", "canonical": "#25211d", "origin": "Pitch, L raised; hover and inner rules", "tonalRamp": ["#14100d", "#1b1714", "#25211d", "#383430", "#4f4b46"] },
-      "ash": { "role": "neutral", "displayName": "Ash", "canonical": "#383430", "origin": "Pitch, L raised; the hairline", "tonalRamp": ["#14100d", "#1b1714", "#25211d", "#383430", "#4f4b46"] },
-      "cinder": { "role": "neutral", "displayName": "Cinder", "canonical": "#4f4b46", "origin": "Pitch, L raised; strong lines", "tonalRamp": ["#14100d", "#1b1714", "#25211d", "#383430", "#4f4b46"] },
-      "lit": { "role": "neutral", "displayName": "Lit", "canonical": "#f1e3d2", "origin": "Delacroix's parchment (#cfb488) and the Oktubre paper white (#e2e6df)", "tonalRamp": ["#8a8075", "#9a8f83", "#bcaf9e", "#f1e3d2"] },
-      "veiled": { "role": "neutral", "displayName": "Veiled", "canonical": "#bcaf9e", "origin": "Parchment, L lowered; body text", "tonalRamp": ["#8a8075", "#9a8f83", "#bcaf9e", "#f1e3d2"] },
-      "muted": { "role": "neutral", "displayName": "Muted", "canonical": "#9a8f83", "origin": "Parchment at L60 so it holds 4.5:1 on Soot", "tonalRamp": ["#8a8075", "#9a8f83", "#bcaf9e", "#f1e3d2"] },
-      "faint": { "role": "neutral", "displayName": "Faint", "canonical": "#8a8075", "origin": "Parchment at L54 so it holds 4.5:1 on Soot", "tonalRamp": ["#8a8075", "#9a8f83", "#bcaf9e", "#f1e3d2"] }
+      "vermilion": {
+        "role": "primary",
+        "displayName": "Vermilion",
+        "canonical": "#e52216",
+        "origin": "Oktubre cover red (12.5% of its pixels), k-means in CIELab",
+        "tonalRamp": [
+          "#6f1915",
+          "#bc2925",
+          "#e52216",
+          "#f4543e",
+          "#ffb0a3"
+        ]
+      },
+      "vermilion-lit": {
+        "role": "primary",
+        "displayName": "Vermilion Lit",
+        "canonical": "#f4543e",
+        "origin": "Vermilion, L raised, a/b fixed; links and the running-head sphere",
+        "tonalRamp": [
+          "#6f1915",
+          "#bc2925",
+          "#e52216",
+          "#f4543e",
+          "#ffb0a3"
+        ]
+      },
+      "vermilion-pale": {
+        "role": "primary",
+        "displayName": "Vermilion Pale",
+        "canonical": "#ffb0a3",
+        "origin": "Vermilion, L raised for text on Dried",
+        "tonalRamp": [
+          "#6f1915",
+          "#bc2925",
+          "#e52216",
+          "#f4543e",
+          "#ffb0a3"
+        ]
+      },
+      "robe": {
+        "role": "primary",
+        "displayName": "Robe",
+        "canonical": "#bc2925",
+        "origin": "Oktubre cover, the darker red; ground of the active tab and the primary button, paper type at 5.6:1",
+        "tonalRamp": [
+          "#6f1915",
+          "#bc2925",
+          "#e52216",
+          "#f4543e",
+          "#ffb0a3"
+        ]
+      },
+      "dried": {
+        "role": "primary",
+        "displayName": "Dried",
+        "canonical": "#6f1915",
+        "origin": "Oktubre cover, the deepest red; the bad-verdict ground and the primary hover",
+        "tonalRamp": [
+          "#6f1915",
+          "#bc2925",
+          "#e52216",
+          "#f4543e",
+          "#ffb0a3"
+        ]
+      },
+      "verdigris": {
+        "role": "secondary",
+        "displayName": "Verdigris",
+        "canonical": "#7d9177",
+        "origin": "The spheres of Michelino's heaven",
+        "tonalRamp": [
+          "#18201a",
+          "#5a6d55",
+          "#7d9177",
+          "#a2b69b"
+        ]
+      },
+      "verdigris-lit": {
+        "role": "secondary",
+        "displayName": "Verdigris Lit",
+        "canonical": "#a2b69b",
+        "origin": "Verdigris, L raised for text on Sphere",
+        "tonalRamp": [
+          "#18201a",
+          "#5a6d55",
+          "#7d9177",
+          "#a2b69b"
+        ]
+      },
+      "verdigris-dim": {
+        "role": "secondary",
+        "displayName": "Verdigris Dim",
+        "canonical": "#5a6d55",
+        "origin": "Verdigris, L lowered; the ok chip border",
+        "tonalRamp": [
+          "#18201a",
+          "#5a6d55",
+          "#7d9177",
+          "#a2b69b"
+        ]
+      },
+      "sphere": {
+        "role": "secondary",
+        "displayName": "Sphere",
+        "canonical": "#18201a",
+        "origin": "Oktubre cover green-black; the ok chip ground and the avatar",
+        "tonalRamp": [
+          "#18201a",
+          "#5a6d55",
+          "#7d9177",
+          "#a2b69b"
+        ]
+      },
+      "ochre": {
+        "role": "tertiary",
+        "displayName": "Ochre",
+        "canonical": "#ae8554",
+        "origin": "The robe's trim and Florence's walls in Michelino",
+        "tonalRamp": [
+          "#2a2117",
+          "#ae8554",
+          "#c99e6c"
+        ]
+      },
+      "ochre-lit": {
+        "role": "tertiary",
+        "displayName": "Ochre Lit",
+        "canonical": "#c99e6c",
+        "origin": "Ochre, L raised for text on Ochre Ground",
+        "tonalRamp": [
+          "#2a2117",
+          "#ae8554",
+          "#c99e6c"
+        ]
+      },
+      "ochre-ground": {
+        "role": "tertiary",
+        "displayName": "Ochre Ground",
+        "canonical": "#2a2117",
+        "origin": "Ochre, L lowered; the warn chip and notice ground",
+        "tonalRamp": [
+          "#2a2117",
+          "#ae8554",
+          "#c99e6c"
+        ]
+      },
+      "pitch": {
+        "role": "neutral",
+        "displayName": "Pitch",
+        "canonical": "#131313",
+        "origin": "Oktubre cover black (60% of its pixels); the page",
+        "tonalRamp": [
+          "#131313",
+          "#191a19",
+          "#242625",
+          "#373a38",
+          "#4b4f4c"
+        ]
+      },
+      "soot": {
+        "role": "neutral",
+        "displayName": "Soot",
+        "canonical": "#191a19",
+        "origin": "Pitch, L raised; panels, inputs, hovered tab",
+        "tonalRamp": [
+          "#131313",
+          "#191a19",
+          "#242625",
+          "#373a38",
+          "#4b4f4c"
+        ]
+      },
+      "smoke": {
+        "role": "neutral",
+        "displayName": "Smoke",
+        "canonical": "#242625",
+        "origin": "Pitch, L raised; hover and inner rules",
+        "tonalRamp": [
+          "#131313",
+          "#191a19",
+          "#242625",
+          "#373a38",
+          "#4b4f4c"
+        ]
+      },
+      "ash": {
+        "role": "neutral",
+        "displayName": "Ash",
+        "canonical": "#373a38",
+        "origin": "Pitch, L raised; the hairline",
+        "tonalRamp": [
+          "#131313",
+          "#191a19",
+          "#242625",
+          "#373a38",
+          "#4b4f4c"
+        ]
+      },
+      "cinder": {
+        "role": "neutral",
+        "displayName": "Cinder",
+        "canonical": "#4b4f4c",
+        "origin": "Pitch, L raised; strong lines",
+        "tonalRamp": [
+          "#131313",
+          "#191a19",
+          "#242625",
+          "#373a38",
+          "#4b4f4c"
+        ]
+      },
+      "lit": {
+        "role": "neutral",
+        "displayName": "Lit",
+        "canonical": "#e7ebe4",
+        "origin": "Oktubre cover paper white; headings and labels",
+        "tonalRamp": [
+          "#7f8681",
+          "#8c928d",
+          "#acb2ac",
+          "#e7ebe4"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#e7ebe4",
+        "origin": "Alias of Lit under its own property (--paper): type on red blocks and the cut strokes of every linocut motif",
+        "tonalRamp": [
+          "#7f8681",
+          "#8c928d",
+          "#acb2ac",
+          "#e7ebe4"
+        ]
+      },
+      "veiled": {
+        "role": "neutral",
+        "displayName": "Veiled",
+        "canonical": "#acb2ac",
+        "origin": "Oktubre cover light grey; body text",
+        "tonalRamp": [
+          "#7f8681",
+          "#8c928d",
+          "#acb2ac",
+          "#e7ebe4"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#8c928d",
+        "origin": "Paper, L lowered; holds 4.5:1 on Soot",
+        "tonalRamp": [
+          "#7f8681",
+          "#8c928d",
+          "#acb2ac",
+          "#e7ebe4"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint",
+        "canonical": "#7f8681",
+        "origin": "Paper, L lowered and lifted to hold 4.5:1 on Soot",
+        "tonalRamp": [
+          "#7f8681",
+          "#8c928d",
+          "#acb2ac",
+          "#e7ebe4"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "The landing wordmark only; the i in Vermilion Lit." },
-      "headline": { "displayName": "Headline", "purpose": "The page h1: brain name, module name, block title. text-wrap: balance." },
-      "title": { "displayName": "Title", "purpose": "Plain h2." },
-      "title-sc": { "displayName": "Title, small caps", "purpose": "h2.sc and h3: every gloss section and apparatus heading." },
-      "read": { "displayName": "Read", "purpose": "Descriptions, statements, the source view; max 66ch." },
-      "epigraph": { "displayName": "Epigraph", "purpose": "The one verse per surface in the margin, and the stamp's reason." },
-      "body": { "displayName": "Body (chrome)", "purpose": "Tabs, crumbs, buttons, inputs, metadata, table cells." },
-      "gloss": { "displayName": "Gloss", "purpose": "The right column, one step quieter than the text." },
-      "label": { "displayName": "Label", "purpose": "Running heads, table headers, chips, form labels, gloss terms. Small caps are the case." },
-      "seal": { "displayName": "Seal", "purpose": "The verdict word inside a stamp." },
-      "digest": { "displayName": "Digest", "purpose": "Hashes, fingerprints, block ids; the short prefix in Lit 500." },
-      "command": { "displayName": "Command", "purpose": "Pull, login and merge commands in a command row." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "The landing title only, set in Vermilion."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "empireo in the top bar, wholly in Vermilion."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The page h1: brain name, module name, block title. text-wrap: balance."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Plain h2."
+      },
+      "title-sc": {
+        "displayName": "Title, small caps",
+        "purpose": "h2.sc and h3: every gloss section and apparatus heading."
+      },
+      "read": {
+        "displayName": "Read",
+        "purpose": "Descriptions, statements, the source view; max 66ch."
+      },
+      "reason": {
+        "displayName": "Reason",
+        "purpose": "The stamp's reason beside its seal; the only italic in the system."
+      },
+      "body": {
+        "displayName": "Body (chrome)",
+        "purpose": "Tabs, crumbs, buttons, inputs, metadata, table cells."
+      },
+      "gloss": {
+        "displayName": "Gloss",
+        "purpose": "The right column, one step quieter than the text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Running heads, table headers, chips, form labels, gloss terms, the sign-in 'or'. Small caps are the case."
+      },
+      "seal": {
+        "displayName": "Seal",
+        "purpose": "The verdict word inside a stamp."
+      },
+      "digest": {
+        "displayName": "Digest",
+        "purpose": "Hashes, fingerprints, block ids; the short prefix in Lit 500."
+      },
+      "command": {
+        "displayName": "Command",
+        "purpose": "A command in a command row: the pull command in the gloss, the merge commands in a details block."
+      }
     },
     "shadows": [],
     "motion": [
-      { "name": "ease", "value": "cubic-bezier(.22,.61,.36,1)", "purpose": "The only easing; ground and border transitions on buttons." },
-      { "name": "duration-state", "value": "160ms", "purpose": "Button ground and border change on hover." },
-      { "name": "copied-hold", "value": "1400ms", "purpose": "How long a copy button shows Copied before reverting. The only state change in the system." },
-      { "name": "reduced-motion", "value": "transition: none !important", "purpose": "prefers-reduced-motion removes every transition." }
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.22,.61,.36,1)",
+        "purpose": "The only easing; ground and border transitions on buttons."
+      },
+      {
+        "name": "duration-state",
+        "value": "160ms",
+        "purpose": "Button ground and border change on hover."
+      },
+      {
+        "name": "copied-hold",
+        "value": "1400ms",
+        "purpose": "How long a copy button shows Copied before reverting. The only state change in the system."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none !important",
+        "purpose": "prefers-reduced-motion removes every transition."
+      }
     ],
-    "focus": { "value": "outline: 1.5px solid #e32418; outline-offset: 3px; border-radius: 2px", "purpose": "Global :focus-visible ring." },
-    "backdrop": { "value": "background: color-mix(in srgb, #14100d 92%, transparent); backdrop-filter: blur(6px)", "purpose": "The sticky top bar floats without a shadow." },
-    "selection": { "value": "background: #7b1b16; color: #f1e3d2", "purpose": "::selection." },
+    "focus": {
+      "value": "outline: 1.5px solid #e52216; outline-offset: 3px; border-radius: 2px",
+      "purpose": "Global :focus-visible ring."
+    },
+    "backdrop": {
+      "value": "background: color-mix(in srgb, #131313 92%, transparent); backdrop-filter: blur(6px); border-bottom: 2px solid #e52216",
+      "purpose": "The sticky top bar floats by blur and its red rule, not by a shadow."
+    },
+    "selection": {
+      "value": "background: #e52216; color: #131313",
+      "purpose": "::selection: the one place Vermilion is a ground."
+    },
+    "illustration": {
+      "generator": "design/mocks/linocut.py",
+      "inks": [
+        "var(--paper)",
+        "var(--vermilion)"
+      ],
+      "ground": "var(--pitch)",
+      "filter": "feTurbulence fractalNoise baseFrequency 0.035 0.05, 2 octaves, seeded; feDisplacementMap scale 1.8",
+      "viewBox": "0 0 160 160",
+      "size": {
+        "desktop": "7.5rem",
+        "phone": "3.5rem"
+      },
+      "motifs": {
+        "rings": [
+          "brain"
+        ],
+        "folio": [
+          "blocks",
+          "block"
+        ],
+        "sun": [
+          "catalog"
+        ],
+        "barque": [
+          "history"
+        ],
+        "key": [
+          "trust",
+          "settings"
+        ],
+        "flags": [
+          "proposals",
+          "projects"
+        ]
+      },
+      "purpose": "One small original linocut per surface in the folio margin; the landing carries none; the cover is never reproduced."
+    },
     "breakpoints": [
-      { "name": "folio-collapse", "value": "980px", "purpose": "Folio and landing become one column; margin becomes a wrapping row; marginal links and landing rings hidden." },
-      { "name": "chrome-collapse", "value": "640px", "purpose": "Search and tag select leave the top bar; language switch abbreviates; stamps stack." }
+      {
+        "name": "folio-collapse",
+        "value": "980px",
+        "purpose": "Folio becomes one column; margin becomes a wrapping row with the motif at 3.5rem; marginal link hidden; sign-in card stretches."
+      },
+      {
+        "name": "chrome-collapse",
+        "value": "640px",
+        "purpose": "Search, tag select and ancestor crumbs leave the top bar; tab row fades at its right edge; language switch abbreviates; stamps stack; the module table reflows (.tbl.stack)."
+      }
     ],
     "fonts": "https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Alegreya+SC:wght@400;500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Chivo+Mono:wght@400;500&display=swap"
   },
@@ -62,17 +422,17 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one primary action per view, on Robe with Robe Ink; hover brightens only the border.",
-      "html": "<button class=\"ds-btn ds-btn-primary\" type=\"button\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"1.5\"/><path d=\"M5 15V5a1 1 0 0 1 1-1h10\"/></svg> Copy pull command</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; gap: .45rem; font: 500 .92rem/1 'Alegreya Sans', 'Gill Sans', 'Segoe UI', system-ui, sans-serif; padding: .55rem .9rem; border-radius: 4px; border: 1px solid #383430; background: #1b1714; color: #f1e3d2; cursor: pointer; transition: background .16s cubic-bezier(.22,.61,.36,1), border-color .16s cubic-bezier(.22,.61,.36,1); } .ds-btn:hover { background: #25211d; border-color: #4f4b46; } .ds-btn:focus-visible { outline: 1.5px solid #e32418; outline-offset: 3px; } .ds-btn-primary { background: #ba2619; border-color: #ba2619; color: #fff7f0; } .ds-btn-primary:hover { background: #ba2619; border-color: #f4543e; } .ds-ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }"
+      "description": "The one action where the web itself acts (sign-in, new project, add key): Robe with Paper type at 700; hover darkens to Dried.",
+      "html": "<button class=\"ds-btn ds-btn-primary\" type=\"button\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg> New project</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: .45rem; font: 500 .92rem/1 'Alegreya Sans', 'Gill Sans', 'Segoe UI', system-ui, sans-serif; padding: .55rem .9rem; border-radius: 4px; border: 1px solid #373a38; background: #191a19; color: #e7ebe4; cursor: pointer; transition: background .16s cubic-bezier(.22,.61,.36,1), border-color .16s cubic-bezier(.22,.61,.36,1); } .ds-btn:hover { background: #242625; border-color: #4b4f4c; } .ds-btn:focus-visible { outline: 1.5px solid #e52216; outline-offset: 3px; border-radius: 2px; } .ds-btn-primary { background: #bc2925; border-color: #bc2925; color: #e7ebe4; font-weight: 700; } .ds-btn-primary:hover { background: #6f1915; border-color: #bc2925; } .ds-ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }"
     },
     {
       "name": "Button",
       "kind": "button",
       "refersTo": "button",
       "description": "The default control: Soot on a hairline, stepping up to Smoke and Cinder on hover.",
-      "html": "<button class=\"ds-btn\" type=\"button\">Add key</button> <button class=\"ds-btn ds-btn-sm\" type=\"button\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"1.5\"/><path d=\"M5 15V5a1 1 0 0 1 1-1h10\"/></svg> Copy</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; gap: .45rem; font: 500 .92rem/1 'Alegreya Sans', 'Gill Sans', 'Segoe UI', system-ui, sans-serif; padding: .55rem .9rem; border-radius: 4px; border: 1px solid #383430; background: #1b1714; color: #f1e3d2; cursor: pointer; transition: background .16s cubic-bezier(.22,.61,.36,1), border-color .16s cubic-bezier(.22,.61,.36,1); } .ds-btn:hover { background: #25211d; border-color: #4f4b46; } .ds-btn:focus-visible { outline: 1.5px solid #e32418; outline-offset: 3px; } .ds-btn-sm { padding: .35rem .6rem; font-size: .82rem; } .ds-ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }"
+      "html": "<button class=\"ds-btn\" type=\"button\">Import from GitHub</button> <button class=\"ds-btn ds-btn-sm\" type=\"button\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"1.5\"/><path d=\"M5 15V5a1 1 0 0 1 1-1h10\"/></svg> Copy</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: .45rem; font: 500 .92rem/1 'Alegreya Sans', 'Gill Sans', 'Segoe UI', system-ui, sans-serif; padding: .55rem .9rem; border-radius: 4px; border: 1px solid #373a38; background: #191a19; color: #e7ebe4; cursor: pointer; transition: background .16s cubic-bezier(.22,.61,.36,1), border-color .16s cubic-bezier(.22,.61,.36,1); } .ds-btn:hover { background: #242625; border-color: #4b4f4c; } .ds-btn:focus-visible { outline: 1.5px solid #e52216; outline-offset: 3px; border-radius: 2px; } .ds-btn-sm { padding: .35rem .6rem; font-size: .82rem; } .ds-ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }"
     },
     {
       "name": "Verdict Stamps",
@@ -80,15 +440,15 @@
       "refersTo": "stamp-seal-ok",
       "description": "Two verdicts side by side, each an outlined seal in its verdict colour with the reason in italic beside it; ruled above and below.",
       "html": "<div class=\"ds-stamps\"><div class=\"ds-stamp ds-ok\"><span class=\"ds-k\">Integrity</span><span class=\"ds-seal\">intact</span><p class=\"ds-why\">every block hashes to its id and every module recomputes to its root</p></div><div class=\"ds-stamp ds-ok\"><span class=\"ds-k\">Authenticity</span><span class=\"ds-seal\">authorized</span><p class=\"ds-why\">signed over the head by a key the trust root authorises for this change</p></div></div>",
-      "css": ".ds-stamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; border-top: 1px solid #383430; border-bottom: 1px solid #383430; color: #bcaf9e; font-family: 'Alegreya Sans', system-ui, sans-serif; } .ds-stamp { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'k k' 'seal why'; gap: .35rem .9rem; align-items: center; padding: .8rem 0; } .ds-k { grid-area: k; font-family: 'Alegreya SC', 'Alegreya', Georgia, serif; letter-spacing: .04em; font-size: .76rem; color: #9a8f83; } .ds-seal { grid-area: seal; font-family: 'Alegreya SC', 'Alegreya', Georgia, serif; font-size: 1.1rem; letter-spacing: .04em; line-height: 1; padding: .4rem .75rem .35rem; border: 1.5px solid currentColor; border-radius: 3px; white-space: nowrap; } .ds-why { grid-area: why; color: #9a8f83; font-family: 'Alegreya', Georgia, serif; font-style: italic; font-size: .95rem; line-height: 1.35; margin: 0; } .ds-ok .ds-seal { color: #a2b69b; } .ds-warn .ds-seal { color: #c99e6c; } .ds-bad .ds-seal { color: #ffb2a3; }"
+      "css": ".ds-stamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; border-top: 1px solid #373a38; border-bottom: 1px solid #373a38; color: #acb2ac; font-family: 'Alegreya Sans', system-ui, sans-serif; } .ds-stamp { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'k k' 'seal why'; gap: .35rem .9rem; align-items: center; padding: .8rem 0; } .ds-k { grid-area: k; font-family: 'Alegreya SC', 'Alegreya', Georgia, serif; letter-spacing: .04em; font-size: .76rem; color: #8c928d; } .ds-seal { grid-area: seal; font-family: 'Alegreya SC', 'Alegreya', Georgia, serif; font-size: 1.1rem; letter-spacing: .04em; line-height: 1; padding: .4rem .75rem .35rem; border: 1.5px solid currentColor; border-radius: 3px; white-space: nowrap; } .ds-why { grid-area: why; color: #8c928d; font-family: 'Alegreya', Georgia, serif; font-style: italic; font-size: .95rem; line-height: 1.35; margin: 0; } .ds-ok .ds-seal { color: #a2b69b; } .ds-warn .ds-seal { color: #c99e6c; } .ds-bad .ds-seal { color: #ffb0a3; }"
     },
     {
       "name": "Chips",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Small-cap pills: plain for kinds and scopes; ok, warn and bad as the only tinted fills in the system, verdicts only.",
+      "description": "Small-cap pills: plain for kinds and scopes; ok, warn and bad as tinted fills, verdicts only.",
       "html": "<span class=\"ds-chip\">concept</span> <span class=\"ds-chip ds-chip-ok\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m5 12.5 4.5 4.5L19 7.5\"/></svg>verified</span> <span class=\"ds-chip ds-chip-warn\">attributable</span> <span class=\"ds-chip ds-chip-bad\">invalid</span> <span class=\"ds-chip ds-chip-mono\">v1</span>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; gap: .3rem; font-family: 'Alegreya SC', 'Alegreya', Georgia, serif; font-size: .76rem; letter-spacing: .04em; padding: .1rem .5rem; border-radius: 999px; border: 1px solid #383430; color: #bcaf9e; white-space: nowrap; } .ds-chip-ok { color: #a2b69b; border-color: #5a6d55; background: #2d3f29; } .ds-chip-warn { color: #c99e6c; border-color: #ae8554; background: #2e2518; } .ds-chip-bad { color: #ffb2a3; border-color: #ba2619; background: #7b1b16; } .ds-chip-mono { font-family: 'Chivo Mono', Menlo, monospace; letter-spacing: 0; } .ds-ic { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }"
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: .3rem; font-family: 'Alegreya SC', 'Alegreya', Georgia, serif; font-size: .76rem; letter-spacing: .04em; padding: .1rem .5rem; border-radius: 999px; border: 1px solid #373a38; color: #acb2ac; white-space: nowrap; } .ds-chip-ok { color: #a2b69b; border-color: #5a6d55; background: #18201a; } .ds-chip-warn { color: #c99e6c; border-color: #ae8554; background: #2a2117; } .ds-chip-bad { color: #ffb0a3; border-color: #bc2925; background: #6f1915; } .ds-chip-mono { font-family: 'Chivo Mono', Menlo, monospace; letter-spacing: 0; } .ds-ic { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }"
     },
     {
       "name": "Search",
@@ -96,100 +456,180 @@
       "refersTo": "search",
       "description": "Soot field on a hairline with a stroked icon and a slash hint; the pattern every input follows.",
       "html": "<label class=\"ds-search\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.6-3.6\"/></svg><input type=\"search\" placeholder=\"Search this brain\"><kbd>/</kbd></label>",
-      "css": ".ds-search { display: flex; align-items: center; gap: .5rem; border: 1px solid #383430; border-radius: 4px; padding: .3rem .6rem; color: #9a8f83; min-width: 14rem; background: #1b1714; font: 400 16px/1.5 'Alegreya Sans', system-ui, sans-serif; } .ds-search input { background: transparent; border: 0; color: #f1e3d2; font: inherit; width: 100%; min-width: 0; outline: none; } .ds-search:focus-within { outline: 1.5px solid #e32418; outline-offset: 3px; border-radius: 2px; } .ds-search kbd { font-family: 'Chivo Mono', Menlo, monospace; font-size: .76rem; color: #8a8075; border: 1px solid #383430; border-radius: 3px; padding: 0 .3rem; } .ds-ic { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }"
+      "css": ".ds-search { display: flex; align-items: center; gap: .5rem; border: 1px solid #373a38; border-radius: 4px; padding: .3rem .6rem; color: #8c928d; min-width: 14rem; background: #191a19; font: 400 16px/1.5 'Alegreya Sans', system-ui, sans-serif; } .ds-search input { background: transparent; border: 0; color: #e7ebe4; font: inherit; width: 100%; min-width: 0; outline: none; } .ds-search:focus-within { outline: 1.5px solid #e52216; outline-offset: 3px; border-radius: 2px; } .ds-search kbd { font-family: 'Chivo Mono', Menlo, monospace; font-size: .76rem; color: #7f8681; border: 1px solid #373a38; border-radius: 3px; padding: 0 .3rem; } .ds-ic { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }"
     },
     {
       "name": "Tabs",
       "kind": "nav",
       "refersTo": "tab",
-      "description": "Technical names in the chrome sans; the current tab underlined in Vermilion over the row's hairline; counts in a mono pill.",
+      "description": "Technical names in the chrome sans; hover lifts to Soot; the current tab is a solid Robe block with Paper type and an inverted count.",
       "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">Overview</a><a href=\"#\">Modules <span class=\"ds-count\">988</span></a><a href=\"#\">Catalog</a><a href=\"#\">History</a><a href=\"#\">Trust</a><a href=\"#\">Proposals <span class=\"ds-count\">1</span></a><a href=\"#\">Settings</a></nav>",
-      "css": ".ds-tabs { display: flex; gap: .25rem; border-bottom: 1px solid #383430; font: 400 .95rem/1.5 'Alegreya Sans', system-ui, sans-serif; overflow-x: auto; scrollbar-width: none; } .ds-tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem .7rem .6rem; color: #bcaf9e; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; } .ds-tabs a:hover { color: #f1e3d2; } .ds-tabs a[aria-current='page'] { color: #f1e3d2; border-bottom-color: #e32418; } .ds-tabs a:focus-visible { outline: 1.5px solid #e32418; outline-offset: 3px; border-radius: 2px; } .ds-count { font-family: 'Chivo Mono', Menlo, monospace; font-size: .76rem; color: #9a8f83; background: #1b1714; border: 1px solid #383430; border-radius: 999px; padding: 0 .4rem; }"
+      "css": ".ds-tabs { display: flex; gap: .25rem; border-bottom: 1px solid #373a38; font: 400 .95rem/1.5 'Alegreya Sans', system-ui, sans-serif; overflow-x: auto; scrollbar-width: none; } .ds-tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .75rem; margin: .35rem 0; color: #acb2ac; text-decoration: none; border-radius: 2px; white-space: nowrap; } .ds-tabs a:hover { color: #e7ebe4; background: #191a19; } .ds-tabs a[aria-current='page'] { color: #e7ebe4; background: #bc2925; font-weight: 500; } .ds-tabs a[aria-current='page'] .ds-count { color: #e7ebe4; background: transparent; border-color: #e7ebe4; } .ds-tabs a:focus-visible { outline: 1.5px solid #e52216; outline-offset: 3px; } .ds-count { font-family: 'Chivo Mono', Menlo, monospace; font-size: .76rem; color: #8c928d; background: #191a19; border: 1px solid #373a38; border-radius: 999px; padding: 0 .4rem; }"
     },
     {
       "name": "Command Row",
       "kind": "custom",
       "refersTo": "command-row",
-      "description": "A protocol command in mono on Soot with its copy button; stacked form puts the button under the code.",
-      "html": "<div class=\"ds-cmd\"><code>vitruvio dist pull empireo.sh/afiorenza/facultad-simulacion --tag latest</code><button class=\"ds-btn ds-btn-sm\" type=\"button\">Copy</button></div>",
-      "css": ".ds-cmd { display: flex; align-items: center; gap: .6rem; background: #1b1714; border: 1px solid #383430; border-radius: 4px; padding: .55rem .7rem; font-family: 'Chivo Mono', Menlo, monospace; font-size: .78rem; color: #f1e3d2; } .ds-cmd code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; font-family: inherit; } .ds-btn { flex: none; display: inline-flex; align-items: center; gap: .45rem; font: 500 .82rem/1 'Alegreya Sans', system-ui, sans-serif; padding: .35rem .6rem; border-radius: 4px; border: 1px solid #383430; background: #1b1714; color: #f1e3d2; cursor: pointer; transition: background .16s, border-color .16s; } .ds-btn:hover { background: #25211d; border-color: #4f4b46; } .ds-btn:focus-visible { outline: 1.5px solid #e32418; outline-offset: 3px; }"
+      "description": "A protocol command in mono on Soot with its small copy button; lives in the last gloss section or a collapsed details block, never as the primary action.",
+      "html": "<div class=\"ds-cmd\"><code>vitruvio dist pull empireo.sh/afiorenza/facultad-simulacion --tag latest</code><button class=\"ds-btn ds-btn-sm\" type=\"button\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"1.5\"/><path d=\"M5 15V5a1 1 0 0 1 1-1h10\"/></svg> Copy</button></div>",
+      "css": ".ds-cmd { display: flex; align-items: center; gap: .6rem; background: #191a19; border: 1px solid #373a38; border-radius: 4px; padding: .55rem .7rem; font-family: 'Chivo Mono', Menlo, monospace; font-size: .78rem; color: #e7ebe4; } .ds-cmd code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; font-family: inherit; } .ds-btn { flex: none; display: inline-flex; align-items: center; gap: .45rem; font: 500 .82rem/1 'Alegreya Sans', system-ui, sans-serif; padding: .35rem .6rem; border-radius: 4px; border: 1px solid #373a38; background: #191a19; color: #e7ebe4; cursor: pointer; transition: background .16s, border-color .16s; } .ds-btn:hover { background: #242625; border-color: #4b4f4c; } .ds-btn:focus-visible { outline: 1.5px solid #e52216; outline-offset: 3px; } .ds-ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }"
     },
     {
-      "name": "Running Head and Epigraph",
+      "name": "Motif and Running Head",
       "kind": "custom",
-      "refersTo": "label",
-      "description": "The left margin of every folio: sphere and canto in small caps with the sphere in Vermilion Lit, Doré's rings behind, one verse in italic below.",
-      "html": "<aside class=\"ds-margin\"><div class=\"ds-runhead\"><svg class=\"ds-rings\" viewBox=\"0 0 160 160\" aria-hidden=\"true\"><circle cx=\"80\" cy=\"80\" r=\"6\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".28\"/><circle cx=\"80\" cy=\"80\" r=\"13\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".26\"/><circle cx=\"80\" cy=\"80\" r=\"20\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".23\"/><circle cx=\"80\" cy=\"80\" r=\"27\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".21\"/><circle cx=\"80\" cy=\"80\" r=\"34\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".19\"/><circle cx=\"80\" cy=\"80\" r=\"41\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".16\"/><circle cx=\"80\" cy=\"80\" r=\"48\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".14\"/><circle cx=\"80\" cy=\"80\" r=\"55\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".12\"/><circle cx=\"80\" cy=\"80\" r=\"62\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".09\"/><circle cx=\"80\" cy=\"80\" r=\"69\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".07\"/><circle cx=\"80\" cy=\"80\" r=\"76\" fill=\"none\" stroke=\"#f1e3d2\" stroke-opacity=\".05\"/></svg><span>PARADISO · XXX</span><br><b>EMPIREO</b></div><p class=\"ds-epigraph\">luce intellettüal, piena d’amore<small>Dante</small></p></aside>",
-      "css": ".ds-margin { position: relative; width: 11rem; padding: 3.2rem 0 0 3.4rem; background: #14100d; } .ds-runhead { font-family: 'Alegreya SC', 'Alegreya', Georgia, serif; font-size: .76rem; letter-spacing: .04em; color: #9a8f83; position: relative; padding-top: .35rem; } .ds-rings { position: absolute; left: -3.4rem; top: -3.2rem; width: 10rem; height: 10rem; pointer-events: none; opacity: .5; } .ds-runhead b { color: #f4543e; font-weight: 500; } .ds-epigraph { font-family: 'Alegreya', Georgia, serif; font-style: italic; font-size: .95rem; line-height: 1.4; color: #9a8f83; margin: .8rem 0 0; max-width: 11rem; } .ds-epigraph small { display: block; font-style: normal; font-family: 'Alegreya SC', Georgia, serif; font-size: .76rem; letter-spacing: .04em; margin-top: .4rem; color: #8a8075; }"
+      "refersTo": "motif",
+      "description": "The left margin of every folio: the surface's linocut (here the overview's rings, two inks on black with the gouge filter) above the sphere and canto in small caps, the sphere in Vermilion Lit. No epigraph.",
+      "html": "<aside class=\"ds-margin\"><div class=\"ds-motif-wrap\"><svg class=\"ds-motif\" viewBox=\"0 0 160 160\" role=\"img\" aria-label=\"Rings of light\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"gouge\" x=\"-5%\" y=\"-5%\" width=\"110%\" height=\"110%\"><feTurbulence type=\"fractalNoise\" baseFrequency=\"0.035 0.05\" numOctaves=\"2\" seed=\"21\" result=\"n\"/><feDisplacementMap in=\"SourceGraphic\" in2=\"n\" scale=\"1.8\" xChannelSelector=\"R\" yChannelSelector=\"G\"/></filter></defs><g filter=\"url(#gouge)\"><path d=\"M67.7,99.2 L62.9,95.0 L59.4,89.6 L57.5,83.5 L57.4,77.1 L59.1,70.9 L62.5,65.5 L67.2,61.2 L70.3,65.7 L66.7,69.0 L64.2,73.1 L62.9,77.8 L63.0,82.7 L64.4,87.3 L67.0,91.4 L70.7,94.5 Z\" fill=\"var(--paper)\"/><path d=\"M69.5,59.8 L75.6,57.7 L82.1,57.3 L88.4,58.8 L94.0,62.1 L98.5,66.7 L101.5,72.5 L102.7,78.8 L97.2,79.1 L96.3,74.3 L94.0,69.9 L90.6,66.4 L86.3,64.0 L81.6,62.8 L76.7,63.1 L72.0,64.7 Z\" fill=\"var(--paper)\"/><path d=\"M115.4,81.9 L114.3,89.0 L111.7,95.8 L107.9,101.9 L102.9,107.1 L96.9,111.1 L90.3,113.9 L83.2,115.3 L82.7,110.4 L88.8,109.2 L94.6,106.8 L99.7,103.3 L104.0,98.9 L107.4,93.6 L109.5,87.8 L110.5,81.6 Z\" fill=\"var(--paper)\"/><path d=\"M78.7,115.4 L71.4,114.4 L64.4,111.8 L58.1,107.9 L52.8,102.7 L48.6,96.5 L45.9,89.6 L44.6,82.2 L49.5,81.9 L50.6,88.3 L53.0,94.2 L56.5,99.5 L61.1,104.0 L66.5,107.4 L72.6,109.6 L78.9,110.5 Z\" fill=\"var(--paper)\"/><path d=\"M82.0,44.6 L89.2,45.8 L96.1,48.4 L102.3,52.4 L107.5,57.6 L111.5,63.7 L114.2,70.6 L115.4,77.9 L110.5,78.2 L109.5,71.9 L107.1,66.0 L103.7,60.7 L99.2,56.2 L93.9,52.8 L87.9,50.5 L81.7,49.5 Z\" fill=\"var(--paper)\"/><path d=\"M128.0,83.7 L126.8,91.1 L124.5,98.3 L121.2,105.0 L116.8,111.1 L111.5,116.4 L105.5,120.8 L98.9,124.3 L97.2,120.3 L103.2,117.2 L108.7,113.1 L113.5,108.3 L117.5,102.7 L120.6,96.6 L122.7,90.2 L123.7,83.4 Z\" fill=\"var(--paper)\"/><path d=\"M92.0,126.6 L84.4,127.9 L76.8,128.0 L69.2,126.9 L61.9,124.6 L55.0,121.2 L48.8,116.7 L43.4,111.2 L46.6,108.4 L51.6,113.4 L57.2,117.5 L63.5,120.6 L70.1,122.7 L77.1,123.8 L84.0,123.7 L90.9,122.5 Z\" fill=\"var(--paper)\"/><path d=\"M42.6,49.7 L47.8,44.2 L53.8,39.6 L60.5,36.0 L67.7,33.4 L75.2,32.1 L82.8,31.9 L90.4,33.0 L89.5,37.2 L82.6,36.2 L75.6,36.4 L68.8,37.6 L62.3,39.9 L56.2,43.2 L50.7,47.4 L45.9,52.4 Z\" fill=\"var(--paper)\"/><path d=\"M97.0,35.0 L104.0,38.2 L110.3,42.6 L115.9,47.9 L120.5,54.0 L124.1,60.7 L126.6,68.0 L127.9,75.5 L123.7,75.9 L122.5,69.0 L120.2,62.4 L116.9,56.3 L112.7,50.7 L107.6,45.9 L101.8,42.0 L95.5,39.0 Z\" fill=\"var(--paper)\"/><path d=\"M140.7,84.6 L139.7,92.0 L137.7,99.2 L134.9,106.2 L131.3,112.7 L126.9,118.8 L121.8,124.2 L116.1,129.0 L113.9,126.0 L119.3,121.5 L124.1,116.4 L128.2,110.7 L131.6,104.6 L134.2,98.1 L136.0,91.3 L137.0,84.3 Z\" fill=\"var(--paper)\"/><path d=\"M106.3,134.9 L99.2,137.7 L91.7,139.7 L84.1,140.7 L76.4,140.7 L68.7,139.8 L61.2,137.9 L54.1,135.0 L55.6,131.7 L62.4,134.4 L69.4,136.2 L76.6,137.0 L83.8,137.0 L91.0,136.1 L98.0,134.2 L104.7,131.5 Z\" fill=\"var(--paper)\"/><path d=\"M46.7,130.9 L40.5,126.3 L34.9,120.9 L30.1,114.8 L26.1,108.2 L22.9,101.1 L20.7,93.7 L19.5,86.1 L23.1,85.7 L24.3,92.9 L26.4,99.9 L29.4,106.5 L33.1,112.7 L37.7,118.4 L42.9,123.4 L48.7,127.8 Z\" fill=\"var(--paper)\"/><path d=\"M19.2,77.2 L20.1,69.4 L22.0,61.7 L24.8,54.3 L28.6,47.4 L33.3,41.0 L38.7,35.3 L44.9,30.3 L47.0,33.3 L41.3,38.0 L36.1,43.4 L31.8,49.4 L28.2,55.9 L25.5,62.8 L23.7,70.0 L22.9,77.4 Z\" fill=\"var(--paper)\"/><path d=\"M113.0,28.9 L119.4,33.7 L125.2,39.2 L130.1,45.5 L134.2,52.4 L137.4,59.7 L139.5,67.4 L140.7,75.3 L137.0,75.6 L135.9,68.2 L133.9,60.9 L130.9,54.0 L127.1,47.6 L122.4,41.7 L117.0,36.5 L111.0,32.0 Z\" fill=\"var(--paper)\"/><path d=\"M153.5,82.7 L152.7,91.1 L151.0,99.3 L148.3,107.3 L144.8,114.9 L140.4,122.0 L135.2,128.6 L129.3,134.6 L127.2,132.3 L132.9,126.6 L137.8,120.3 L142.0,113.4 L145.4,106.1 L148.0,98.5 L149.6,90.6 L150.4,82.6 Z\" fill=\"var(--paper)\"/><path d=\"M59.3,150.6 L51.6,147.9 L44.3,144.3 L37.5,140.0 L31.1,134.9 L25.4,129.2 L20.3,122.9 L15.9,116.1 L18.6,114.6 L22.8,121.1 L27.7,127.2 L33.2,132.6 L39.2,137.5 L45.8,141.6 L52.8,145.0 L60.1,147.6 Z\" fill=\"var(--paper)\"/><path d=\"M12.4,109.0 L9.7,101.6 L7.8,93.9 L6.7,86.1 L6.5,78.3 L7.1,70.4 L8.5,62.7 L10.8,55.2 L13.7,56.2 L11.5,63.4 L10.1,70.8 L9.6,78.4 L9.8,85.9 L10.8,93.3 L12.6,100.7 L15.2,107.7 Z\" fill=\"var(--paper)\"/><path d=\"M16.2,43.3 L20.4,36.9 L25.2,31.0 L30.5,25.6 L36.4,20.7 L42.8,16.5 L49.6,13.0 L56.7,10.2 L57.7,13.2 L50.9,15.9 L44.4,19.2 L38.3,23.2 L32.6,27.9 L27.5,33.1 L22.9,38.7 L18.9,44.9 Z\" fill=\"var(--paper)\"/><path d=\"M65.3,7.9 L73.4,6.7 L81.5,6.5 L89.7,7.1 L97.7,8.6 L105.5,11.0 L113.0,14.3 L120.0,18.3 L118.4,20.9 L111.6,17.0 L104.4,13.9 L96.9,11.6 L89.3,10.2 L81.5,9.6 L73.7,9.8 L65.9,11.0 Z\" fill=\"var(--paper)\"/><path d=\"M127.3,23.6 L133.4,29.4 L138.9,35.9 L143.6,43.0 L147.4,50.5 L150.3,58.5 L152.3,66.7 L153.4,75.1 L150.3,75.3 L149.3,67.3 L147.4,59.4 L144.6,51.8 L140.9,44.5 L136.4,37.8 L131.2,31.6 L125.3,26.0 Z\" fill=\"var(--paper)\"/><circle cx=\"80\" cy=\"80\" r=\"7\" fill=\"var(--vermilion)\"/></g></svg></div><div class=\"ds-runhead\"><span>PARADISO · XXX</span><br><b>EMPIREO</b></div></aside>",
+      "css": ".ds-margin { --paper: #e7ebe4; --vermilion: #e52216; --pitch: #131313; width: 11rem; padding: 1.6rem 0 0; background: #131313; } .ds-motif-wrap { margin: -.2rem 0 .9rem; } .ds-motif { width: 7.5rem; height: auto; display: block; } .ds-runhead { font-family: 'Alegreya SC', 'Alegreya', Georgia, serif; font-size: .76rem; letter-spacing: .04em; color: #8c928d; padding-top: .35rem; } .ds-runhead b { color: #f4543e; font-weight: 500; } @media (max-width: 980px) { .ds-margin { display: flex; align-items: center; gap: 1rem; width: auto; } .ds-motif-wrap { margin: 0; } .ds-motif { width: 3.5rem; } }"
     },
     {
       "name": "Gloss Section",
       "kind": "custom",
       "refersTo": "gloss",
       "description": "A right-column section: hairline above, small-cap heading, term/value list with terms in the Label voice.",
-      "html": "<section class=\"ds-gloss\"><h2>Trust root</h2><dl><dt>digest</dt><dd class=\"ds-digest\">a3f91c0e7b2d…</dd><dt>revision</dt><dd>4 · govern quorum 1</dd><dt>Signed by</dt><dd><span class=\"ds-handle\">afiorenza</span> <span class=\"ds-muted\">afiorenza@frba.utn.edu.ar</span></dd></dl><p><a href=\"#\">Trust ›</a></p></section>",
-      "css": ".ds-gloss { border-top: 1px solid #383430; padding-top: .8rem; font: 400 .92rem/1.5 'Alegreya Sans', system-ui, sans-serif; color: #bcaf9e; max-width: 19rem; } .ds-gloss h2 { margin: 0 0 .45rem; font-family: 'Alegreya SC', 'Alegreya', Georgia, serif; font-weight: 500; font-size: 1.05rem; letter-spacing: .04em; line-height: 1.3; color: #f1e3d2; } .ds-gloss dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; } .ds-gloss dt { color: #9a8f83; font-family: 'Alegreya SC', Georgia, serif; font-size: .76rem; letter-spacing: .04em; } .ds-gloss dd { margin: 0; min-width: 0; overflow-wrap: anywhere; } .ds-gloss p { margin: .6rem 0 0; } .ds-gloss a { color: #f4543e; text-decoration: none; } .ds-gloss a:hover { color: #f1e3d2; text-decoration: underline; text-underline-offset: .18em; } .ds-digest { font-family: 'Chivo Mono', Menlo, monospace; font-size: .82rem; letter-spacing: .01em; } .ds-handle { color: #f1e3d2; font-weight: 500; } .ds-handle::before { content: '@'; color: #9a8f83; } .ds-muted { color: #9a8f83; }"
+      "html": "<section class=\"ds-gloss\"><h2>Trust root</h2><dl><dt>digest</dt><dd class=\"ds-digest\">c2045a135e2f…</dd><dt>revision</dt><dd>1 · govern quorum 1</dd><dt>Signed by</dt><dd><span class=\"ds-handle\">afiorenza</span> <span class=\"ds-muted\">afiorenza@frba.utn.edu.ar</span></dd></dl><p><a href=\"#\">Trust ›</a></p></section>",
+      "css": ".ds-gloss { border-top: 1px solid #373a38; padding-top: .8rem; font: 400 .92rem/1.5 'Alegreya Sans', system-ui, sans-serif; color: #acb2ac; max-width: 19rem; } .ds-gloss h2 { margin: 0 0 .45rem; font-family: 'Alegreya SC', 'Alegreya', Georgia, serif; font-weight: 500; font-size: 1.05rem; letter-spacing: .04em; line-height: 1.3; color: #e7ebe4; } .ds-gloss dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; } .ds-gloss dt { color: #8c928d; font-family: 'Alegreya SC', Georgia, serif; font-size: .76rem; letter-spacing: .04em; } .ds-gloss dd { margin: 0; min-width: 0; overflow-wrap: anywhere; } .ds-gloss p { margin: .6rem 0 0; } .ds-gloss a { color: #f4543e; text-decoration: none; } .ds-gloss a:hover { color: #e7ebe4; text-decoration: underline; text-underline-offset: .18em; } .ds-digest { font-family: 'Chivo Mono', Menlo, monospace; font-size: .82rem; letter-spacing: .01em; } .ds-handle { color: #e7ebe4; font-weight: 500; } .ds-handle::before { content: '@'; color: #8c928d; } .ds-muted { color: #8c928d; }"
     },
     {
       "name": "Sign-in Card",
       "kind": "card",
       "refersTo": "signin-card",
-      "description": "One of the system's two cards: Soot on a hairline at 6px, a stack of full-width buttons with a small-cap 'or'.",
-      "html": "<div class=\"ds-signin\"><button class=\"ds-btn ds-btn-primary\" type=\"button\">Sign in</button><button class=\"ds-btn\" type=\"button\">Continue with GitHub</button><button class=\"ds-btn\" type=\"button\">Continue with Google</button><span class=\"ds-or\">or</span><button class=\"ds-btn\" type=\"button\">Use a passkey</button></div>",
-      "css": ".ds-signin { border: 1px solid #383430; border-radius: 6px; background: #1b1714; padding: 1.3rem; display: grid; gap: .7rem; max-width: 24rem; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; font: 500 .92rem/1 'Alegreya Sans', system-ui, sans-serif; padding: .7rem; border-radius: 4px; border: 1px solid #383430; background: #1b1714; color: #f1e3d2; cursor: pointer; transition: background .16s, border-color .16s; } .ds-btn:hover { background: #25211d; border-color: #4f4b46; } .ds-btn:focus-visible { outline: 1.5px solid #e32418; outline-offset: 3px; } .ds-btn-primary { background: #ba2619; border-color: #ba2619; color: #fff7f0; } .ds-btn-primary:hover { background: #ba2619; border-color: #f4543e; } .ds-or { text-align: center; font-family: 'Alegreya SC', Georgia, serif; letter-spacing: .04em; font-size: .76rem; color: #8a8075; }"
+      "description": "One of the system's two cards: Soot on a hairline at 6px, full-width buttons, a small-cap 'or' between two hairlines, the passkey as the primary.",
+      "html": "<div class=\"ds-signin\"><h2>Sign in</h2><button class=\"ds-btn\" type=\"button\">Continue with GitHub</button><button class=\"ds-btn\" type=\"button\">Continue with Google</button><span class=\"ds-or\">or</span><button class=\"ds-btn ds-btn-primary\" type=\"button\">Use a passkey</button><p class=\"ds-note\">Identity by Clerk. empireo keeps only your handle and your public keys.</p></div>",
+      "css": ".ds-signin { border: 1px solid #373a38; border-radius: 6px; background: #191a19; padding: 1.3rem; display: grid; gap: .7rem; max-width: 26rem; } .ds-signin h2 { margin: 0; font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: 1.45rem; line-height: 1.15; color: #e7ebe4; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; font: 500 .92rem/1 'Alegreya Sans', system-ui, sans-serif; padding: .7rem; border-radius: 4px; border: 1px solid #373a38; background: #191a19; color: #e7ebe4; cursor: pointer; transition: background .16s, border-color .16s; } .ds-btn:hover { background: #242625; border-color: #4b4f4c; } .ds-btn:focus-visible { outline: 1.5px solid #e52216; outline-offset: 3px; } .ds-btn-primary { background: #bc2925; border-color: #bc2925; color: #e7ebe4; font-weight: 700; } .ds-btn-primary:hover { background: #6f1915; border-color: #bc2925; } .ds-or { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .8rem; font-family: 'Alegreya SC', Georgia, serif; letter-spacing: .04em; font-size: .76rem; color: #8c928d; } .ds-or::before, .ds-or::after { content: ''; border-top: 1px solid #373a38; } .ds-note { margin: 0; text-align: center; color: #8c928d; font: 400 .8rem/1.5 'Alegreya Sans', system-ui, sans-serif; }"
     }
   ],
   "narrative": {
     "northStar": "The Glossed Page",
-    "overview": "A brain is shown the way a mediaeval text is shown: the evidence sits in the centre column, and everything derived from it, and everyone who wrote or signed it, is written around it in a smaller hand. The page is a folio with three columns — a left margin that carries a running head and one verse, the text, and a gloss column on the right where the trust root, the last commits, the tags and the pull command live. On a block page the apparatus is literal: the statement in the text, its provenance records and citations in the gloss. The forge default this refuses is a file list with one green \"verified\" check.\n\nThe look is a black cloth binding with parchment ink. Grounds are warm near-blacks whose red channel sits above their blue; language descends through four parchment tiers; the one accent is the rubricator's vermilion, rationed to a single primary action per view, links, the running head's sphere name and the dotted i of the wordmark. Two further hues exist only to pronounce verdicts: verdigris for what is intact or authorized, ochre for what is unsigned, attributable or pending. They are never mixed into one badge. Every colour was measured by k-means in CIELab from three pictures and then shifted only in L for UI tints; nothing was chosen by taste.\n\nThe voice is literary — each surface carries a running head naming a sphere or canto of the Comedy and a one-verse epigraph in the margin — but every protocol word (snapshot, trust root, scope, canonical, attributable, composition, Merkle root) stays untranslated and exact in both UI languages, English and Spanish. Depth is flat: hairlines and tonal layering, no shadows. Motion is one state change (Copied) and 160ms eases. The Doré rings behind the running head are an authored SVG, never a colour.",
+    "overview": "A brain is shown the way a mediaeval text is shown: the evidence sits in the centre column, and everything derived from it, and everyone who wrote or signed it, is written around it in a smaller hand. The page is a folio with three columns — a left margin that carries one linocut motif and a running head, the text, and a gloss column on the right where the trust root, the last commits, the tags and, last and quiet, the pull command live. On a block page the apparatus is literal: the statement in the text, its provenance records and citations in the gloss. The forge default this refuses is a file list with one green \"verified\" check.\n\nThe material world is the Oktubre cover. The ground is the cover's black and its greys, neutral-cool with no umber; the text is its paper white descending through three tiers; its red is committed at page scale — the wordmark, a 2px rule under the top bar, the landing title, the active tab and the primary action as solid blocks of the cover's darker red carrying paper type. Two further hues exist only to pronounce verdicts: verdigris for what is intact or authorized, ochre for what is unsigned, attributable or pending. They are never mixed into one badge. Every colour was measured by k-means in CIELab from the cover (and, for the verdicts, from Michelino) and then shifted only in L for UI tints; nothing was chosen by taste.\n\nThe voice is literary without quotation: each surface carries a running head naming a sphere or canto of the Comedy, and no verse is quoted anywhere. Every protocol word (snapshot, trust root, scope, canonical, attributable, composition, Merkle root) stays untranslated and exact in both UI languages. Illustration is a set of original linocuts, authored as SVG in two inks on black with a cut edge, one small motif per surface in the folio margin; there is no hero plate and the cover itself is never reproduced. The CLI is the writer but stays in the background: commands appear only where a task needs one. Depth is flat: hairlines and tonal layering, no shadows. Motion is one state change (Copied) and 160ms eases.",
     "keyCharacteristics": [
       "Three-column folio: margin, text, gloss; evidence centred, apparatus around it.",
-      "Warm pitch ground with four parchment text tiers; no neutral grey, no cool black.",
-      "Vermilion is ink, not paint: one primary action per view, links, the running-head mark, the wordmark's i.",
+      "Oktubre ground: the cover's black with cool greys, and three tiers of its paper white; no warm umber, no parchment.",
+      "Red at page scale: wordmark, top-bar rule, landing title, the running-head sphere, and solid Robe blocks for the active tab and the primary action, always with paper type.",
       "Two verdict hues, verdigris and ochre, used for verdicts only and never fused.",
       "Four faces with one job each: Alegreya reads, Alegreya SC labels, Alegreya Sans operates, Chivo Mono digests.",
-      "Running head and epigraph in the left margin; no kicker or eyebrow above any heading.",
+      "A linocut motif and a running head in the left margin; no epigraph, no kicker or eyebrow above any heading.",
       "Flat depth: hairlines, left rules and tonal steps; no box-shadow anywhere.",
       "Every hex on screen is measured and listed here with its origin."
     ],
     "rules": [
-      { "name": "The Rationed Light Rule", "body": "Vermilion appears on one primary action per view, on links, on the running head's sphere name and on the wordmark's i. It is never a panel, a section ground or a large fill. If a vermilion region reads as a shape it is wrong.", "section": "colors" },
-      { "name": "The Two Verdicts Rule", "body": "Integrity and authenticity are two stamps, two reasons, two colours. They never fuse into one badge or one colour, and verdigris and ochre are verdict colours only: they never decorate, never mark a category, never indicate a state that is not a verdict.", "section": "colors" },
-      { "name": "The Measured Only Rule", "body": "No hex appears in the UI that is not listed in this file with its origin. Robe Ink is the one legibility exception and it is listed as such.", "section": "colors" },
-      { "name": "The Warm Ground Rule", "body": "Every dark value has more red than blue. A neutral grey or a cool black is an identity break.", "section": "colors" },
-      { "name": "The One Job Rule", "body": "Alegreya reads, Alegreya SC labels, Alegreya Sans operates, Chivo Mono digests. A heading is never set in the sans; a button is never set in the serif; a digest is never set in anything but the mono.", "section": "typography" },
-      { "name": "The Running Head, Not Eyebrow Rule", "body": "The sphere and canto line lives in the left margin as a book's running head (small caps, Muted, the sphere name in Vermilion Lit). No kicker, eyebrow or category label is placed above a heading in the text column.", "section": "typography" },
-      { "name": "The Protocol Words Rule", "body": "Protocol terms stay in their exact English form in both languages: snapshot, trust root, scope, canonical, attributable, composition, Merkle root, head, block id. The tabs keep their technical names; only the running head speaks Dante.", "section": "typography" },
-      { "name": "The Folio Rule", "body": "Every brain surface is a folio: margin, text, gloss. New surfaces take the grid as given and decide only whether the gloss column is present (.folio.two) — they do not invent a fourth column or a card grid.", "section": "layout" },
-      { "name": "The Gloss Is Smaller Rule", "body": "Everything in the gloss column is set one step quieter than the text column (.92rem, headings in small caps, terms in Label). The apparatus never competes with the text.", "section": "layout" },
-      { "name": "The Hairline Rule", "body": "Structure is drawn with 1px solid Ash (--rule) and 1px solid Smoke for inner rows. Four hairlines make a card, and the system has exactly two cards (sign-in, project) and one framed citation.", "section": "elevation" },
-      { "name": "The Flat Binding Rule", "body": "If an element needs to feel raised, give it the next tonal step up (Soot, then Smoke), never a shadow.", "section": "elevation" },
-      { "name": "The One Edge Rule", "body": "A record, a citation or a quoted source is marked by one left rule, never by a box.", "section": "shapes" },
-      { "name": "The Outline Verdict Rule", "body": "The verdict stamp is an outline in the verdict colour with its reason beside it in italic; it is never a filled badge, and never a check icon alone.", "section": "shapes" },
-      { "name": "The One Primary Rule", "body": "A view carries one .btn.primary. A second primary action on the same surface means the first was not primary.", "section": "components" },
-      { "name": "The Copied Rule", "body": "The only state change in the system is a copy button swapping its label for 1400ms. Nothing else animates beyond a 160ms ease on ground and border, and prefers-reduced-motion removes even that.", "section": "components" }
+      {
+        "name": "The Oktubre Leads Rule",
+        "body": "The page is the cover's black, its paper and its red, at page scale: the wordmark, the rule under the top bar, the landing title, the running-head sphere, the active tab block and the primary button are red. Red is still never a section ground or a panel; it is a line, a word, or one block the hand is about to act on.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Blocks Carry Paper Type Rule",
+        "body": "Wherever red is a block (the active tab, the primary button) the ground is Robe and the type is Paper, 5.6:1. Black type on Vermilion fell under 4.5:1 at tab size and is not used; Vermilion itself is a ground only for the text selection.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Verdicts Rule",
+        "body": "Integrity and authenticity are two stamps, two reasons, two colours. They never fuse into one badge or one colour, and verdigris and ochre are verdict colours only: they never decorate, never mark a category, never indicate a state that is not a verdict.",
+        "section": "colors"
+      },
+      {
+        "name": "The Measured Only Rule",
+        "body": "No hex appears in the UI that is not listed in this file with its origin. Every ground and paper tier is the cover or the cover moved only in L; the verdicts are Michelino moved only in L. There is no legibility exception left in the system.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Job Rule",
+        "body": "Alegreya reads, Alegreya SC labels, Alegreya Sans operates, Chivo Mono digests. A heading is never set in the sans; a button is never set in the serif; a digest is never set in anything but the mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Running Head, Not Eyebrow Rule",
+        "body": "The sphere and canto line lives in the left margin as a book's running head (small caps, Muted, the sphere name in Vermilion Lit). No kicker, eyebrow or category label is placed above a heading in the text column.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Quotation Rule",
+        "body": "The Comedy gives the running heads their sphere and canto names and nothing more. No verse is quoted anywhere in the interface — no epigraph in the margin, no motto on the landing, no line under a heading.",
+        "section": "typography"
+      },
+      {
+        "name": "The Protocol Words Rule",
+        "body": "Protocol terms stay in their exact English form in both languages: snapshot, trust root, scope, canonical, attributable, composition, Merkle root, head, block id. The tabs keep their technical names; only the running head speaks Dante.",
+        "section": "typography"
+      },
+      {
+        "name": "The Folio Rule",
+        "body": "Every brain surface is a folio: margin, text, gloss. New surfaces take the grid as given and decide only whether the gloss column is present (.folio.two) — they do not invent a fourth column or a card grid.",
+        "section": "layout"
+      },
+      {
+        "name": "The Gloss Is Smaller Rule",
+        "body": "Everything in the gloss column is set one step quieter than the text column (.92rem, headings in small caps, terms in Label). The apparatus never competes with the text.",
+        "section": "layout"
+      },
+      {
+        "name": "The No Hero Plate Rule",
+        "body": "The landing is the name, one line and the sign-in. Illustration is limited to one small linocut motif per surface in the folio margin, 7.5rem on desktop and 3.5rem on phones; the landing carries none.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Structure is drawn with 1px solid Ash (--rule) and 1px solid Smoke for inner rows. Four hairlines make a card, and the system has exactly two cards (sign-in, project) and one framed citation.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Flat Binding Rule",
+        "body": "If an element needs to feel raised, give it the next tonal step up (Soot, then Smoke), never a shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Edge Rule",
+        "body": "A record, a citation or a quoted source is marked by one left rule, never by a box.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Outline Verdict Rule",
+        "body": "The verdict stamp is an outline in the verdict colour with its reason beside it in italic; it is never a filled badge, and never a check icon alone.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Two Inks Rule",
+        "body": "A motif is Paper and Vermilion on the page's black, cut by the gouge filter, nothing else: no grey, no gradient, no third ink, no reproduction of the cover.",
+        "section": "shapes"
+      },
+      {
+        "name": "The CLI In The Background Rule",
+        "body": "The CLI writes and the web reads, but the interface does not advertise it. A command appears only where a task needs one — as the last, quiet row of the gloss or inside a collapsed details block — never as the primary action and never under a \"From the CLI\" heading. Primary buttons exist only where the web itself acts: sign-in, new project, add key. A view may carry at most one.",
+        "section": "components"
+      },
+      {
+        "name": "The Copied Rule",
+        "body": "The only state change in the system is a copy button swapping its label for 1400ms. Nothing else animates beyond a 160ms ease on ground and border, and prefers-reduced-motion removes even that.",
+        "section": "components"
+      }
     ],
     "dos": [
       "Do compose every brain surface as a folio: 11rem margin, text, 19rem gloss, 2.2rem between, collapsing to one column under 980px.",
-      "Do put the sphere and canto in the running head and one verse in the epigraph, both in the left margin, both in Muted.",
-      "Do keep every dark value in the warm ramp Pitch, Soot, Smoke, Ash, Cinder, and every text value in Lit, Veiled, Muted, Faint. Reach for the next tier, not an opacity.",
-      "Do ration Vermilion to one primary button per view, links, the active tab underline, the focus ring, the head dot, the running-head sphere name and the wordmark's i.",
+      "Do put one linocut motif and the sphere-and-canto running head in the left margin, the motif at 7.5rem (3.5rem on phones), the running head in Muted with the sphere in Vermilion Lit.",
+      "Do keep every dark value in the cool ramp Pitch, Soot, Smoke, Ash, Cinder, and every text value in Lit, Veiled, Muted, Faint. Reach for the next tier, not an opacity.",
+      "Do commit red at page scale: the wordmark, the 2px rule under the top bar, the landing title, the running-head sphere, the head dot, the focus ring, links in Vermilion Lit, and one Robe block per view with Paper type.",
       "Do pronounce every verdict as a separate stamp with its reason beside it, in Verdigris Lit, Ochre Lit or Vermilion Pale, outlined not filled.",
       "Do set anything the protocol produced — digests, commands, counts — in Chivo Mono with tabular numerals, and keep digests' short prefix in Lit 500.",
       "Do set every label, running head, table header, chip and stamp in Alegreya SC at .76rem with .04em tracking; small caps are the case.",
       "Do keep reading text at 66ch in Alegreya 1.05rem / 1.55.",
       "Do draw structure with hairlines (1px Ash) and inner rules (1px Smoke), and mark records and sources with a single left rule.",
+      "Do put a command, when a task needs one, in the last gloss section or in a collapsed details block, with a small copy button.",
+      "Do draw any new motif with the linocut generator: Paper strokes, one Vermilion accent, the gouge filter, a fixed seed.",
       "Do leave protocol words untranslated in both languages; translate only the surrounding sentence.",
       "Do list any new hex in the Colors section with the picture it was measured from before using it."
     ],
     "donts": [
       "Don't fuse integrity and authenticity into one badge, one colour or one check mark. Two stamps, always.",
       "Don't use verdigris or ochre for anything that is not a verdict — no decorative green, no ochre headings, no \"success\" buttons.",
-      "Don't paint vermilion as a panel, a section ground, a large fill or a second primary button on the same view.",
+      "Don't paint red as a section ground, a panel or a second block on the same view; and never set black type on Vermilion.",
+      "Don't quote a verse of the Comedy anywhere — no epigraph, no motto, no attribution line. The running head names the sphere; that is all.",
       "Don't put a kicker, eyebrow or category line above a heading. The running head is the only overline, and it lives in the margin.",
+      "Don't make a command the primary action, add a \"From the CLI\" section, or put a command row at the top of a gloss.",
+      "Don't add a hero plate, a background illustration, a second motif on one surface, or any reproduction of the cover.",
       "Don't add a box-shadow, a glow or a gradient to raise an element. Step up the tonal ramp instead.",
       "Don't add a third card. Sign-in and the project container are the two; brain pages are folios, not card grids.",
-      "Don't introduce a neutral grey, a cool black, a pure white or a hex that is not in this file. Robe Ink is the single legibility exception already recorded.",
+      "Don't introduce a warm umber, a parchment tint, a pure white or a hex that is not in this file.",
       "Don't set a heading in Alegreya Sans, a button in Alegreya, or a digest in anything but Chivo Mono.",
       "Don't uppercase labels with CSS; the small-cap face is the case.",
       "Don't translate snapshot, trust root, scope, canonical, attributable, composition, Merkle root, head or block id.",
