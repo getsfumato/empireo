@@ -13,7 +13,9 @@ export default async function OnboardingPage({ params }: PageProps<"/[locale]/on
   const me = await requireUser(locale as Locale);
   if (me.onboarded) redirect({ href: "/projects", locale: locale as Locale });
   const t = await getTranslations("Onboarding");
-  const suggested = (me.github_login ?? me.email?.split("@")[0] ?? "").toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
+  // Prefer the GitHub login, then the name Clerk knows (its username when there is no first/last name), then the mailbox.
+  const raw = me.github_login ?? me.display_name ?? me.email?.split("@")[0] ?? "";
+  const suggested = raw.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
 
   return (
     <main className="folio two">
