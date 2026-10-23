@@ -1,21 +1,24 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSelectedLayoutSegment } from "next/navigation";
 
-import { Link, usePathname } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 
+/** The active item comes from the selected layout segment: the same answer on the server and in the browser,
+ * which a pathname comparison is not (it hydrated differently). */
 export function SettingsNav() {
   const t = useTranslations("Settings");
-  const pathname = usePathname();
+  const segment = useSelectedLayoutSegment();
   const items = [
-    { href: "/settings/keys", label: t("keys") },
-    { href: "/settings/tokens", label: t("tokens") },
-    { href: "/settings/registries", label: t("registries") },
+    { segment: "keys", href: "/settings/keys", label: t("keys") },
+    { segment: "tokens", href: "/settings/tokens", label: t("tokens") },
+    { segment: "registries", href: "/settings/registries", label: t("registries") },
   ] as const;
   return (
     <nav className="subnav" aria-label={t("title")}>
       {items.map((item) => (
-        <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
+        <Link key={item.href} href={item.href} aria-current={segment === item.segment ? "page" : undefined}>
           {item.label}
         </Link>
       ))}
