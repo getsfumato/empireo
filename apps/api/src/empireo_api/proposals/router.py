@@ -1,0 +1,152 @@
+"""/b/{owner}/{project}/{brain}/proposals: knowledge pull requests."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException, Request
+from sqlalchemy import func, select
+
+from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
+from empireo_api.brains.clients import host_of
+from empireo_api.db import Brain, Proposal, User
+from empireo_api.projects.service import require_brain
+from empireo_api.proposals.planner import discard_workspace, merge_commands, schedule_plan
+from empireo_api.proposals.schemas import ProposalDetail, ProposalIn, ProposalOut
+from empireo_api.registry_token.access import can_read, can_write
+from empireo_api.settings import settings
+
+router = APIRouter(prefix="/b/{owner}/{project}/{brain}/proposals", tags=["proposals"])
+
+
+async def _out(session, p: Proposal) -> ProposalOut:
+    handle = None
+    if p.opened_by:
+        handle = (await session.execute(select(User.handle).where(User.id == p.opened_by))).scalar_one_or_none()
+    return ProposalOut(
+        id=p.id,
+        number=p.number,
+        title=p.title,
+        body=p.body,
+        state=p.state,
+        target_branch=p.target_branch,
+        source_repository=p.source_repository,
+        source_tag=p.source_tag,
+        source_snapshot_digest=p.source_snapshot_digest,
+        target_head_digest_at_plan=p.target_head_digest_at_plan,
+        ancestor_digest=p.ancestor_digest,
+        plan_summary=p.plan_summary,
+        authenticity=p.authenticity,
+        error=p.error,
+        opened_by=handle,
+        created_at=p.created_at,
+        planned_at=p.planned_at,
+        closed_at=p.closed_at,
+        merged_snapshot_digest=p.merged_snapshot_digest,
+    )
+
+
+async def _load(session, brain_row: Brain, number: int) -> Proposal:
+    p = (
+        await session.execute(
+            select(Proposal).where(Proposal.target_brain_id == brain_row.id, Proposal.number == number)
+        )
+    ).scalar_one_or_none()
+    if p is None:
+        raise HTTPException(404, {"code": "not_found", "message": "no such proposal"})
+    return p
+
+
+@router.get("", response_model=list[ProposalOut])
+async def list_proposals(
+    owner: str, project: str, brain: str, user: OptionalUser, session: DbSession, state: str | None = None
+) -> list[ProposalOut]:
+    _, row = await require_brain(session, owner, project, brain, user)
+    q = select(Proposal).where(Proposal.target_brain_id == row.id).order_by(Proposal.number.desc())
+    if state:
+        q = q.where(Proposal.state.in_(state.split(",")))
+    return [await _out(session, p) for p in (await session.execute(q)).scalars()]
+
+
+@router.post("", response_model=ProposalOut, status_code=201)
+async def open_proposal(
+    owner: str, project: str, brain: str, body: ProposalIn, request: Request, user: CurrentUser, session: DbSession
+) -> ProposalOut:
+    _, row = await require_brain(session, owner, project, brain, user)
+    source = body.source_repository.strip().lower().removeprefix("https://").removeprefix("oci://").strip("/")
+    if len(source.split("/")) < 3:
+        raise HTTPException(422, {"code": "bad_repository", "message": "a repository is <host>/<namespace>/<name>"})
+    if source == row.repository and body.source_tag == row.default_tag:
+        raise HTTPException(422, {"code": "same_head", "message": "the source is the target's own head"})
+    host = host_of(source)
+    if host == settings.registry_host:
+        src = (await session.execute(select(Brain).where(Brain.repository == source))).scalar_one_or_none()
+        if src is None or not can_read(src, user, src.project):
+            raise HTTPException(404, {"code": "no_source", "message": "no readable brain at that repository"})
+    elif host not in settings.external_registry_hosts:
+        raise HTTPException(422, {"code": "host_not_allowed", "message": f"{host} is not an allowed registry"})
+    number = (
+        await session.execute(
+            select(func.coalesce(func.max(Proposal.number), 0)).where(Proposal.target_brain_id == row.id)
+        )
+    ).scalar_one() + 1
+    p = Proposal(
+        number=number,
+        target_brain_id=row.id,
+        target_branch=body.target_branch.strip(),
+        title=body.title.strip(),
+        body=body.body,
+        source_repository=source,
+        source_tag=body.source_tag.strip(),
+        state="planning",
+        opened_by=user.id,
+    )
+    session.add(p)
+    await session.commit()
+    await session.refresh(p)
+    schedule_plan(p, getattr(request.app.state, "token_signing_key", None))
+    return await _out(session, p)
+
+
+@router.get("/{number}", response_model=ProposalDetail)
+async def get_proposal(
+    owner: str, project: str, brain: str, number: int, user: OptionalUser, session: DbSession
+) -> ProposalDetail:
+    _, row = await require_brain(session, owner, project, brain, user)
+    p = await _load(session, row, number)
+    base = await _out(session, p)
+    return ProposalDetail(**base.model_dump(), plan=p.plan, merge_commands=merge_commands(p, row.slug))
+
+
+@router.post("/{number}/plan", response_model=ProposalOut, status_code=202)
+async def replan(
+    owner: str, project: str, brain: str, number: int, request: Request, user: CurrentUser, session: DbSession
+) -> ProposalOut:
+    project_row, row = await require_brain(session, owner, project, brain, user)
+    p = await _load(session, row, number)
+    if p.opened_by != user.id and not can_write(project_row, user):
+        raise HTTPException(403, {"code": "forbidden", "message": "only the opener or a maintainer re-plans"})
+    if p.state in ("merged", "closed"):
+        raise HTTPException(409, {"code": "finished", "message": f"the proposal is {p.state}"})
+    p.state = "planning"
+    p.error = None
+    await session.commit()
+    schedule_plan(p, getattr(request.app.state, "token_signing_key", None))
+    return await _out(session, p)
+
+
+@router.post("/{number}/close", response_model=ProposalOut)
+async def close_proposal(
+    owner: str, project: str, brain: str, number: int, user: CurrentUser, session: DbSession
+) -> ProposalOut:
+    project_row, row = await require_brain(session, owner, project, brain, user)
+    p = await _load(session, row, number)
+    if p.opened_by != user.id and not can_write(project_row, user):
+        raise HTTPException(403, {"code": "forbidden", "message": "only the opener or a maintainer closes"})
+    if p.state == "merged":
+        raise HTTPException(409, {"code": "finished", "message": "the proposal is merged"})
+    from empireo_api.db.base import utcnow
+
+    p.state = "closed"
+    p.closed_at = utcnow()
+    await session.commit()
+    discard_workspace(p.id)
+    return await _out(session, p)

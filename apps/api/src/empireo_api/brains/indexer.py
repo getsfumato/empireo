@@ -380,6 +380,12 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
             row.active = k.active
             row.user_id = owners.get(k.fingerprint)
     await session.commit()
+    # a push that contains an offered snapshot merges its proposal
+    from empireo_api.proposals.planner import mark_merged
+
+    for head in heads:
+        if head.tag == brain.default_tag:
+            await mark_merged(session, brain, set(result.snapshots), head.snapshot_digest)
     return heads
 
 

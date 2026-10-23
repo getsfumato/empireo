@@ -1,0 +1,143 @@
+from __future__ import annotations
+
+import pytest
+from empireo_api.brains.indexer import apply_index
+from empireo_api.db import Brain, Proposal
+from empireo_api.proposals import planner
+from empireo_api.proposals import router as proposals_router
+from empireo_api.settings import settings
+from sqlalchemy import select
+
+from tests.test_index import HEAD, result
+from tests.test_projects import onboard
+
+OFFERED = "sha256:" + "08" * 32
+
+
+@pytest.fixture
+async def world(client, auth, session_factory, monkeypatch):
+    """alice's public brain with a head; bob's public brain is the source. Planning is faked."""
+    alice = await onboard(client, auth, "alice")
+    bob = await onboard(client, auth, "bob")
+    carol = await onboard(client, auth, "carol")
+    for who, h in (("alice", alice), ("bob", bob)):
+        await client.post("/api/projects", json={"slug": "facultad"}, headers=h)
+        await client.post(
+            f"/api/projects/{who}/facultad/brains", json={"slug": "simulacion", "visibility": "public"}, headers=h
+        )
+    async with session_factory() as session:
+        for b in (await session.execute(select(Brain))).scalars():
+            await apply_index(session, b, result())
+    planned: list[str] = []
+
+    async def fake_plan(session, proposal, key):
+        planned.append(str(proposal.id))
+        proposal.state = "planned"
+        proposal.source_snapshot_digest = OFFERED
+        proposal.ancestor_digest = HEAD
+        proposal.target_head_digest_at_plan = HEAD
+        proposal.plan_summary = {
+            "ancestor": HEAD,
+            "is_clean": True,
+            "is_blocked": False,
+            "modules": {
+                "semantic": {"added_by_them": 4, "added_by_us": 0, "removed": 0, "incoming": 4, "adopted": False}
+            },
+            "verdict_counts": {"validated": 4},
+            "verdicts": [],
+            "offered": {"state": "unsigned", "integrity": True, "findings": [], "signatures": []},
+        }
+        await session.commit()
+        return proposal
+
+    monkeypatch.setattr(planner, "plan_proposal", fake_plan)
+    monkeypatch.setattr(planner, "SessionLocal", session_factory)  # background work must see the test database
+    return {"alice": alice, "bob": bob, "carol": carol, "planned": planned}
+
+
+async def drain():
+    for task in list(planner._tasks.values()):
+        await task
+
+
+async def test_open_plan_and_close(client, world):
+    bob, carol = world["bob"], world["carol"]
+    base = "/api/b/alice/facultad/simulacion/proposals"
+    src = f"{settings.registry_host}/bob/facultad-simulacion"
+    assert (await client.post(base, json={"title": "x", "source_repository": src})).status_code == 401
+    assert (await client.post(base, json={"title": "x", "source_repository": "nope"}, headers=bob)).status_code == 422
+    assert (
+        await client.post(
+            base, json={"title": "x", "source_repository": f"{settings.registry_host}/zed/none"}, headers=bob
+        )
+    ).status_code == 404
+    assert (
+        await client.post(base, json={"title": "x", "source_repository": "evil.example/a/b"}, headers=bob)
+    ).status_code == 422
+    assert (
+        await client.post(
+            base,
+            json={"title": "x", "source_repository": f"{settings.registry_host}/alice/facultad-simulacion"},
+            headers=bob,
+        )
+    ).status_code == 422
+    r = await client.post(
+        base,
+        json={"title": "Apuntes del 8 de septiembre", "body": "clase de colas", "source_repository": src},
+        headers=bob,
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["number"] == 1 and r.json()["state"] == "planning" and r.json()["opened_by"] == "bob"
+    await drain()
+    assert world["planned"]
+    detail = (await client.get(f"{base}/1")).json()
+    assert detail["state"] == "planned" and detail["plan_summary"]["modules"]["semantic"]["added_by_them"] == 4
+    assert "reconcile merge sha256:" in detail["merge_commands"] and "--brain simulacion" in detail["merge_commands"]
+    assert [p["number"] for p in (await client.get(base)).json()] == [1]
+    assert (await client.get(f"{base}?state=merged,closed")).json() == []
+    # carol is nobody: cannot re-plan or close; bob (opener) can
+    assert (await client.post(f"{base}/1/plan", headers=carol)).status_code == 403
+    assert (await client.post(f"{base}/1/close", headers=carol)).status_code == 403
+    r = await client.post(f"{base}/1/plan", headers=bob)
+    assert r.status_code == 202 and r.json()["state"] == "planning"
+    await drain()
+    assert (await client.get(f"{base}/1")).json()["state"] == "planned"
+    r = await client.post(f"{base}/1/close", headers=bob)
+    assert r.status_code == 200 and r.json()["state"] == "closed"
+    assert (await client.post(f"{base}/1/plan", headers=bob)).status_code == 409
+
+
+async def test_push_containing_the_offer_merges(client, world, session_factory):
+    bob = world["bob"]
+    base = "/api/b/alice/facultad/simulacion/proposals"
+    src = f"{settings.registry_host}/bob/facultad-simulacion"
+    assert (await client.post(base, json={"title": "t", "source_repository": src}, headers=bob)).status_code == 201
+    await drain()
+    # alice pushes a head whose history layer contains the offered snapshot
+    res = result()
+    res.snapshots[OFFERED] = res.snapshots[HEAD]
+    async with session_factory() as session:
+        alice_brain = (
+            (await session.execute(select(Brain).join(Brain.project).where(Brain.slug == "simulacion"))).scalars().all()
+        )
+        target = next(b for b in alice_brain if b.repository.endswith("alice/facultad-simulacion"))
+        await apply_index(session, target, res)
+        p = (await session.execute(select(Proposal))).scalar_one()
+        assert p.state == "merged" and p.merged_snapshot_digest == HEAD
+    assert (await client.get(f"{base}/1")).json()["state"] == "merged"
+    assert (await client.post(f"{base}/1/close", headers=bob)).status_code == 409
+
+
+def test_merge_commands_name_the_brain():
+    p = Proposal(
+        number=3,
+        title="x",
+        source_repository="localhost:5050/bob/facultad-simulacion",
+        source_tag="latest",
+        source_snapshot_digest=OFFERED,
+    )
+    text = proposals_router.merge_commands(p, "simulacion")
+    assert text.splitlines()[0].startswith(
+        "vitruvio --brain simulacion dist fetch localhost:5050/bob/facultad-simulacion --tag latest --no-reconcile"
+    )
+    assert "reconcile merge sha256:" in text and "PR #3" in text

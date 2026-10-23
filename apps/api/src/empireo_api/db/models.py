@@ -278,3 +278,41 @@ class RegistryCredential(Base):
     label: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ------------------------------------------------------------------------------------------------ phase 7
+
+
+class Proposal(Base):
+    """A knowledge pull request: a snapshot offered from another repository against a brain's branch. empireo
+    plans the reconciliation and shows it; the merge happens in the maintainer's CLI, and the proposal closes
+    itself when the target's history contains the offered snapshot."""
+
+    __tablename__ = "proposals"
+    __table_args__ = (UniqueConstraint("target_brain_id", "number", name="uq_proposals_brain_number"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    number: Mapped[int] = mapped_column(Integer)
+    target_brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"), index=True)
+    target_branch: Mapped[str] = mapped_column(String(128), default="main")
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str | None] = mapped_column(Text)
+    source_repository: Mapped[str] = mapped_column(String(300))
+    source_tag: Mapped[str] = mapped_column(String(128), default="latest")
+    source_snapshot_digest: Mapped[str | None] = mapped_column(String(80))
+    source_manifest_digest: Mapped[str | None] = mapped_column(String(80))
+    target_head_digest_at_plan: Mapped[str | None] = mapped_column(String(80))
+    state: Mapped[str] = mapped_column(
+        String(16), default="open"
+    )  # open | planning | planned | blocked | merged | closed | failed
+    ancestor_digest: Mapped[str | None] = mapped_column(String(80))
+    plan_summary: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    plan: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    authenticity: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # stance OFFERED
+    error: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    opened_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    planned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    merged_snapshot_digest: Mapped[str | None] = mapped_column(String(80))

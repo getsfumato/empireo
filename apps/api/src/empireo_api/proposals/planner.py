@@ -1,0 +1,280 @@
+"""What a proposal would do to the target, computed on a workspace copy of the target's install.
+
+The runtime's fetch writes the offered history (and its signatures) into a layout and its plan reads both
+histories; neither touches the install other readers use, because each proposal gets its own copy. The plan,
+the offered snapshot's authenticity (stance OFFERED: an unlisted key is attributable, not an impersonation) and a
+summary the page can render are stored on the proposal. Nothing here merges: that is the maintainer's CLI.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import shutil
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from empireo_api.brains.clients import (
+    RegistryAccess,
+    RegistryRefused,
+    access_for,
+    external_access,
+    host_of,
+    hosted_access,
+)
+from empireo_api.brains.reader.cache import ensure_install, get_install
+from empireo_api.brains.reader.service import _remote_ops, open_service
+from empireo_api.db import Brain, Proposal, SessionLocal
+from empireo_api.db.base import utcnow
+from empireo_api.registry_token.keys import SigningKey
+from empireo_api.settings import settings
+
+log = logging.getLogger("empireo.proposals")
+_locks: dict[str, asyncio.Lock] = {}
+_tasks: dict[str, asyncio.Task] = {}
+
+
+def workspace_for(proposal_id: Any) -> Path:
+    return settings.cache_dir / "proposals" / str(proposal_id)
+
+
+async def source_access(session: AsyncSession, repository: str, key: SigningKey | None) -> RegistryAccess:
+    """The source may be a hosted brain (read with the API's own token) or an external one (anonymous)."""
+    host = host_of(repository)
+    if host == settings.registry_host:
+        if key is None:
+            raise RegistryRefused("token_key_missing", "the registry token key is not configured")
+        return hosted_access(repository, key)
+    brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
+    if brain is not None:
+        return await access_for(session, brain, key)
+    if host not in settings.external_registry_hosts:
+        raise RegistryRefused("host_not_allowed", f"{host} is not an allowed registry")
+    return external_access(repository)
+
+
+def _summarize(plan: dict[str, Any], auth: dict[str, Any], titles: dict[str, str]) -> dict[str, Any]:
+    def count(value: Any) -> int:
+        # the runtime lists the block ids; the page wants how many
+        return len(value) if isinstance(value, list | tuple | set | dict) else int(value or 0)
+
+    modules = {
+        kind: {
+            "added_by_them": count(m.get("added_by_them")),
+            "added_by_us": count(m.get("added_by_us")),
+            "removed": count(m.get("removed")),
+            "incoming": count(m.get("incoming")),
+            "adopted": bool(m.get("adopted", False)),
+        }
+        for kind, m in (plan.get("modules") or {}).items()
+    }
+    verdicts = []
+    counts: dict[str, int] = {}
+    for v in (plan.get("incoming") or {}).get("verdicts") or []:
+        counts[v.get("status", "?")] = counts.get(v.get("status", "?"), 0) + 1
+        verdicts.append(
+            {
+                "block": v.get("block"),
+                "memory_type": v.get("memory_type"),
+                "status": v.get("status"),
+                "issues": v.get("issues") or [],
+                "conflicts_with": v.get("conflicts_with") or [],
+                "missing_evidence": v.get("missing_evidence") or {},
+                "title": titles.get(str(v.get("block"))),
+            }
+        )
+    signatures = [
+        {
+            "key": s.get("key"),
+            "subject": s.get("subject"),
+            "claimed_scopes": s.get("claimed_scopes"),
+            "outcome": s.get("outcome"),
+        }
+        for s in (auth.get("signatures") or [])
+    ]
+    return {
+        "ancestor": plan.get("ancestor"),
+        "theirs": plan.get("theirs"),
+        "is_noop": plan.get("is_noop"),
+        "is_clean": plan.get("is_clean"),
+        "is_blocked": plan.get("is_blocked"),
+        "collapsed": plan.get("collapsed"),
+        "replayable": plan.get("replayable"),
+        "modules": modules,
+        "verdict_counts": counts,
+        "verdicts": verdicts,
+        "attribution": plan.get("attribution"),
+        "excluded": plan.get("excluded"),
+        "withdrawn": plan.get("withdrawn"),
+        "cascaded": plan.get("cascaded"),
+        "untransferred": plan.get("untransferred"),
+        "offered": {
+            "state": auth.get("state"),
+            "integrity": auth.get("integrity"),
+            "required_scopes": auth.get("required_scopes"),
+            "findings": [f.get("kind") if isinstance(f, dict) else str(f) for f in (auth.get("findings") or [])],
+            "signatures": signatures,
+            "trust_root": auth.get("trust_root"),
+        },
+    }
+
+
+def _plan_blocking(
+    workspace: Path, install_path: Path, source: RegistryAccess, tag: str, refresh: bool
+) -> dict[str, Any]:
+    if refresh or not workspace.exists():
+        if workspace.exists():
+            shutil.rmtree(workspace)
+        shutil.copytree(install_path, workspace)
+    service = open_service(workspace)
+    service.install_ops.remote = _remote_ops(service.session, source.client)
+    fetched = service.install_ops.fetch(source.display, tag=tag, reconcile=False)
+    theirs = str(fetched["digest"])
+    if service.reconcile_ops.contains(theirs):
+        return {"theirs": theirs, "contained": True}
+    plan = dict(service.reconcile_ops.plan(theirs))
+    auth = service.auth_status(snapshot=theirs, offered=True)
+    titles: dict[str, str] = {}
+    for v in (plan.get("incoming") or {}).get("verdicts") or []:
+        block = str(v.get("block"))
+        try:
+            payload = service.resolve(block).get("payload") or {}
+        except Exception:  # noqa: BLE001 - a title is a nicety
+            continue
+        for key in ("label", "title", "name", "statement", "record_type"):
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                titles[block] = value if len(value) <= 160 else value[:157] + "…"
+                break
+    return {"theirs": theirs, "contained": False, "plan": plan, "auth": auth, "summary": _summarize(plan, auth, titles)}
+
+
+async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningKey | None) -> Proposal:
+    """Blocking work in a thread; the proposal row carries the outcome. Serialized per proposal."""
+    lock = _locks.setdefault(str(proposal.id), asyncio.Lock())
+    async with lock:
+        brain = await session.get(Brain, proposal.target_brain_id)
+        head = (
+            next(
+                (h for h in brain.heads if h.branch == proposal.target_branch or h.tag == proposal.target_branch), None
+            )
+            if brain
+            else None
+        )
+        if brain is None or head is None:
+            proposal.state = "failed"
+            proposal.error = {"code": "no_target_head", "message": "the target branch has nothing published"}
+            await session.commit()
+            return proposal
+        install = await ensure_install(session, brain, head.tag, head.manifest_digest, key)
+        if install.state != "ready":
+            from empireo_api.brains.reader import cache
+
+            task = cache._tasks.get(head.manifest_digest)
+            if task is not None:
+                await task
+            install = await get_install(session, head.manifest_digest)
+            await session.refresh(install)
+        if install is None or install.state != "ready":
+            proposal.state = "failed"
+            proposal.error = {
+                "code": "target_not_installed",
+                "message": (install.error or {}).get("message", "the target could not be installed")
+                if install
+                else "no install",
+            }
+            await session.commit()
+            return proposal
+        try:
+            source = await source_access(session, proposal.source_repository, key)
+        except RegistryRefused as exc:
+            proposal.state = "failed"
+            proposal.error = {"code": exc.code, "message": str(exc)}
+            await session.commit()
+            return proposal
+        refresh = proposal.target_head_digest_at_plan != head.snapshot_digest
+        try:
+            outcome = await asyncio.to_thread(
+                _plan_blocking, workspace_for(proposal.id), Path(install.path), source, proposal.source_tag, refresh
+            )
+        except Exception as exc:  # noqa: BLE001 - recorded, never lost
+            log.exception("planning proposal %s failed", proposal.id)
+            proposal.state = "failed"
+            proposal.error = {"code": "plan_failed", "kind": type(exc).__name__, "message": str(exc)[:1000]}
+            await session.commit()
+            return proposal
+        proposal.source_snapshot_digest = outcome["theirs"]
+        proposal.target_head_digest_at_plan = head.snapshot_digest
+        proposal.error = None
+        proposal.planned_at = utcnow()
+        if outcome["contained"]:
+            proposal.state = "merged"
+            proposal.merged_snapshot_digest = head.snapshot_digest
+            proposal.closed_at = utcnow()
+        else:
+            proposal.plan = outcome["plan"]
+            proposal.authenticity = outcome["auth"]
+            proposal.plan_summary = outcome["summary"]
+            proposal.ancestor_digest = outcome["summary"].get("ancestor")
+            proposal.state = "blocked" if outcome["summary"].get("is_blocked") else "planned"
+        await session.commit()
+        return proposal
+
+
+async def plan_in_background(proposal_id: Any, key: SigningKey | None) -> None:
+    async with SessionLocal() as session:
+        proposal = await session.get(Proposal, proposal_id)
+        if proposal is None:
+            return
+        try:
+            await plan_proposal(session, proposal, key)
+        except Exception:  # noqa: BLE001
+            log.exception("proposal %s", proposal_id)
+    _tasks.pop(str(proposal_id), None)
+
+
+def schedule_plan(proposal: Proposal, key: SigningKey | None) -> None:
+    task = _tasks.get(str(proposal.id))
+    if task is None or task.done():
+        _tasks[str(proposal.id)] = asyncio.create_task(plan_in_background(proposal.id, key))
+
+
+def discard_workspace(proposal_id: Any) -> None:
+    ws = workspace_for(proposal_id)
+    if ws.exists():
+        shutil.rmtree(ws, ignore_errors=True)
+
+
+def merge_commands(proposal: Proposal, brain_slug: str) -> str:
+    theirs = proposal.source_snapshot_digest or "<offered snapshot>"
+    return (
+        f"vitruvio --brain {brain_slug} dist fetch {proposal.source_repository} "
+        f"--tag {proposal.source_tag} --no-reconcile\n"
+        f"vitruvio --brain {brain_slug} reconcile plan {theirs}\n"
+        f'vitruvio --brain {brain_slug} reconcile merge {theirs} --reason "PR #{proposal.number}: {proposal.title}"\n'
+        f"vitruvio --brain {brain_slug} dist push"
+    )
+
+
+async def mark_merged(session: AsyncSession, brain: Brain, snapshots: set[str], head_digest: str) -> int:
+    """Called by the indexer after a push: every open proposal whose offered snapshot the new history contains."""
+    rows = (
+        await session.execute(
+            select(Proposal).where(
+                Proposal.target_brain_id == brain.id, Proposal.state.in_(("open", "planning", "planned", "blocked"))
+            )
+        )
+    ).scalars()
+    n = 0
+    for p in rows:
+        if p.source_snapshot_digest and p.source_snapshot_digest in snapshots:
+            p.state = "merged"
+            p.merged_snapshot_digest = head_digest
+            p.closed_at = utcnow()
+            n += 1
+    if n:
+        await session.commit()
+    return n
