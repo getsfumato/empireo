@@ -227,3 +227,43 @@ export type SearchMatch = {
 export type SearchOut = { matches: SearchMatch[]; all_verified: boolean; verified_against?: Record<string, string>; truncated?: boolean };
 
 
+
+// ---------------------------------------------------------------------------------------------- phase 7
+
+export type Verdict = { block: string; memory_type: string; status: string; issues: string[]; conflicts_with: string[]; missing_evidence: Record<string, unknown>; title: string | null };
+export type Strategy = { strategy: string; parents: number; snapshots_written: number; keeps_their_snapshots: boolean; mints_new_identities: boolean; their_signatures_survive: boolean };
+export type PlanSummary = {
+  ancestor: string | null;
+  theirs: string | null;
+  is_noop: boolean;
+  is_clean: boolean;
+  is_blocked: boolean;
+  collapsed: number;
+  replayable: number;
+  modules: Record<string, { added_by_them: number; added_by_us: number; removed: number; incoming: number; adopted: boolean }>;
+  verdict_counts: Record<string, number>;
+  verdicts: Verdict[];
+  attribution: Record<string, Strategy> | null;
+  offered: { state: string | null; integrity: boolean | null; required_scopes: string[] | null; findings: string[]; signatures: { key: string; subject: string | null; claimed_scopes: string[] | null; outcome: string | null }[]; trust_root: string | null };
+};
+export type ProposalOut = {
+  id: string;
+  number: number;
+  title: string;
+  body: string | null;
+  state: "open" | "planning" | "planned" | "blocked" | "merged" | "closed" | "failed";
+  target_branch: string;
+  source_repository: string;
+  source_tag: string;
+  source_snapshot_digest: string | null;
+  target_head_digest_at_plan: string | null;
+  ancestor_digest: string | null;
+  plan_summary: PlanSummary | null;
+  error: { code?: string; message?: string } | null;
+  opened_by: string | null;
+  created_at: string;
+  planned_at: string | null;
+  closed_at: string | null;
+  merged_snapshot_digest: string | null;
+};
+export type ProposalDetail = ProposalOut & { merge_commands: string };

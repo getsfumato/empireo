@@ -5,7 +5,7 @@ import { useSelectedLayoutSegment } from "next/navigation";
 
 import { Link } from "@/i18n/navigation";
 
-export function BrainTabs({ base, historyCount, blockCount, canWrite }: { base: string; historyCount: number | null; blockCount: number | null; canWrite: boolean }) {
+export function BrainTabs({ base, historyCount, blockCount, openProposals, canWrite }: { base: string; historyCount: number | null; blockCount: number | null; openProposals: number | null; canWrite: boolean }) {
   const t = useTranslations("Brain.tabs");
   // null on the overview; "blocks" and "search" belong to no tab
   const segment = useSelectedLayoutSegment();
@@ -15,6 +15,7 @@ export function BrainTabs({ base, historyCount, blockCount, canWrite }: { base: 
     { segment: "catalog", href: `${base}/catalog`, label: t("catalog"), count: null },
     { segment: "history", href: `${base}/history`, label: t("history"), count: historyCount },
     { segment: "trust", href: `${base}/trust`, label: t("trust"), count: null },
+    { segment: "proposals", href: `${base}/proposals`, label: t("proposals"), count: openProposals },
     ...(canWrite ? [{ segment: "settings", href: `${base}/settings`, label: t("settings"), count: null }] : []),
   ];
   return (
