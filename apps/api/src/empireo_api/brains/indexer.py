@@ -18,9 +18,10 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from empireo_api.brains.clients import RegistryAccess, access_for, hosted_access
 from empireo_api.db import Brain, BrainHead, IndexedSnapshot, Signature, SshKey, TrustRootKey
 from empireo_api.db.base import utcnow
-from empireo_api.registry_token.keys import SigningKey, mint
+from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
 
 log = logging.getLogger("empireo.index")
@@ -78,6 +79,7 @@ class IndexResult:
     heads: dict[str, HeadData] = field(default_factory=dict)
     snapshots: dict[str, SnapshotData] = field(default_factory=dict)
     tags: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
     errors: dict[str, str] = field(default_factory=dict)
 
 
@@ -85,27 +87,8 @@ class IndexResult:
 
 
 def service_client(repository_name: str, key: SigningKey):
-    """A registry client for the hosted registry, bearing a token this API minted for itself."""
-    import oras.provider
-    from boltzmann.distribution.oras_client import OrasRegistryClient
-    from vitruvio.runtime.registry import isolate_docker_config, quiet_oras
-
-    registry = oras.provider.Registry(
-        hostname=settings.registry_host, insecure=settings.registry_insecure, auth_backend="token"
-    )
-    token = mint(
-        key,
-        issuer=settings.token_issuer,
-        audience=settings.token_service,
-        subject="empireo/indexer",
-        access=[{"type": "repository", "name": repository_name, "actions": ["pull"]}],
-        ttl_seconds=settings.token_ttl_seconds,
-    ).token
-    registry.auth.set_token_auth(token)
-    client = OrasRegistryClient(insecure=settings.registry_insecure, registry=registry)
-    quiet_oras()
-    isolate_docker_config(client)
-    return client
+    """Kept for callers that only know the hosted registry."""
+    return hosted_access(f"{settings.registry_host}/{repository_name}", key).client
 
 
 async def _fetch(client: Any, repository: str, tags: list[str] | None) -> IndexResult:
@@ -241,6 +224,10 @@ async def _fetch(client: Any, repository: str, tags: list[str] | None) -> IndexR
                 )
             result.heads[tag] = head
         except Exception as exc:  # noqa: BLE001
+            if "validation error for Snapshot" in str(exc) or "not a manifest" in str(exc):
+                # a tag that is not a brain (the CLI's registry-check probe, for one): nothing to index, no error
+                result.skipped.append(tag)
+                continue
             result.errors[tag] = str(exc)
     return result
 
@@ -271,10 +258,9 @@ def _snapshot_data(doc: Any) -> SnapshotData:
     )
 
 
-def fetch_index(repository_name: str, tags: list[str] | None, key: SigningKey) -> IndexResult:
-    """Blocking: resolve everything the index needs. Run it in a thread."""
-    client = service_client(repository_name, key)
-    return asyncio.run(_fetch(client, f"{settings.registry_host}/{repository_name}", tags))
+def fetch_index(access: RegistryAccess, tags: list[str] | None) -> IndexResult:
+    """Blocking: resolve everything the index needs through one registry access. Run it in a thread."""
+    return asyncio.run(_fetch(access.client, access.repository, tags))
 
 
 # ------------------------------------------------------------------------------------------------ database
@@ -397,13 +383,26 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
     return heads
 
 
+_locks: dict[str, asyncio.Lock] = {}
+
+
+def _lock_for(repository: str) -> asyncio.Lock:
+    lock = _locks.get(repository)
+    if lock is None:
+        lock = _locks[repository] = asyncio.Lock()
+    return lock
+
+
 async def index_brain(
-    session: AsyncSession, brain: Brain, key: SigningKey, tags: list[str] | None = None
+    session: AsyncSession, brain: Brain, key: SigningKey | None, tags: list[str] | None = None
 ) -> IndexResult:
-    """Fetch in a thread, then apply. `tags=None` indexes every tag the repository publishes."""
-    name = brain.repository.split("/", 1)[1]
-    result = await asyncio.to_thread(fetch_index, name, tags, key)
-    await apply_index(session, brain, result)
+    """Fetch in a thread, then apply. `tags=None` indexes every tag the repository publishes. One index per
+    repository at a time: a push arrives as several notifications (the manifest, each signature referrer) and
+    they must not race each other into duplicate rows."""
+    access = await access_for(session, brain, key)
+    async with _lock_for(brain.repository):
+        result = await asyncio.to_thread(fetch_index, access, tags)
+        await apply_index(session, brain, result)
     if result.errors:
         log.warning("index of %s had errors: %s", brain.repository, result.errors)
     return result

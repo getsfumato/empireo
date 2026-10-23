@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     max_brain_bytes: int = 2 * 1024**3
     cache_max_bytes: int = 50 * 1024**3
     external_registry_hosts: list[str] = Field(default_factory=lambda: ["docker.io", "ghcr.io"])
+    # Fernet key (urlsafe base64, 32 bytes) for stored registry credentials: `python -c "from cryptography.fernet import
+    # Fernet; print(Fernet.generate_key().decode())"`. Without it, credentials cannot be saved.
+    credential_key: str | None = None
 
     # Hosted registry
     registry_host: str = "localhost:5050"

@@ -8,8 +8,9 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from empireo_api.brains.clients import RegistryAccess, RegistryRefused, access_for
 from empireo_api.brains.reader.service import InstallRefused, install, install_root, open_service
-from empireo_api.db import BrainInstall, SessionLocal
+from empireo_api.db import Brain, BrainInstall, SessionLocal
 from empireo_api.db.base import utcnow
 from empireo_api.registry_token.keys import SigningKey
 
@@ -25,9 +26,10 @@ async def get_install(session: AsyncSession, manifest_digest: str) -> BrainInsta
 
 
 async def ensure_install(
-    session: AsyncSession, repository: str, tag: str, manifest_digest: str, key: SigningKey
+    session: AsyncSession, brain: Brain, tag: str, manifest_digest: str, key: SigningKey | None
 ) -> BrainInstall:
     """The row for this digest, starting the install when nothing is running or ready."""
+    repository = brain.repository
     row = await session.get(BrainInstall, manifest_digest)
     if row is None:
         row = BrainInstall(
@@ -50,13 +52,21 @@ async def ensure_install(
         await session.commit()
         task = _tasks.get(manifest_digest)
         if task is None or task.done():
-            _tasks[manifest_digest] = asyncio.create_task(_run(repository, tag, manifest_digest, key))
+            try:
+                access = await access_for(session, brain, key)
+            except RegistryRefused as exc:
+                row.state = "failed"
+                row.error = {"code": exc.code, "message": str(exc)}
+                await session.commit()
+                return row
+            _tasks[manifest_digest] = asyncio.create_task(_run(access, tag, manifest_digest))
     return row
 
 
-async def _run(repository: str, tag: str, manifest_digest: str, key: SigningKey) -> None:
+async def _run(access: RegistryAccess, tag: str, manifest_digest: str) -> None:
+    repository = access.display
     try:
-        outcome = await asyncio.to_thread(install, repository, tag, manifest_digest, key)
+        outcome = await asyncio.to_thread(install, access, tag, manifest_digest)
     except InstallRefused as exc:
         await _finish(manifest_digest, error={"code": exc.code, "message": str(exc)})
         return

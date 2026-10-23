@@ -18,8 +18,7 @@ from typing import Any
 
 import tomli_w
 
-from empireo_api.brains.indexer import service_client
-from empireo_api.registry_token.keys import SigningKey
+from empireo_api.brains.clients import RegistryAccess
 from empireo_api.settings import settings
 
 READER_ACTOR = {"id": "empireo/reader", "kind": "service"}
@@ -37,7 +36,7 @@ def install_root(repository: str, manifest_digest: str) -> Path:
     return settings.cache_dir / hashlib.sha256(repository.encode()).hexdigest()[:16] / digest_hex
 
 
-def make_service(root: Path, repository: str, tag: str) -> Any:
+def make_service(root: Path, repository: str, tag: str, *, insecure: bool) -> Any:
     """Port of vitruvio.server.brain.make_service: a disposable project around one install."""
     from vitruvio.kernel import load_project, resolve
     from vitruvio.runtime import BrainService
@@ -47,7 +46,7 @@ def make_service(root: Path, repository: str, tag: str) -> Any:
     document = {
         "actor": READER_ACTOR,
         "brain": {"path": str(layout), "publish": True},
-        "registry": {"reference": repository, "tag": tag, "insecure": settings.registry_insecure},
+        "registry": {"reference": repository, "tag": tag, "insecure": insecure},
     }
     config_path = root / "vitruvio.toml"
     config_path.write_text(tomli_w.dumps(document), encoding="utf-8")
@@ -110,17 +109,17 @@ class InstallOutcome:
     warnings: list[str] = field(default_factory=list)
 
 
-def install(repository: str, tag: str, manifest_digest: str, key: SigningKey) -> InstallOutcome:
+def install(access: RegistryAccess, tag: str, manifest_digest: str) -> InstallOutcome:
     """Blocking: pull one tag into a fresh layout, confirm it is the manifest the index resolved, verify, judge."""
+    repository = access.display
     from vitruvio.runtime.ops.install import InstallOps
 
     root = install_root(repository, manifest_digest)
     if root.exists():
         shutil.rmtree(root)
-    service = make_service(root, repository, tag)
-    name = repository.split("/", 1)[1]
+    service = make_service(root, repository, tag, insecure=access.insecure)
     ops = InstallOps(service.session)
-    ops.remote = _remote_ops(service.session, service_client(name, key))
+    ops.remote = _remote_ops(service.session, access.client)
     service.init(write_config=False)
     plan = ops.plan_pull(repository, tag=tag)
     fetch_bytes = int(plan.get("fetch_bytes") or 0)

@@ -228,8 +228,8 @@ async def test_deep_routes_need_an_install(client, auth, session_factory):
     assert (await client.post(f"{base}/install")).status_code == 401
     calls = []
 
-    async def fake_run(repository, tag, digest, key):
-        calls.append((repository, tag, digest))
+    async def fake_run(access, tag, digest):
+        calls.append((access.display, tag, digest))
 
     cache_run = cache._run
     cache._run = fake_run  # type: ignore[assignment]

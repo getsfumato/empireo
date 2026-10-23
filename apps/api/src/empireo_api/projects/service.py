@@ -93,6 +93,7 @@ def brain_summary(brain: Brain) -> BrainSummary:
         provider=brain.provider,
         repository=brain.repository,
         default_tag=brain.default_tag,
+        credential_id=brain.external_credential_id,
         created_at=brain.created_at,
         head=head_out(brain),
     )

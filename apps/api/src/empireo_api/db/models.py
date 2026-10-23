@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -121,6 +121,10 @@ class Brain(Base):
     # <host>/<handle>/<project>-<brain>; the token scope names it without the host.
     repository: Mapped[str] = mapped_column(String(300), unique=True)
     default_tag: Mapped[str] = mapped_column(String(128), default="latest")
+    # external brains only: the credential offered to their registry, owned by whoever linked the brain
+    external_credential_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("registry_credentials.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -255,3 +259,22 @@ class BrainInstall(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# ------------------------------------------------------------------------------------------------ phase 6
+
+
+class RegistryCredential(Base):
+    """A read credential for a registry empireo does not operate (Docker Hub, GHCR), stored encrypted and offered
+    only to the host it was saved for, and only when that host is on the allow-list."""
+
+    __tablename__ = "registry_credentials"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    host: Mapped[str] = mapped_column(String(253))  # docker.io, ghcr.io
+    username: Mapped[str] = mapped_column(String(200))
+    token_ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+    label: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

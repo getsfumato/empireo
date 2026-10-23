@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 
 from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
-from empireo_api.db import Brain, Project, ProjectMember, User
-from empireo_api.projects.schemas import BrainIn, BrainSummary, MemberIn, MemberOut, ProjectIn, ProjectOut, ProjectPatch
+from empireo_api.brains.clients import RegistryRefused, host_of
+from empireo_api.brains.indexer import index_brain
+from empireo_api.db import Brain, Project, ProjectMember, RegistryCredential, User
+from empireo_api.projects.schemas import (
+    BrainIn,
+    BrainSummary,
+    LinkIn,
+    LinkOut,
+    MemberIn,
+    MemberOut,
+    ProjectIn,
+    ProjectOut,
+    ProjectPatch,
+)
 from empireo_api.projects.service import PROJECT_OPTIONS, brain_summary, project_out, require_project, validate_slug
 from empireo_api.settings import settings
 
@@ -155,3 +167,72 @@ async def remove_member(owner: str, slug: str, handle: str, user: CurrentUser, s
         raise HTTPException(404, {"code": "not_found", "message": "no such member"})
     await session.delete(member)
     await session.commit()
+
+
+@router.post("/{owner}/{slug}/brains/link", response_model=LinkOut, status_code=201)
+async def link_brain(
+    owner: str, slug: str, body: LinkIn, request: Request, user: CurrentUser, session: DbSession
+) -> LinkOut:
+    """Register a brain that lives in a registry empireo does not operate. Read-only: pushes keep going where
+    they go today; the page reads what is published there."""
+    project = await require_project(session, owner, slug, user, write=True)
+    repository = body.repository.strip().lower().removeprefix("https://").removeprefix("oci://").strip("/")
+    parts = repository.split("/")
+    if len(parts) < 3 or any(not p for p in parts):
+        raise HTTPException(422, {"code": "bad_repository", "message": "a repository is <host>/<namespace>/<name>"})
+    host = host_of(repository)
+    if host == settings.registry_host:
+        raise HTTPException(
+            422, {"code": "hosted_host", "message": "that is the hosted registry: register a hosted brain instead"}
+        )
+    if host not in settings.external_registry_hosts:
+        raise HTTPException(
+            422,
+            {
+                "code": "host_not_allowed",
+                "message": f"{host} is not an allowed external registry",
+                "allowed": settings.external_registry_hosts,
+            },
+        )
+    brain_slug = validate_slug(body.slug or parts[-1], "brain")
+    credential_id = None
+    if body.credential_id is not None:
+        credential = await session.get(RegistryCredential, body.credential_id)
+        if credential is None or credential.user_id != user.id:
+            raise HTTPException(404, {"code": "no_credential", "message": "no such credential of yours"})
+        if credential.host != host:
+            raise HTTPException(
+                422, {"code": "credential_host", "message": f"that credential is for {credential.host}, not {host}"}
+            )
+        credential_id = credential.id
+    brain = Brain(
+        project_id=project.id,
+        slug=brain_slug,
+        description=body.description,
+        visibility=body.visibility,
+        provider="external",
+        repository=repository,
+        default_tag=body.default_tag or "latest",
+        external_credential_id=credential_id,
+    )
+    session.add(brain)
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(
+            409, {"code": "brain_exists", "message": "that brain or repository is already registered"}
+        ) from exc
+    await session.refresh(brain)
+    errors: dict[str, str] = {}
+    try:
+        result = await index_brain(session, brain, getattr(request.app.state, "token_signing_key", None))
+        errors = dict(result.errors)
+    except RegistryRefused as exc:
+        errors = {"access": str(exc)}
+    except Exception as exc:  # noqa: BLE001 - the link stands; the index can be retried from the page
+        errors = {"index": str(exc)[:300]}
+    project = await require_project(session, owner, slug, user)
+    return LinkOut(
+        **brain_summary(next(b for b in project.brains if b.slug == brain_slug)).model_dump(), index_errors=errors
+    )

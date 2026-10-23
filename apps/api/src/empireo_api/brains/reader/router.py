@@ -105,9 +105,7 @@ async def start_install(
 ) -> InstallOut:
     _, brain_row, head, _ = await locate(session, owner, project, brain, user, tag)
     key = getattr(request.app.state, "token_signing_key", None)
-    if key is None:
-        raise HTTPException(503, {"code": "token_key_missing", "message": "the registry token key is not configured"})
-    row = await ensure_install(session, brain_row.repository, head.tag, head.manifest_digest, key)
+    row = await ensure_install(session, brain_row, head.tag, head.manifest_digest, key)
     if row.state == "ready":
         response.status_code = 200
     return install_out(row, head.manifest_digest)

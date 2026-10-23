@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
+from empireo_api.brains.clients import RegistryRefused
 from empireo_api.brains.indexer import index_brain
 from empireo_api.brains.reader.cache import get_install, run, service_for
 from empireo_api.brains.reader.router import InstallOut, install_out
@@ -261,9 +262,10 @@ async def sync(
     if role_in(project_row, user) is None:
         raise HTTPException(403, {"code": "forbidden", "message": "members only"})
     key = getattr(request.app.state, "token_signing_key", None)
-    if key is None:
-        raise HTTPException(503, {"code": "token_key_missing", "message": "the registry token key is not configured"})
-    result = await index_brain(session, row, key)
+    try:
+        result = await index_brain(session, row, key)
+    except RegistryRefused as exc:
+        raise HTTPException(503, {"code": exc.code, "message": str(exc)}) from exc
     if not result.heads and result.errors:
         raise HTTPException(
             502, {"code": "index_failed", "message": "; ".join(f"{k}: {v}" for k, v in result.errors.items())[:500]}

@@ -16,6 +16,7 @@ from empireo_api.auth.webhook import router as webhook_router
 from empireo_api.brains.reader.router import router as reader_router
 from empireo_api.brains.router import router as brains_router
 from empireo_api.projects.router import router as projects_router
+from empireo_api.registries.router import router as registries_router
 from empireo_api.registry_events.router import router as registry_events_router
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.registry_token.router import router as registry_token_router
@@ -79,6 +80,7 @@ def create_app() -> FastAPI:
     api.include_router(users_router)
     api.include_router(ssh_keys_router)
     api.include_router(tokens_router)
+    api.include_router(registries_router)
     api.include_router(projects_router)
     api.include_router(brains_router)
     api.include_router(reader_router)

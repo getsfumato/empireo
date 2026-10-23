@@ -36,6 +36,15 @@ class BrainIn(BaseModel):
     visibility: str = Field(default="private", pattern="^(public|private)$")
 
 
+class LinkIn(BaseModel):
+    repository: str = Field(min_length=5, max_length=300)
+    slug: str | None = Field(default=None, max_length=100)
+    description: str | None = Field(default=None, max_length=2000)
+    visibility: str = Field(default="private", pattern="^(public|private)$")
+    default_tag: str | None = Field(default=None, max_length=128)
+    credential_id: uuid.UUID | None = None
+
+
 class BrainPatch(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     visibility: str | None = Field(default=None, pattern="^(public|private)$")
@@ -64,8 +73,13 @@ class BrainSummary(BaseModel):
     provider: str
     repository: str
     default_tag: str
+    credential_id: uuid.UUID | None = None
     created_at: datetime
     head: HeadOut | None
+
+
+class LinkOut(BrainSummary):
+    index_errors: dict[str, str] = Field(default_factory=dict)
 
 
 class ProjectOut(BaseModel):
