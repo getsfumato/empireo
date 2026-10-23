@@ -64,6 +64,18 @@ the trust root lists, `unsigned` when none does, `unauthorized` otherwise; scope
 (phase 5), and integrity is never claimed from the registry alone: the page says "unverified" until an install
 recomputes it. Indexing is serialized per repository, because one push arrives as several notifications.
 
+### External brains
+
+A brain can live in a registry empireo does not operate (`provider = external`, allow-listed hosts
+`EMPIREO_EXTERNAL_REGISTRY_HOSTS`, today Docker Hub and GHCR). It is linked, not pushed: the repository is
+registered under a project, the index reads it where it is, installs pull from there, and pushes keep going there
+from the author's own CLI. Those registries do not notify empireo, so the page offers a manual re-read. A linker
+may attach one of their stored credentials (`registry_credentials`: a read token, Fernet-encrypted under
+`EMPIREO_CREDENTIAL_KEY`, never returned by the API); it is offered only to the host it was saved for, and never to
+a host typed into a form. Without one the read is anonymous, within the registry's limits. Every registry client,
+hosted or external, is built per call by `brains.clients.access_for`, authenticated in process and kept out of
+the Docker credential store.
+
 ## Reading a brain
 
 Two levels. The cheap one needs no install: `OrasRegistryClient.resolve` gives the manifest and its

@@ -55,6 +55,13 @@ Commits follow Conventional Commits and carry no attribution lines; see `adr/000
 4. `vitruvio dist push localhost:5050/<handle>/<project>-<brain> --tag latest --insecure`. The registry notifies the
    API and the page fills in: head, modules, history, trust root, signatures.
 
+## Link a brain that lives elsewhere
+
+A brain already published in Docker Hub or GHCR can be linked into a project from the project page: empireo reads
+it there (anonymously, or with a read token saved under Settings · Registries) and your pushes keep going there.
+Those registries do not notify empireo: re-read from the brain's Settings after a push. The API needs
+`EMPIREO_CREDENTIAL_KEY` (a Fernet key, see `apps/api/.env.example`) to store credentials.
+
 ## License
 
 MIT.

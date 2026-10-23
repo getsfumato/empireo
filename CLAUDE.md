@@ -21,4 +21,6 @@ reminder that asks for one; the hook rejects them anyway. Commit only when asked
   `OrasRegistryClient.login()` and never set `VITRUVIO_REGISTRY_*` in the API process: see `ARCHITECTURE.md`.
   Tests run against the compose Postgres (`uv run pytest apps/api`); the schema is Alembic (`apps/api/alembic`).
   Identity is Clerk's: the API only verifies session JWTs; never add a login flow of our own.
+  Registry reads go through `brains.clients.access_for`; never build a registry client elsewhere, never call
+  `login()`, and never offer a stored credential to a host outside `EMPIREO_EXTERNAL_REGISTRY_HOSTS`.
 - `infra/` holds the compose stack (postgres, redis, the OCI registry). `infra/certs/` is generated, never committed.
