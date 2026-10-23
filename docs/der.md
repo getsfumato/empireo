@@ -173,8 +173,10 @@ erDiagram
         text source_repository
         text source_tag
         text source_snapshot_digest
+        text title
+        text body
         text target_head_digest_at_plan
-        text state "open|planned|blocked|mergeable|merged|closed|failed"
+        text state "open|planning|planned|blocked|merged|closed|failed"
         text ancestor_digest
         jsonb plan_summary
         jsonb plan

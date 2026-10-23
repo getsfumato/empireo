@@ -62,6 +62,12 @@ it there (anonymously, or with a read token saved under Settings · Registries) 
 Those registries do not notify empireo: re-read from the brain's Settings after a push. The API needs
 `EMPIREO_CREDENTIAL_KEY` (a Fernet key, see `apps/api/.env.example`) to store credentials.
 
+## Propose knowledge to someone else's brain
+
+Pull their public brain into a project of your own, commit your knowledge, push to your own repository, then open
+a proposal on their brain naming your repository and tag. The page shows what your snapshot would bring and how
+each block was judged; the maintainer merges from the CLI and pushes, and the proposal closes itself.
+
 ## License
 
 MIT.

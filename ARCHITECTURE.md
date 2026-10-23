@@ -115,6 +115,20 @@ rather than in the arq worker. A `BrainService` is opened once per install and e
 `history`. The runtime's errors reach the client with their code, hint and retryability and the status the runtime
 maps them to.
 
+## Knowledge proposals
+
+A proposal is (target brain, target branch, offered snapshot: source repository + tag). The contributor publishes
+their version to their own repository (a pull of the target, their commits, a push); the token server never lets
+them push to the target. empireo plans the proposal on a workspace copy of the target's install: the runtime's
+`fetch` brings the offered history and its signatures beside ours (source client injected per call), `reconcile
+plan` reports the common ancestor, the changes per module, a verdict per incoming block (validated, contradicted,
+pending_review, rejected) and what each strategy keeps (merge keeps their snapshots and signatures; rebase and
+squash mint new identities), and `auth_status(offered=True)` judges the offered snapshot as an offer, where an
+unlisted key is attributable rather than an impersonation. The page shows all of it and the exact commands; the
+merge happens in the maintainer's CLI, signed or not by them, and the push that follows is indexed like any other.
+When the new head's history contains the offered snapshot, the indexer marks the proposal merged. States:
+open → planning → planned | blocked | failed → merged | closed.
+
 ## Vocabulary
 
 | Protocol / vitruvio | In empireo |
