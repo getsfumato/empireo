@@ -89,6 +89,20 @@ Three rules keep this safe in a multi-tenant process:
 3. **All `BrainService` ops are synchronous** and the transport blocks: call them with `asyncio.to_thread`, never
    the `*_async` variants, exactly as `vitruvio-server` does.
 
+### Installs and the deep reader
+
+The cheap index answers the repository page; everything under Modules, Catalog, Search and a block page needs the
+brain installed. An install is keyed by the manifest digest the index resolved (`brain_installs`), lives under
+`EMPIREO_CACHE/<sha256(repository)[:16]>/<manifest hex>/` as a disposable `vitruvio.toml` plus the OCI layout, and
+is made by the runtime's own pull with the registry client injected per call and a pull token this API minted for
+itself: never `login()`, never process-global credentials. After the pull the API confirms the tag did not move
+during it, runs `verify` (the integrity stamp), `auth_status` and `auth_attribution` (the authenticity stamp), and
+warms the browse index. One install per digest at a time; in the POC the install runs as a task of the API process
+rather than in the arq worker. A `BrainService` is opened once per install and every call runs off the event loop
+(`asyncio.to_thread`): `blocks`, `resolve` + `related`, `content`, `catalog_tree` / `catalog_browse`, `search`,
+`history`. The runtime's errors reach the client with their code, hint and retryability and the status the runtime
+maps them to.
+
 ## Vocabulary
 
 | Protocol / vitruvio | In empireo |

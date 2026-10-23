@@ -109,12 +109,17 @@ erDiagram
     BRAIN_INSTALL {
         text manifest_digest PK
         text repository
+        text tag
         text path
         text state "planned|installing|ready|failed|evicted"
+        text snapshot_digest
         bigint fetch_bytes
         bigint disk_bytes
+        int block_count
+        bool integrity "verify()"
+        jsonb roots
         timestamptz verified_at
-        jsonb authenticity
+        jsonb authenticity "auth_status()"
         jsonb attribution
         text[] signature_refs
         timestamptz last_used_at
