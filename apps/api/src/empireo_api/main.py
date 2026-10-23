@@ -5,11 +5,15 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.responses import JSONResponse
+from vitruvio.kernel import VitruvioError
+from vitruvio.runtime import report_for
 
 from empireo_api import __version__
 from empireo_api.auth.clerk import users_from_settings, verifier_from_settings
 from empireo_api.auth.webhook import router as webhook_router
+from empireo_api.brains.reader.router import router as reader_router
 from empireo_api.brains.router import router as brains_router
 from empireo_api.projects.router import router as projects_router
 from empireo_api.registry_events.router import router as registry_events_router
@@ -54,12 +58,30 @@ def create_app() -> FastAPI:
     async def ready() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.exception_handler(VitruvioError)
+    async def vitruvio_error(_request: Request, error: VitruvioError) -> JSONResponse:
+        """The runtime's failures keep their code, hint and retryability; the status is the runtime's mapping."""
+        report = report_for(error)
+        return JSONResponse(
+            status_code=report.http_status,
+            content={
+                "detail": {
+                    "code": error.code,
+                    "kind": type(error).__name__,
+                    "message": error.message,
+                    "hint": error.hint,
+                    "retryable": error.retryable,
+                }
+            },
+        )
+
     api = APIRouter(prefix=settings.api_prefix)
     api.include_router(users_router)
     api.include_router(ssh_keys_router)
     api.include_router(tokens_router)
     api.include_router(projects_router)
     api.include_router(brains_router)
+    api.include_router(reader_router)
     app.include_router(api)
     app.include_router(webhook_router)
     app.include_router(registry_token_router)

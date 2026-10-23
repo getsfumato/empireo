@@ -2,6 +2,7 @@ from empireo_api.db.base import Base
 from empireo_api.db.models import (
     Brain,
     BrainHead,
+    BrainInstall,
     IndexedSnapshot,
     PersonalAccessToken,
     Project,
@@ -18,6 +19,7 @@ __all__ = [
     "Base",
     "Brain",
     "BrainHead",
+    "BrainInstall",
     "IndexedSnapshot",
     "PersonalAccessToken",
     "Project",

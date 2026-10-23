@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -226,3 +226,32 @@ class RegistryEvent(Base):
     raw: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
+# ------------------------------------------------------------------------------------------------ phase 5
+
+
+class BrainInstall(Base):
+    """A brain pulled into the cache, keyed by the manifest digest it was resolved to. The deep reader works here."""
+
+    __tablename__ = "brain_installs"
+
+    manifest_digest: Mapped[str] = mapped_column(String(80), primary_key=True)
+    repository: Mapped[str] = mapped_column(String(300), index=True)
+    tag: Mapped[str] = mapped_column(String(128))
+    path: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(String(16), default="planned")  # planned | installing | ready | failed | evicted
+    snapshot_digest: Mapped[str | None] = mapped_column(String(80))
+    fetch_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    disk_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    block_count: Mapped[int | None] = mapped_column(Integer)
+    integrity: Mapped[bool | None] = mapped_column(Boolean)
+    roots: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    authenticity: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    attribution: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    signature_refs: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    error: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

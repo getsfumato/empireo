@@ -12,6 +12,8 @@ from sqlalchemy import select
 
 from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
 from empireo_api.brains.indexer import index_brain
+from empireo_api.brains.reader.cache import get_install, run, service_for
+from empireo_api.brains.reader.router import InstallOut, install_out
 from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User
 from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
 from empireo_api.projects.service import brain_summary, head_out, require_brain
@@ -30,6 +32,11 @@ class SnapshotOut(BaseModel):
     modules: dict[str, Any]
     authenticity: str
     source: str
+    actors: list[Any] | None = None
+    assisted_by: list[Any] | None = None
+    integrity: bool | None = None
+    authorized: bool | None = None
+    head: bool | None = None
 
 
 class SignatureOut(BaseModel):
@@ -65,6 +72,7 @@ class BrainOut(BaseModel):
     trust_root: list[TrustKeyOut]
     tags: list[HeadOut]
     pull_reference: str
+    install: InstallOut | None = None
 
 
 async def _handles(session, ids: set[uuid.UUID]) -> dict[uuid.UUID, str | None]:
@@ -79,8 +87,10 @@ async def brain_out(session, project_row, brain, owner: str, project: str, user,
     snapshot = None
     signatures: list[SignatureOut] = []
     keys: list[TrustKeyOut] = []
+    install = None
     if head is not None:
         head_row = next(h for h in brain.heads if h.tag == head.tag)
+        install = install_out(await get_install(session, head_row.manifest_digest), head_row.manifest_digest)
         row = await session.get(IndexedSnapshot, {"brain_id": brain.id, "digest": head.snapshot_digest})
         if row is not None:
             snapshot = SnapshotOut(
@@ -157,6 +167,7 @@ async def brain_out(session, project_row, brain, owner: str, project: str, user,
         trust_root=keys,
         tags=[h for h in (head_out(brain, t.tag) for t in brain.heads) if h is not None],
         pull_reference=brain.repository,
+        install=install,
     )
 
 
@@ -173,6 +184,35 @@ async def history(
     owner: str, project: str, brain: str, user: OptionalUser, session: DbSession, limit: int = 100
 ) -> list[SnapshotOut]:
     _, row = await require_brain(session, owner, project, brain, user)
+    head = next((h for h in row.heads if h.tag == row.default_tag), None)
+    install = await get_install(session, head.manifest_digest) if head else None
+    if install is not None and install.state == "ready":
+        # the runtime's reading: every commit with its actors and the verdicts it carries
+        service = await service_for(install)
+        data = await run(service, "history", limit=limit)
+        out = []
+        for c in data.get("commits", []):
+            out.append(
+                SnapshotOut(
+                    digest=c["digest"],
+                    parents=list(c.get("parents") or []),
+                    created_at=c.get("created_at"),
+                    labels=c.get("labels"),
+                    trust_root_digest=(c.get("trust_root") or {}).get("digest")
+                    if isinstance(c.get("trust_root"), dict)
+                    else c.get("trust_root"),
+                    block_count=int(c.get("block_count") or 0),
+                    modules=c.get("modules") or {},
+                    authenticity=str(c.get("authenticity") or "unknown"),
+                    source="runtime",
+                    actors=c.get("actors"),
+                    assisted_by=c.get("assisted_by"),
+                    integrity=c.get("integrity"),
+                    authorized=c.get("authorized"),
+                    head=c.get("head"),
+                )
+            )
+        return out
     rows = (
         await session.execute(
             select(IndexedSnapshot)
