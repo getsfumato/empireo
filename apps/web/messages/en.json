@@ -36,7 +36,8 @@
   "Settings": {
     "title": "Settings",
     "keys": "SSH keys",
-    "tokens": "Access tokens"
+    "tokens": "Access tokens",
+    "registries": "Registries"
   },
   "Keys": {
     "heading": "SSH keys",
@@ -176,7 +177,9 @@
     "intactWhy": "every one of the {n} blocks hashes to its id and every module recomputes to its root",
     "integrityFailed": "failed",
     "integrityFailedWhy": "a block or a module root does not recompute; the registry's bytes are not the snapshot's",
-    "required": "required"
+    "required": "required",
+    "external": "external",
+    "emptyExternal": "Nothing published under this tag in that registry yet, or the registry refused the read. Re-read it from Settings."
   },
   "BrainSettings": {
     "title": "Settings",
@@ -195,7 +198,8 @@
     "syncedEmpty": "Index refreshed: nothing published yet.",
     "failed": "That did not work.",
     "publish": "Publish from the CLI",
-    "publishHint": "Log in once with an access token, then push. The page updates when the registry reports the push."
+    "publishHint": "Log in once with an access token, then push. The page updates when the registry reports the push.",
+    "publishExternal": "This brain lives in {host}. Pushes keep going there with your own CLI; empireo only reads. Re-read the registry after a push: that registry does not notify empireo."
   },
   "Install": {
     "installing": "Installing the head to read it deeply…",
@@ -262,5 +266,35 @@
     "unverified": "unverified",
     "sources": "sources",
     "verifiedAgainst": "Verified against"
+  },
+  "Registries": {
+    "heading": "External registries",
+    "lede": "Read tokens for brains you link from Docker Hub or GHCR. Stored encrypted, offered only to the host they were saved for. Public repositories read without one, within the registry's anonymous limits.",
+    "none": "No credentials yet.",
+    "lastUsed": "last used",
+    "usedBy": "{n} linked brains",
+    "remove": "Remove",
+    "addTitle": "Add a credential",
+    "host": "Registry",
+    "username": "Username",
+    "token": "Access token",
+    "tokenHint": "A read-only access token from that registry, never your password. It is shown nowhere after saving.",
+    "label": "Label",
+    "add": "Save credential",
+    "failed": "That did not work."
+  },
+  "LinkBrain": {
+    "title": "Link an external brain",
+    "lede": "A brain already published in Docker Hub or GHCR. empireo reads it there; your pushes keep going there.",
+    "repository": "Repository",
+    "slug": "Slug",
+    "visibility": "Visibility",
+    "private": "private: members of the project",
+    "public": "public: anyone can see it",
+    "credential": "Credential",
+    "anonymous": "anonymous read",
+    "credentialHint": "Only credentials saved for this host are offered. Add one under Settings · Registries.",
+    "link": "Link brain",
+    "failed": "That did not work."
   }
 }

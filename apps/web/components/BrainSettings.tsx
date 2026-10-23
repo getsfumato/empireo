@@ -88,9 +88,9 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
       <section className="entry">
         <h2 className="sc">{t("publish")}</h2>
         <p className="muted" style={{ fontSize: ".9rem" }}>
-          {t("publishHint")}
+          {brain.provider === "external" ? t("publishExternal", { host: brain.repository.split("/")[0] }) : t("publishHint")}
         </p>
-        <CopyCommand command={`vitruvio dist push ${brain.repository} --tag ${brain.default_tag}`} />
+        {brain.provider === "external" ? <p className="mono muted">{brain.repository}</p> : <CopyCommand command={`vitruvio dist push ${brain.repository} --tag ${brain.default_tag}`} />}
       </section>
     </>
   );

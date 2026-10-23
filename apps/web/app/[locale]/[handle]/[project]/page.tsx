@@ -1,6 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BrainRow } from "@/components/BrainRow";
+import type { Credential } from "@/components/Credentials";
+import { LinkBrainForm } from "@/components/LinkBrainForm";
 import { Members, type Member } from "@/components/Members";
 import { NewBrainForm } from "@/components/NewBrainForm";
 import { Runhead } from "@/components/Runhead";
@@ -17,6 +19,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/[hand
   const p = await getProject(handle, project);
   const t = await getTranslations("Project");
   const members = p.role ? await apiFetch<Member[]>(`/projects/${handle}/${project}/members`) : [];
+  const credentials = canWrite(p.role) ? await apiFetch<Credential[]>("/me/registry-credentials") : [];
 
   return (
     <main className="folio">
@@ -51,6 +54,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/[hand
           </div>
         </div>
         {canWrite(p.role) ? <NewBrainForm owner={p.owner} project={p.slug} registryHost={REGISTRY_HOST} /> : null}
+        {canWrite(p.role) ? <LinkBrainForm owner={p.owner} project={p.slug} credentials={credentials} /> : null}
       </div>
       <aside className="gloss">
         {p.role ? <Members owner={p.owner} project={p.slug} initial={members} isOwner={p.role === "owner"} /> : null}

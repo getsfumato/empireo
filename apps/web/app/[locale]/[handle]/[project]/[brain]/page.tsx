@@ -51,6 +51,7 @@ export default async function BrainPage({ params }: PageProps<"/[locale]/[handle
               <span className="muted">/</span> {brain}
             </h1>
             <Chip icon={data.brain.visibility === "public" ? "globe" : "lock"}>{t(data.brain.visibility)}</Chip>
+            {data.brain.provider === "external" ? <Chip kind="mono">{t("external")} · {data.brain.repository.split("/")[0]}</Chip> : null}
           </div>
           {data.brain.description ? <p className="read">{data.brain.description}</p> : null}
         </div>
@@ -136,8 +137,8 @@ export default async function BrainPage({ params }: PageProps<"/[locale]/[handle
         ) : (
           <div className="empty">
             <h2 className="sc">{t("emptyTitle")}</h2>
-            <p className="read">{t("emptyBody")}</p>
-            <CopyCommand command={push} />
+            <p className="read">{data.brain.provider === "external" ? t("emptyExternal") : t("emptyBody")}</p>
+            {data.brain.provider === "external" ? null : <CopyCommand command={push} />}
           </div>
         )}
       </div>

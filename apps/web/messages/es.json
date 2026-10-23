@@ -36,7 +36,8 @@
   "Settings": {
     "title": "Configuración",
     "keys": "Claves SSH",
-    "tokens": "Tokens de acceso"
+    "tokens": "Tokens de acceso",
+    "registries": "Registries"
   },
   "Keys": {
     "heading": "Claves SSH",
@@ -176,7 +177,9 @@
     "intactWhy": "cada uno de los {n} bloques hashea a su id y cada módulo recalcula su root",
     "integrityFailed": "falló",
     "integrityFailedWhy": "un bloque o un root de módulo no recalcula; los bytes del registry no son los del snapshot",
-    "required": "requerido"
+    "required": "requerido",
+    "external": "externo",
+    "emptyExternal": "Todavía no hay nada publicado bajo este tag en ese registry, o el registry rechazó la lectura. Releelo desde Configuración."
   },
   "BrainSettings": {
     "title": "Configuración",
@@ -195,7 +198,8 @@
     "syncedEmpty": "Índice actualizado: todavía no hay nada publicado.",
     "failed": "No funcionó.",
     "publish": "Publicar desde la CLI",
-    "publishHint": "Iniciá sesión una vez con un token de acceso y hacé push. La página se actualiza cuando el registry reporta el push."
+    "publishHint": "Iniciá sesión una vez con un token de acceso y hacé push. La página se actualiza cuando el registry reporta el push.",
+    "publishExternal": "Este brain vive en {host}. Los pushes siguen yendo ahí con tu propia CLI; empireo solo lee. Releé el registry después de un push: ese registry no le avisa a empireo."
   },
   "Install": {
     "installing": "Instalando el head para leerlo en profundidad…",
@@ -262,5 +266,35 @@
     "unverified": "sin verificar",
     "sources": "fuentes",
     "verifiedAgainst": "Verificado contra"
+  },
+  "Registries": {
+    "heading": "Registries externos",
+    "lede": "Tokens de lectura para brains que linkeás desde Docker Hub o GHCR. Guardados cifrados, ofrecidos solo al host para el que se guardaron. Los repositorios públicos se leen sin token, dentro del límite anónimo del registry.",
+    "none": "Todavía no hay credenciales.",
+    "lastUsed": "usada",
+    "usedBy": "{n} brains linkeados",
+    "remove": "Quitar",
+    "addTitle": "Agregar una credencial",
+    "host": "Registry",
+    "username": "Usuario",
+    "token": "Access token",
+    "tokenHint": "Un access token de solo lectura de ese registry, nunca tu contraseña. No se muestra en ningún lado después de guardarlo.",
+    "label": "Etiqueta",
+    "add": "Guardar credencial",
+    "failed": "No funcionó."
+  },
+  "LinkBrain": {
+    "title": "Linkear un brain externo",
+    "lede": "Un brain ya publicado en Docker Hub o GHCR. empireo lo lee ahí; tus pushes siguen yendo ahí.",
+    "repository": "Repositorio",
+    "slug": "Slug",
+    "visibility": "Visibilidad",
+    "private": "privado: miembros del proyecto",
+    "public": "público: cualquiera lo ve",
+    "credential": "Credencial",
+    "anonymous": "lectura anónima",
+    "credentialHint": "Solo se ofrecen credenciales guardadas para este host. Agregá una en Configuración · Registries.",
+    "link": "Linkear brain",
+    "failed": "No funcionó."
   }
 }

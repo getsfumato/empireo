@@ -19,6 +19,7 @@ export async function BrainRow({ owner, project, brain }: { owner: string; proje
       </div>
       <div>
         <Chip icon={brain.visibility === "public" ? "globe" : "lock"}>{t(brain.visibility)}</Chip>
+        {brain.provider === "external" ? <Chip kind="mono">{brain.repository.split("/")[0]}</Chip> : null}
       </div>
       <div className="digest">
         {head ? (

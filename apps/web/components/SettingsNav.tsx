@@ -10,6 +10,7 @@ export function SettingsNav() {
   const items = [
     { href: "/settings/keys", label: t("keys") },
     { href: "/settings/tokens", label: t("tokens") },
+    { href: "/settings/registries", label: t("registries") },
   ] as const;
   return (
     <nav className="subnav" aria-label={t("title")}>
