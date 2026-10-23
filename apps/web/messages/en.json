@@ -115,7 +115,9 @@
       "overview": "Overview",
       "history": "History",
       "trust": "Trust",
-      "settings": "Settings"
+      "settings": "Settings",
+      "modules": "Modules",
+      "catalog": "Catalog"
     },
     "public": "public",
     "private": "private",
@@ -169,7 +171,12 @@
     "claimedScopes": "claimed",
     "outcome": "outcome",
     "notInTrustRoot": "not in the trust root",
-    "otherSignatures": "signatures over other snapshots"
+    "otherSignatures": "signatures over other snapshots",
+    "intact": "intact",
+    "intactWhy": "every one of the {n} blocks hashes to its id and every module recomputes to its root",
+    "integrityFailed": "failed",
+    "integrityFailedWhy": "a block or a module root does not recompute; the registry's bytes are not the snapshot's",
+    "required": "required"
   },
   "BrainSettings": {
     "title": "Settings",
@@ -189,5 +196,71 @@
     "failed": "That did not work.",
     "publish": "Publish from the CLI",
     "publishHint": "Log in once with an access token, then push. The page updates when the registry reports the push."
+  },
+  "Install": {
+    "installing": "Installing the head to read it deeply…",
+    "starting": "Preparing the install…",
+    "absent": "Not installed yet: sign in to install and read deeply.",
+    "failed": "Install failed",
+    "retry": "Retry",
+    "noteTitle": "Not installed yet",
+    "noteBody": "Blocks, catalog and search read from an installed copy. The row under the tabs shows the install; the page refreshes when it is ready.",
+    "noteFailed": "The install failed. Retry from the row under the tabs."
+  },
+  "Modules": {
+    "filter": "Filter by title, detail, origin or id",
+    "showing": "Showing",
+    "of": "of",
+    "prev": "Previous",
+    "next": "Next",
+    "title": "Title",
+    "kind": "Kind",
+    "media": "Media",
+    "origin": "Origin",
+    "author": "Author",
+    "identity": "Identity",
+    "verified": "verified",
+    "claimed": "claimed",
+    "untitled": "untitled",
+    "kinds": "Kinds",
+    "ofRows": "of the {n} rows shown"
+  },
+  "Block": {
+    "statement": "Statement",
+    "source": "Source",
+    "openSource": "Open the source",
+    "cites": "Cites",
+    "raw": "Raw block (JSON)",
+    "provenance": "Provenance",
+    "record": "record",
+    "derivedFrom": "derived from",
+    "verdict": "verdict",
+    "checks": "checks",
+    "task": "task",
+    "assisted": "assisted by",
+    "membership": "Membership",
+    "membershipText": "Every block hashes to its id and sits under its module's Merkle root; integrity was recomputed at install."
+  },
+  "Catalog": {
+    "schemes": "Schemes",
+    "lede": "Classifications are semantic blocks: a scheme declares an axis, a class is a node on it, a placement files one canonical source. Reorganising moves no evidence.",
+    "classes": "classes",
+    "sources": "sources",
+    "unclassified": "Unclassified",
+    "source": "Source",
+    "pick": "Pick a class"
+  },
+  "Search": {
+    "title": "Search",
+    "placeholder": "Search this brain",
+    "lede": "Search answers with evidence: every match carries the canonical sources it rests on and whether it verified against the module roots.",
+    "results": "matches",
+    "allVerified": "all verified",
+    "notAllVerified": "not all verified",
+    "none": "Nothing matched.",
+    "verified": "verified",
+    "unverified": "unverified",
+    "sources": "sources",
+    "verifiedAgainst": "Verified against"
   }
 }

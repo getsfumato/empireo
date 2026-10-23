@@ -258,3 +258,20 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 .once { border: 1px solid var(--verdigris-dim); background: var(--sphere); border-radius: 4px; padding: .8rem; display: grid; gap: .5rem; }
 .once code { color: var(--lit); overflow-wrap: anywhere; }
 .topbtn { font-family: var(--sc); font-size: .8rem; letter-spacing: .04em; }
+
+/* app-only: the row under the tabs (install state, search) and the reader's tables */
+.underbar { border-bottom: var(--rule); }
+.underbar .in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .45rem var(--gutter); flex-wrap: wrap; }
+.underbar .search { min-width: 12rem; max-width: 24rem; flex: 1 1 14rem; margin-left: auto; }
+.installrow { display: flex; align-items: center; gap: .8rem; font-size: .9rem; color: var(--ochre-lit); flex-wrap: wrap; }
+.modtabs { display: flex; gap: .3rem; flex-wrap: wrap; }
+.modtabs .count { font-family: var(--mono); font-size: .76rem; color: var(--muted); }
+.modtabs a.on .count { color: var(--lit); }
+.payload { display: grid; gap: .5rem; }
+.payload dt { font-family: var(--sc); letter-spacing: .04em; font-size: .76rem; color: var(--muted); }
+.payload dd { margin: 0; color: var(--lit); font-family: var(--text); font-size: 1.02rem; line-height: 1.5; overflow-wrap: anywhere; }
+.payload dd pre { margin: 0; font-family: var(--mono); font-size: .8rem; color: var(--veiled); white-space: pre-wrap; }
+.matches { display: grid; gap: 1rem; }
+.match { border-top: var(--rule); padding-top: .8rem; display: grid; gap: .35rem; }
+.match .what { font-family: var(--text); font-size: 1.05rem; color: var(--lit); }
+@media (max-width: 640px) { .underbar .search { display: flex; max-width: none; } }

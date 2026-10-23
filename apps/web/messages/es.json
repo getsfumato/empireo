@@ -115,7 +115,9 @@
       "overview": "Overview",
       "history": "History",
       "trust": "Trust",
-      "settings": "Configuración"
+      "settings": "Configuración",
+      "modules": "Módulos",
+      "catalog": "Catálogo"
     },
     "public": "público",
     "private": "privado",
@@ -169,7 +171,12 @@
     "claimedScopes": "declarados",
     "outcome": "resultado",
     "notInTrustRoot": "fuera del trust root",
-    "otherSignatures": "firmas sobre otros snapshots"
+    "otherSignatures": "firmas sobre otros snapshots",
+    "intact": "íntegro",
+    "intactWhy": "cada uno de los {n} bloques hashea a su id y cada módulo recalcula su root",
+    "integrityFailed": "falló",
+    "integrityFailedWhy": "un bloque o un root de módulo no recalcula; los bytes del registry no son los del snapshot",
+    "required": "requerido"
   },
   "BrainSettings": {
     "title": "Configuración",
@@ -189,5 +196,71 @@
     "failed": "No funcionó.",
     "publish": "Publicar desde la CLI",
     "publishHint": "Iniciá sesión una vez con un token de acceso y hacé push. La página se actualiza cuando el registry reporta el push."
+  },
+  "Install": {
+    "installing": "Instalando el head para leerlo en profundidad…",
+    "starting": "Preparando la instalación…",
+    "absent": "Todavía no instalado: iniciá sesión para instalar y leer en profundidad.",
+    "failed": "La instalación falló",
+    "retry": "Reintentar",
+    "noteTitle": "Todavía no instalado",
+    "noteBody": "Bloques, catálogo y búsqueda leen de una copia instalada. La fila bajo las pestañas muestra la instalación; la página se actualiza cuando está lista.",
+    "noteFailed": "La instalación falló. Reintentá desde la fila bajo las pestañas."
+  },
+  "Modules": {
+    "filter": "Filtrar por título, detalle, origen o id",
+    "showing": "Mostrando",
+    "of": "de",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "title": "Título",
+    "kind": "Kind",
+    "media": "Media",
+    "origin": "Origen",
+    "author": "Autor",
+    "identity": "Identidad",
+    "verified": "verificado",
+    "claimed": "declarado",
+    "untitled": "sin título",
+    "kinds": "Kinds",
+    "ofRows": "de las {n} filas mostradas"
+  },
+  "Block": {
+    "statement": "Enunciado",
+    "source": "Fuente",
+    "openSource": "Abrir la fuente",
+    "cites": "Cita",
+    "raw": "Bloque crudo (JSON)",
+    "provenance": "Provenance",
+    "record": "registro",
+    "derivedFrom": "derivado de",
+    "verdict": "veredicto",
+    "checks": "checks",
+    "task": "task",
+    "assisted": "asistido por",
+    "membership": "Pertenencia",
+    "membershipText": "Cada bloque hashea a su id y vive bajo el Merkle root de su módulo; la integridad se recalculó al instalar."
+  },
+  "Catalog": {
+    "schemes": "Schemes",
+    "lede": "Las clasificaciones son bloques semánticos: un scheme declara un eje, una class es un nodo y un placement archiva una fuente canónica. Reorganizar no mueve evidencia.",
+    "classes": "classes",
+    "sources": "fuentes",
+    "unclassified": "Sin clasificar",
+    "source": "Fuente",
+    "pick": "Elegí una class"
+  },
+  "Search": {
+    "title": "Buscar",
+    "placeholder": "Buscar en este brain",
+    "lede": "La búsqueda responde con evidencia: cada resultado trae las fuentes canónicas en las que se apoya y si verificó contra los roots de los módulos.",
+    "results": "resultados",
+    "allVerified": "todo verificado",
+    "notAllVerified": "no todo verificado",
+    "none": "Nada coincidió.",
+    "verified": "verificado",
+    "unverified": "sin verificar",
+    "sources": "fuentes",
+    "verifiedAgainst": "Verificado contra"
   }
 }

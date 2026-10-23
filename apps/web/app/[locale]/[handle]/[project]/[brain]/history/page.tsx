@@ -56,6 +56,12 @@ export default async function HistoryPage({ params }: PageProps<"/[locale]/[hand
                       <span className="muted">
                         {s.block_count} {t("blocks")}
                       </span>
+                      {s.actors?.length ? (
+                        <span className="muted" style={{ overflowWrap: "anywhere" }}>
+                          {s.actors.map((a) => (typeof a === "object" && a && "id" in a ? String((a as { id: string }).id) : String(a))).join(", ")}
+                        </span>
+                      ) : null}
+                      {s.integrity === false ? <Chip kind="bad">integrity failed</Chip> : null}
                       {s.labels && Object.keys(s.labels).length ? (
                         <span className="muted" style={{ overflowWrap: "anywhere" }}>
                           {Object.entries(s.labels)

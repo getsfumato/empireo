@@ -1,0 +1,86 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+
+import { useRouter } from "@/i18n/navigation";
+import type { InstallOut } from "@/lib/api";
+import { kb } from "@/lib/format";
+import { clientApi } from "@/lib/client-api";
+
+/** The install of the head, as a quiet row under the tabs: starts it when a signed-in visitor arrives, polls
+ * while it runs, refreshes the page when the brain is ready to be read deeply. */
+export function InstallStatus({ path, initial, canStart }: { path: string; initial: InstallOut; canStart: boolean }) {
+  const t = useTranslations("Install");
+  const router = useRouter();
+  const [state, setState] = useState<InstallOut>(initial);
+  const started = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function poll() {
+      try {
+        const next = await clientApi<InstallOut>(`${path}/install`);
+        if (cancelled) return;
+        setState(next);
+        if (next.state === "ready") {
+          router.refresh();
+          return;
+        }
+        if (next.state === "installing" || next.state === "planned") timer = setTimeout(poll, 2500);
+      } catch {
+        if (!cancelled) timer = setTimeout(poll, 5000);
+      }
+    }
+    async function start() {
+      try {
+        const next = await clientApi<InstallOut>(`${path}/install`, { method: "POST" });
+        if (cancelled) return;
+        setState(next);
+        if (next.state === "ready") router.refresh();
+        else timer = setTimeout(poll, 2500);
+      } catch {
+        if (!cancelled) timer = setTimeout(poll, 5000);
+      }
+    }
+    if ((initial.state === "absent" || initial.state === "evicted") && canStart && !started.current) {
+      started.current = true;
+      void start();
+    } else if (initial.state === "installing" || initial.state === "planned") {
+      timer = setTimeout(poll, 2500);
+    }
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [initial.state, canStart, path, router]);
+
+  if (state.state === "ready") return null;
+  const retry = async () => {
+    const next = await clientApi<InstallOut>(`${path}/install`, { method: "POST" });
+    setState(next);
+    router.refresh();
+  };
+  return (
+    <div className="installrow" role="status">
+      {state.state === "installing" || state.state === "planned" ? (
+        <span>
+          {t("installing")}
+          {state.fetch_bytes ? ` · ${kb(state.fetch_bytes)}` : ""}
+        </span>
+      ) : state.state === "failed" ? (
+        <span className="field-error">
+          {t("failed")}: {state.error?.message ?? state.error?.code ?? "?"}
+        </span>
+      ) : (
+        <span className="muted">{canStart ? t("starting") : t("absent")}</span>
+      )}
+      {state.state === "failed" && canStart ? (
+        <button className="btn sm" type="button" onClick={retry}>
+          {t("retry")}
+        </button>
+      ) : null}
+    </div>
+  );
+}

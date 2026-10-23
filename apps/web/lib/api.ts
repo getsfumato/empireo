@@ -1,5 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 
+export { kb, MODULES, payloadTitle, short } from "./format";
+
 /** Server-side calls to the empireo API, authenticated with the session token Clerk minted for this request. */
 const ORIGIN = process.env.EMPIREO_API_ORIGIN ?? "http://localhost:8000";
 
@@ -93,6 +95,11 @@ export type SnapshotOut = {
   modules: Record<string, { block_count?: number; root?: string; embedding_model?: string | null; tombstones?: number }>;
   authenticity: string;
   source: string;
+  actors?: ({ id: string; kind?: string } | string)[] | null;
+  assisted_by?: ({ id: string; kind?: string } | string)[] | null;
+  integrity?: boolean | null;
+  authorized?: boolean | null;
+  head?: boolean | null;
 };
 
 export type SignatureOut = {
@@ -128,11 +135,95 @@ export type BrainOut = {
   trust_root: TrustKeyOut[];
   tags: HeadOut[];
   pull_reference: string;
+  install?: InstallOut | null;
 };
 
-export const MODULES = ["canonical", "episodic", "semantic", "procedural", "provenance"] as const;
 
-export function short(digest: string, n = 12): string {
-  const hex = digest.startsWith("sha256:") ? digest.slice(7) : digest;
-  return hex.slice(0, n);
-}
+
+// ---------------------------------------------------------------------------------------------- phase 5
+
+export type InstallOut = {
+  state: "absent" | "planned" | "installing" | "ready" | "failed" | "evicted";
+  manifest_digest: string;
+  tag?: string | null;
+  snapshot_digest?: string | null;
+  fetch_bytes?: number | null;
+  disk_bytes?: number | null;
+  block_count?: number | null;
+  integrity?: boolean | null;
+  roots?: Record<string, string> | null;
+  verified_at?: string | null;
+  authenticity?: {
+    state?: string;
+    required_scopes?: string[];
+    signatures?: { key: string; subject?: string | null; claimed_scopes?: string[]; held_scopes?: string[]; outcome?: string }[];
+    attribution?: { verified?: string[]; asserted?: string[]; legacy?: string[] };
+    quorum_required?: number | null;
+    quorum_met?: boolean | null;
+  } | null;
+  attribution?: Record<string, unknown> | null;
+  error?: { code?: string; message?: string } | null;
+};
+
+export type BlockRow = {
+  block_id: string;
+  memory_type: string;
+  title: string | null;
+  detail: string | null;
+  resolvable: boolean;
+  origin: string | null;
+  kind: string | null;
+  media_type?: string | null;
+  size?: number | null;
+  blob?: string | null;
+  authorship?: { claims?: { actor?: { id: string; kind: string }; actor_verified?: boolean; assisted_by?: { id: string }[] }[] } | null;
+};
+
+export type BlocksOut = {
+  memory_type: string;
+  root: string;
+  block_count: number;
+  matched: number;
+  offset: number;
+  limit: number;
+  rows: BlockRow[];
+  truncated: boolean;
+};
+
+export type ProvenanceRecord = {
+  block_id: string;
+  record: {
+    record_type: string;
+    block?: string;
+    derived_from?: string[];
+    actor?: { id: string; kind: string };
+    assisted_by?: { id: string; kind?: string }[];
+    at?: string;
+    task?: string;
+    verdict?: string;
+    checks?: string[];
+  };
+};
+
+export type BlockOut = {
+  block: { block_id: string; memory_type: string; schema_version: number; payload: Record<string, unknown> };
+  related: { block: string; records: ProvenanceRecord[]; count: number; truncated?: boolean };
+};
+
+export type CatalogClass = { reference: string; class_id: string; scheme: string; label: string; broader?: string[]; narrower?: string[]; direct_sources?: string[]; sources?: string[]; source_count?: number; direct_count?: number; children?: CatalogClass[] };
+export type CatalogOut = { schema: number; schemes: { name: string; classes: CatalogClass[] }[]; unclassified?: (string | { block_id?: string; title?: string })[]; source_count?: number };
+export type CatalogClassOut = { classes: string[]; sources: string[]; source_rows: BlockRow[] };
+
+export type SearchMatch = {
+  block_id: string;
+  memory_type: string;
+  content?: Record<string, unknown>;
+  score?: string | number;
+  sources?: { block_id: string; locator?: string }[];
+  verified?: boolean;
+  resolvable?: boolean;
+  superseded_by?: string | null;
+};
+export type SearchOut = { matches: SearchMatch[]; all_verified: boolean; verified_against?: Record<string, string>; truncated?: boolean };
+
+

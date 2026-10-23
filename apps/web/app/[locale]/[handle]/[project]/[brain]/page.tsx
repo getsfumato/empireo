@@ -26,6 +26,13 @@ export default async function BrainPage({ params }: PageProps<"/[locale]/[handle
     const key = data.trust_root.find((k) => k.fingerprint === s.fingerprint);
     return key?.handle ? `@${key.handle}` : (key?.subject ?? s.fingerprint.slice(0, 19) + "…");
   });
+  const install = data.install ?? null;
+  const deepSigners = (install?.authenticity?.signatures ?? []).map((s) => {
+    const key = data.trust_root.find((k) => k.fingerprint === s.key);
+    const who = key?.handle ? `@${key.handle}` : (s.subject ?? key?.subject ?? s.key.slice(0, 19) + "…");
+    const scopes = (s.claimed_scopes ?? []).join(", ");
+    return scopes ? `${who} (${scopes})` : who;
+  });
   const pull = `vitruvio dist pull ${data.pull_reference} --tag ${head?.tag ?? data.brain.default_tag}`;
   const push = `vitruvio dist push ${data.pull_reference} --tag ${data.brain.default_tag}`;
 
@@ -65,13 +72,35 @@ export default async function BrainPage({ params }: PageProps<"/[locale]/[handle
               </div>
             </div>
             <div className="stamps">
-              <Stamp kind="warn" label={t("integrity")} verdict={t("unverified")} why={t("unverifiedWhy")} />
-              <Stamp
-                kind={authKind(head.authenticity) || "warn"}
-                label={t("authenticity")}
-                verdict={head.authenticity}
-                why={signers.length ? `${t("signedOverHead")}: ${named.join(", ")} (${Array.from(new Set(signers.flatMap((s) => s.scopes))).join(", ")})` : t("noSignatures")}
-              />
+              {install?.state === "ready" ? (
+                <Stamp
+                  kind={install.integrity ? "ok" : "bad"}
+                  label={t("integrity")}
+                  verdict={install.integrity ? t("intact") : t("integrityFailed")}
+                  why={install.integrity ? t("intactWhy", { n: install.block_count ?? snapshot.block_count }) : t("integrityFailedWhy")}
+                />
+              ) : (
+                <Stamp kind="warn" label={t("integrity")} verdict={t("unverified")} why={t("unverifiedWhy")} />
+              )}
+              {install?.state === "ready" && install.authenticity?.state ? (
+                <Stamp
+                  kind={authKind(install.authenticity.state) || "warn"}
+                  label={t("authenticity")}
+                  verdict={install.authenticity.state}
+                  why={
+                    deepSigners.length
+                      ? `${t("signedOverHead")}: ${deepSigners.join(", ")}${install.authenticity.required_scopes?.length ? ` · ${t("required")} ${install.authenticity.required_scopes.join(", ")}` : ""}`
+                      : t("noSignatures")
+                  }
+                />
+              ) : (
+                <Stamp
+                  kind={authKind(head.authenticity) || "warn"}
+                  label={t("authenticity")}
+                  verdict={head.authenticity}
+                  why={signers.length ? `${t("signedOverHead")}: ${named.join(", ")} (${Array.from(new Set(signers.flatMap((s) => s.scopes))).join(", ")})` : t("noSignatures")}
+                />
+              )}
             </div>
             <div className="scroll">
               <table className="tbl stack">
@@ -89,7 +118,7 @@ export default async function BrainPage({ params }: PageProps<"/[locale]/[handle
                     return (
                       <tr key={m}>
                         <td className="t">
-                          {m}
+                          <Link href={`${base}/modules/${m}`}>{m}</Link>
                           <span className="detail">{t(`moduleDesc.${m}`)}</span>
                         </td>
                         <td className="num" data-label={t("blocks")}>
