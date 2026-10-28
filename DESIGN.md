@@ -78,6 +78,26 @@ typography:
     fontWeight: 400
     lineHeight: 1
     letterSpacing: "0.04em"
+  tagline:
+    fontFamily: "Alegreya, Iowan Old Style, Palatino Linotype, Georgia, serif"
+    fontSize: "1.25rem"
+    fontWeight: 400
+    lineHeight: 1.4
+  source-heading:
+    fontFamily: "Alegreya, Iowan Old Style, Palatino Linotype, Georgia, serif"
+    fontSize: "1.35rem"
+    fontWeight: 500
+    lineHeight: 1.15
+  project-name:
+    fontFamily: "Alegreya, Iowan Old Style, Palatino Linotype, Georgia, serif"
+    fontSize: "1.15rem"
+    fontWeight: 500
+    lineHeight: 1.15
+  record:
+    fontFamily: "Alegreya Sans, Gill Sans, Segoe UI, system-ui, sans-serif"
+    fontSize: "0.88rem"
+    fontWeight: 400
+    lineHeight: 1.5
   digest:
     fontFamily: "Chivo Mono, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: "0.82rem"
