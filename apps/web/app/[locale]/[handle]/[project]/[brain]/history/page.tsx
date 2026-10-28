@@ -15,9 +15,9 @@ export default async function HistoryPage({ params }: PageProps<"/[locale]/[hand
   const format = await getFormatter();
   const headDigest = data.head?.snapshot_digest;
   return (
-    <main className="folio">
+    <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · XXXIII · PRIMO MOBILE" />
+        <Runhead head="PARADISO · XXVII · PRIMO MOBILE" plate="barque" />
       </div>
       <div className="text">
         <div className="entry">
@@ -78,7 +78,7 @@ export default async function HistoryPage({ params }: PageProps<"/[locale]/[hand
         )}
       </div>
       <aside className="gloss">
-        <TrustGloss data={data} base={`/${handle}/${project}/${brain}`} />
+        <TrustGloss data={data} />
       </aside>
     </main>
   );

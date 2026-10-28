@@ -22,7 +22,7 @@ export function CopyCommand({ command, pre = false }: { command: string; pre?: b
     <Tag className={`cmd${pre ? " stack" : ""}`}>
       <code>{command}</code>
       <button className="btn sm" type="button" onClick={copy}>
-        <Icon name="copy" /> {copied ? t("copied") : t("copy")}
+        <Icon name="copy" /> <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
       </button>
     </Tag>
   );

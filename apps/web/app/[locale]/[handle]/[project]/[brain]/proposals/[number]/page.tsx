@@ -41,9 +41,9 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
   const added = s ? Object.values(s.modules).reduce((n, m) => n + m.added_by_them, 0) : 0;
 
   return (
-    <main className="folio">
+    <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · V · MERCURIO" />
+        <Runhead head="PARADISO · V · MERCURIO" plate="flags" />
         <div className="marginal">
           <Link href={`${base}/proposals`}>
             <Icon name="chev" /> {t("title")}

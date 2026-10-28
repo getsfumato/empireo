@@ -41,9 +41,9 @@ export default async function BlockPage({ params }: PageProps<"/[locale]/[handle
   const contentHref = blob ? `/api${apiPath}/content/${blob}?media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(title.replace(/[^\w.-]+/g, "_").slice(0, 60))}` : null;
 
   return (
-    <main className="folio">
+    <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="INFERNO · V" />
+        <Runhead head="INFERNO · V" plate="folio" />
         {block ? (
           <div className="marginal">
             <Link href={`${base}/modules/${block.memory_type}`}>

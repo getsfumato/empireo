@@ -46,9 +46,9 @@ export default async function ProposalsPage({ params }: PageProps<"/[locale]/[ha
   );
 
   return (
-    <main className="folio">
+    <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · V · MERCURIO" />
+        <Runhead head="PARADISO · V · MERCURIO" plate="flags" />
       </div>
       <div className="text">
         <div className="entry">

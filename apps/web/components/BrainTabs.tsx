@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 
 export function BrainTabs({ base, historyCount, blockCount, openProposals, canWrite }: { base: string; historyCount: number | null; blockCount: number | null; openProposals: number | null; canWrite: boolean }) {
   const t = useTranslations("Brain.tabs");
+  // a count of zero is no information: the tab says nothing rather than "0"
   // null on the overview; "blocks" and "search" belong to no tab
   const segment = useSelectedLayoutSegment();
   const items = [
@@ -19,12 +20,12 @@ export function BrainTabs({ base, historyCount, blockCount, openProposals, canWr
     ...(canWrite ? [{ segment: "settings", href: `${base}/settings`, label: t("settings"), count: null }] : []),
   ];
   return (
-    <nav className="tabs" aria-label="brain">
+    <nav className="tabs" aria-label={t("label")}>
       <div className="in">
         {items.map((item) => (
           <Link key={item.href} href={item.href} aria-current={segment === item.segment ? "page" : undefined}>
             {item.label}
-            {item.count !== null ? <span className="count">{item.count}</span> : null}
+            {item.count ? <span className="count">{item.count}</span> : null}
           </Link>
         ))}
       </div>

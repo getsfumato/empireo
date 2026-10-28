@@ -2,7 +2,7 @@ import { esES } from "@clerk/localizations/es-ES";
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Alegreya, Alegreya_SC, Alegreya_Sans, Chivo_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 
@@ -49,6 +49,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         >
           <NextIntlClientProvider>
             <IconSprite />
+            <a className="skip" href="#main">
+              {(await getTranslations("TopBar"))("skip")}
+            </a>
             <TopBar />
             {children}
           </NextIntlClientProvider>

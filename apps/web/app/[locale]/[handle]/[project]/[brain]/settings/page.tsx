@@ -12,9 +12,9 @@ export default async function BrainSettingsPage({ params }: PageProps<"/[locale]
   if (!canWrite(data.role)) notFound();
   const t = await getTranslations("BrainSettings");
   return (
-    <main className="folio two">
+    <main id="main" className="folio two">
       <div className="margin">
-        <Runhead head="PURGATORIO · IX · LA PORTA" />
+        <Runhead head="PURGATORIO · IX · LA PORTA" plate="key" />
       </div>
       <div className="text">
         <div className="entry">

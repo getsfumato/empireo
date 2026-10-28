@@ -37,9 +37,9 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   ).filter((u) => u.id);
 
   return (
-    <main className="folio">
+    <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · X · SOLE" />
+        <Runhead head="PARADISO · X · SOLE" plate="sun" />
       </div>
       <div className="text">
         <div className="entry">

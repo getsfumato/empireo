@@ -4,7 +4,9 @@
     "es": "Español"
   },
   "TopBar": {
-    "signIn": "Iniciar sesión"
+    "signIn": "Iniciar sesión",
+    "crumbs": "Ruta",
+    "skip": "Saltar al contenido"
   },
   "Landing": {
     "tagline": "Conocimiento que cualquier modelo puede leer y ninguno posee.",
@@ -113,13 +115,14 @@
   },
   "Brain": {
     "tabs": {
-      "overview": "Overview",
-      "history": "History",
-      "trust": "Trust",
+      "overview": "Resumen",
+      "history": "Historia",
+      "trust": "Confianza",
       "settings": "Configuración",
       "modules": "Módulos",
       "catalog": "Catálogo",
-      "proposals": "Proposals"
+      "proposals": "Propuestas",
+      "label": "Brain"
     },
     "public": "público",
     "private": "privado",
@@ -127,8 +130,8 @@
     "notPushed": "sin push todavía",
     "unverified": "sin verificar",
     "head": "Snapshot head",
-    "parent": "parent",
-    "parents": "parents",
+    "parent": "padre",
+    "parents": "padres",
     "integrity": "Integridad",
     "authenticity": "Autenticidad",
     "unverifiedWhy": "la integridad se recalcula desde los bytes al instalar el brain; el registry solo no puede garantizarla",
@@ -175,12 +178,32 @@
     "notInTrustRoot": "fuera del trust root",
     "otherSignatures": "firmas sobre otros snapshots",
     "intact": "íntegro",
-    "intactWhy": "cada uno de los {n} bloques hashea a su id y cada módulo recalcula su root",
+    "intactWhy": "cada uno de los {n} bloques coincide con el hash de su id y cada módulo recalcula su root",
     "integrityFailed": "falló",
     "integrityFailedWhy": "un bloque o un root de módulo no recalcula; los bytes del registry no son los del snapshot",
     "required": "requerido",
     "external": "externo",
-    "emptyExternal": "Todavía no hay nada publicado bajo este tag en ese registry, o el registry rechazó la lectura. Releelo desde Configuración."
+    "emptyExternal": "Todavía no hay nada publicado bajo este tag en ese registry, o el registry rechazó la lectura. Releelo desde Configuración.",
+    "tagSelect": "Tag a leer",
+    "by": "por",
+    "parentCount": "{n, plural, =0 {sin padres} one {# padre} other {# padres}}",
+    "verdicts": "Veredictos",
+    "modulesCaption": "Los cinco módulos del head, con sus cantidades de bloques y sus Merkle roots",
+    "blocksHeader": "Bloques",
+    "vectorIndex": "vectorial · {model}",
+    "signedEarlier": "{n, plural, one {# snapshot anterior lleva firma} other {# snapshots anteriores llevan firma}}",
+    "unsignedWhy": "ninguna firma refiere al head: se publicó sin firmar",
+    "attributableWhy": "firmado con una clave que el trust root no contiene: la firma dice quién, no con qué autoridad",
+    "unauthorizedWhy": "firmado con una clave del trust root sin el scope que este cambio requería",
+    "remedy": {
+      "unsigned": "Firmá el head con una clave del trust root y volvé a publicarlo. El sello cambia cuando la firma llega al registry.",
+      "attributable": "Sumá la clave firmante al trust root con el scope que este cambio necesita (una rotación con govern), o firmá con una clave que ya contenga.",
+      "unauthorized": "Firmá con una clave que tenga el scope requerido, o otorgáselo con una rotación govern del trust root."
+    },
+    "actorsUnvouched": "El head nombra a {actors} como autor, pero ninguna clave firmante respalda ese nombre.",
+    "digest": "Digest",
+    "claimedHint": "Una clave figura como declarada hasta que un usuario de empireo la registra. Si es tuya, sumala en <keys>Configuración › Claves SSH</keys> y se va a leer como tu handle.",
+    "loading": "Leyendo el brain…"
   },
   "BrainSettings": {
     "title": "Configuración",
@@ -210,7 +233,8 @@
     "retry": "Reintentar",
     "noteTitle": "Todavía no instalado",
     "noteBody": "Bloques, catálogo y búsqueda leen de una copia instalada. La fila bajo las pestañas muestra la instalación; la página se actualiza cuando está lista.",
-    "noteFailed": "La instalación falló. Reintentá desde la fila bajo las pestañas."
+    "noteFailed": "La instalación falló. Reintentá desde la fila bajo las pestañas.",
+    "failedUnknown": "La instalación falló y el registry no dio motivo. Reintentá, o releé el brain desde Configuración."
   },
   "Modules": {
     "filter": "Filtrar por título, detalle, origen o id",
@@ -244,7 +268,7 @@
     "task": "task",
     "assisted": "asistido por",
     "membership": "Pertenencia",
-    "membershipText": "Cada bloque hashea a su id y vive bajo el Merkle root de su módulo; la integridad se recalculó al instalar."
+    "membershipText": "Cada bloque coincide con el hash de su id y vive bajo el Merkle root de su módulo; la integridad se recalculó al instalar."
   },
   "Catalog": {
     "schemes": "Schemes",
@@ -327,7 +351,7 @@
     "planning": "Trayendo la historia ofrecida y planificando la reconciliación…",
     "failedPlan": "El plan falló",
     "mergedNote": "Mergeado: el head contiene el snapshot ofrecido desde",
-    "intactOffered": "cada bloque ofrecido hashea a su id y cada módulo recalcula al root que nombra el snapshot ofrecido",
+    "intactOffered": "cada bloque ofrecido coincide con el hash de su id y cada módulo recalcula al root que nombra el snapshot ofrecido",
     "integrityOfferedWhy": "no se pudo recalcular la integridad del snapshot ofrecido",
     "signedBy": "firmado por",
     "stance": "juzgado como oferta: una clave no listada queda identificada, no es suplantación",
@@ -360,5 +384,20 @@
     "contributor": "contribuidor",
     "replan": "Re-planificar",
     "close": "Cerrar"
+  },
+  "BrainError": {
+    "title": "No se pudo leer este brain",
+    "body": "El registry o la API de empireo fallaron al leerlo. No se cambió nada; el brain sigue como se publicó. Probá de nuevo en un momento.",
+    "ref": "Referencia {digest}",
+    "retry": "Reintentar",
+    "projects": "Tus proyectos"
+  },
+  "Motif": {
+    "rings": "Anillos de luz",
+    "folio": "Un folio abierto",
+    "sun": "Un sol de rayos tallados",
+    "barque": "Una barca con dos figuras",
+    "flags": "Tres banderas rojas",
+    "key": "Una llave"
   }
 }

@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { BrainSearch } from "@/components/BrainSearch";
 import { Chip } from "@/components/Chip";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { Runhead } from "@/components/Runhead";
@@ -30,14 +31,15 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   }
 
   return (
-    <main className="folio">
+    <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · IV" />
+        <Runhead head="PARADISO · IV · LUNA" plate="folio" />
       </div>
       <div className="text">
         <div className="entry">
           <h1>{q ? `“${q}”` : t("title")}</h1>
           <p className="read">{t("lede")}</p>
+          <BrainSearch action={`/${locale}${base}/search`} initial={q} />
         </div>
         {state !== null ? (
           <NotInstalledNote state={state} />

@@ -6,7 +6,7 @@ export default async function SignInPage({ params }: PageProps<"/[locale]/sign-i
   setRequestLocale(locale);
   const t = await getTranslations("Landing");
   return (
-    <main className="landing">
+    <main id="main" className="landing">
       <section className="signin clerk" aria-label={t("signIn")}>
         <SignIn path={`/${locale}/sign-in`} signUpUrl={`/${locale}/sign-up`} />
       </section>

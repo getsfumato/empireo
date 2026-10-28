@@ -11,9 +11,9 @@ export default async function NewProjectPage({ params }: PageProps<"/[locale]/ne
   const me = await requireOnboarded(locale as Locale);
   const t = await getTranslations("NewProject");
   return (
-    <main className="folio two">
+    <main id="main" className="folio two">
       <div className="margin">
-        <Runhead head="PARADISO · II · LUNA" />
+        <Runhead head="PARADISO · II · LUNA" plate="flags" />
       </div>
       <div className="text">
         <div className="entry">

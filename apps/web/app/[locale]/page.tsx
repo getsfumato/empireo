@@ -14,7 +14,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const t = await getTranslations("Landing");
 
   return (
-    <main className="landing">
+    <main id="main" className="landing">
       <section className="hero">
         <div className="logo">
           {/* eslint-disable-next-line @next/next/no-img-element -- fixed-colour SVG */}

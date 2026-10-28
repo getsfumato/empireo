@@ -1,53 +1,57 @@
 import { getTranslations } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
-import { short, type BrainOut } from "@/lib/api";
+import type { BrainOut } from "@/lib/api";
+import { canWrite } from "@/lib/brains";
 
 import { Chip } from "./Chip";
-import { Icon } from "./Icon";
+import { Digest } from "./Digest";
 
-/** The trust-root summary in the gloss: digest, the keys in force with their handles, their scopes. */
-export async function TrustGloss({ data, base }: { data: BrainOut; base: string }) {
+/** The trust-root summary in the gloss: digest, the keys in force with their handles, their scopes. A key no empireo
+ * user has registered reads as "claimed"; to a maintainer the gloss says how it becomes a name. */
+export async function TrustGloss({ data }: { data: BrainOut }) {
+  const writer = canWrite(data.role);
   const t = await getTranslations("Brain");
   const keys = data.trust_root.filter((k) => k.active);
+  const claimed = keys.some((k) => !k.handle);
   return (
     <section>
       <h2 className="sc">{t("trustRoot")}</h2>
       {data.head?.trust_root_digest ? (
-        <dl>
-          <dt>digest</dt>
-          <dd className="digest" title={data.head.trust_root_digest}>
-            {short(data.head.trust_root_digest)}…
-          </dd>
-          <dt>{t("signedBy")}</dt>
-          <dd>
-            {keys.length === 0 ? <span className="muted">—</span> : null}
-            {keys.map((k) => (
-              <div key={k.fingerprint} style={{ marginBottom: ".3rem" }}>
-                {k.handle ? <span className="handle">{k.handle}</span> : <span className="muted">{t("claimed")}</span>}{" "}
-                <span className="muted">{k.subject ?? ""}</span>
-                <br />
-                <span className="digest" title={k.fingerprint}>
-                  {k.fingerprint.slice(0, 19)}…
-                </span>
-              </div>
-            ))}
-          </dd>
-          <dt>{t("scopes")}</dt>
-          <dd>
-            {Array.from(new Set(keys.flatMap((k) => k.scopes))).map((s) => (
-              <Chip key={s}>{s}</Chip>
-            ))}
-          </dd>
-        </dl>
+        <>
+          <dl>
+            <dt>{t("digest")}</dt>
+            <dd>
+              <Digest value={data.head.trust_root_digest} />
+            </dd>
+            <dt>{t("signedBy")}</dt>
+            <dd>
+              {keys.length === 0 ? <span className="muted">—</span> : null}
+              {keys.map((k) => (
+                <div key={k.fingerprint} style={{ marginBottom: ".3rem" }}>
+                  {k.handle ? <span className="handle">{k.handle}</span> : <span className="muted">{t("claimed")}</span>}{" "}
+                  <span className="muted">{k.subject ?? ""}</span>
+                  <br />
+                  <Digest value={k.fingerprint} n={19} />
+                </div>
+              ))}
+            </dd>
+            <dt>{t("scopes")}</dt>
+            <dd className="chips">
+              {Array.from(new Set(keys.flatMap((k) => k.scopes))).map((s) => (
+                <Chip key={s}>{s}</Chip>
+              ))}
+            </dd>
+          </dl>
+          {claimed && writer ? (
+            <p className="note">
+              {t.rich("claimedHint", { keys: (chunks) => <Link href="/settings/keys">{chunks}</Link> })}
+            </p>
+          ) : null}
+        </>
       ) : (
         <p className="muted">{t("noTrustRoot")}</p>
       )}
-      <p style={{ marginTop: ".6rem" }}>
-        <Link href={`${base}/trust`}>
-          {t("tabs.trust")} <Icon name="chev" />
-        </Link>
-      </p>
     </section>
   );
 }

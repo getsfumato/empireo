@@ -160,6 +160,7 @@ export type InstallOut = {
     attribution?: { verified?: string[]; asserted?: string[]; legacy?: string[] };
     quorum_required?: number | null;
     quorum_met?: boolean | null;
+    findings?: { key?: string | null; kind: string; detail?: string; blocking?: boolean }[];
   } | null;
   attribution?: Record<string, unknown> | null;
   error?: { code?: string; message?: string } | null;

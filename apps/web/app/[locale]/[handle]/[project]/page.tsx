@@ -22,9 +22,9 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/[hand
   const credentials = canWrite(p.role) ? await apiFetch<Credential[]>("/me/registry-credentials") : [];
 
   return (
-    <main className="folio">
+    <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · II · LUNA" />
+        <Runhead head="PARADISO · II · LUNA" plate="flags" />
       </div>
       <div className="text">
         <div className="entry">

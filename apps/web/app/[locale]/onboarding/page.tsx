@@ -18,7 +18,7 @@ export default async function OnboardingPage({ params }: PageProps<"/[locale]/on
   const suggested = raw.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
 
   return (
-    <main className="folio two">
+    <main id="main" className="folio two">
       <div className="margin">
         <div className="runhead">
           PARADISO · I · <b>LA PORTA</b>

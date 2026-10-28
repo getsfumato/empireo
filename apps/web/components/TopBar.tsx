@@ -1,14 +1,15 @@
 import { Show, UserButton } from "@clerk/nextjs";
 import { getTranslations } from "next-intl/server";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 
 import { Link } from "@/i18n/navigation";
 
+import { Crumbs } from "./Crumbs";
 import { LangSwitch } from "./LangSwitch";
 
-/** The sticky top bar of every page: the S lockup, the crumbs the page provides, the language switch and the
- * account control. The 2px Vermilion rule below it is the page's one committed red line. */
-export async function TopBar({ children }: { children?: ReactNode }) {
+/** The sticky top bar of every page: the S lockup, the crumbs read from the URL (and, inside a brain, its search),
+ * the language switch and the account control. The 2px Vermilion rule below it is the page's one committed red line. */
+export async function TopBar() {
   const t = await getTranslations("TopBar");
   return (
     <header className="top">
@@ -17,8 +18,7 @@ export async function TopBar({ children }: { children?: ReactNode }) {
           {/* eslint-disable-next-line @next/next/no-img-element -- a fixed-colour SVG, no optimisation to do */}
           <img src="/brand/lockup-h-s-on-pitch.svg" alt="empireo" width={107} height={24} />
         </Link>
-        {children}
-        <span className="spacer" />
+        <Crumbs />
         <LangSwitch />
         <Suspense fallback={<span className="avatar" aria-hidden="true" />}>
           <Show when="signed-in">

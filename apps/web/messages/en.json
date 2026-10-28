@@ -4,7 +4,9 @@
     "es": "Español"
   },
   "TopBar": {
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "crumbs": "Breadcrumb",
+    "skip": "Skip to content"
   },
   "Landing": {
     "tagline": "Knowledge that any model can read, and none of them owns.",
@@ -119,7 +121,8 @@
       "settings": "Settings",
       "modules": "Modules",
       "catalog": "Catalog",
-      "proposals": "Proposals"
+      "proposals": "Proposals",
+      "label": "Brain"
     },
     "public": "public",
     "private": "private",
@@ -180,7 +183,27 @@
     "integrityFailedWhy": "a block or a module root does not recompute; the registry's bytes are not the snapshot's",
     "required": "required",
     "external": "external",
-    "emptyExternal": "Nothing published under this tag in that registry yet, or the registry refused the read. Re-read it from Settings."
+    "emptyExternal": "Nothing published under this tag in that registry yet, or the registry refused the read. Re-read it from Settings.",
+    "tagSelect": "Tag to read",
+    "by": "by",
+    "parentCount": "{n, plural, =0 {no parents} one {# parent} other {# parents}}",
+    "verdicts": "Verdicts",
+    "modulesCaption": "The five modules of the head, with their block counts and Merkle roots",
+    "blocksHeader": "Blocks",
+    "vectorIndex": "vector · {model}",
+    "signedEarlier": "{n, plural, one {# earlier snapshot carries a signature} other {# earlier snapshots carry signatures}}",
+    "unsignedWhy": "no signature refers to the head: it was pushed without being signed",
+    "attributableWhy": "signed by a key the trust root does not hold: the signature names who, not with what authority",
+    "unauthorizedWhy": "signed by a trust-root key without the scope this change required",
+    "remedy": {
+      "unsigned": "Sign the head with a key the trust root holds, then push again. The stamp turns when the signature reaches the registry.",
+      "attributable": "Add the signing key to the trust root with the scope this change needs (a govern rotation), or sign with a key it already holds.",
+      "unauthorized": "Sign with a key that holds the required scope, or grant it through a govern rotation of the trust root."
+    },
+    "actorsUnvouched": "The head names {actors} as its author, but no signing key vouches for that name.",
+    "digest": "Digest",
+    "claimedHint": "A key reads as claimed until an empireo user registers it. If it is yours, add it under <keys>Settings › SSH keys</keys> and it will read as your handle.",
+    "loading": "Reading the brain…"
   },
   "BrainSettings": {
     "title": "Settings",
@@ -210,7 +233,8 @@
     "retry": "Retry",
     "noteTitle": "Not installed yet",
     "noteBody": "Blocks, catalog and search read from an installed copy. The row under the tabs shows the install; the page refreshes when it is ready.",
-    "noteFailed": "The install failed. Retry from the row under the tabs."
+    "noteFailed": "The install failed. Retry from the row under the tabs.",
+    "failedUnknown": "Install failed, and the registry gave no reason. Retry, or re-read the brain from Settings."
   },
   "Modules": {
     "filter": "Filter by title, detail, origin or id",
@@ -360,5 +384,20 @@
     "contributor": "contributor",
     "replan": "Re-plan",
     "close": "Close"
+  },
+  "BrainError": {
+    "title": "This brain could not be read",
+    "body": "The registry or empireo's API failed while reading it. Nothing was changed; the brain is as it was pushed. Try again in a moment.",
+    "ref": "Reference {digest}",
+    "retry": "Try again",
+    "projects": "Your projects"
+  },
+  "Motif": {
+    "rings": "Rings of light",
+    "folio": "An open folio",
+    "sun": "A sun with cut rays",
+    "barque": "A barque with two figures",
+    "flags": "Three red flags",
+    "key": "A key"
   }
 }

@@ -14,9 +14,9 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/[handle
   const head = data.head;
   const overHead = data.signatures.filter((s) => s.snapshot_digest === head?.snapshot_digest);
   return (
-    <main className="folio">
+    <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · XVIII · GIOVE" />
+        <Runhead head="PARADISO · XVIII · GIOVE" plate="key" />
       </div>
       <div className="text">
         <div className="entry">

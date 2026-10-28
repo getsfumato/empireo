@@ -71,7 +71,7 @@ export function InstallStatus({ path, initial, canStart }: { path: string; initi
         </span>
       ) : state.state === "failed" ? (
         <span className="field-error">
-          {t("failed")}: {state.error?.message ?? state.error?.code ?? "?"}
+          {state.error?.message || state.error?.code ? `${t("failed")}: ${state.error?.message ?? state.error?.code}` : t("failedUnknown")}
         </span>
       ) : (
         <span className="muted">{canStart ? t("starting") : t("absent")}</span>

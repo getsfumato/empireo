@@ -17,9 +17,9 @@ export default async function ProjectsPage({ params }: PageProps<"/[locale]/proj
   const projects = await apiFetch<ProjectOut[]>("/projects");
 
   return (
-    <main className="folio">
+    <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · II · LUNA" />
+        <Runhead head="PARADISO · II · LUNA" plate="flags" />
       </div>
       <div className="text">
         <div className="entry">

@@ -41,9 +41,9 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   for (const r of blocks?.rows ?? []) kinds[r.kind ?? "—"] = (kinds[r.kind ?? "—"] ?? 0) + 1;
 
   return (
-    <main className="folio">
+    <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="INFERNO · XXVI · STELLE FISSE" />
+        <Runhead head="PARADISO · XXII · STELLE FISSE" plate="folio" />
       </div>
       <div className="text">
         <div className="entry">
@@ -157,7 +157,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
             </p>
           </section>
         ) : null}
-        <TrustGloss data={data} base={base} />
+        <TrustGloss data={data} />
       </aside>
     </main>
   );

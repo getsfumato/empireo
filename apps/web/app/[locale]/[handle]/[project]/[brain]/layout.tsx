@@ -1,7 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { setRequestLocale } from "next-intl/server";
 
-import { BrainSearch } from "@/components/BrainSearch";
 import { BrainTabs } from "@/components/BrainTabs";
 import { InstallStatus } from "@/components/InstallStatus";
 import { apiFetch, type ProposalOut } from "@/lib/api";
@@ -19,11 +18,10 @@ export default async function BrainLayout({ children, params }: LayoutProps<"/[l
   return (
     <>
       <BrainTabs base={base} historyCount={data.head?.history_count ?? null} blockCount={blocks} openProposals={open} canWrite={canWrite(data.role)} />
-      {data.head ? (
+      {data.head && data.install && data.install.state !== "ready" ? (
         <div className="underbar">
           <div className="in">
-            {data.install && data.install.state !== "ready" ? <InstallStatus path={apiPath} initial={data.install} canStart={isAuthenticated} /> : <span />}
-            <BrainSearch action={`/${locale}${base}/search`} />
+            <InstallStatus path={apiPath} initial={data.install} canStart={isAuthenticated} />
           </div>
         </div>
       ) : null}
