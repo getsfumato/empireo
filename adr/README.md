@@ -6,3 +6,10 @@ One file per decision, numbered, never edited after acceptance except to mark it
 | # | Title |
 |---|---|
 | [0001](0001-commit-policy.md) | Conventional Commits by machine, and no attribution lines |
+| [0002](0002-identity-is-clerks.md) | Identity is Clerk's; the handle, keys and tokens are ours |
+| [0003](0003-registry-token-auth.md) | A dumb registry with token auth delegated to empireo |
+| [0004](0004-registry-clients-per-call.md) | Registry clients are built per call, and never by `login()` |
+| [0005](0005-two-level-reader.md) | Read cheaply from the registry; install only to read deeply |
+| [0006](0006-proposals-reviewed-here-merged-there.md) | Knowledge proposals are reviewed on the web and merged with the CLI |
+| [0007](0007-two-verdicts-that-diagnose.md) | Two verdicts, always apart, and each one says why |
+| [0008](0008-two-languages-protocol-terms-stay.md) | English and Spanish from the first page; protocol terms stay as they are |

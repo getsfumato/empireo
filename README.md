@@ -15,7 +15,7 @@ apps/web    Next.js 16, i18n en/es, plain CSS tokens from DESIGN.md
 apps/api    FastAPI: Clerk-verified sessions, registry token server, brain reader over vitruvio.runtime, jobs
 infra       compose stack: postgres, redis, OCI registry (CNCF distribution, token auth delegated to the API)
 design      mocks (phase 2) and fixtures captured from a real brain
-docs        der.md (data model), usage flow
+docs        usage.md (the whole loop), der.md (data model)
 adr         decision records
 ```
 
@@ -43,30 +43,35 @@ npx -y clerk@latest link --app <application_id>
 npx -y clerk@latest env pull
 ```
 
+Linking brains from Docker Hub or GHCR with a saved token needs `EMPIREO_CREDENTIAL_KEY` in `apps/api/.env` (a
+Fernet key; see `apps/api/.env.example`).
+
 Commits follow Conventional Commits and carry no attribution lines; see `adr/0001-commit-policy.md`.
 
-## Publish a brain
+## Use it
 
-1. Sign in, choose a handle, register the SSH key you sign with (so trust roots and signatures show your handle)
-   and mint an access token with `registry:write`.
-2. Create a project and register a brain in it. The repository is `<registry>/<handle>/<project>-<brain>`.
-3. From the CLI, once: `vitruvio registry login localhost:5050 --username <handle> --token-stdin` with a
-   `vitruvio.toml` whose `[registry]` sets `insecure = true` for the plain-HTTP development registry.
-4. `vitruvio dist push localhost:5050/<handle>/<project>-<brain> --tag latest --insecure`. The registry notifies the
-   API and the page fills in: head, modules, history, trust root, signatures.
+The full walk-through, with every command the pages print, is [docs/usage.md](docs/usage.md). In short:
 
-## Link a brain that lives elsewhere
+1. **Arrive.** Sign in, choose a handle, register the SSH key you sign with, mint a token with `registry:write`.
+2. **Publish.** Create a project, register a brain, then from the CLI:
 
-A brain already published in Docker Hub or GHCR can be linked into a project from the project page: empireo reads
-it there (anonymously, or with a read token saved under Settings · Registries) and your pushes keep going there.
-Those registries do not notify empireo: re-read from the brain's Settings after a push. The API needs
-`EMPIREO_CREDENTIAL_KEY` (a Fernet key, see `apps/api/.env.example`) to store credentials.
+   ```console
+   vitruvio registry login localhost:5050 --username <handle> --token-stdin < token.txt
+   vitruvio auth sign <key-fingerprint>
+   vitruvio dist push localhost:5050/<handle>/<project>-<brain> --tag latest --insecure
+   ```
 
-## Propose knowledge to someone else's brain
+   The registry notifies empireo and the repository page fills in.
+3. **Read.** Two verdicts, never one: integrity (the bytes are the snapshot) and authenticity (who stands behind
+   it, judged against the trust root). When authenticity is not `authorized`, the page says why and, to a
+   maintainer, what to do.
+4. **Share or restrict.** Public or private per brain; members by handle per project.
+5. **Link** a brain that already lives in Docker Hub or GHCR instead of pushing it.
+6. **Propose.** Publish your version in your own namespace and offer it to someone else's brain. The page plans the
+   reconciliation and judges every incoming block; the maintainer merges from the CLI and the proposal closes
+   itself.
 
-Pull their public brain into a project of your own, commit your knowledge, push to your own repository, then open
-a proposal on their brain naming your repository and tag. The page shows what your snapshot would bring and how
-each block was judged; the maintainer merges from the CLI and pushes, and the proposal closes itself.
+Why it is built this way is in [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [adr/](adr/).
 
 ## License
 
