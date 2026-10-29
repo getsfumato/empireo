@@ -283,7 +283,10 @@ Michelino) and then shifted only in L for UI tints; nothing was chosen by taste.
 The voice is literary without quotation: each surface carries a running head naming
 a sphere or canto of the Comedy, and no verse is quoted anywhere. Every protocol word
 (snapshot, trust root, scope, canonical, attributable, composition, Merkle root)
-stays untranslated and exact in both UI languages. Illustration is a set of original
+stays untranslated and exact in both UI languages, with one exception: the verdict
+words on a seal or a verdict chip (intact, failed, authorized, unsigned, attributable,
+unauthorized) read in the reader's language, and the exact protocol state stays one
+hover away in the seal's title. Illustration is a set of original
 linocuts, authored as SVG in two inks on black with a cut edge, one small motif per
 surface in the folio margin; there is no hero plate and the cover itself is never
 reproduced. The CLI is the writer but stays in the background: commands appear only
@@ -805,7 +808,9 @@ border, and `prefers-reduced-motion` removes even that.
   anything but Chivo Mono.
 - **Don't** uppercase labels with CSS; the small-cap face is the case.
 - **Don't** translate snapshot, trust root, scope, canonical, attributable,
-  composition, Merkle root, head or block id.
+  composition, Merkle root, head or block id in running text. Verdict words on a seal
+  or a verdict chip are the exception: translated, with the protocol state in the
+  title.
 - **Don't** animate anything beyond the `160ms` ease on ground and border and the
   Copied label swap; no toasts, no spinners, no entrance motion.
 - **Don't** show a verdict as an icon alone. A check without its word and its reason
