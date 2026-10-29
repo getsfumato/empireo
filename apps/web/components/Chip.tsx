@@ -9,10 +9,11 @@ export function Chip({ kind = "", icon, children }: { kind?: "" | "ok" | "warn" 
   );
 }
 
-/** The chip kind for an authenticity state: verdigris for authorized, ochre for the unsigned and attributable, red otherwise. */
+/** The chip kind for an authenticity state: verdigris for authorized, ochre for the unsigned and attributable, red for
+ * unauthorized and anything worse. "unknown" is not a verdict and takes no verdict colour. */
 export function authKind(state: string | null | undefined): "" | "ok" | "warn" | "bad" {
   if (state === "authorized") return "ok";
-  if (state === "unsigned" || state === "attributable" || state === "unknown") return "warn";
-  if (!state) return "";
+  if (state === "unsigned" || state === "attributable") return "warn";
+  if (!state || state === "unknown") return "";
   return "bad";
 }

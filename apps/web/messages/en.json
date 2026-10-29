@@ -77,7 +77,8 @@
   },
   "Common": {
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "copyWhat": "Copy {what}"
   },
   "NewProject": {
     "title": "New project",
@@ -139,7 +140,7 @@
     "noSignatures": "no signature refers to the head",
     "module": "Module",
     "root": "Merkle root",
-    "index": "Travelling index",
+    "index": "Search index",
     "none": "none",
     "moduleDesc": {
       "canonical": "What was observed: the sources, byte for byte.",
@@ -151,7 +152,6 @@
     "emptyTitle": "Nothing pushed yet",
     "emptyBody": "The repository exists in the registry; the page fills in when the first snapshot arrives.",
     "trustRoot": "Trust root",
-    "signedBy": "Keys in force",
     "claimed": "claimed",
     "scopes": "Scopes",
     "noTrustRoot": "No trust root travels with this head.",
@@ -183,27 +183,41 @@
     "integrityFailedWhy": "a block or a module root does not recompute; the registry's bytes are not the snapshot's",
     "required": "required",
     "external": "external",
-    "emptyExternal": "Nothing published under this tag in that registry yet, or the registry refused the read. Re-read it from Settings.",
+    "emptyExternal": "Nothing published under this tag in that registry yet, or the registry refused the read. Re-read it from <settings>Settings</settings>.",
     "tagSelect": "Tag to read",
-    "by": "by",
+    "by": "declared by",
     "parentCount": "{n, plural, =0 {no parents} one {# parent} other {# parents}}",
     "verdicts": "Verdicts",
     "modulesCaption": "The five modules of the head, with their block counts and Merkle roots",
     "blocksHeader": "Blocks",
     "vectorIndex": "vector · {model}",
-    "signedEarlier": "{n, plural, one {# earlier snapshot carries a signature} other {# earlier snapshots carry signatures}}",
+    "signedEarlier": "{n, plural, one {# earlier snapshot carries a signature} other {# earlier snapshots carry signatures}}",
     "unsignedWhy": "no signature refers to the head: it was pushed without being signed",
     "attributableWhy": "signed by a key the trust root does not hold: the signature names who, not with what authority",
     "unauthorizedWhy": "signed by a trust-root key without the scope this change required",
     "remedy": {
-      "unsigned": "Sign the head with a key the trust root holds, then push again. The stamp turns when the signature reaches the registry.",
+      "unsigned": "Sign it with a key the trust root holds and push again; the seal turns when the signature reaches the registry.",
       "attributable": "Add the signing key to the trust root with the scope this change needs (a govern rotation), or sign with a key it already holds.",
       "unauthorized": "Sign with a key that holds the required scope, or grant it through a govern rotation of the trust root."
     },
     "actorsUnvouched": "The head names {actors} as its author, but no signing key vouches for that name.",
     "digest": "Digest",
     "claimedHint": "A key reads as claimed until an empireo user registers it. If it is yours, add it under <keys>Settings › SSH keys</keys> and it will read as your handle.",
-    "loading": "Reading the brain…"
+    "loading": "Reading the brain…",
+    "state": {
+      "authorized": "authorized",
+      "unsigned": "unsigned",
+      "attributable": "attributable",
+      "unauthorized": "unauthorized",
+      "unknown": "not judged"
+    },
+    "signCommand": "sign and push command",
+    "signKeyHint": "Replace KEY_FINGERPRINT with the fingerprint of a key in force (Trust lists them).",
+    "pullCommand": "pull command",
+    "pushCommand": "push command",
+    "trustHolds": "the trust root holds {keys}",
+    "claimedKey": "{who} (claimed)",
+    "unsignedMark": "unsigned"
   },
   "BrainSettings": {
     "title": "Settings",

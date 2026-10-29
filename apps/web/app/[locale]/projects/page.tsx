@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BrainRow } from "@/components/BrainRow";
@@ -9,6 +10,12 @@ import { apiFetch, type ProjectOut } from "@/lib/api";
 import { requireOnboarded } from "@/lib/session";
 
 /** The dashboard: every project the user owns or belongs to, each with its brains and their heads. */
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/projects">): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: (await getTranslations({ locale, namespace: "Projects" }))("title") };
+}
+
 export default async function ProjectsPage({ params }: PageProps<"/[locale]/projects">) {
   const { locale } = await params;
   setRequestLocale(locale);

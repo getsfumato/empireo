@@ -8,8 +8,9 @@ import { Chip } from "./Chip";
 import { Digest } from "./Digest";
 
 /** The trust-root summary in the gloss: digest, the keys in force with their handles, their scopes. A key no empireo
- * user has registered reads as "claimed"; to a maintainer the gloss says how it becomes a name. */
-export async function TrustGloss({ data }: { data: BrainOut }) {
+ * user has registered reads as "claimed"; to a maintainer the gloss says how it becomes a name, unless the page says it
+ * beside its own remedy (`hint={false}`). */
+export async function TrustGloss({ data, hint = true }: { data: BrainOut; hint?: boolean }) {
   const writer = canWrite(data.role);
   const t = await getTranslations("Brain");
   const keys = data.trust_root.filter((k) => k.active);
@@ -24,13 +25,21 @@ export async function TrustGloss({ data }: { data: BrainOut }) {
             <dd>
               <Digest value={data.head.trust_root_digest} />
             </dd>
-            <dt>{t("signedBy")}</dt>
+            <dt>{t("keysInForce")}</dt>
             <dd>
               {keys.length === 0 ? <span className="muted">—</span> : null}
               {keys.map((k) => (
                 <div key={k.fingerprint} style={{ marginBottom: ".3rem" }}>
-                  {k.handle ? <span className="handle">{k.handle}</span> : <span className="muted">{t("claimed")}</span>}{" "}
-                  <span className="muted">{k.subject ?? ""}</span>
+                  {/* who first, then what empireo knows of them: a handle, or a subject the key only claims */}
+                  {k.handle ? (
+                    <>
+                      <span className="handle">{k.handle}</span> <span className="muted">{k.subject ?? ""}</span>
+                    </>
+                  ) : (
+                    <span className="keywho">
+                      <span className="subject">{k.subject ?? ""}</span> <Chip>{t("claimed")}</Chip>
+                    </span>
+                  )}
                   <br />
                   <Digest value={k.fingerprint} n={19} />
                 </div>
@@ -43,7 +52,7 @@ export async function TrustGloss({ data }: { data: BrainOut }) {
               ))}
             </dd>
           </dl>
-          {claimed && writer ? (
+          {claimed && writer && hint ? (
             <p className="note">
               {t.rich("claimedHint", { keys: (chunks) => <Link href="/settings/keys">{chunks}</Link> })}
             </p>

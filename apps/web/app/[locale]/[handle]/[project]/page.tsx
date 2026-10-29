@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BrainRow } from "@/components/BrainRow";
@@ -13,6 +14,12 @@ import { canWrite, getProject } from "@/lib/brains";
 const REGISTRY_HOST = process.env.NEXT_PUBLIC_EMPIREO_REGISTRY_HOST ?? "localhost:5050";
 
 /** A project: its brains, and for members the form that registers a new one and the member list. */
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]">): Promise<Metadata> {
+  const { handle, project } = await params;
+  return { title: `${project} · ${handle}` };
+}
+
 export default async function ProjectPage({ params }: PageProps<"/[locale]/[handle]/[project]">) {
   const { locale, handle, project } = await params;
   setRequestLocale(locale);

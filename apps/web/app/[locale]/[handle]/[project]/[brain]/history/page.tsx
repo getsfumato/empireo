@@ -1,9 +1,11 @@
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
+import { stateKey } from "@/components/AuthenticityStamp";
 import { authKind, Chip } from "@/components/Chip";
 import { Runhead } from "@/components/Runhead";
 import { TrustGloss } from "@/components/TrustGloss";
 import { short } from "@/lib/api";
+import { snapshotAnchor } from "@/lib/format";
 import { getBrain, getHistory } from "@/lib/brains";
 
 export default async function HistoryPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/history">) {
@@ -35,13 +37,17 @@ export default async function HistoryPage({ params }: PageProps<"/[locale]/[hand
               return (
                 <div key={s.digest} style={{ display: "contents" }}>
                   <div className={`dot ${s.digest === headDigest ? "head" : gov ? "gov" : ""}`} />
-                  <div className="row">
+                  <div className="row" id={snapshotAnchor(s.digest)}>
                     <div className="line">
                       <span className="digest" title={s.digest}>
                         <b>{short(s.digest)}</b>
                       </span>
                       <span className="muted">{s.created_at ? format.dateTime(new Date(s.created_at), { dateStyle: "medium", timeStyle: "short" }) : "—"}</span>
-                      {s.authenticity !== "unknown" ? <Chip kind={authKind(s.authenticity)}>{s.authenticity}</Chip> : null}
+                      {authKind(s.authenticity) ? (
+                        <Chip kind={authKind(s.authenticity)}>
+                          <span title={s.authenticity}>{t(`state.${stateKey(s.authenticity)}`)}</span>
+                        </Chip>
+                      ) : null}
                       {s.digest === headDigest ? <Chip>{t("headMarker")}</Chip> : null}
                     </div>
                     <div className="line">

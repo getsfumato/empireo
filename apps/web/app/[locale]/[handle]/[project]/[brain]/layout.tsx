@@ -1,23 +1,32 @@
 import { auth } from "@clerk/nextjs/server";
+import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
 import { BrainTabs } from "@/components/BrainTabs";
 import { InstallStatus } from "@/components/InstallStatus";
 import { apiFetch, type ProposalOut } from "@/lib/api";
 import { canWrite, getBrain } from "@/lib/brains";
 
+/** The tab title names the brain the way the crumbs do, so a row of open brains reads apart. */
+export async function generateMetadata({ params }: LayoutProps<"/[locale]/[handle]/[project]/[brain]">): Promise<Metadata> {
+  const { handle, project, brain } = await params;
+  return { title: `${brain} · ${handle}/${project}` };
+}
+
 export default async function BrainLayout({ children, params }: LayoutProps<"/[locale]/[handle]/[project]/[brain]">) {
   const { locale, handle, project, brain } = await params;
   setRequestLocale(locale);
-  const data = await getBrain(handle, project, brain);
-  const { isAuthenticated } = await auth();
   const base = `/${handle}/${project}/${brain}`;
   const apiPath = `/b/${handle}/${project}/${brain}`;
-  const blocks = data.head ? Object.values(data.head.module_summary).reduce((n, m) => n + (m.block_count ?? 0), 0) : null;
-  const open = data.head ? (await apiFetch<ProposalOut[]>(`${apiPath}/proposals?state=open,planning,planned,blocked`).catch(() => [])).length : null;
+  // the brain is the same cached call the page makes; the open-proposal count streams into the tabs after it
+  const [data, { isAuthenticated }] = await Promise.all([getBrain(handle, project, brain), auth()]);
+  const tabs = { base, historyCount: data.head?.history_count ?? null, canWrite: canWrite(data.role) };
   return (
     <>
-      <BrainTabs base={base} historyCount={data.head?.history_count ?? null} blockCount={blocks} openProposals={open} canWrite={canWrite(data.role)} />
+      <Suspense fallback={<BrainTabs {...tabs} openProposals={null} />}>
+        {data.head ? <TabsWithProposals {...tabs} path={apiPath} /> : <BrainTabs {...tabs} openProposals={null} />}
+      </Suspense>
       {data.head && data.install && data.install.state !== "ready" ? (
         <div className="underbar">
           <div className="in">
@@ -28,4 +37,9 @@ export default async function BrainLayout({ children, params }: LayoutProps<"/[l
       {children}
     </>
   );
+}
+
+async function TabsWithProposals({ path, ...tabs }: { path: string; base: string; historyCount: number | null; canWrite: boolean }) {
+  const proposals = await apiFetch<ProposalOut[]>(`${path}/proposals?state=open,planning,planned,blocked`).catch(() => []);
+  return <BrainTabs {...tabs} openProposals={proposals.length} />;
 }

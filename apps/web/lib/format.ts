@@ -22,3 +22,6 @@ export function payloadTitle(payload: Record<string, unknown>, fallback: string)
   }
   return fallback;
 }
+
+/** The history anchor of a snapshot: the history page gives each entry this id, the overview links to it. */
+export const snapshotAnchor = (digest: string) => `s-${digest.replace(/^sha256:/, "").slice(0, 12)}`;

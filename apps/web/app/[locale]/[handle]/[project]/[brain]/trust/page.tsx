@@ -1,9 +1,9 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { authKind, Chip } from "@/components/Chip";
+import { AuthenticityStamp } from "@/components/AuthenticityStamp";
+import { Chip } from "@/components/Chip";
+import { Digest } from "@/components/Digest";
 import { Runhead } from "@/components/Runhead";
-import { Stamp } from "@/components/Stamp";
-import { short } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 
 export default async function TrustPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/trust">) {
@@ -25,12 +25,7 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/[handle
         </div>
         {head ? (
           <div className="stamps">
-            <Stamp
-              kind={authKind(head.authenticity) || "warn"}
-              label={t("authenticity")}
-              verdict={head.authenticity}
-              why={`${t("signaturesOverHead").toLowerCase()}: ${overHead.length} · ${t("indexVerdict")}`}
-            />
+            <AuthenticityStamp data={data} base={`/${handle}/${project}/${brain}`} keys />
           </div>
         ) : null}
         <div className="entry">
@@ -68,7 +63,8 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/[handle
                         ))}
                       </td>
                       <td className="num">{k.since}</td>
-                      <td>{k.active ? <Chip kind="ok" icon="check">{t("active")}</Chip> : <Chip kind="warn">{t("retired")} {k.retired_from}</Chip>}</td>
+                      <td>{/* in force or retired is a fact about the key, not a verdict: no verdict colour */}
+                        {k.active ? <Chip>{t("active")}</Chip> : <span className="muted">{t("retired")} {k.retired_from}</span>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -128,8 +124,8 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/[handle
         <section>
           <h2 className="sc">{t("trustRoot")}</h2>
           <dl>
-            <dt>digest</dt>
-            <dd className="digest">{head?.trust_root_digest ? short(head.trust_root_digest, 16) + "…" : "—"}</dd>
+            <dt>{t("digest")}</dt>
+            <dd>{head?.trust_root_digest ? <Digest value={head.trust_root_digest} n={16} /> : "—"}</dd>
             <dt>{t("otherSignatures")}</dt>
             <dd>{data.signatures.length - overHead.length}</dd>
           </dl>

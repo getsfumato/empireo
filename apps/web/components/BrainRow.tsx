@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { short, type BrainSummary } from "@/lib/api";
 
+import { stateKey } from "./AuthenticityStamp";
 import { authKind, Chip } from "./Chip";
 
 /** One brain in a project's list: name, visibility, what the head is, the two verdicts as chips. */
@@ -35,7 +36,7 @@ export async function BrainRow({ owner, project, brain }: { owner: string; proje
           <>
             <Chip kind="warn">{t("unverified")}</Chip>
             <Chip kind={authKind(head.authenticity)} icon="key">
-              {head.authenticity}
+              <span title={head.authenticity}>{t(`state.${stateKey(head.authenticity)}`)}</span>
             </Chip>
           </>
         ) : (

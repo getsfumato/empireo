@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
+import { stateKey } from "@/components/AuthenticityStamp";
 import { authKind, Chip } from "@/components/Chip";
 import { CopyCommand } from "@/components/CopyCommand";
 import { Icon } from "@/components/Icon";
@@ -91,9 +92,10 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
                 why={offered.integrity ? t("intactOffered") : t("integrityOfferedWhy")}
               />
               <Stamp
-                kind={authKind(offered.state) || "warn"}
+                kind={authKind(offered.state)}
                 label={tb("authenticity")}
-                verdict={offered.state ?? "unknown"}
+                verdict={tb(`state.${stateKey(offered.state ?? "unknown")}`)}
+                protocol={offered.state ?? "unknown"}
                 why={signers.length ? `${t("signedBy")}: ${signers.join(", ")} · ${t("stance")}` : `${t("unsignedOffered")}${offered.findings.length ? ` (${offered.findings.join(", ")})` : ""}`}
               />
             </div>

@@ -12,7 +12,7 @@ import { Icon } from "./Icon";
 const STATIC = new Set(["new", "onboarding", "projects", "settings", "sign-in", "sign-up"]);
 
 /** The crumbs of the top bar (owner / project / brain), read from the URL so the root layout can hold them, and,
- * inside a brain, the search over that brain. On a phone the owner hides and search becomes one icon link. */
+ * inside a brain, the search over that brain. On a phone the ancestors hide, so the brain's own name always shows, and search becomes one icon link. */
 export function Crumbs() {
   const locale = useLocale();
   const t = useTranslations("Search");
@@ -28,10 +28,16 @@ export function Crumbs() {
         <span className="sep anc" aria-hidden="true">
           /
         </span>
-        {brain ? <Link href={`/${handle}/${project}`}>{project}</Link> : <b aria-current="page">{project}</b>}
+        {brain ? (
+          <Link className="anc" href={`/${handle}/${project}`}>
+            {project}
+          </Link>
+        ) : (
+          <b aria-current="page">{project}</b>
+        )}
         {brain ? (
           <>
-            <span className="sep" aria-hidden="true">
+            <span className="sep anc" aria-hidden="true">
               /
             </span>
             <Link href={base!} aria-current={segments.length === 3 ? "page" : undefined}>

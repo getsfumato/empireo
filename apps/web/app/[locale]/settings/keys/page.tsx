@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { SshKeys, type SshKey } from "@/components/SshKeys";
 import type { Locale } from "@/i18n/routing";
 import { apiFetch } from "@/lib/api";
 import { requireOnboarded } from "@/lib/session";
+
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/settings/keys">): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: (await getTranslations({ locale, namespace: "Keys" }))("heading") };
+}
 
 export default async function KeysPage({ params }: PageProps<"/[locale]/settings/keys">) {
   const { locale } = await params;

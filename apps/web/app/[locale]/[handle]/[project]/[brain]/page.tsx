@@ -1,5 +1,7 @@
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
+import { AuthenticityStamp, stateKey } from "@/components/AuthenticityStamp";
 import { authKind, Chip } from "@/components/Chip";
 import { CopyCommand } from "@/components/CopyCommand";
 import { Digest } from "@/components/Digest";
@@ -9,14 +11,9 @@ import { Stamp } from "@/components/Stamp";
 import { TagSelect } from "@/components/TagSelect";
 import { TrustGloss } from "@/components/TrustGloss";
 import { Link } from "@/i18n/navigation";
-import { MODULES, type BrainOut } from "@/lib/api";
-import { canWrite, getBrain, getHistory } from "@/lib/brains";
-
-/** Who a signature or key reads as: the empireo handle when a registered key matches, else the subject it claims. */
-function signerName(data: BrainOut, fingerprint: string, subject?: string | null): string {
-  const key = data.trust_root.find((k) => k.fingerprint === fingerprint);
-  return key?.handle ? `@${key.handle}` : (subject ?? key?.subject ?? fingerprint.slice(0, 19) + "…");
-}
+import { MODULES } from "@/lib/api";
+import { snapshotAnchor } from "@/lib/format";
+import { authenticityOf, canWrite, getBrain, getHistory } from "@/lib/brains";
 
 /** The repository page: the head as an entry, the two verdict stamps, the five modules, and the gloss. */
 export default async function BrainPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]">) {
@@ -24,6 +21,8 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
   const query = await searchParams;
   setRequestLocale(locale);
   const tag = typeof query.tag === "string" && query.tag ? query.tag : undefined;
+  // the entry and the two stamps need only the brain; the history (who declared the head, the latest snapshots) streams
+  // in after them, so the first facts never wait on it
   const data = await getBrain(handle, project, brain, tag);
   const t = await getTranslations("Brain");
   const format = await getFormatter();
@@ -31,47 +30,21 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
   const head = data.head;
   const snapshot = data.snapshot;
   const writer = canWrite(data.role);
-  const latest = head ? await getHistory(handle, project, brain, 3) : [];
   const install = data.install ?? null;
-  const deep = install?.state === "ready" && install.authenticity?.state ? install.authenticity : null;
+  const auth = authenticityOf(data);
+  const authState = auth.state;
 
-  const authState = deep?.state ?? head?.authenticity ?? "unknown";
-  const signers = deep
-    ? (deep.signatures ?? []).map((s) => {
-        const scopes = (s.claimed_scopes ?? []).join(", ");
-        const who = signerName(data, s.key, s.subject);
-        return scopes ? `${who} (${scopes})` : who;
-      })
-    : (head?.signers ?? []).map((s) => `${signerName(data, s.fingerprint)}${s.scopes.length ? ` (${s.scopes.join(", ")})` : ""}`);
-  const required = deep?.required_scopes ?? [];
-
-  // who made the head, as the snapshot declares it (declared, not vouched: attribution is the authenticity stamp's job)
-  const headEntry = latest.find((s) => s.digest === snapshot?.digest);
-  const actors = (headEntry?.actors ?? []).map((a) => (typeof a === "string" ? a : a.id));
-  const unvouched = (deep?.findings ?? []).some((f) => f.kind === "attribution_unverified");
-
-  /** The authenticity reason, diagnostic rather than descriptive: what the state means for this head, and what the
-   * rest of the chain shows (an unsigned head over a signed history reads differently from a never-signed brain). */
-  function authenticityWhy(state: string): string {
-    const head = data.head!;
-    const signedElsewhere = new Set(data.signatures.filter((s) => s.snapshot_digest !== head.snapshot_digest).map((s) => s.snapshot_digest)).size;
-    const earlier = signedElsewhere ? ` · ${t("signedEarlier", { n: signedElsewhere })}` : "";
-    switch (state) {
-      case "authorized":
-        return `${t("signedOverHead")}: ${signers.join(", ")}${required.length ? ` · ${t("required")} ${required.join(", ")}` : ""}`;
-      case "unsigned":
-        return `${t("unsignedWhy")}${earlier}`;
-      case "attributable":
-        return `${t("attributableWhy")}: ${signers.join(", ")}`;
-      case "unauthorized":
-        return `${t("unauthorizedWhy")}${required.length ? `: ${required.join(", ")}` : ""}`;
-      default:
-        return t("indexVerdict");
-    }
-  }
-
-  const pull = `vitruvio dist pull ${data.pull_reference} --tag ${head?.tag ?? data.brain.default_tag}`;
+  const tagName = head?.tag ?? data.brain.default_tag;
+  const pull = `vitruvio dist pull \\\n  ${data.pull_reference} \\\n  --tag ${tagName}`;
   const push = `vitruvio dist push ${data.pull_reference} --tag ${data.brain.default_tag}`;
+  // the remedy is a command that runs as pasted: the one active key when the trust root holds exactly one, otherwise a
+  // placeholder the shell reads as a word (never <key>, which zsh and bash read as a redirect)
+  const active = data.trust_root.filter((k) => k.active);
+  const signKey = active.length === 1 ? active[0].fingerprint : "KEY_FINGERPRINT";
+  // joined by && so a failed signature never pushes an unsigned head again
+  const sign = `vitruvio --brain ${brain} auth sign ${signKey} && \\\n  vitruvio --brain ${brain} dist push \\\n  ${data.pull_reference} \\\n  --tag ${tagName}`;
+  const remedy = writer && (authState === "unsigned" || authState === "attributable" || authState === "unauthorized");
+  const claimed = active.some((k) => !k.handle);
   const created = snapshot?.created_at ? new Date(snapshot.created_at) : null;
 
   return (
@@ -108,7 +81,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                 ) : null}
               </div>
               <div className="line">
-                <Digest value={snapshot.digest} n={16} bold />
+                <Digest value={snapshot.digest} n={16} bold href={`${base}/history#${snapshotAnchor(snapshot.digest)}`} />
                 <span className="muted">
                   {created ? (
                     <time dateTime={snapshot.created_at!} title={format.dateTime(created, { dateStyle: "medium", timeStyle: "short" })}>
@@ -117,7 +90,17 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                   ) : (
                     "—"
                   )}
-                  {actors.length ? ` · ${t("by")} ${actors.join(", ")}` : ""} · {snapshot.block_count} {t("blocks")} · {t("parentCount", { n: snapshot.parents.length })}
+                  <Suspense fallback={null}>
+                    <DeclaredBy handle={handle} project={project} brain={brain} digest={snapshot.digest} unsigned={authState === "unsigned"} />
+                  </Suspense>
+                  {" · "}
+                  {snapshot.block_count} {t("blocks")} ·{" "}
+                  {/* a merge head: the count leads to the second parent, the one the first-parent line does not show */}
+                  {snapshot.parents.length > 1 ? (
+                    <Link href={`${base}/history#${snapshotAnchor(snapshot.parents[1])}`}>{t("parentCount", { n: snapshot.parents.length })}</Link>
+                  ) : (
+                    t("parentCount", { n: snapshot.parents.length })
+                  )}
                 </span>
               </div>
             </section>
@@ -131,20 +114,28 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                     kind={install.integrity ? "ok" : "bad"}
                     label={t("integrity")}
                     verdict={install.integrity ? t("intact") : t("integrityFailed")}
+                    protocol={`integrity: ${install.integrity ? "true" : "false"}`}
                     why={install.integrity ? t("intactWhy", { n: install.block_count ?? snapshot.block_count }) : t("integrityFailedWhy")}
                   />
                 ) : (
                   <Stamp kind="warn" label={t("integrity")} verdict={t("unverified")} why={t("unverifiedWhy")} />
                 )}
-                <Stamp kind={authKind(authState) || "warn"} label={t("authenticity")} verdict={authState} why={authenticityWhy(authState)} />
+                <AuthenticityStamp data={data} base={base} />
               </div>
-              {writer && (authState === "unsigned" || authState === "attributable" || authState === "unauthorized") ? (
+              {remedy ? (
                 <div className="remedy">
                   <p>{t(`remedy.${authState}`)}</p>
-                  {authState === "unsigned" ? <CopyCommand command="vitruvio auth sign <key> && vitruvio dist push" /> : null}
+                  {authState === "unsigned" ? <CopyCommand command={sign} pre what={t("signCommand")} /> : null}
+                  {authState === "unsigned" && active.length !== 1 ? <p className="note">{t("signKeyHint")}</p> : null}
+                  {claimed ? <p className="note">{t.rich("claimedHint", { keys: (chunks) => <Link href="/settings/keys">{chunks}</Link> })}</p> : null}
                 </div>
               ) : null}
-              {unvouched && actors.length ? <p className="note">{t("actorsUnvouched", { actors: actors.join(", ") })}</p> : null}
+              {/* an unsigned head already says no key vouches for anyone; the actor note only adds news over a signature */}
+              {auth.unvouched && authState !== "unsigned" ? (
+                <Suspense fallback={null}>
+                  <UnvouchedNote handle={handle} project={project} brain={brain} digest={snapshot.digest} />
+                </Suspense>
+              ) : null}
             </section>
             <div className="scroll">
               <table className="tbl stack">
@@ -183,37 +174,33 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
         ) : (
           <div className="empty">
             <h2 className="sc">{t("emptyTitle")}</h2>
-            <p className="read">{data.brain.provider === "external" ? t("emptyExternal") : t("emptyBody")}</p>
-            {data.brain.provider === "external" ? null : <CopyCommand command={push} />}
+            <p className="read">
+              {data.brain.provider === "external" ? t.rich("emptyExternal", { settings: (chunks) => <Link href={`${base}/settings`}>{chunks}</Link> }) : t("emptyBody")}
+            </p>
+            {data.brain.provider === "external" ? null : <CopyCommand command={push} what={t("pushCommand")} />}
           </div>
         )}
       </div>
       <aside className="gloss">
-        <TrustGloss data={data} />
+        <TrustGloss data={data} hint={!remedy} />
         {head ? (
           <section>
             <h2 className="sc">{t("latest")}</h2>
-            <div style={{ display: "grid", gap: ".5rem" }}>
-              {latest.map((s) => (
-                <div className="line" key={s.digest}>
-                  <Digest value={s.digest} n={s.digest === snapshot?.digest ? 16 : 12} bold />
-                  <span className="muted">{s.created_at ? format.dateTime(new Date(s.created_at), { dateStyle: "medium" }) : "—"}</span>
-                  {s.authenticity !== "unknown" ? <Chip kind={authKind(s.authenticity)}>{s.authenticity}</Chip> : null}
-                  {s.digest === snapshot?.digest ? <span className="muted">· {t("headMarker")}</span> : null}
-                </div>
-              ))}
-            </div>
-            <p style={{ marginTop: ".6rem" }}>
+            <Suspense fallback={<p className="muted">{t("loading")}</p>}>
+              <LatestSnapshots handle={handle} project={project} brain={brain} head={snapshot?.digest ?? null} />
+            </Suspense>
+            <p className="more">
               <Link href={`${base}/history`}>
                 {t("allHistory")} · {head.history_count ?? "—"} <Icon name="chev" />
               </Link>
             </p>
           </section>
         ) : null}
-        {head ? (
+        {/* one tag is already named on the head line; the list earns its place when there is a choice */}
+        {head && data.tags.length > 1 ? (
           <section>
             <h2 className="sc">{t("tags")}</h2>
-            <ul style={{ margin: 0, paddingLeft: "1.1rem" }}>
+            <ul className="tags">
               {data.tags.map((tg) => (
                 <li key={tg.tag}>
                   {tg.branch ? <Icon name="branch" /> : null}
@@ -226,10 +213,62 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
         {head ? (
           <section>
             <h2 className="sc">{t("pull")}</h2>
-            <CopyCommand command={pull} />
+            <CopyCommand command={pull} pre what={t("pullCommand")} />
           </section>
         ) : null}
       </aside>
     </main>
+  );
+}
+
+/** The head's actors as the snapshot declares them: declared, not vouched (attribution is the authenticity stamp's job),
+ * and marked unsigned when no signature stands behind the head at all. */
+const headActors = async (handle: string, project: string, brain: string, digest: string) => {
+  const recent = await getHistory(handle, project, brain, 3).catch(() => []);
+  return (recent.find((s) => s.digest === digest)?.actors ?? []).map((a) => (typeof a === "string" ? a : a.id));
+};
+
+async function DeclaredBy({ handle, project, brain, digest, unsigned }: { handle: string; project: string; brain: string; digest: string; unsigned: boolean }) {
+  const t = await getTranslations("Brain");
+  const actors = await headActors(handle, project, brain, digest);
+  if (!actors.length) return null;
+  return (
+    <>
+      {` · ${t("by")} ${actors.join(", ")}`}
+      {unsigned ? ` (${t("unsignedMark")})` : ""}
+    </>
+  );
+}
+
+async function UnvouchedNote({ handle, project, brain, digest }: { handle: string; project: string; brain: string; digest: string }) {
+  const t = await getTranslations("Brain");
+  const actors = await headActors(handle, project, brain, digest);
+  return actors.length ? <p className="note">{t("actorsUnvouched", { actors: actors.join(", ") })}</p> : null;
+}
+
+async function LatestSnapshots({ handle, project, brain, head }: { handle: string; project: string; brain: string; head: string | null }) {
+  const t = await getTranslations("Brain");
+  const format = await getFormatter();
+  const base = `/${handle}/${project}/${brain}`;
+  const latest = await getHistory(handle, project, brain, 3).catch(() => []);
+  return (
+    <ol className="latest">
+      {latest.map((s) => (
+        <li key={s.digest}>
+          <span className="line">
+            <Digest value={s.digest} n={12} bold href={`${base}/history#${snapshotAnchor(s.digest)}`} />
+            {authKind(s.authenticity) ? (
+              <Chip kind={authKind(s.authenticity)}>
+                <span title={s.authenticity}>{t(`state.${stateKey(s.authenticity)}`)}</span>
+              </Chip>
+            ) : null}
+          </span>
+          <span className="muted">
+            {s.created_at ? format.dateTime(new Date(s.created_at), { dateStyle: "medium" }) : "—"}
+            {s.digest === head ? ` · ${t("headMarker")}` : ""}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

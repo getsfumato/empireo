@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Credentials, type Credential } from "@/components/Credentials";
 import type { Locale } from "@/i18n/routing";
 import { apiFetch } from "@/lib/api";
 import { requireOnboarded } from "@/lib/session";
+
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/settings/registries">): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: (await getTranslations({ locale, namespace: "Registries" }))("heading") };
+}
 
 export default async function RegistriesPage({ params }: PageProps<"/[locale]/settings/registries">) {
   const { locale } = await params;

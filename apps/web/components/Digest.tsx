@@ -3,9 +3,14 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-/** A digest or fingerprint cut to `n` characters, with the full value one click (or Enter) away: it copies the whole
- * thing and says so to assistive technology. The cut never hides the value: it is the button's accessible name. */
-export function Digest({ value, n = 12, bold = false }: { value: string; n?: number; bold?: boolean }) {
+import { Link } from "@/i18n/navigation";
+
+import { Icon } from "./Icon";
+
+/** A digest or fingerprint cut to `n` characters, the full value in the title. With `href` the cut is a link (to the
+ * snapshot in the history) and copying is the small button beside it; without, the cut itself copies. Either way the
+ * accessible name is the cut, not the 71 characters: a screen reader announces what a sighted reader sees. */
+export function Digest({ value, n = 12, bold = false, href }: { value: string; n?: number; bold?: boolean; href?: string }) {
   const t = useTranslations("Common");
   const [copied, setCopied] = useState(false);
   const shown = value.replace(/^sha256:/, "").slice(0, n);
@@ -13,14 +18,33 @@ export function Digest({ value, n = 12, bold = false }: { value: string; n?: num
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
+      setTimeout(() => setCopied(false), 1400);
     } catch {
-      /* the full value is still the title and the accessible name */
+      /* the full value is still the title */
     }
   }
+  const text = bold ? <b>{shown}</b> : shown;
+  const status = (
+    <span className="copied" aria-live="polite">
+      {copied ? t("copied") : ""}
+    </span>
+  );
+  if (href) {
+    return (
+      <span className="digest linked">
+        <Link href={href} title={value}>
+          {text}…
+        </Link>
+        <button type="button" className="digcopy" title={value} aria-label={t("copyWhat", { what: `${shown}…` })} onClick={copy}>
+          <Icon name="copy" />
+        </button>
+        {status}
+      </span>
+    );
+  }
   return (
-    <button type="button" className="digest copyable" title={value} aria-label={`${t("copy")} ${value}`} onClick={copy}>
-      {bold ? <b>{shown}</b> : shown}…<span className="copied" aria-live="polite">{copied ? t("copied") : ""}</span>
+    <button type="button" className="digest copyable" title={value} aria-label={t("copyWhat", { what: `${shown}…` })} onClick={copy}>
+      {text}…{status}
     </button>
   );
 }
