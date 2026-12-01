@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from vitruvio.kernel import VitruvioError
 from vitruvio.runtime import report_for
 
@@ -21,16 +23,49 @@ from empireo_api.registries.router import router as registries_router
 from empireo_api.registry_events.router import router as registry_events_router
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.registry_token.router import router as registry_token_router
-from empireo_api.settings import scrub_environment, settings
+from empireo_api.settings import enforce_hook_secret, scrub_environment, settings
 from empireo_api.ssh_keys.router import router as ssh_keys_router
 from empireo_api.tokens.router import router as tokens_router
 from empireo_api.users.router import router as users_router
 
 log = logging.getLogger("empireo")
 
+# A probe must fail fast. Connection refused returns immediately; a black-holed host hits this ceiling.
+READY_DB_TIMEOUT_SECONDS = 2.0
+
+
+async def postgres_status() -> str:
+    """`ok` when `SELECT 1` returns, `fail` otherwise. The body never includes the error or the URL."""
+    from empireo_api.db.session import engine
+
+    try:
+        async def ping() -> None:
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
+
+        await asyncio.wait_for(ping(), READY_DB_TIMEOUT_SECONDS)
+    except Exception:
+        log.warning("readiness check failed: postgres")
+        return "fail"
+    return "ok"
+
+
+def signing_key_status(app: FastAPI) -> str:
+    """`ok` when the registry signing key is loaded and can publish its public half."""
+    key = getattr(app.state, "token_signing_key", None)
+    if not isinstance(key, SigningKey):
+        return "fail"
+    try:
+        key.jwks()
+    except Exception:
+        log.warning("readiness check failed: signing_key")
+        return "fail"
+    return "ok"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    enforce_hook_secret(settings.env, settings.registry_hook_secret)
     removed = scrub_environment()
     if removed:
         log.warning("scrubbed process-global registry variables: %s", ", ".join(removed))
@@ -57,8 +92,16 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/health/ready")
-    async def ready() -> dict[str, str]:
-        return {"status": "ok"}
+    async def ready(request: Request) -> JSONResponse:
+        checks = {
+            "postgres": await postgres_status(),
+            "signing_key": signing_key_status(request.app),
+        }
+        status = "ok" if all(value == "ok" for value in checks.values()) else "fail"
+        return JSONResponse(
+            status_code=200 if status == "ok" else 503,
+            content={"status": status, "checks": checks},
+        )
 
     @app.exception_handler(VitruvioError)
     async def vitruvio_error(_request: Request, error: VitruvioError) -> JSONResponse:
