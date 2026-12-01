@@ -53,7 +53,7 @@ export default async function HistoryPage({ params }: PageProps<"/[locale]/[hand
                     <div className="line">
                       <span className="muted">
                         {t("parents")}:{" "}
-                        {s.parents.length === 0 ? "genesis" : s.parents.map((p) => (
+                        {s.parents.length === 0 ? t("historyGenesis") : s.parents.map((p) => (
                           <span className="digest" title={p} key={p} style={{ marginRight: ".4rem" }}>
                             {short(p)}
                           </span>
@@ -67,7 +67,11 @@ export default async function HistoryPage({ params }: PageProps<"/[locale]/[hand
                           {s.actors.map((a) => (typeof a === "object" && a && "id" in a ? String((a as { id: string }).id) : String(a))).join(", ")}
                         </span>
                       ) : null}
-                      {s.integrity === false ? <Chip kind="bad">integrity failed</Chip> : null}
+                      {s.integrity === false ? (
+                        <Chip kind="bad">
+                          <span title="integrity: false">{t("historyIntegrityFailed")}</span>
+                        </Chip>
+                      ) : null}
                       {s.labels && Object.keys(s.labels).length ? (
                         <span className="muted" style={{ overflowWrap: "anywhere" }}>
                           {Object.entries(s.labels)
