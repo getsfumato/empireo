@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     port: int = 8000
     database_url: str = "postgresql+asyncpg://empireo:empireo@localhost:5432/empireo"
     redis_url: str = "redis://localhost:6379/0"
+    # How long a worker may hold an install or index lock. Expiry mid-run fails the row.
+    job_lock_ttl_ms: int = 10 * 60 * 1000
 
     # Brain reader
     cache_dir: Path = Field(default=Path(".empireo-cache"), description="Where installed brains live")

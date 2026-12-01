@@ -11,8 +11,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from empireo_api.brains.clients import RegistryAccess, RegistryRefused, access_for
-from empireo_api.brains.reader.service import InstallRefused, install, install_root, open_service
+from empireo_api.brains.reader.service import install_root, open_service
 from empireo_api.db import Brain, BrainHead, BrainInstall, SessionLocal
 from empireo_api.db.base import utcnow
 from empireo_api.registry_token.keys import SigningKey
@@ -20,7 +19,6 @@ from empireo_api.settings import settings
 
 log = logging.getLogger("empireo.reader")
 
-_tasks: dict[str, asyncio.Task] = {}
 _services: dict[str, Any] = {}
 _service_locks: dict[str, asyncio.Lock] = {}
 
@@ -50,37 +48,21 @@ async def ensure_install(
         row.last_used_at = utcnow()
         await session.commit()
         return row
-    if row.state in ("planned", "failed", "evicted") or (row.state == "installing" and manifest_digest not in _tasks):
-        row.state = "installing"
-        row.error = None
+    # `installing` means a worker already has the job, or startup recovery will re-enqueue it.
+    if row.state == "installing":
+        return row
+    if key is None:
+        row.state = "failed"
+        row.error = {"code": "token_key_missing", "message": "the registry token key is not configured"}
         await session.commit()
-        task = _tasks.get(manifest_digest)
-        if task is None or task.done():
-            try:
-                access = await access_for(session, brain, key)
-            except RegistryRefused as exc:
-                row.state = "failed"
-                row.error = {"code": exc.code, "message": str(exc)}
-                await session.commit()
-                return row
-            _tasks[manifest_digest] = asyncio.create_task(_run(access, tag, manifest_digest))
+        return row
+    row.state = "installing"
+    row.error = None
+    await session.commit()
+    from empireo_api.jobs import queue_install
+
+    await queue_install(manifest_digest)
     return row
-
-
-async def _run(access: RegistryAccess, tag: str, manifest_digest: str) -> None:
-    repository = access.display
-    try:
-        outcome = await asyncio.to_thread(install, access, tag, manifest_digest)
-    except InstallRefused as exc:
-        await _finish(manifest_digest, error={"code": exc.code, "message": str(exc)})
-        return
-    except Exception as exc:  # noqa: BLE001 - recorded on the row, never lost
-        log.exception("install of %s failed", repository)
-        await _finish(
-            manifest_digest, error={"code": "install_failed", "kind": type(exc).__name__, "message": str(exc)[:1000]}
-        )
-        return
-    await _finish(manifest_digest, outcome=outcome)
 
 
 async def _finish(manifest_digest: str, outcome: Any = None, error: dict[str, Any] | None = None) -> None:
@@ -109,8 +91,6 @@ async def _finish(manifest_digest: str, outcome: Any = None, error: dict[str, An
                 ]
             row.last_used_at = utcnow()
             await session.commit()
-    _tasks.pop(manifest_digest, None)
-    # In this process until the arq worker (#8) owns install, index, and this sweep.
     await evict_if_needed()
 
 
@@ -122,6 +102,9 @@ async def service_for(row: BrainInstall) -> Any:
         if service is None:
             service = await asyncio.to_thread(open_service, Path(row.path))
             _services[row.manifest_digest] = service
+    from empireo_api.locks import note_open
+
+    await note_open(row.manifest_digest)
     return service
 
 
@@ -175,8 +158,14 @@ def _remove_tree(path: str) -> bool:
 
 
 async def _protected_digests(session: AsyncSession) -> set[str]:
-    """Open installs, and every head of a hosted brain. External heads are not protected."""
-    protected = set(_services) | set(_tasks)
+    """Open installs in this process, installs another process marked open, and hosted heads.
+
+    External heads are not protected. The worker does not share `_services` with the API; the Redis
+    open-key is how a read in the API stays off the eviction list.
+    """
+    from empireo_api.locks import open_digests
+
+    protected = set(_services) | await open_digests()
     rows = await session.execute(
         select(BrainHead.manifest_digest).join(Brain, Brain.id == BrainHead.brain_id).where(Brain.provider == "hosted")
     )
@@ -187,7 +176,7 @@ async def _protected_digests(session: AsyncSession) -> set[str]:
 async def evict_if_needed(session: AsyncSession | None = None) -> list[str]:
     """Drop the oldest unused installs until the cache is within `settings.cache_max_bytes`.
 
-    In this process until the arq worker (#8) owns the sweep. A missing directory is skipped, not an error.
+    The worker calls this after an install and when it starts. A missing directory is skipped, not an error.
     """
 
     async def _run(bound: AsyncSession) -> list[str]:

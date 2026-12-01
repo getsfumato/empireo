@@ -102,7 +102,7 @@ async def open_proposal(
     session.add(p)
     await session.commit()
     await session.refresh(p)
-    schedule_plan(p, getattr(request.app.state, "token_signing_key", None))
+    await schedule_plan(p, getattr(request.app.state, "token_signing_key", None))
     return await _out(session, p)
 
 
@@ -129,7 +129,7 @@ async def replan(
     p.state = "planning"
     p.error = None
     await session.commit()
-    schedule_plan(p, getattr(request.app.state, "token_signing_key", None))
+    await schedule_plan(p, getattr(request.app.state, "token_signing_key", None))
     return await _out(session, p)
 
 

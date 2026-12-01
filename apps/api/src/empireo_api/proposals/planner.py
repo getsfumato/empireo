@@ -33,8 +33,6 @@ from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
 
 log = logging.getLogger("empireo.proposals")
-_locks: dict[str, asyncio.Lock] = {}
-_tasks: dict[str, asyncio.Task] = {}
 
 
 def workspace_for(proposal_id: Any) -> Path:
@@ -153,75 +151,70 @@ def _plan_blocking(
 
 
 async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningKey | None) -> Proposal:
-    """Blocking work in a thread; the proposal row carries the outcome. Serialized per proposal."""
-    lock = _locks.setdefault(str(proposal.id), asyncio.Lock())
-    async with lock:
-        brain = await session.get(Brain, proposal.target_brain_id)
-        head = (
-            next(
-                (h for h in brain.heads if h.branch == proposal.target_branch or h.tag == proposal.target_branch), None
-            )
-            if brain
-            else None
-        )
-        if brain is None or head is None:
-            proposal.state = "failed"
-            proposal.error = {"code": "no_target_head", "message": "the target branch has nothing published"}
-            await session.commit()
-            return proposal
-        install = await ensure_install(session, brain, head.tag, head.manifest_digest, key)
-        if install.state != "ready":
-            from empireo_api.brains.reader import cache
-
-            task = cache._tasks.get(head.manifest_digest)
-            if task is not None:
-                await task
-            install = await get_install(session, head.manifest_digest)
-            await session.refresh(install)
-        if install is None or install.state != "ready":
-            proposal.state = "failed"
-            proposal.error = {
-                "code": "target_not_installed",
-                "message": (install.error or {}).get("message", "the target could not be installed")
-                if install
-                else "no install",
-            }
-            await session.commit()
-            return proposal
-        try:
-            source = await source_access(session, proposal.source_repository, key)
-        except RegistryRefused as exc:
-            proposal.state = "failed"
-            proposal.error = {"code": exc.code, "message": str(exc)}
-            await session.commit()
-            return proposal
-        refresh = proposal.target_head_digest_at_plan != head.snapshot_digest
-        try:
-            outcome = await asyncio.to_thread(
-                _plan_blocking, workspace_for(proposal.id), Path(install.path), source, proposal.source_tag, refresh
-            )
-        except Exception as exc:  # noqa: BLE001 - recorded, never lost
-            log.exception("planning proposal %s failed", proposal.id)
-            proposal.state = "failed"
-            proposal.error = {"code": "plan_failed", "kind": type(exc).__name__, "message": str(exc)[:1000]}
-            await session.commit()
-            return proposal
-        proposal.source_snapshot_digest = outcome["theirs"]
-        proposal.target_head_digest_at_plan = head.snapshot_digest
-        proposal.error = None
-        proposal.planned_at = utcnow()
-        if outcome["contained"]:
-            proposal.state = "merged"
-            proposal.merged_snapshot_digest = head.snapshot_digest
-            proposal.closed_at = utcnow()
-        else:
-            proposal.plan = outcome["plan"]
-            proposal.authenticity = outcome["auth"]
-            proposal.plan_summary = outcome["summary"]
-            proposal.ancestor_digest = outcome["summary"].get("ancestor")
-            proposal.state = "blocked" if outcome["summary"].get("is_blocked") else "planned"
+    """Blocking work in a thread; the proposal row carries the outcome. The worker serializes plans."""
+    brain = await session.get(Brain, proposal.target_brain_id)
+    head = (
+        next((h for h in brain.heads if h.branch == proposal.target_branch or h.tag == proposal.target_branch), None)
+        if brain
+        else None
+    )
+    if brain is None or head is None:
+        proposal.state = "failed"
+        proposal.error = {"code": "no_target_head", "message": "the target branch has nothing published"}
         await session.commit()
         return proposal
+    install = await ensure_install(session, brain, head.tag, head.manifest_digest, key)
+    if install.state != "ready":
+        from empireo_api.jobs import run_install
+
+        await run_install(install.manifest_digest)
+        install = await get_install(session, head.manifest_digest)
+        if install is not None:
+            await session.refresh(install)
+    if install is None or install.state != "ready":
+        proposal.state = "failed"
+        proposal.error = {
+            "code": "target_not_installed",
+            "message": (install.error or {}).get("message", "the target could not be installed")
+            if install
+            else "no install",
+        }
+        await session.commit()
+        return proposal
+    try:
+        source = await source_access(session, proposal.source_repository, key)
+    except RegistryRefused as exc:
+        proposal.state = "failed"
+        proposal.error = {"code": exc.code, "message": str(exc)}
+        await session.commit()
+        return proposal
+    refresh = proposal.target_head_digest_at_plan != head.snapshot_digest
+    try:
+        outcome = await asyncio.to_thread(
+            _plan_blocking, workspace_for(proposal.id), Path(install.path), source, proposal.source_tag, refresh
+        )
+    except Exception as exc:  # noqa: BLE001 - recorded, never lost
+        log.exception("planning proposal %s failed", proposal.id)
+        proposal.state = "failed"
+        proposal.error = {"code": "plan_failed", "kind": type(exc).__name__, "message": str(exc)[:1000]}
+        await session.commit()
+        return proposal
+    proposal.source_snapshot_digest = outcome["theirs"]
+    proposal.target_head_digest_at_plan = head.snapshot_digest
+    proposal.error = None
+    proposal.planned_at = utcnow()
+    if outcome["contained"]:
+        proposal.state = "merged"
+        proposal.merged_snapshot_digest = head.snapshot_digest
+        proposal.closed_at = utcnow()
+    else:
+        proposal.plan = outcome["plan"]
+        proposal.authenticity = outcome["auth"]
+        proposal.plan_summary = outcome["summary"]
+        proposal.ancestor_digest = outcome["summary"].get("ancestor")
+        proposal.state = "blocked" if outcome["summary"].get("is_blocked") else "planned"
+    await session.commit()
+    return proposal
 
 
 async def plan_in_background(proposal_id: Any, key: SigningKey | None) -> None:
@@ -233,13 +226,14 @@ async def plan_in_background(proposal_id: Any, key: SigningKey | None) -> None:
             await plan_proposal(session, proposal, key)
         except Exception:  # noqa: BLE001
             log.exception("proposal %s", proposal_id)
-    _tasks.pop(str(proposal_id), None)
 
 
-def schedule_plan(proposal: Proposal, key: SigningKey | None) -> None:
-    task = _tasks.get(str(proposal.id))
-    if task is None or task.done():
-        _tasks[str(proposal.id)] = asyncio.create_task(plan_in_background(proposal.id, key))
+async def schedule_plan(proposal: Proposal, key: SigningKey | None) -> None:
+    """Enqueue the plan. The worker loads the signing key; `key` stays so callers can pass the request key."""
+    del key
+    from empireo_api.jobs import queue_plan
+
+    await queue_plan(str(proposal.id))
 
 
 def discard_workspace(proposal_id: Any) -> None:

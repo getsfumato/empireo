@@ -389,26 +389,17 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
     return heads
 
 
-_locks: dict[str, asyncio.Lock] = {}
-
-
-def _lock_for(repository: str) -> asyncio.Lock:
-    lock = _locks.get(repository)
-    if lock is None:
-        lock = _locks[repository] = asyncio.Lock()
-    return lock
-
-
 async def index_brain(
     session: AsyncSession, brain: Brain, key: SigningKey | None, tags: list[str] | None = None
 ) -> IndexResult:
-    """Fetch in a thread, then apply. `tags=None` indexes every tag the repository publishes. One index per
-    repository at a time: a push arrives as several notifications (the manifest, each signature referrer) and
-    they must not race each other into duplicate rows."""
+    """Fetch in a thread, then apply. `tags=None` indexes every tag the repository publishes.
+
+    The worker holds a Redis lock per repository around this call so two jobs cannot write the same
+    brain at once. The synchronous sync and link routes call it directly for one request.
+    """
     access = await access_for(session, brain, key)
-    async with _lock_for(brain.repository):
-        result = await asyncio.to_thread(fetch_index, access, tags)
-        await apply_index(session, brain, result)
+    result = await asyncio.to_thread(fetch_index, access, tags)
+    await apply_index(session, brain, result)
     if result.errors:
         log.warning("index of %s had errors: %s", brain.repository, result.errors)
     return result

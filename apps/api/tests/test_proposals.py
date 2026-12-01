@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from empireo_api.brains.indexer import apply_index
 from empireo_api.db import Brain, Proposal
@@ -50,13 +52,21 @@ async def world(client, auth, session_factory, monkeypatch):
         await session.commit()
         return proposal
 
+    background: list[asyncio.Task] = []
+
+    async def schedule(proposal, key):
+        background.append(asyncio.create_task(planner.plan_in_background(proposal.id, key)))
+
     monkeypatch.setattr(planner, "plan_proposal", fake_plan)
+    monkeypatch.setattr(planner, "schedule_plan", schedule)
+    # The router binds the name at import, so the request path has to see the same stand-in.
+    monkeypatch.setattr(proposals_router, "schedule_plan", schedule)
     monkeypatch.setattr(planner, "SessionLocal", session_factory)  # background work must see the test database
-    return {"alice": alice, "bob": bob, "carol": carol, "planned": planned}
+    return {"alice": alice, "bob": bob, "carol": carol, "planned": planned, "background": background}
 
 
-async def drain():
-    for task in list(planner._tasks.values()):
+async def drain(world):
+    for task in list(world["background"]):
         await task
 
 
@@ -88,7 +98,7 @@ async def test_open_plan_and_close(client, world):
     )
     assert r.status_code == 201, r.text
     assert r.json()["number"] == 1 and r.json()["state"] == "planning" and r.json()["opened_by"] == "bob"
-    await drain()
+    await drain(world)
     assert world["planned"]
     detail = (await client.get(f"{base}/1")).json()
     assert detail["state"] == "planned" and detail["plan_summary"]["modules"]["semantic"]["added_by_them"] == 4
@@ -100,7 +110,7 @@ async def test_open_plan_and_close(client, world):
     assert (await client.post(f"{base}/1/close", headers=carol)).status_code == 403
     r = await client.post(f"{base}/1/plan", headers=bob)
     assert r.status_code == 202 and r.json()["state"] == "planning"
-    await drain()
+    await drain(world)
     assert (await client.get(f"{base}/1")).json()["state"] == "planned"
     r = await client.post(f"{base}/1/close", headers=bob)
     assert r.status_code == 200 and r.json()["state"] == "closed"
@@ -112,7 +122,7 @@ async def test_push_containing_the_offer_merges(client, world, session_factory):
     base = "/api/b/alice/facultad/simulacion/proposals"
     src = f"{settings.registry_host}/bob/facultad-simulacion"
     assert (await client.post(base, json={"title": "t", "source_repository": src}, headers=bob)).status_code == 201
-    await drain()
+    await drain(world)
     # alice pushes a head whose history layer contains the offered snapshot
     res = result()
     res.snapshots[OFFERED] = res.snapshots[HEAD]

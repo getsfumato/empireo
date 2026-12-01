@@ -51,6 +51,26 @@ services:
       timeout: 3s
       retries: 10
 
+  # Opt-in: `docker compose --profile worker up worker`. The usual path is the host command in apps/api/README.md.
+  # The image expects this repo at /src and the sibling vitruvio checkout mounted at /vitruvio.
+  worker:
+    image: ghcr.io/astral-sh/uv:python3.11-bookworm-slim
+    profiles: ["worker"]
+    working_dir: /src
+    command: ["uv", "run", "--project", "apps/api", "arq", "empireo_api.jobs.WorkerSettings"]
+    environment:
+      EMPIREO_DATABASE_URL: postgresql+asyncpg://empireo:empireo@postgres:5432/empireo
+      EMPIREO_REDIS_URL: redis://redis:6379/0
+      EMPIREO_ENV: development
+    volumes:
+      - ..:/src
+      - ../../vitruvio:/vitruvio
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   postgres-data:
   redis-data:
