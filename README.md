@@ -44,7 +44,9 @@ npx -y clerk@latest env pull
 ```
 
 Linking brains from Docker Hub or GHCR with a saved token needs `EMPIREO_CREDENTIAL_KEY` in `apps/api/.env` (a
-Fernet key; see `apps/api/.env.example`).
+Fernet key; see `apps/api/.env.example`). `EMPIREO_ENV` defaults to `development`. Set it to anything else only
+together with an `EMPIREO_REGISTRY_HOOK_SECRET` that is not the development default; otherwise the API refuses
+to start.
 
 Commits follow Conventional Commits and carry no attribution lines; see `adr/0001-commit-policy.md`.
 
