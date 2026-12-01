@@ -96,8 +96,8 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                 <thead>
                   <tr>
                     <th>{t("source")}</th>
-                    <th>media</th>
-                    <th className="num">size</th>
+                    <th>{t("media")}</th>
+                    <th className="num">{t("size")}</th>
                   </tr>
                 </thead>
                 <tbody>
