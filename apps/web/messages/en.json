@@ -293,6 +293,8 @@
     "sources": "sources",
     "unclassified": "Unclassified",
     "source": "Source",
+    "media": "media",
+    "size": "size",
     "pick": "Pick a class"
   },
   "Search": {
