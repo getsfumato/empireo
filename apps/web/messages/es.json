@@ -162,6 +162,8 @@
     "pull": "Traer este brain",
     "snapshots": "snapshots",
     "historyLede": "Cada snapshot nombra a sus padres por digest; la cadena es la prueba del orden. El primer padre es la historia sobre la que se hizo un cambio.",
+    "historyGenesis": "génesis",
+    "historyIntegrityFailed": "integridad fallida",
     "noHistory": "Todavía no viajó historia.",
     "headMarker": "head",
     "trustLede": "Las claves autorizadas a firmar este brain viajan dentro de cada snapshot. El verificador hace una pregunta por firma: ¿estaba esta clave autorizada, con el scope que el cambio requería, en esta posición de la cadena?",

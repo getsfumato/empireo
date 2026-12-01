@@ -43,7 +43,7 @@ export default async function BlockPage({ params }: PageProps<"/[locale]/[handle
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="INFERNO · V" plate="folio" />
+        <Runhead head="SATURNO" plate="folio" />
         {block ? (
           <div className="marginal">
             <Link href={`${base}/modules/${block.memory_type}`}>

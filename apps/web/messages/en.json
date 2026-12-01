@@ -162,6 +162,8 @@
     "pull": "Pull this brain",
     "snapshots": "snapshots",
     "historyLede": "Every snapshot names its parents by digest; the chain is the proof of order. The first parent is the history a change was made onto.",
+    "historyGenesis": "genesis",
+    "historyIntegrityFailed": "integrity failed",
     "noHistory": "No history has travelled yet.",
     "headMarker": "head",
     "trustLede": "The keys authorised to sign for this brain travel inside every snapshot. A verifier asks one question per signature: was this key authorised, with the scope the change required, at this position in the chain?",
