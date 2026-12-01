@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
 import pytest
 from empireo_api.brains.indexer import apply_index
 from empireo_api.brains.reader import cache
 from empireo_api.brains.reader import router as reader_router
-from empireo_api.db import Brain, BrainInstall
+from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
+from empireo_api.settings import settings
 from sqlalchemy import select
 
 from tests.test_index import HEAD, result
@@ -241,3 +245,163 @@ async def test_deep_routes_need_an_install(client, auth, session_factory):
     finally:
         cache._run = cache_run  # type: ignore[assignment]
     assert calls and calls[0][1] == "latest"
+
+
+def _digest(n: int) -> str:
+    return "sha256:" + f"{n:02x}" * 32
+
+
+def _plant(path: Path, n: int) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "blob").write_bytes(b"x" * n)
+
+
+async def _hosted(session, *, slug: str, provider: str, digest: str) -> None:
+    user = User(clerk_user_id=f"user-{slug}-{provider}", handle=f"{slug}{provider}"[:39])
+    session.add(user)
+    await session.flush()
+    project = Project(owner_user_id=user.id, slug="p", name="P")
+    session.add(project)
+    await session.flush()
+    brain = Brain(project_id=project.id, slug="b", repository=f"localhost/{slug}/{provider}", provider=provider)
+    session.add(brain)
+    await session.flush()
+    session.add(
+        BrainHead(
+            brain_id=brain.id,
+            tag="latest",
+            manifest_digest=digest,
+            snapshot_digest=_digest(9),
+            module_summary={},
+        )
+    )
+
+
+def _install(path: Path, digest: str, *, when: datetime, size: int | None, state: str = "ready") -> BrainInstall:
+    return BrainInstall(
+        manifest_digest=digest,
+        repository="localhost/cache/p-b",
+        tag="latest",
+        path=str(path),
+        state=state,
+        disk_bytes=size,
+        snapshot_digest=_digest(9),
+        last_used_at=when,
+    )
+
+
+async def test_evicts_oldest_unused_and_keeps_the_hosted_head(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_max_bytes", 100)
+    old = datetime(2020, 1, 1, tzinfo=UTC)
+    newer = old + timedelta(days=1)
+    head = _digest(1)
+    other = _digest(2)
+    head_dir = tmp_path / "head"
+    other_dir = tmp_path / "other"
+    _plant(head_dir, 80)
+    _plant(other_dir, 80)
+    async with session_factory() as session:
+        await _hosted(session, slug="hosted", provider="hosted", digest=head)
+        session.add(_install(head_dir, head, when=old, size=80))
+        session.add(_install(other_dir, other, when=newer, size=80))
+        await session.commit()
+        evicted = await cache.evict_if_needed(session)
+        assert evicted == [other]
+        assert not other_dir.exists() and head_dir.exists()
+        kept = await session.get(BrainInstall, head)
+        gone = await session.get(BrainInstall, other)
+        assert kept is not None and kept.state == "ready"
+        assert gone is not None and gone.state == "evicted"
+
+
+async def test_evicts_skips_an_open_install(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_max_bytes", 50)
+    old = datetime(2020, 1, 1, tzinfo=UTC)
+    busy = _digest(3)
+    free = _digest(4)
+    busy_dir = tmp_path / "busy"
+    free_dir = tmp_path / "free"
+    _plant(busy_dir, 40)
+    _plant(free_dir, 40)
+    cache._services[busy] = object()
+    try:
+        async with session_factory() as session:
+            session.add(_install(busy_dir, busy, when=old, size=40))
+            session.add(_install(free_dir, free, when=old + timedelta(days=1), size=40))
+            await session.commit()
+            evicted = await cache.evict_if_needed(session)
+        assert evicted == [free]
+        assert busy_dir.exists() and not free_dir.exists()
+        assert busy in cache._services
+    finally:
+        cache._services.pop(busy, None)
+
+
+async def test_missing_directory_is_not_deleted_blindly(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_max_bytes", 10)
+    missing = tmp_path / "gone"
+    known = tmp_path / "known"
+    _plant(known, 40)
+    async with session_factory() as session:
+        session.add(_install(missing, _digest(5), when=datetime(2020, 1, 1, tzinfo=UTC), size=None))
+        session.add(
+            _install(known, _digest(6), when=datetime(2020, 1, 2, tzinfo=UTC), size=40)
+        )
+        await session.commit()
+        evicted = await cache.evict_if_needed(session)
+        assert evicted == [_digest(6)]
+        row = await session.get(BrainInstall, _digest(5))
+        assert row is not None and row.state == "ready"
+
+
+async def test_null_disk_bytes_uses_the_directory_size(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_max_bytes", 10)
+    path = tmp_path / "measured"
+    _plant(path, 40)
+    digest = _digest(7)
+    async with session_factory() as session:
+        session.add(_install(path, digest, when=datetime(2020, 1, 1, tzinfo=UTC), size=None))
+        await session.commit()
+        evicted = await cache.evict_if_needed(session)
+        assert evicted == [digest]
+        assert not path.exists()
+
+
+async def test_external_head_is_not_protected(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_max_bytes", 10)
+    path = tmp_path / "external"
+    _plant(path, 40)
+    digest = _digest(8)
+    async with session_factory() as session:
+        await _hosted(session, slug="ext", provider="external", digest=digest)
+        session.add(_install(path, digest, when=datetime(2020, 1, 1, tzinfo=UTC), size=40))
+        await session.commit()
+        assert await cache.evict_if_needed(session) == [digest]
+
+
+async def test_finish_sweeps_the_cache(session_factory, monkeypatch):
+    calls: list[str] = []
+
+    async def spy(session=None):
+        calls.append("sweep")
+        return []
+
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
+    monkeypatch.setattr(cache, "evict_if_needed", spy)
+    await cache._finish("sha256:" + "00" * 32, error={"code": "x", "message": "y"})
+    assert calls == ["sweep"]
+
+
+async def test_startup_sweeps_the_cache(monkeypatch):
+    from empireo_api.main import create_app
+
+    calls: list[str] = []
+
+    async def spy(session=None):
+        calls.append("sweep")
+        return []
+
+    monkeypatch.setattr("empireo_api.main.evict_if_needed", spy)
+    app = create_app()
+    async with app.router.lifespan_context(app):
+        assert calls == ["sweep"]
