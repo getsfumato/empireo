@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import shutil
+from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.brains.clients import RegistryAccess, RegistryRefused, access_for
 from empireo_api.brains.reader.service import InstallRefused, install, install_root, open_service
-from empireo_api.db import Brain, BrainInstall, SessionLocal
+from empireo_api.db import Brain, BrainHead, BrainInstall, SessionLocal
 from empireo_api.db.base import utcnow
 from empireo_api.registry_token.keys import SigningKey
+from empireo_api.settings import settings
 
 log = logging.getLogger("empireo.reader")
 
@@ -82,31 +86,32 @@ async def _run(access: RegistryAccess, tag: str, manifest_digest: str) -> None:
 async def _finish(manifest_digest: str, outcome: Any = None, error: dict[str, Any] | None = None) -> None:
     async with SessionLocal() as session:
         row = await session.get(BrainInstall, manifest_digest)
-        if row is None:
-            return
-        if error is not None:
-            row.state = "failed"
-            row.error = error
-        else:
-            row.state = "ready"
-            row.error = None
-            row.snapshot_digest = outcome.snapshot_digest
-            row.fetch_bytes = outcome.fetch_bytes
-            row.disk_bytes = outcome.disk_bytes
-            row.block_count = outcome.block_count
-            row.integrity = outcome.integrity
-            row.roots = outcome.roots
-            row.verified_at = utcnow()
-            row.authenticity = outcome.authenticity
-            row.attribution = outcome.attribution
-            row.signature_refs = [
-                s.get("record") or s.get("key")
-                for s in (outcome.authenticity.get("signatures") or [])
-                if isinstance(s, dict)
-            ]
-        row.last_used_at = utcnow()
-        await session.commit()
+        if row is not None:
+            if error is not None:
+                row.state = "failed"
+                row.error = error
+            else:
+                row.state = "ready"
+                row.error = None
+                row.snapshot_digest = outcome.snapshot_digest
+                row.fetch_bytes = outcome.fetch_bytes
+                row.disk_bytes = outcome.disk_bytes
+                row.block_count = outcome.block_count
+                row.integrity = outcome.integrity
+                row.roots = outcome.roots
+                row.verified_at = utcnow()
+                row.authenticity = outcome.authenticity
+                row.attribution = outcome.attribution
+                row.signature_refs = [
+                    s.get("record") or s.get("key")
+                    for s in (outcome.authenticity.get("signatures") or [])
+                    if isinstance(s, dict)
+                ]
+            row.last_used_at = utcnow()
+            await session.commit()
     _tasks.pop(manifest_digest, None)
+    # In this process until the arq worker (#8) owns install, index, and this sweep.
+    await evict_if_needed()
 
 
 async def service_for(row: BrainInstall) -> Any:
@@ -115,8 +120,6 @@ async def service_for(row: BrainInstall) -> Any:
     async with lock:
         service = _services.get(row.manifest_digest)
         if service is None:
-            from pathlib import Path
-
             service = await asyncio.to_thread(open_service, Path(row.path))
             _services[row.manifest_digest] = service
     return service
@@ -129,3 +132,92 @@ async def run(service: Any, method: str, *args: Any, **kwargs: Any) -> Any:
 
 def forget(manifest_digest: str) -> None:
     _services.pop(manifest_digest, None)
+
+
+def _known_bytes(row: BrainInstall) -> int | None:
+    """Recorded size, or the directory measured now. None when a ready install cannot be measured."""
+    if row.disk_bytes is not None:
+        return int(row.disk_bytes)
+    measured = _measure(Path(row.path))
+    if measured is None and row.state == "ready":
+        return None
+    return measured
+
+
+def _measure(path: Path) -> int | None:
+    try:
+        if not path.exists():
+            return None
+        if path.is_file():
+            return path.stat().st_size
+        total = 0
+        for child in path.rglob("*"):
+            if child.is_file():
+                total += child.stat().st_size
+        return total
+    except OSError:
+        return None
+
+
+def _remove_tree(path: str) -> bool:
+    target = Path(path)
+    try:
+        if not target.exists():
+            return True
+        if target.is_dir() and not target.is_symlink():
+            shutil.rmtree(target)
+        else:
+            target.unlink()
+    except OSError:
+        log.warning("could not remove install directory %s", target)
+        return False
+    return True
+
+
+async def _protected_digests(session: AsyncSession) -> set[str]:
+    """Open installs, and every head of a hosted brain. External heads are not protected."""
+    protected = set(_services) | set(_tasks)
+    rows = await session.execute(
+        select(BrainHead.manifest_digest).join(Brain, Brain.id == BrainHead.brain_id).where(Brain.provider == "hosted")
+    )
+    protected.update(rows.scalars())
+    return protected
+
+
+async def evict_if_needed(session: AsyncSession | None = None) -> list[str]:
+    """Drop the oldest unused installs until the cache is within `settings.cache_max_bytes`.
+
+    In this process until the arq worker (#8) owns the sweep. A missing directory is skipped, not an error.
+    """
+
+    async def _run(bound: AsyncSession) -> list[str]:
+        protected = await _protected_digests(bound)
+        rows = list(
+            (
+                await bound.execute(
+                    select(BrainInstall).order_by(BrainInstall.last_used_at.asc(), BrainInstall.manifest_digest.asc())
+                )
+            ).scalars()
+        )
+        sized = [(row, _known_bytes(row)) for row in rows if row.state != "evicted"]
+        total = sum(size for _, size in sized if size is not None)
+        limit = settings.cache_max_bytes
+        evicted: list[str] = []
+        for row, size in sized:
+            if total <= limit:
+                break
+            if row.manifest_digest in protected or size is None:
+                continue
+            if not _remove_tree(row.path):
+                continue
+            row.state = "evicted"
+            forget(row.manifest_digest)
+            total -= size
+            evicted.append(row.manifest_digest)
+        await bound.commit()
+        return evicted
+
+    if session is not None:
+        return await _run(session)
+    async with SessionLocal() as owned:
+        return await _run(owned)
