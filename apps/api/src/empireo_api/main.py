@@ -15,7 +15,6 @@ from vitruvio.runtime import report_for
 from empireo_api import __version__
 from empireo_api.auth.clerk import users_from_settings, verifier_from_settings
 from empireo_api.auth.webhook import router as webhook_router
-from empireo_api.brains.reader.cache import evict_if_needed
 from empireo_api.brains.reader.router import router as reader_router
 from empireo_api.brains.router import router as brains_router
 from empireo_api.projects.router import router as projects_router
@@ -82,11 +81,6 @@ async def lifespan(app: FastAPI):
         else:
             app.state.token_signing_key = None
             log.warning("no registry token key at %s: /v2/token answers 503", settings.token_key_path)
-    # In this process until the arq worker (#8) owns the sweep. A full disk must not stop liveness.
-    try:
-        await evict_if_needed()
-    except Exception as exc:
-        log.warning("cache eviction at startup failed: %s", type(exc).__name__)
     yield
 
 

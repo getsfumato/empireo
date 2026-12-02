@@ -31,7 +31,8 @@ docker compose -f infra/compose.yaml up -d
 uv run --project apps/api alembic -c apps/api/alembic.ini upgrade head   # the schema
 npm run dev                      # web on :3000
 uv run --project apps/api empireo-api   # api on :8000
-uv run pytest apps/api           # needs the compose Postgres (creates empireo_test)
+uv run --project apps/api arq empireo_api.jobs.WorkerSettings   # index, install, plan
+uv run pytest apps/api           # needs the compose Postgres (creates empireo_test) and Redis
 ```
 
 Identity is Clerk's. Sign the CLI in once (`npx -y clerk@latest auth login`), link this checkout to the Clerk
@@ -45,8 +46,8 @@ npx -y clerk@latest env pull
 
 Linking brains from Docker Hub or GHCR with a saved token needs `EMPIREO_CREDENTIAL_KEY` in `apps/api/.env` (a
 Fernet key; see `apps/api/.env.example`). `EMPIREO_ENV` defaults to `development`. Set it to anything else only
-together with an `EMPIREO_REGISTRY_HOOK_SECRET` that is not the development default; otherwise the API refuses
-to start.
+together with an `EMPIREO_REGISTRY_HOOK_SECRET` that is not the development default; otherwise the API and
+the worker refuse to start.
 
 Commits follow Conventional Commits and carry no attribution lines; see `adr/0001-commit-policy.md`.
 

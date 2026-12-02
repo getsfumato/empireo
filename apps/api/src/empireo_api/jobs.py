@@ -1,0 +1,248 @@
+"""Background work: index, install, and proposal plan. The API only enqueues.
+
+Run it with `uv run --project apps/api arq empireo_api.jobs.WorkerSettings`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from typing import Any
+from uuid import UUID, uuid4
+
+from arq.connections import RedisSettings
+from sqlalchemy import select
+
+from empireo_api.brains.clients import RegistryRefused, access_for
+from empireo_api.brains.indexer import IndexLockLost, index_brain
+from empireo_api.brains.reader.cache import _finish, evict_if_needed
+from empireo_api.brains.reader.service import install
+from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
+from empireo_api.locks import JobLock, lock_held
+from empireo_api.registry_token.keys import SigningKey
+from empireo_api.settings import enforce_hook_secret, scrub_environment, settings
+
+log = logging.getLogger("empireo.jobs")
+
+_pool: Any = None
+
+
+def redis_settings() -> RedisSettings:
+    return RedisSettings.from_dsn(settings.redis_url)
+
+
+def signing_key() -> SigningKey | None:
+    if not settings.token_key_path.exists():
+        return None
+    return SigningKey.load(settings.token_key_path, settings.token_kid)
+
+
+def _job_id(kind: str, ident: str) -> str:
+    """A fresh id every time. A stable id is swallowed while arq still stores the previous job or its result."""
+    safe = ident.replace(":", "-").replace("/", "-")
+    return f"{kind}-{safe}-{uuid4().hex[:12]}"
+
+
+async def _pool_conn() -> Any:
+    global _pool
+    if _pool is None:
+        from arq import create_pool
+
+        _pool = await create_pool(redis_settings())
+    return _pool
+
+
+async def enqueue(function: str, *args: Any, job_id: str, defer_by: float | None = None) -> None:
+    pool = await _pool_conn()
+    extra: dict[str, Any] = {"_job_id": job_id}
+    if defer_by is not None:
+        extra["_defer_by"] = defer_by
+    queued = await pool.enqueue_job(function, *args, **extra)
+    if queued is None:
+        log.warning("did not enqueue %s (%s)", function, job_id)
+
+
+async def queue_install(manifest_digest: str) -> None:
+    await enqueue("job_install", manifest_digest, job_id=_job_id("install", manifest_digest))
+
+
+async def queue_index(repository: str, tags: list[str] | None) -> None:
+    await enqueue("job_index", repository, tags, job_id=_job_id("index", repository))
+
+
+async def queue_plan(proposal_id: str, *, defer_by: float | None = None) -> None:
+    await enqueue("job_plan", proposal_id, job_id=_job_id("plan", proposal_id), defer_by=defer_by)
+
+
+async def _fail_abandoned_install(manifest_digest: str) -> None:
+    """`failed` only when the row is still `installing` and no worker holds the lock."""
+    if await lock_held("install", manifest_digest):
+        log.info("install %s lost its lock; another worker owns the digest", manifest_digest)
+        return
+    async with SessionLocal() as session:
+        row = await session.get(BrainInstall, manifest_digest)
+        if row is None or row.state != "installing":
+            return
+    await _finish(
+        manifest_digest,
+        error={"code": "lock_expired", "message": "the install lock expired before the job finished"},
+    )
+
+
+async def _fail_abandoned_plan(proposal_id: str) -> None:
+    """`failed` only when the proposal is still `planning` and no worker holds the lock."""
+    if await lock_held("plan", proposal_id):
+        return
+    async with SessionLocal() as session:
+        proposal = await session.get(Proposal, UUID(proposal_id))
+        if proposal is None or proposal.state != "planning":
+            return
+        proposal.state = "failed"
+        proposal.error = {
+            "code": "lock_expired",
+            "message": "the plan lock expired before the job finished",
+        }
+        await session.commit()
+
+
+async def run_install(manifest_digest: str) -> bool:
+    """Install one digest. False when another worker holds the lock or this one lost it.
+
+    The lock is refreshed while the pull runs. A lost lock never overwrites `ready` or a digest
+    someone else now owns. Only a row still `installing` with no live owner becomes `failed`.
+    """
+    lock = JobLock("install", manifest_digest)
+    async with lock.hold() as got:
+        if not got:
+            log.info("install %s left to the worker that holds the lock", manifest_digest)
+            return False
+        async with SessionLocal() as session:
+            row = await session.get(BrainInstall, manifest_digest)
+            if row is None or row.state == "ready":
+                return row is not None and row.state == "ready"
+            row.state = "installing"
+            row.error = None
+            await session.commit()
+            repository, tag = row.repository, row.tag
+            brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
+            key = signing_key()
+            if brain is None or key is None:
+                await _finish(
+                    manifest_digest,
+                    error={"code": "install_failed", "message": "the brain or the registry signing key is missing"},
+                )
+                return False
+            try:
+                access = await access_for(session, brain, key)
+            except RegistryRefused as exc:
+                await _finish(manifest_digest, error={"code": exc.code, "message": str(exc)})
+                return False
+        try:
+            outcome = await asyncio.to_thread(install, access, tag, manifest_digest)
+        except Exception as exc:  # noqa: BLE001 - recorded on the row
+            if lock.lost or not await lock.owned():
+                await _fail_abandoned_install(manifest_digest)
+                return False
+            code = getattr(exc, "code", None) or "install_failed"
+            await _finish(
+                manifest_digest,
+                error={"code": code, "kind": type(exc).__name__, "message": str(exc)[:1000]},
+            )
+            return False
+        if lock.lost or not await lock.owned():
+            await _fail_abandoned_install(manifest_digest)
+            return False
+        await _finish(manifest_digest, outcome=outcome)
+        return True
+
+
+async def job_install(ctx: dict[str, Any], manifest_digest: str) -> None:
+    done = await run_install(manifest_digest)
+    if done:
+        return
+    # The lock was held, or this attempt lost it without being allowed to write `failed`.
+    # Leave a later job so the row cannot sit in `installing` with nothing queued.
+    async with SessionLocal() as session:
+        row = await session.get(BrainInstall, manifest_digest)
+    if row is not None and row.state == "installing":
+        await enqueue("job_install", manifest_digest, job_id=_job_id("install", manifest_digest), defer_by=5)
+
+
+async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None = None) -> None:
+    """Index under the shared repository lock. A lost lock is re-queued, not only logged."""
+    try:
+        async with SessionLocal() as session:
+            brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
+            if brain is None:
+                return
+            await index_brain(session, brain, signing_key(), tags)
+    except IndexLockLost:
+        log.warning("re-queueing index of %s after the lock was lost", repository)
+        await queue_index(repository, tags)
+
+
+async def job_plan(ctx: dict[str, Any], proposal_id: str) -> None:
+    from empireo_api.proposals.planner import plan_in_background
+
+    lock = JobLock("plan", proposal_id)
+    async with lock.hold() as got:
+        if not got:
+            log.info("plan %s deferred; another worker holds the lock", proposal_id)
+            await queue_plan(proposal_id, defer_by=2)
+            return
+        await plan_in_background(proposal_id, signing_key())
+        if lock.lost or not await lock.owned():
+            await _fail_abandoned_plan(proposal_id)
+
+
+async def recover_stranded() -> list[str]:
+    """Re-enqueue installs and plans whose worker is gone. A held lock means the job is still alive."""
+    queued: list[str] = []
+    async with SessionLocal() as session:
+        installs = list(
+            (
+                await session.execute(select(BrainInstall).where(BrainInstall.state.in_(("installing", "planned"))))
+            ).scalars()
+        )
+        plans = list((await session.execute(select(Proposal).where(Proposal.state == "planning"))).scalars())
+    for row in installs:
+        if await lock_held("install", row.manifest_digest):
+            continue
+        await queue_install(row.manifest_digest)
+        queued.append(row.manifest_digest)
+    for proposal in plans:
+        ident = str(proposal.id)
+        if await lock_held("plan", ident):
+            continue
+        await queue_plan(ident)
+        queued.append(ident)
+    return queued
+
+
+async def startup(ctx: dict[str, Any]) -> None:
+    """Same hook-secret rule and credential scrub as the API. Then pick up stranded rows and trim the cache."""
+    enforce_hook_secret(settings.env, settings.registry_hook_secret)
+    removed = scrub_environment()
+    if removed:
+        log.warning("scrubbed process-global registry variables: %s", ", ".join(removed))
+    await recover_stranded()
+    try:
+        await evict_if_needed()
+    except Exception as exc:  # noqa: BLE001 - a sweep failure must not stop the worker
+        log.warning("cache eviction at worker startup failed: %s", type(exc).__name__)
+
+
+class WorkerSettings:
+    functions = [job_index, job_install, job_plan]
+    on_startup = startup
+    redis_settings = redis_settings()
+    job_timeout = 30 * 60
+    max_jobs = 10
+    # Results must not linger. A retained result used to make arq drop the next job with the same id.
+    keep_result = 0
+
+
+def main() -> None:
+    from arq.worker import run_worker
+
+    run_worker(WorkerSettings)

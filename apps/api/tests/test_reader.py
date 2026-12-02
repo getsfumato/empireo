@@ -230,21 +230,21 @@ async def test_deep_routes_need_an_install(client, auth, session_factory):
     assert r.status_code == 409 and r.json()["detail"]["code"] == "not_installed"
     # starting an install needs a session; the state it reports is "installing"
     assert (await client.post(f"{base}/install")).status_code == 401
-    calls = []
+    queued: list[str] = []
 
-    async def fake_run(access, tag, digest):
-        calls.append((access.display, tag, digest))
+    async def fake_queue(digest: str) -> None:
+        queued.append(digest)
 
-    cache_run = cache._run
-    cache._run = fake_run  # type: ignore[assignment]
+    from empireo_api import jobs
+
+    real_queue = jobs.queue_install
+    jobs.queue_install = fake_queue  # type: ignore[assignment]
     try:
         r = await client.post(f"{base}/install", headers=alice)
         assert r.status_code == 202 and r.json()["state"] == "installing"
-        for task in list(cache._tasks.values()):
-            await task
     finally:
-        cache._run = cache_run  # type: ignore[assignment]
-    assert calls and calls[0][1] == "latest"
+        jobs.queue_install = real_queue  # type: ignore[assignment]
+    assert queued and queued[0] == r.json()["manifest_digest"]
 
 
 def _digest(n: int) -> str:
@@ -344,9 +344,7 @@ async def test_missing_directory_is_not_deleted_blindly(session_factory, tmp_pat
     _plant(known, 40)
     async with session_factory() as session:
         session.add(_install(missing, _digest(5), when=datetime(2020, 1, 1, tzinfo=UTC), size=None))
-        session.add(
-            _install(known, _digest(6), when=datetime(2020, 1, 2, tzinfo=UTC), size=40)
-        )
+        session.add(_install(known, _digest(6), when=datetime(2020, 1, 2, tzinfo=UTC), size=40))
         await session.commit()
         evicted = await cache.evict_if_needed(session)
         assert evicted == [_digest(6)]
@@ -365,6 +363,32 @@ async def test_null_disk_bytes_uses_the_directory_size(session_factory, tmp_path
         evicted = await cache.evict_if_needed(session)
         assert evicted == [digest]
         assert not path.exists()
+
+
+async def test_installing_and_locked_rows_are_kept(session_factory, tmp_path, monkeypatch):
+    from empireo_api.locks import JobLock, reset_client
+
+    monkeypatch.setattr(settings, "cache_max_bytes", 10)
+    monkeypatch.setattr(settings, "redis_url", "redis://localhost:6379/15")
+    reset_client()
+    old = datetime(2020, 1, 1, tzinfo=UTC)
+    installing, locked, free = _digest(11), _digest(12), _digest(13)
+    installing_dir, locked_dir, free_dir = tmp_path / "installing", tmp_path / "locked", tmp_path / "free"
+    for path in (installing_dir, locked_dir, free_dir):
+        _plant(path, 40)
+    held = JobLock("install", locked)
+    assert await held.acquire()
+    try:
+        async with session_factory() as session:
+            session.add(_install(free_dir, free, when=old, size=40))
+            session.add(_install(installing_dir, installing, when=old + timedelta(days=1), size=40, state="installing"))
+            session.add(_install(locked_dir, locked, when=old + timedelta(days=2), size=40))
+            await session.commit()
+            assert await cache.evict_if_needed(session) == [free]
+            assert installing_dir.exists() and locked_dir.exists() and not free_dir.exists()
+    finally:
+        await held.release()
+        reset_client()
 
 
 async def test_external_head_is_not_protected(session_factory, tmp_path, monkeypatch):
@@ -393,15 +417,19 @@ async def test_finish_sweeps_the_cache(session_factory, monkeypatch):
 
 
 async def test_startup_sweeps_the_cache(monkeypatch):
-    from empireo_api.main import create_app
+    from empireo_api.jobs import startup
 
     calls: list[str] = []
 
-    async def spy(session=None):
+    async def recover():
+        calls.append("recover")
+        return []
+
+    async def sweep(session=None):
         calls.append("sweep")
         return []
 
-    monkeypatch.setattr("empireo_api.main.evict_if_needed", spy)
-    app = create_app()
-    async with app.router.lifespan_context(app):
-        assert calls == ["sweep"]
+    monkeypatch.setattr("empireo_api.jobs.recover_stranded", recover)
+    monkeypatch.setattr("empireo_api.jobs.evict_if_needed", sweep)
+    await startup({})
+    assert calls == ["recover", "sweep"]

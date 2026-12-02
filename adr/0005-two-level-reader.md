@@ -26,7 +26,7 @@ its full size in bandwidth and disk, and most visits only need the first list.
 - Repository pages are fast and cheap even for brains nobody has opened.
 - The first deep visit to a new head waits for an install; the page shows its progress and refreshes when ready.
 - The index's authenticity is provisional (scopes and quorum are judged at install); the deep verdict replaces it.
-- In the POC the install runs as a task of the API process rather than in the arq worker.
+- One install per digest at a time is held with a Redis lock in the arq worker, not an in-process lock.
 
 ## What was rejected
 
