@@ -152,6 +152,9 @@ def _plan_blocking(
 
 async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningKey | None) -> Proposal:
     """Blocking work in a thread; the proposal row carries the outcome. The worker serializes plans."""
+    await session.refresh(proposal)
+    if proposal.state != "planning":
+        return proposal
     brain = await session.get(Brain, proposal.target_brain_id)
     head = (
         next((h for h in brain.heads if h.branch == proposal.target_branch or h.tag == proposal.target_branch), None)
@@ -172,6 +175,11 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
         if install is not None:
             await session.refresh(install)
     if install is None or install.state != "ready":
+        if install is not None and install.state == "installing":
+            from empireo_api.jobs import queue_plan
+
+            await queue_plan(str(proposal.id), defer_by=5)
+            return proposal
         proposal.state = "failed"
         proposal.error = {
             "code": "target_not_installed",
@@ -228,9 +236,8 @@ async def plan_in_background(proposal_id: Any, key: SigningKey | None) -> None:
             log.exception("proposal %s", proposal_id)
 
 
-async def schedule_plan(proposal: Proposal, key: SigningKey | None) -> None:
-    """Enqueue the plan. The worker loads the signing key; `key` stays so callers can pass the request key."""
-    del key
+async def schedule_plan(proposal: Proposal) -> None:
+    """Enqueue the plan. The worker loads the signing key itself."""
     from empireo_api.jobs import queue_plan
 
     await queue_plan(str(proposal.id))

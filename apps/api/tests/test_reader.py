@@ -344,9 +344,7 @@ async def test_missing_directory_is_not_deleted_blindly(session_factory, tmp_pat
     _plant(known, 40)
     async with session_factory() as session:
         session.add(_install(missing, _digest(5), when=datetime(2020, 1, 1, tzinfo=UTC), size=None))
-        session.add(
-            _install(known, _digest(6), when=datetime(2020, 1, 2, tzinfo=UTC), size=40)
-        )
+        session.add(_install(known, _digest(6), when=datetime(2020, 1, 2, tzinfo=UTC), size=40))
         await session.commit()
         evicted = await cache.evict_if_needed(session)
         assert evicted == [_digest(6)]
@@ -365,6 +363,32 @@ async def test_null_disk_bytes_uses_the_directory_size(session_factory, tmp_path
         evicted = await cache.evict_if_needed(session)
         assert evicted == [digest]
         assert not path.exists()
+
+
+async def test_installing_and_locked_rows_are_kept(session_factory, tmp_path, monkeypatch):
+    from empireo_api.locks import JobLock, reset_client
+
+    monkeypatch.setattr(settings, "cache_max_bytes", 10)
+    monkeypatch.setattr(settings, "redis_url", "redis://localhost:6379/15")
+    reset_client()
+    old = datetime(2020, 1, 1, tzinfo=UTC)
+    installing, locked, free = _digest(11), _digest(12), _digest(13)
+    installing_dir, locked_dir, free_dir = tmp_path / "installing", tmp_path / "locked", tmp_path / "free"
+    for path in (installing_dir, locked_dir, free_dir):
+        _plant(path, 40)
+    held = JobLock("install", locked)
+    assert await held.acquire()
+    try:
+        async with session_factory() as session:
+            session.add(_install(free_dir, free, when=old, size=40))
+            session.add(_install(installing_dir, installing, when=old + timedelta(days=1), size=40, state="installing"))
+            session.add(_install(locked_dir, locked, when=old + timedelta(days=2), size=40))
+            await session.commit()
+            assert await cache.evict_if_needed(session) == [free]
+            assert installing_dir.exists() and locked_dir.exists() and not free_dir.exists()
+    finally:
+        await held.release()
+        reset_client()
 
 
 async def test_external_head_is_not_protected(session_factory, tmp_path, monkeypatch):

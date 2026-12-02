@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
 from empireo_api.brains.clients import RegistryRefused
-from empireo_api.brains.indexer import index_brain
+from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import get_install, run, service_for
 from empireo_api.brains.reader.router import InstallOut, install_out
 from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User
@@ -264,6 +264,8 @@ async def sync(
     key = getattr(request.app.state, "token_signing_key", None)
     try:
         result = await index_brain(session, row, key)
+    except IndexLockLost as exc:
+        raise HTTPException(503, {"code": "index_busy", "message": str(exc)}) from exc
     except RegistryRefused as exc:
         raise HTTPException(503, {"code": exc.code, "message": str(exc)}) from exc
     if not result.heads and result.errors:

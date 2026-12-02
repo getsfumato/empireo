@@ -54,8 +54,8 @@ async def world(client, auth, session_factory, monkeypatch):
 
     background: list[asyncio.Task] = []
 
-    async def schedule(proposal, key):
-        background.append(asyncio.create_task(planner.plan_in_background(proposal.id, key)))
+    async def schedule(proposal):
+        background.append(asyncio.create_task(planner.plan_in_background(proposal.id, None)))
 
     monkeypatch.setattr(planner, "plan_proposal", fake_plan)
     monkeypatch.setattr(planner, "schedule_plan", schedule)

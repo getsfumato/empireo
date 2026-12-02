@@ -26,7 +26,7 @@ its full size in bandwidth and disk, and most visits only need the first list.
 - Repository pages are fast and cheap even for brains nobody has opened.
 - The first deep visit to a new head waits for an install; the page shows its progress and refreshes when ready.
 - The index's authenticity is provisional (scopes and quorum are judged at install); the deep verdict replaces it.
-- The arq worker installs. The API only enqueues, and opens a `BrainService` for a ready install.
+- One install per digest at a time is held with a Redis lock in the arq worker, not an in-process lock.
 
 ## What was rejected
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -21,10 +22,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from empireo_api.brains.clients import RegistryAccess, access_for, hosted_access
 from empireo_api.db import Brain, BrainHead, IndexedSnapshot, Signature, SshKey, TrustRootKey
 from empireo_api.db.base import utcnow
+from empireo_api.locks import JobLock
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
 
 log = logging.getLogger("empireo.index")
+
+# A sync request waits this long for the repository lock, matching the worker job timeout.
+_INDEX_LOCK_WAIT_S = 30 * 60
+
+
+class IndexLockLost(Exception):
+    """The per-repository lock disappeared while the index was running, or never arrived in time."""
+
+    def __init__(self, repository: str) -> None:
+        self.repository = repository
+        super().__init__(f"the index lock for {repository} was lost")
 
 
 @dataclass
@@ -394,12 +407,24 @@ async def index_brain(
 ) -> IndexResult:
     """Fetch in a thread, then apply. `tags=None` indexes every tag the repository publishes.
 
-    The worker holds a Redis lock per repository around this call so two jobs cannot write the same
-    brain at once. The synchronous sync and link routes call it directly for one request.
+    Every caller (the worker, `POST /sync`, and linking a brain) holds the same Redis lock for this
+    repository, so two indexes cannot write it at once. The lock is refreshed while the fetch runs.
+    If it disappears mid-fetch, the rows are not written and `IndexLockLost` is raised.
     """
-    access = await access_for(session, brain, key)
-    result = await asyncio.to_thread(fetch_index, access, tags)
-    await apply_index(session, brain, result)
-    if result.errors:
-        log.warning("index of %s had errors: %s", brain.repository, result.errors)
-    return result
+    lock = JobLock("index", brain.repository)
+    deadline = time.monotonic() + _INDEX_LOCK_WAIT_S
+    while time.monotonic() < deadline:
+        async with lock.hold() as got:
+            if not got:
+                await asyncio.sleep(0.05)
+                continue
+            access = await access_for(session, brain, key)
+            result = await asyncio.to_thread(fetch_index, access, tags)
+            if lock.lost or not await lock.owned():
+                log.warning("index lock expired for %s before the rows were written", brain.repository)
+                raise IndexLockLost(brain.repository)
+            await apply_index(session, brain, result)
+            if result.errors:
+                log.warning("index of %s had errors: %s", brain.repository, result.errors)
+            return result
+    raise IndexLockLost(brain.repository)

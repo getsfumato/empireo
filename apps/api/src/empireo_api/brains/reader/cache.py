@@ -48,8 +48,13 @@ async def ensure_install(
         row.last_used_at = utcnow()
         await session.commit()
         return row
-    # `installing` means a worker already has the job, or startup recovery will re-enqueue it.
+    # `installing` with a live lock means a worker is pulling. With no lock, the job is gone: queue it again.
     if row.state == "installing":
+        from empireo_api.jobs import queue_install
+        from empireo_api.locks import lock_held
+
+        if not await lock_held("install", manifest_digest):
+            await queue_install(manifest_digest)
         return row
     if key is None:
         row.state = "failed"
@@ -70,6 +75,9 @@ async def _finish(manifest_digest: str, outcome: Any = None, error: dict[str, An
         row = await session.get(BrainInstall, manifest_digest)
         if row is not None:
             if error is not None:
+                # A lost lock must not stamp `failed` onto a row another worker already finished.
+                if error.get("code") == "lock_expired" and row.state != "installing":
+                    return
                 row.state = "failed"
                 row.error = error
             else:
@@ -163,9 +171,11 @@ async def _protected_digests(session: AsyncSession) -> set[str]:
     External heads are not protected. The worker does not share `_services` with the API; the Redis
     open-key is how a read in the API stays off the eviction list.
     """
-    from empireo_api.locks import open_digests
+    from empireo_api.locks import locked_idents, open_digests
 
-    protected = set(_services) | await open_digests()
+    protected = set(_services) | await open_digests() | await locked_idents("install")
+    installing = await session.execute(select(BrainInstall.manifest_digest).where(BrainInstall.state == "installing"))
+    protected.update(installing.scalars())
     rows = await session.execute(
         select(BrainHead.manifest_digest).join(Brain, Brain.id == BrainHead.brain_id).where(Brain.provider == "hosted")
     )
