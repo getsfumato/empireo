@@ -26,6 +26,11 @@ export async function AuthenticityStamp({ data, base, keys = false }: { data: Br
     </>
   ) : null;
   let why: ReactNode;
+  // the overview is one diagnostic sentence. Keys stay in the gloss and on the Trust tab; the remedy sits under the stamps.
+  if (!keys) {
+    why = t(`overviewWhy.${stateKey(a.state)}`);
+    return <Stamp kind={authKind(a.state)} label={t("authenticity")} verdict={t(`state.${stateKey(a.state)}`)} protocol={a.state} why={why} />;
+  }
   switch (a.state) {
     case "authorized":
       why = `${t("signedOverHead")}: ${a.signers.join(", ")}${a.required.length ? ` · ${t("required")} ${a.required.join(", ")}` : ""}`;

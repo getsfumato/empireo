@@ -5,6 +5,7 @@ import { AuthenticityStamp, stateKey } from "@/components/AuthenticityStamp";
 import { authKind, Chip } from "@/components/Chip";
 import { CopyCommand } from "@/components/CopyCommand";
 import { Digest } from "@/components/Digest";
+import { EmptyBrain } from "@/components/EmptyBrain";
 import { Icon } from "@/components/Icon";
 import { Runhead } from "@/components/Runhead";
 import { Stamp } from "@/components/Stamp";
@@ -13,7 +14,7 @@ import { TrustGloss } from "@/components/TrustGloss";
 import { Link } from "@/i18n/navigation";
 import { MODULES } from "@/lib/api";
 import { snapshotAnchor } from "@/lib/format";
-import { authenticityOf, canWrite, getBrain, getHistory } from "@/lib/brains";
+import { authenticityOf, canWrite, getBrain, getHistory, integrityOf } from "@/lib/brains";
 
 /** The repository page: the head as an entry, the two verdict stamps, the five modules, and the gloss. */
 export default async function BrainPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]">) {
@@ -43,7 +44,16 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
   const signKey = active.length === 1 ? active[0].fingerprint : "KEY_FINGERPRINT";
   // joined by && so a failed signature never pushes an unsigned head again
   const sign = `vitruvio --brain ${brain} auth sign ${signKey} && \\\n  vitruvio --brain ${brain} dist push \\\n  ${data.pull_reference} \\\n  --tag ${tagName}`;
-  const remedy = writer && (authState === "unsigned" || authState === "attributable" || authState === "unauthorized");
+  const needsAction = authState === "unsigned" || authState === "attributable" || authState === "unauthorized";
+  const remedy = writer && needsAction;
+  const integrity = integrityOf(install);
+  const integrityVerdict = integrity.status === "intact" ? t("intact") : integrity.status === "failed" ? t("integrityFailed") : t("unverified");
+  const integrityWhy =
+    integrity.status === "intact"
+      ? t("intactWhy", { n: install?.block_count ?? snapshot?.block_count ?? 0 })
+      : integrity.status === "failed"
+        ? t("integrityFailedWhy")
+        : t("unverifiedWhy");
   const claimed = active.some((k) => !k.handle);
   const created = snapshot?.created_at ? new Date(snapshot.created_at) : null;
 
@@ -109,25 +119,21 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                 {t("verdicts")}
               </h2>
               <div className="stamps">
-                {install?.state === "ready" ? (
-                  <Stamp
-                    kind={install.integrity ? "ok" : "bad"}
-                    label={t("integrity")}
-                    verdict={install.integrity ? t("intact") : t("integrityFailed")}
-                    protocol={`integrity: ${install.integrity ? "true" : "false"}`}
-                    why={install.integrity ? t("intactWhy", { n: install.block_count ?? snapshot.block_count }) : t("integrityFailedWhy")}
-                  />
-                ) : (
-                  <Stamp kind="warn" label={t("integrity")} verdict={t("unverified")} why={t("unverifiedWhy")} />
-                )}
+                <Stamp
+                  kind={integrity.kind}
+                  label={t("integrity")}
+                  verdict={integrityVerdict}
+                  protocol={integrity.status === "unverified" ? undefined : `integrity: ${integrity.status === "intact"}`}
+                  why={integrityWhy}
+                />
                 <AuthenticityStamp data={data} base={base} />
               </div>
-              {remedy ? (
+              {needsAction ? (
                 <div className="remedy">
                   <p>{t(`remedy.${authState}`)}</p>
-                  {authState === "unsigned" ? <CopyCommand command={sign} pre what={t("signCommand")} /> : null}
-                  {authState === "unsigned" && active.length !== 1 ? <p className="note">{t("signKeyHint")}</p> : null}
-                  {claimed ? <p className="note">{t.rich("claimedHint", { keys: (chunks) => <Link href="/settings/keys">{chunks}</Link> })}</p> : null}
+                  {writer && authState === "unsigned" ? <CopyCommand command={sign} pre what={t("signCommand")} /> : null}
+                  {writer && authState === "unsigned" && active.length !== 1 ? <p className="note">{t("signKeyHint")}</p> : null}
+                  {writer && claimed ? <p className="note">{t.rich("claimedHint", { keys: (chunks) => <Link href="/settings/keys">{chunks}</Link> })}</p> : null}
                 </div>
               ) : null}
               {/* an unsigned head already says no key vouches for anyone; the actor note only adds news over a signature */}
@@ -172,13 +178,11 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
             </div>
           </>
         ) : (
-          <div className="empty">
-            <h2 className="sc">{t("emptyTitle")}</h2>
-            <p className="read">
-              {data.brain.provider === "external" ? t.rich("emptyExternal", { settings: (chunks) => <Link href={`${base}/settings`}>{chunks}</Link> }) : t("emptyBody")}
-            </p>
-            {data.brain.provider === "external" ? null : <CopyCommand command={push} what={t("pushCommand")} />}
-          </div>
+          <EmptyBrain
+            title={t("emptyTitle")}
+            body={data.brain.provider === "external" ? t.rich("emptyExternal", { settings: (chunks) => <Link href={`${base}/settings`}>{chunks}</Link> }) : t("emptyBody")}
+            extra={data.brain.provider === "external" ? null : <CopyCommand command={push} what={t("pushCommand")} />}
+          />
         )}
       </div>
       <aside className="gloss">

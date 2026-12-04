@@ -64,3 +64,14 @@ export function authenticityOf(data: BrainOut) {
     unvouched: (deep?.findings ?? []).some((f) => f.kind === "attribution_unverified"),
   };
 }
+
+/** The integrity seal, chosen on its own. Authenticity never feeds it: a ready intact install, a ready install that
+ * failed to recompute, or anything not yet installed. */
+export function integrityOf(install: { state: string; integrity?: boolean | null } | null | undefined): {
+  status: "intact" | "failed" | "unverified";
+  kind: "ok" | "bad" | "warn";
+} {
+  if (install?.state !== "ready") return { status: "unverified", kind: "warn" };
+  if (install.integrity) return { status: "intact", kind: "ok" };
+  return { status: "failed", kind: "bad" };
+}

@@ -195,6 +195,13 @@
     "vectorIndex": "vector · {model}",
     "signedEarlier": "{n, plural, one {# earlier snapshot carries a signature} other {# earlier snapshots carry signatures}}",
     "unsignedWhy": "no signature refers to the head: it was pushed without being signed",
+    "overviewWhy": {
+      "authorized": "A trust-root key signed this head.",
+      "unsigned": "No signature refers to this head.",
+      "attributable": "Signed by a key the trust root does not hold.",
+      "unauthorized": "Signed without the scope this change required.",
+      "unknown": "Not judged until the brain is installed."
+    },
     "attributableWhy": "signed by a key the trust root does not hold: the signature names who, not with what authority",
     "unauthorizedWhy": "signed by a trust-root key without the scope this change required",
     "remedy": {
@@ -402,6 +409,20 @@
     "contributor": "contributor",
     "replan": "Re-plan",
     "close": "Close"
+  },
+  "AppError": {
+    "runningHead": "EMPIREO",
+    "title": "This page could not be read",
+    "body": "empireo could not finish reading this page. Nothing was changed. Try again in a moment.",
+    "retry": "Try again",
+    "projects": "Your projects"
+  },
+  "NotFound": {
+    "runningHead": "EMPIREO",
+    "title": "This page is not here",
+    "body": "That address does not match a project or a brain. It may have been renamed, or it was never published.",
+    "retry": "Try again",
+    "projects": "Your projects"
   },
   "BrainError": {
     "title": "This brain could not be read",

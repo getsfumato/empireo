@@ -514,7 +514,7 @@ columns), `2.4rem` (landing blocks). Gutter is `max(16px, safe-area-inset-left)`
 | Below | What changes |
 | --- | --- |
 | `980px` | the folio becomes one column; the margin turns into a wrapping row with the motif at `3.5rem` beside the running head, the marginal link hidden; the sign-in card stretches; brain rows collapse to name and actions with the digest on its own line |
-| `640px` | the search leaves the top bar; the tag select and the ancestor crumbs (handle, project) leave the crumbs, leaving the brain name; the tab row fades out at its right edge over `3.5rem` and tabs widen to `.55rem 1rem`; the language switch shows its two-letter abbreviation; the stamps stack; the module table reflows (`.tbl.stack`: header hidden, name and description full width, one metadata line with its small-cap label, the index column hidden); the wide title cell narrows to `14rem` |
+| `640px` | the search leaves the top bar; the tag select and the ancestor crumbs (handle, project) leave the crumbs, leaving the brain name; the tab row scrolls without a right-edge fade, a focused tab keeps `scroll-margin`, and tabs widen to `.55rem 1rem`; the language switch shows its two-letter abbreviation; the stamps stack; the module table reflows (`.tbl.stack`: header hidden, name and description full width, one metadata line with its small-cap label, the index column hidden); the wide title cell narrows to `14rem` |
 
 ### Named Rules
 

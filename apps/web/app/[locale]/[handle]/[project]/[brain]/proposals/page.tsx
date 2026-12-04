@@ -7,14 +7,7 @@ import { Runhead } from "@/components/Runhead";
 import { Link } from "@/i18n/navigation";
 import { apiFetch, short, type ProposalOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
-
-export function stateKind(state: ProposalOut["state"]): "" | "ok" | "warn" | "bad" {
-  if (state === "merged") return "ok";
-  if (state === "planned") return "ok";
-  if (state === "blocked" || state === "failed") return "bad";
-  if (state === "closed") return "";
-  return "warn";
-}
+import { stateKind } from "@/lib/proposals";
 
 export default async function ProposalsPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/proposals">) {
   const { locale, handle, project, brain } = await params;

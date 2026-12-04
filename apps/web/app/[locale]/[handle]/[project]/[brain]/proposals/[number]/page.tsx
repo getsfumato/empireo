@@ -12,8 +12,7 @@ import { Stamp } from "@/components/Stamp";
 import { Link } from "@/i18n/navigation";
 import { ApiError, apiFetch, MODULES, short, type ProposalDetail } from "@/lib/api";
 import { canWrite, getBrain } from "@/lib/brains";
-
-import { stateKind } from "../page";
+import { stateKind } from "@/lib/proposals";
 
 const VERDICT_KIND: Record<string, "" | "ok" | "warn" | "bad"> = { validated: "ok", contradicted: "bad", pending_review: "warn", rejected: "bad" };
 
