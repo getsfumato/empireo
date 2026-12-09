@@ -25,7 +25,7 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/[handle
         </div>
         {head ? (
           <div className="stamps">
-            <AuthenticityStamp data={data} base={`/${handle}/${project}/${brain}`} keys />
+            <AuthenticityStamp data={data} base={`/${handle}/${project}/${brain}`} />
           </div>
         ) : null}
         <div className="entry">

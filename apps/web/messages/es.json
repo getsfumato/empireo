@@ -181,6 +181,7 @@
     "otherSignatures": "firmas sobre otros snapshots",
     "intact": "íntegro",
     "intactWhy": "cada uno de los {n} bloques coincide con el hash de su id y cada módulo recalcula su root",
+    "intactWhyUnknown": "cada bloque coincide con el hash de su id y cada módulo recalcula su root",
     "integrityFailed": "falló",
     "integrityFailedWhy": "un bloque o un root de módulo no recalcula; los bytes del registry no son los del snapshot",
     "required": "requerido",
@@ -193,8 +194,15 @@
     "modulesCaption": "Los cinco módulos del head, con sus cantidades de bloques y sus Merkle roots",
     "blocksHeader": "Bloques",
     "vectorIndex": "vectorial · {model}",
-    "signedEarlier": "{n, plural, one {# snapshot anterior lleva firma} other {# snapshots anteriores llevan firma}}",
+    "signedEarlier": "{n, plural, one {un snapshot anterior lleva firma} other {# snapshots anteriores llevan firma}}",
     "unsignedWhy": "ninguna firma refiere al head: se publicó sin firmar",
+    "overviewWhy": {
+      "authorized": "Una clave del trust root firmó este head.",
+      "unsigned": "Ninguna firma refiere a este head.",
+      "attributable": "Firmado con una clave que el trust root no contiene.",
+      "unauthorized": "Firmado sin el scope que este cambio requería.",
+      "unknown": "Sin juzgar hasta que el brain se instale."
+    },
     "attributableWhy": "firmado con una clave que el trust root no contiene: la firma dice quién, no con qué autoridad",
     "unauthorizedWhy": "firmado con una clave del trust root sin el scope que este cambio requería",
     "remedy": {
@@ -402,6 +410,20 @@
     "contributor": "contribuidor",
     "replan": "Re-planificar",
     "close": "Cerrar"
+  },
+  "AppError": {
+    "runningHead": "EMPIREO",
+    "title": "No se pudo leer esta página",
+    "body": "empireo no pudo terminar de leer esta página. No se cambió nada. Probá de nuevo en un momento.",
+    "retry": "Reintentar",
+    "projects": "Tus proyectos"
+  },
+  "NotFound": {
+    "runningHead": "EMPIREO",
+    "title": "Esta página no está",
+    "body": "Esa dirección no corresponde a un proyecto ni a un brain. Puede haber cambiado de nombre, o nunca se publicó.",
+    "retry": "Reintentar",
+    "projects": "Tus proyectos"
   },
   "BrainError": {
     "title": "No se pudo leer este brain",

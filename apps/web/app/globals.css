@@ -69,7 +69,7 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 /* tabs */
 .tabs { border-bottom: var(--rule); }
 .tabs .in { display: flex; gap: .25rem; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
-.tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .75rem; margin: .35rem 0; color: var(--veiled); border-radius: 2px; white-space: nowrap; font-size: .95rem; }
+.tabs a { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .75rem; margin: .35rem 0; color: var(--veiled); border-radius: 2px; white-space: nowrap; font-size: .95rem; scroll-margin-inline: 1rem; }
 .tabs a:hover { color: var(--lit); background: var(--soot); text-decoration: none; }
 .tabs a[aria-current="page"] { color: var(--paper); background: var(--robe); font-weight: 500; }
 .tabs a[aria-current="page"] .count { color: var(--paper); background: transparent; border-color: var(--paper); }
@@ -84,6 +84,9 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 .gloss .line .who { flex-basis: 100%; }
 .folio.two { grid-template-columns: 11rem minmax(0, 1fr); }
 .folio.wide { grid-template-columns: 11rem minmax(0, 1fr); }
+/* a page outside a brain: one column, the running head at the top of it, no gloss and no margin */
+.folio.one { grid-template-columns: minmax(0, 42rem); }
+.folio.one > .text { grid-column: 1; }
 .runhead { font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; color: var(--muted); position: relative; padding-top: .35rem; }
 .motif-wrap { margin: -.2rem 0 .9rem; }
 .motif-wrap svg { width: 7.5rem; height: auto; display: block; }
@@ -232,7 +235,6 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
   .crumbs { font-size: .9rem; flex: 1; }
   .crumbs .sel { display: none; }
   .crumbs .anc { display: none; }
-  .tabs .in { padding-right: 0; mask-image: linear-gradient(to right, var(--lit) calc(100% - 3.5rem), transparent); -webkit-mask-image: linear-gradient(to right, var(--lit) calc(100% - 3.5rem), transparent); }
   .tabs a { padding: .55rem 1rem; }
   .tbl.stack td:nth-child(4) { display: none; }
   .tbl.stack thead { display: none; }

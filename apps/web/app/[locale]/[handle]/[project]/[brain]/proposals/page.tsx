@@ -8,14 +8,6 @@ import { Link } from "@/i18n/navigation";
 import { apiFetch, short, type ProposalOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 
-export function stateKind(state: ProposalOut["state"]): "" | "ok" | "warn" | "bad" {
-  if (state === "merged") return "ok";
-  if (state === "planned") return "ok";
-  if (state === "blocked" || state === "failed") return "bad";
-  if (state === "closed") return "";
-  return "warn";
-}
-
 export default async function ProposalsPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/proposals">) {
   const { locale, handle, project, brain } = await params;
   setRequestLocale(locale);
@@ -41,7 +33,7 @@ export default async function ProposalsPage({ params }: PageProps<"/[locale]/[ha
           {p.plan_summary ? ` · ${Object.values(p.plan_summary.modules).reduce((n, m) => n + m.added_by_them, 0)} ${t("blocksOffered")}` : ""}
         </div>
       </div>
-      <Chip kind={stateKind(p.state)}>{t(`state.${p.state}`)}</Chip>
+      <Chip>{t(`state.${p.state}`)}</Chip>
     </div>
   );
 
