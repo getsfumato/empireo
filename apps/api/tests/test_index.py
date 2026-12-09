@@ -123,5 +123,11 @@ async def test_apply_index_and_read_back(client, auth, session_factory):
     assert [t["tag"] for t in body["tags"]] == ["latest"]
     history = (await client.get("/api/b/alice/facultad/simulacion/history")).json()
     assert [h["digest"] for h in history] == [HEAD, OLD]
+    first = (await client.get("/api/b/alice/facultad/simulacion/history?limit=1")).json()
+    assert first[0]["digest"] == HEAD
+    later = (await client.get("/api/b/alice/facultad/simulacion/history?limit=1&offset=1")).json()
+    assert [h["digest"] for h in later] == [OLD]
+    assert (await client.get("/api/b/alice/facultad/simulacion/history?limit=201")).status_code == 422
+    assert (await client.get("/api/b/alice/facultad/simulacion/history?offset=-1")).status_code == 422
     summary = (await client.get("/api/projects/alice/facultad")).json()["brains"][0]
     assert summary["head"]["authenticity"] == "authorized"

@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -180,19 +180,30 @@ async def get_brain(
     return await brain_out(session, project_row, row, owner, project, user, tag)
 
 
+# The page already asks for 200. A larger limit would be the whole chain under another name.
+HISTORY_LIMIT = 200
+
+
 @router.get("/history", response_model=list[SnapshotOut])
 async def history(
-    owner: str, project: str, brain: str, user: OptionalUser, session: DbSession, limit: int = 100
+    owner: str,
+    project: str,
+    brain: str,
+    user: OptionalUser,
+    session: DbSession,
+    limit: int = Query(default=100, ge=1, le=HISTORY_LIMIT),
+    offset: int = Query(default=0, ge=0),
 ) -> list[SnapshotOut]:
     _, row = await require_brain(session, owner, project, brain, user)
     head = next((h for h in row.heads if h.tag == row.default_tag), None)
     install = await get_install(session, head.manifest_digest) if head else None
     if install is not None and install.state == "ready":
-        # the runtime's reading: every commit with its actors and the verdicts it carries
+        # The runtime loads the audit and then keeps `limit` commits from the head. Ask for the window this
+        # page needs and drop the prefix here. vitruvio's history() takes no offset.
         service = await service_for(install)
-        data = await run(service, "history", limit=limit)
+        data = await run(service, "history", limit=limit + offset)
         out = []
-        for c in data.get("commits", []):
+        for c in list(data.get("commits") or [])[offset : offset + limit]:
             out.append(
                 SnapshotOut(
                     digest=c["digest"],
@@ -219,6 +230,7 @@ async def history(
             select(IndexedSnapshot)
             .where(IndexedSnapshot.brain_id == row.id)
             .order_by(IndexedSnapshot.created_at.desc().nullslast())
+            .offset(offset)
             .limit(limit)
         )
     ).scalars()

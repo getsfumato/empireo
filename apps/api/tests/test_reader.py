@@ -105,21 +105,31 @@ class FakeService:
         }
 
     def history(self, *, limit=None):
-        return {
-            "commits": [
-                {
-                    "digest": HEAD,
-                    "parents": [],
-                    "created_at": "2026-10-13T12:32:08Z",
-                    "block_count": 988,
-                    "actors": [{"id": "a@b"}],
-                    "authenticity": "authorized",
-                    "authorized": True,
-                    "integrity": True,
-                    "head": True,
-                }
-            ]
-        }
+        commits = [
+            {
+                "digest": HEAD,
+                "parents": [],
+                "created_at": "2026-10-13T12:32:08Z",
+                "block_count": 988,
+                "actors": [{"id": "a@b"}],
+                "authenticity": "authorized",
+                "authorized": True,
+                "integrity": True,
+                "head": True,
+            },
+            {
+                "digest": "sha256:" + "11" * 32,
+                "parents": [HEAD],
+                "created_at": "2026-10-12T12:32:08Z",
+                "block_count": 10,
+                "actors": [],
+                "authenticity": "unsigned",
+                "authorized": False,
+                "integrity": True,
+                "head": False,
+            },
+        ]
+        return {"commits": commits if limit is None else commits[:limit]}
 
 
 @pytest.fixture
@@ -211,6 +221,8 @@ async def test_install_state_and_deep_routes(client, installed):
         and history[0]["integrity"] is True
         and history[0]["actors"] == [{"id": "a@b"}]
     )
+    later = (await client.get(f"{base}/history?limit=1&offset=1")).json()
+    assert len(later) == 1 and later[0]["digest"] != HEAD
 
 
 async def test_deep_routes_need_an_install(client, auth, session_factory):
