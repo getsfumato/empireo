@@ -54,6 +54,10 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
     } catch (err) {
       setError(err instanceof ClientApiError ? err.message : t("failed"));
       setBusy(false);
+      if (err instanceof ClientApiError && (err.status === 409 || err.status === 422)) {
+        moved.current = true;
+        setConfirming(false);
+      }
     }
   }
 
@@ -64,9 +68,8 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
           {t("confirmTitle")}
         </h2>
         <p className="read">{t("confirmBody")}</p>
-        <p className="mono">empireo.sh/{handle}</p>
         <p className="muted" style={{ fontSize: ".9rem" }}>
-          {t("namespace")} <code className="mono">{handle}</code>
+          {t("namespace")} <code className="mono">empireo.sh/{handle}</code>
         </p>
         {error ? <FieldError id={errorId}>{error}</FieldError> : null}
         <div className="row">
@@ -98,11 +101,14 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
           name="handle"
           value={handle}
           onChange={(e) => {
-            setHandle(e.target.value);
+            setHandle(e.target.value.toLowerCase());
             setError(null);
           }}
           autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
+          title={t("pattern")}
           required
           minLength={2}
           maxLength={39}

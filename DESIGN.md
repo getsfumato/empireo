@@ -702,7 +702,7 @@ date, authenticity chip and actors.
 - **Form fields:** Soot ground, hairline, `4px`, `.5rem .6rem`, Alegreya Sans
   `.95rem` Lit; textareas switch to Chivo Mono `.8rem` for keys. Labels are the
   Label voice stacked above the field with `.3rem` gap; forms max `40rem`.
-- **Focus:** the global vermilion ring. No error state is built.
+- **Focus:** the global vermilion ring. An invalid field keeps the hairline in Robe, and the message under it is Vermilion Pale at `.88rem` with `role="alert"`.
 - **Notice:** Ochre Ground with an Ochre border and Ochre Lit text, `4px`, `.6rem
   .8rem`, `.88rem` — the one informational surface, used for the "example data"
   disclosure on the proposal.

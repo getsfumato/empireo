@@ -190,10 +190,12 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
 .form input, .form textarea, .form select { background: var(--soot); border: var(--rule); border-radius: 4px; color: var(--lit); font: 400 .95rem/1.4 var(--ui); padding: .5rem .6rem; }
 .form textarea { font-family: var(--mono); font-size: .8rem; min-height: 4.5rem; }
 .form .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.form :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--robe); }
 .list { display: grid; }
 .list .it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; padding: .75rem 0; border-bottom: 1px solid var(--smoke); align-items: center; }
 .list .it .d { color: var(--muted); font-size: .85rem; }
 .list .it > div { min-width: 0; } .list .it .digest { overflow-wrap: anywhere; }
+.list .it .row { display: flex; gap: .4rem; }
 .notice { border-left: var(--rule); color: var(--veiled); padding: .3rem 0 .3rem .8rem; font-size: .88rem; }
 
 /* cards (sign-in only) and landing */

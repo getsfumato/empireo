@@ -59,7 +59,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
     setBusy(true);
     try {
       await clientApi(`/projects/${owner}/${project}/members/${member}`, { method: "DELETE" });
-      setPending(null);
+      setPending((current) => (current === member ? null : current));
       await reload();
     } catch (err) {
       setRowError({ handle: member, message: err instanceof ClientApiError ? err.message : t("failed") });
@@ -80,7 +80,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
             </div>
             {isOwner && m.role !== "owner" ? (
               pending === m.handle ? (
-                <div className="row" style={{ display: "flex", gap: ".4rem" }}>
+                <div className="row">
                   <button
                     ref={confirmRef}
                     className="btn sm"
@@ -114,6 +114,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
                   className="btn sm"
                   type="button"
                   onClick={() => setPending(m.handle)}
+                  disabled={busy}
                   aria-label={t("removeNamed", { handle: m.handle })}
                 >
                   {t("remove")}

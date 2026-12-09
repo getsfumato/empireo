@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** A form error announced as soon as it appears. Vermilion-pale on pitch, the existing `.field-error` colour. */
+/** A form error announced as soon as it appears. The colour is `.field-error`. */
 export function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
     <p id={id} className="field-error" role="alert">

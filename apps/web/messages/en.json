@@ -21,10 +21,11 @@
     "rule": "Lowercase letters, digits and single separators. Your brains will live under",
     "submit": "Continue",
     "confirmTitle": "Confirm the handle",
-    "confirmBody": "This names the registry namespace and the trust-root subject. It is chosen once.",
-    "namespace": "Registry namespace, the handle",
+    "confirmBody": "You can't change it afterwards.",
+    "namespace": "Registry namespace",
+    "pattern": "Lowercase letters, digits, and single . _ - separators.",
     "confirm": "Choose this handle",
-    "back": "Edit handle",
+    "back": "Back",
     "failed": "That did not work. Try again."
   },
   "Projects": {
