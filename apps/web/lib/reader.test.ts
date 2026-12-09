@@ -15,7 +15,7 @@ vi.mock("@/lib/api", () => {
 import { ApiError, apiFetchText } from "@/lib/api";
 import { INLINE_TEXT_BYTES } from "@/lib/source";
 
-import { NotInstalled, readSourceText } from "./reader";
+import { readSourceText } from "./reader";
 
 const fetchText = vi.mocked(apiFetchText);
 
@@ -37,10 +37,10 @@ describe("readSourceText", () => {
     await expect(readSourceText("/content", null)).resolves.toBeNull();
   });
 
-  it("turns not_installed into NotInstalled and lets any other failure through", async () => {
+  it("keeps the download when the fetch is not ok", async () => {
     fetchText.mockRejectedValue(new ApiError(409, { detail: { code: "not_installed", state: "absent" } }));
-    await expect(readSourceText("/content", null)).rejects.toBeInstanceOf(NotInstalled);
+    await expect(readSourceText("/content", null)).resolves.toBeNull();
     fetchText.mockRejectedValue(new ApiError(500, null));
-    await expect(readSourceText("/content", null)).rejects.toMatchObject({ status: 500 });
+    await expect(readSourceText("/content", null)).resolves.toBeNull();
   });
 });

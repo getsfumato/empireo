@@ -19,13 +19,14 @@ export function isBlobDigest(value: string): boolean {
 
 export type SourceMode = "text" | "image" | "pdf" | "file";
 
-const RASTER = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"]);
+const RASTER = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+const TEXT = new Set(["text/plain", "text/markdown"]);
 
 /** What the block page can show. Markdown counts as text: it is drawn as characters, never as HTML. */
 export function sourceMode(mediaType: string, size: number | null): SourceMode {
   const kind = contentMediaType(mediaType);
   if (RASTER.has(kind)) return "image";
   if (kind === "application/pdf") return "pdf";
-  if ((kind.startsWith("text/") || kind.includes("markdown")) && (size === null || size <= INLINE_TEXT_BYTES)) return "text";
+  if ((TEXT.has(kind) || kind.includes("markdown")) && (size === null || size <= INLINE_TEXT_BYTES)) return "text";
   return "file";
 }

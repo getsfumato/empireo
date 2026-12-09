@@ -25,10 +25,14 @@ export const getBlocks = (path: string, type: string, offset: number, limit: num
 
 export const getBlock = (path: string, id: string) => deep(() => apiFetch<BlockOut>(`${path}/blocks/${id}`));
 
-/** The blob as text, or null when it is over the inline limit. Any other failure throws, and the folio's error page takes it. */
+/** The blob as text, or null when it should stay a download: over the cap, or any failed fetch. */
 export async function readSourceText(path: string, size: number | null): Promise<string | null> {
   if (size !== null && size > INLINE_TEXT_BYTES) return null;
-  return deep(() => apiFetchText(path, INLINE_TEXT_BYTES));
+  try {
+    return await apiFetchText(path, INLINE_TEXT_BYTES);
+  } catch {
+    return null;
+  }
 }
 
 export const getCatalog = (path: string) => deep(() => apiFetch<CatalogOut>(`${path}/catalog`));

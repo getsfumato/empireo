@@ -72,10 +72,14 @@ describe("canonical source", () => {
     expect(sourceMode("application/pdf", 10)).toBe("pdf");
     expect(sourceMode("IMAGE/PNG", 10)).toBe("image");
     expect(sourceMode("image/svg+xml", 10)).toBe("file");
+    expect(sourceMode("image/avif", 10)).toBe("file");
+    expect(sourceMode("text/html", 10)).toBe("file");
     expect(sourceMode("Text/Markdown", 20)).toBe("text");
     expect(sourceMode("text/markdown; charset=utf-8", 20)).toBe("text");
+    expect(sourceMode("text/plain", INLINE_TEXT_BYTES)).toBe("text");
     expect(isBlobDigest("sha256:" + "ab".repeat(32))).toBe(true);
     expect(isBlobDigest("../me/tokens")).toBe(false);
+    expect(isBlobDigest("../../me/tokens")).toBe(false);
     show("file", href, null, "notes", "text/markdown", "Download");
     expect(document.querySelector(".source-view")).toBeNull();
     expect(screen.getByRole("link", { name: "Download" }).getAttribute("href")).toBe(href);

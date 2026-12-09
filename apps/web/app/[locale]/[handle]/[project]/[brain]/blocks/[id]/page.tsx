@@ -48,15 +48,10 @@ export default async function BlockPage({ params }: PageProps<"/[locale]/[handle
   let sourceText: string | null = null;
   let bodyOver = false;
   if (blob && mode === "text") {
-    try {
-      sourceText = await readSourceText(`${apiPath}/content/${blob}?${contentQuery}`, size);
-      if (sourceText === null) {
-        mode = "file";
-        bodyOver = true;
-      }
-    } catch (err) {
-      if (err instanceof NotInstalled) state = err.state;
-      else throw err;
+    sourceText = await readSourceText(`${apiPath}/content/${blob}?${contentQuery}`, size);
+    if (sourceText === null) {
+      mode = "file";
+      bodyOver = true;
     }
   }
   const declaredOver = size !== null && size > INLINE_TEXT_BYTES;

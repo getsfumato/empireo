@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import type { ComponentProps } from "react";
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -100,4 +101,24 @@ describe("history", () => {
     expect(historyOffset("12.7")).toBe(0);
     expect(historyOffset("100001")).toBe("past");
   });
+
+  it("does not hand the server page's function to the client rail", () => {
+    const source = readFileSync(
+      path.resolve(process.cwd(), "app/[locale]/[handle]/[project]/[brain]/history/page.tsx"),
+      "utf8",
+    );
+    const rail = source.slice(source.indexOf("<HistoryRail"), source.indexOf("/>", source.indexOf("<HistoryRail")));
+    expect(rail.startsWith("<HistoryRail")).toBe(true);
+    expect(rail.includes("=>")).toBe(false);
+    expect(rail.includes("hrefFor")).toBe(false);
+    expect(rail.includes("base={base}")).toBe(true);
+    assertSerializable<ComponentProps<typeof HistoryRail>>(true);
+  });
 });
+
+/** A function prop typechecks and then throws once the page is a Server Component. `true` stops being assignable. */
+function assertSerializable<T extends Record<string, unknown>>(
+  value: { [K in keyof T]-?: T[K] extends (...args: never[]) => unknown ? never : true }[keyof T],
+) {
+  expect(value).toBe(true);
+}
