@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
-import { FieldError, fieldInvalid } from "./FieldError";
+import { useFieldError } from "./FieldError";
 
 export function NewProposalForm({ base, apiPath, defaultBranch }: { base: string; apiPath: string; defaultBranch: string }) {
   const t = useTranslations("Proposals");
@@ -17,7 +17,7 @@ export function NewProposalForm({ base, apiPath, defaultBranch }: { base: string
   const [tag, setTag] = useState("latest");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const errorId = "proposal-source-error";
+  const field = useFieldError(error);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -48,7 +48,7 @@ export function NewProposalForm({ base, apiPath, defaultBranch }: { base: string
       </label>
       <label>
         {t("source")}
-        <input name="source" value={source} onChange={(e) => setSource(e.target.value)} placeholder="localhost:5050/handle/project-brain" spellCheck={false} required maxLength={300} {...fieldInvalid(error, errorId)} />
+        <input name="source" value={source} onChange={(e) => setSource(e.target.value)} placeholder="localhost:5050/handle/project-brain" spellCheck={false} required maxLength={300} {...field.invalid} />
       </label>
       <label>
         {t("tag")}
@@ -58,7 +58,7 @@ export function NewProposalForm({ base, apiPath, defaultBranch }: { base: string
         {t("body")}
         <textarea name="body" value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} />
       </label>
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {field.alert}
       <div className="row">
         <button className="btn primary" type="submit" disabled={busy || !title.trim() || !source.trim()} aria-busy={busy || undefined}>
           {t("open")}

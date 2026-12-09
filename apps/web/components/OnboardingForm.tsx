@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
-import { FieldError, fieldInvalid } from "./FieldError";
+import { useFieldError } from "./FieldError";
 
 /** OCI repository name grammar, including the length the input already declares. */
 const OCI_HANDLE = "[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*";
@@ -16,7 +16,7 @@ function validHandle(value: string) {
   return value.length >= 2 && value.length <= 39 && OCI_HANDLE_RE.test(value);
 }
 
-export function OnboardingForm({ suggested }: { suggested: string }) {
+export function OnboardingForm({ suggested, registryHost }: { suggested: string; registryHost: string }) {
   const t = useTranslations("Onboarding");
   const router = useRouter();
   const [handle, setHandle] = useState(suggested);
@@ -26,7 +26,7 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const moved = useRef(false);
-  const errorId = "onboarding-handle-error";
+  const field = useFieldError(error);
 
   useEffect(() => {
     if (!moved.current) return;
@@ -69,9 +69,12 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
         </h2>
         <p className="read">{t("confirmBody")}</p>
         <p className="muted" style={{ fontSize: ".9rem" }}>
-          {t("namespace")} <code className="mono">empireo.sh/{handle}</code>
+          {t("subject")} <code className="mono">empireo.sh/{handle}</code>
         </p>
-        {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+        <p className="muted" style={{ fontSize: ".9rem" }}>
+          {t("namespace")} <code className="mono">{registryHost}/{handle}</code>
+        </p>
+        {field.alert}
         <div className="row">
           <button className="btn primary" type="submit" disabled={busy} aria-busy={busy || undefined}>
             {t("confirm")}
@@ -113,13 +116,13 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
           minLength={2}
           maxLength={39}
           pattern={OCI_HANDLE}
-          {...fieldInvalid(error, errorId)}
+          {...field.invalid}
         />
       </label>
       <p className="muted" style={{ fontSize: ".9rem" }}>
         {t("rule")} <code>empireo.sh/{handle || "…"}</code>
       </p>
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {field.alert}
       <div className="row">
         <button className="btn primary" type="submit" disabled={busy || !validHandle(handle)}>
           {t("submit")}

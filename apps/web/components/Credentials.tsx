@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
-import { FieldError, fieldInvalid } from "./FieldError";
+import { useFieldError } from "./FieldError";
 
 export type Credential = { id: string; host: string; username: string; label: string | null; created_at: string; last_used_at: string | null; brains: number };
 
@@ -20,9 +20,10 @@ export function Credentials({ initial }: { initial: Credential[] }) {
   const [token, setToken] = useState("");
   const [label, setLabel] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const errorId = "credential-token-error";
+  const form = useFieldError(formError);
+  const row = useFieldError(rowError?.message ?? null);
 
   async function reload() {
     setRows(await clientApi<Credential[]>("/me/registry-credentials"));
@@ -32,7 +33,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
     event.preventDefault();
     setBusy(true);
     setFormError(null);
-    setActionError(null);
+    setRowError(null);
     try {
       await clientApi("/me/registry-credentials", { method: "POST", body: JSON.stringify({ host, username, token, label: label || null }) });
       setUsername("");
@@ -48,12 +49,12 @@ export function Credentials({ initial }: { initial: Credential[] }) {
 
   async function remove(id: string) {
     setFormError(null);
-    setActionError(null);
+    setRowError(null);
     try {
       await clientApi(`/me/registry-credentials/${id}`, { method: "DELETE" });
       await reload();
     } catch (err) {
-      setActionError(err instanceof ClientApiError ? err.message : t("failed"));
+      setRowError({ id, message: err instanceof ClientApiError ? err.message : t("failed") });
     }
   }
 
@@ -71,6 +72,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
                   {format.dateTime(new Date(c.created_at), { dateStyle: "medium" })}
                   {c.last_used_at ? ` · ${t("lastUsed")} ${format.relativeTime(new Date(c.last_used_at))}` : ""} · {t("usedBy", { n: c.brains })}
                 </div>
+                {rowError?.id === c.id ? row.alert : null}
               </div>
               <button className="btn sm" type="button" onClick={() => remove(c.id)}>
                 {t("remove")}
@@ -79,7 +81,6 @@ export function Credentials({ initial }: { initial: Credential[] }) {
           ))
         )}
       </div>
-      {actionError ? <FieldError id="credential-action-error">{actionError}</FieldError> : null}
       <form className="form" onSubmit={add}>
         <h2 className="sc">{t("addTitle")}</h2>
         <label>
@@ -98,7 +99,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
         </label>
         <label>
           {t("token")}
-          <input name="token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} {...fieldInvalid(formError, errorId)} />
+          <input name="token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} {...form.invalid} />
         </label>
         <p className="muted" style={{ fontSize: ".9rem" }}>
           {t("tokenHint")}
@@ -112,7 +113,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
             {t("add")}
           </button>
         </div>
-        {formError ? <FieldError id={errorId}>{formError}</FieldError> : null}
+        {form.alert}
       </form>
     </>
   );

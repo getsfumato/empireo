@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
-import { FieldError, fieldInvalid } from "./FieldError";
+import { useFieldError } from "./FieldError";
 
 export function NewBrainForm({ owner, project, registryHost }: { owner: string; project: string; registryHost: string }) {
   const t = useTranslations("NewBrain");
@@ -16,7 +16,7 @@ export function NewBrainForm({ owner, project, registryHost }: { owner: string; 
   const [visibility, setVisibility] = useState<"public" | "private">("private");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const errorId = "brain-slug-error";
+  const field = useFieldError(error);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -40,7 +40,7 @@ export function NewBrainForm({ owner, project, registryHost }: { owner: string; 
       <h2 className="sc">{t("title")}</h2>
       <label>
         {t("slug")}
-        <input name="slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} required maxLength={100} pattern="[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*" spellCheck={false} {...fieldInvalid(error, errorId)} />
+        <input name="slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} required maxLength={100} pattern="[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*" spellCheck={false} {...field.invalid} />
       </label>
       <p className="muted" style={{ fontSize: ".9rem" }}>
         {t("rule")} <code className="mono">{registryHost}/{owner}/{project}-{slug || "…"}</code>
@@ -56,7 +56,7 @@ export function NewBrainForm({ owner, project, registryHost }: { owner: string; 
           <option value="public">{t("public")}</option>
         </select>
       </label>
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {field.alert}
       <div className="row">
         <button className="btn primary" type="submit" disabled={busy || !slug} aria-busy={busy || undefined}>
           {t("create")}

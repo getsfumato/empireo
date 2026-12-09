@@ -22,6 +22,7 @@
     "submit": "Continue",
     "confirmTitle": "Confirm the handle",
     "confirmBody": "You can't change it afterwards.",
+    "subject": "Trust-root subject",
     "namespace": "Registry namespace",
     "pattern": "Lowercase letters, digits, and single . _ - separators.",
     "confirm": "Choose this handle",

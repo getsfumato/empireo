@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
-import { FieldError, fieldInvalid } from "./FieldError";
+import { useFieldError } from "./FieldError";
 
 export type Member = { handle: string; role: string; display_name: string | null; avatar_url: string | null };
 
@@ -23,7 +23,8 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
   const confirmRef = useRef<HTMLButtonElement>(null);
   const removeButtons = useRef(new Map<string, HTMLButtonElement>());
   const restoreRemove = useRef<string | null>(null);
-  const errorId = "member-handle-error";
+  const form = useFieldError(formError);
+  const removal = useFieldError(rowError?.message ?? null);
 
   useEffect(() => {
     if (pending) confirmRef.current?.focus();
@@ -76,7 +77,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
           <div className="it" key={m.handle}>
             <div>
               <span className="handle">{m.handle}</span> <span className="muted">· {m.role}</span>
-              {rowError?.handle === m.handle ? <FieldError id="member-remove-error">{rowError.message}</FieldError> : null}
+              {rowError?.handle === m.handle ? removal.alert : null}
             </div>
             {isOwner && m.role !== "owner" ? (
               pending === m.handle ? (
@@ -114,7 +115,6 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
                   className="btn sm"
                   type="button"
                   onClick={() => setPending(m.handle)}
-                  disabled={busy}
                   aria-label={t("removeNamed", { handle: m.handle })}
                 >
                   {t("remove")}
@@ -134,7 +134,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
               onChange={(e) => setHandle(e.target.value.toLowerCase())}
               maxLength={39}
               required
-              {...fieldInvalid(formError, errorId)}
+              {...form.invalid}
             />
           </label>
           <div className="row">
@@ -149,7 +149,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
               {t("add")}
             </button>
           </div>
-          {formError ? <FieldError id={errorId}>{formError}</FieldError> : null}
+          {form.alert}
         </form>
       ) : null}
     </section>

@@ -22,6 +22,7 @@
     "submit": "Continuar",
     "confirmTitle": "Confirmá el handle",
     "confirmBody": "No podés cambiarlo después.",
+    "subject": "Subject del trust root",
     "namespace": "Namespace del registry",
     "pattern": "Minúsculas, dígitos y separadores simples . _ -.",
     "confirm": "Elegir este handle",

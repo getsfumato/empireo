@@ -5,7 +5,7 @@ import { useCallback, useState, type FormEvent } from "react";
 
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
-import { FieldError, fieldInvalid } from "./FieldError";
+import { useFieldError } from "./FieldError";
 
 export type SshKey = {
   id: string;
@@ -25,16 +25,19 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
   const [publicKey, setPublicKey] = useState("");
   const [title, setTitle] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const errorId = "ssh-key-error";
+  const form = useFieldError(formError);
+  const list = useFieldError(listError);
+  const row = useFieldError(rowError?.message ?? null);
 
   const load = useCallback(async () => {
     try {
       setKeys(await clientApi<SshKey[]>("/me/ssh-keys"));
     } catch (err) {
-      setActionError(err instanceof ClientApiError ? err.message : t("failed"));
+      setListError(err instanceof ClientApiError ? err.message : t("failed"));
     }
   }, [t]);
 
@@ -42,7 +45,8 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
     event.preventDefault();
     setBusy(true);
     setFormError(null);
-    setActionError(null);
+    setListError(null);
+    setRowError(null);
     setNotice(null);
     try {
       await clientApi("/me/ssh-keys", { method: "POST", body: JSON.stringify({ public_key: publicKey, title: title || null }) });
@@ -59,7 +63,8 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
   async function importGithub() {
     setBusy(true);
     setFormError(null);
-    setActionError(null);
+    setListError(null);
+    setRowError(null);
     setNotice(null);
     try {
       const result = await clientApi<{ login: string; added: SshKey[]; skipped: number }>("/me/ssh-keys/import-github", {
@@ -69,7 +74,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
       setNotice(t("imported", { added: result.added.length, skipped: result.skipped, login: result.login }));
       await load();
     } catch (err) {
-      setActionError(err instanceof ClientApiError ? err.message : t("failed"));
+      setListError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
       setBusy(false);
     }
@@ -77,12 +82,13 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
 
   async function remove(id: string) {
     setFormError(null);
-    setActionError(null);
+    setListError(null);
+    setRowError(null);
     try {
       await clientApi(`/me/ssh-keys/${id}`, { method: "DELETE" });
       await load();
     } catch (err) {
-      setActionError(err instanceof ClientApiError ? err.message : t("failed"));
+      setRowError({ id, message: err instanceof ClientApiError ? err.message : t("failed") });
     }
   }
 
@@ -103,6 +109,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
                 <div className="d">
                   {key.key_type} · {key.source} · {format.dateTime(new Date(key.created_at), { dateStyle: "medium" })}
                 </div>
+                {rowError?.id === key.id ? row.alert : null}
               </div>
               <button className="btn sm" type="button" onClick={() => remove(key.id)}>
                 {t("remove")}
@@ -112,7 +119,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
         )}
       </div>
       {notice ? <p className="notice" role="status">{notice}</p> : null}
-      {actionError ? <FieldError id="ssh-key-action-error">{actionError}</FieldError> : null}
+      {list.alert}
       <form className="form" onSubmit={add}>
         <h2 className="sc">{t("addTitle")}</h2>
         <label>
@@ -124,7 +131,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
             placeholder="ssh-ed25519 AAAA… you@machine"
             spellCheck={false}
             required
-            {...fieldInvalid(formError, errorId)}
+            {...form.invalid}
           />
         </label>
         <label>
@@ -141,7 +148,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
             </button>
           ) : null}
         </div>
-        {formError ? <FieldError id={errorId}>{formError}</FieldError> : null}
+        {form.alert}
       </form>
     </>
   );

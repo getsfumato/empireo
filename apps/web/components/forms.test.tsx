@@ -48,7 +48,7 @@ afterEach(() => {
 
 describe("onboarding", () => {
   beforeEach(() => {
-    render(<OnboardingForm suggested="" />);
+    render(<OnboardingForm suggested="" registryHost="localhost:5050" />);
   });
 
   it("lowercases capitals and refuses a handle outside the grammar", () => {
@@ -81,7 +81,9 @@ describe("onboarding", () => {
     fireEvent.click(screen.getByRole("button", { name: "submit" }));
     expect(api).not.toHaveBeenCalled();
     expect(screen.getByText("empireo.sh/ada")).toBeTruthy();
+    expect(screen.getByText("localhost:5050/ada")).toBeTruthy();
     expect(screen.getByText("namespace")).toBeTruthy();
+    expect(screen.getByText("subject")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "confirmTitle" }));
 
     fireEvent.click(screen.getByRole("button", { name: "confirm" }));
@@ -169,9 +171,28 @@ describe("members", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "removeNamed bea" }));
     fireEvent.click(screen.getByRole("button", { name: "confirmNamed bea" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "removeNamed bea" })).toBeNull());
+    await waitFor(() => expect(screen.queryByText("bea")).toBeNull());
+    expect(screen.getByText("cio")).toBeTruthy();
     expect(screen.getByRole("button", { name: "removeNamed cio" })).toBeTruthy();
     expect(api).toHaveBeenCalledWith("/projects/ada/p/members/bea", { method: "DELETE" });
+  });
+
+  it("does not drop another row's confirm when a delete finishes", async () => {
+    const bea = { handle: "bea", role: "maintainer", display_name: null, avatar_url: null };
+    const cio = { handle: "cio", role: "reader", display_name: null, avatar_url: null };
+    let finish: () => void = () => {};
+    const deleting = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    api.mockImplementation((path) => (String(path).endsWith("/bea") ? deleting.then(() => undefined) : Promise.resolve([cio])));
+    render(<Members owner="ada" project="p" initial={[bea, cio]} isOwner />);
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed bea" }));
+    fireEvent.click(screen.getByRole("button", { name: "confirmNamed bea" }));
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed cio" }));
+    expect(screen.getByRole("button", { name: "confirmNamed cio" })).toBeTruthy();
+    finish();
+    await waitFor(() => expect(screen.queryByText("bea")).toBeNull());
+    expect(screen.getByRole("button", { name: "confirmNamed cio" })).toBeTruthy();
   });
 });
 
@@ -213,6 +234,21 @@ describe("form alerts", () => {
     fireEvent.click(screen.getByRole("button", { name: "close" }));
     expect((await screen.findByRole("alert")).textContent).toContain("no");
     expect(document.querySelector("[aria-invalid]")).toBeNull();
+  });
+
+  it("keeps a failed revoke on its row", async () => {
+    api.mockRejectedValue(new ClientApiError(422, "no", "no"));
+    render(
+      <Tokens
+        initial={[{ id: "t1", name: "laptop", prefix: "emp", scopes: ["registry:read"], created_at: "2026-01-01T00:00:00Z", expires_at: null, last_used_at: null, revoked_at: null, live: true }]}
+        handle="ada"
+        registryHost="localhost:5050"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "revoke" }));
+    const alert = await screen.findByRole("alert");
+    expect(document.querySelector(".list")?.contains(alert)).toBe(true);
+    expect(screen.getByRole("textbox").hasAttribute("aria-invalid")).toBe(false);
   });
 
   it("does not mark the description when a sync fails", async () => {

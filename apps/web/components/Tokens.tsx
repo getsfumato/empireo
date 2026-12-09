@@ -5,7 +5,7 @@ import { useCallback, useState, type FormEvent } from "react";
 
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
-import { FieldError, fieldInvalid } from "./FieldError";
+import { useFieldError } from "./FieldError";
 
 export type Token = {
   id: string;
@@ -27,15 +27,18 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
   const [write, setWrite] = useState(true);
   const [minted, setMinted] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const errorId = "token-name-error";
+  const form = useFieldError(formError);
+  const list = useFieldError(listError);
+  const row = useFieldError(rowError?.message ?? null);
 
   const load = useCallback(async () => {
     try {
       setTokens(await clientApi<Token[]>("/me/tokens"));
     } catch (err) {
-      setActionError(err instanceof ClientApiError ? err.message : t("failed"));
+      setListError(err instanceof ClientApiError ? err.message : t("failed"));
     }
   }, [t]);
 
@@ -43,7 +46,8 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
     event.preventDefault();
     setBusy(true);
     setFormError(null);
-    setActionError(null);
+    setListError(null);
+    setRowError(null);
     try {
       const scopes = write ? ["registry:read", "registry:write"] : ["registry:read"];
       const result = await clientApi<Token & { token: string }>("/me/tokens", {
@@ -62,12 +66,13 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
 
   async function revoke(id: string) {
     setFormError(null);
-    setActionError(null);
+    setListError(null);
+    setRowError(null);
     try {
       await clientApi(`/me/tokens/${id}`, { method: "DELETE" });
       await load();
     } catch (err) {
-      setActionError(err instanceof ClientApiError ? err.message : t("failed"));
+      setRowError({ id, message: err instanceof ClientApiError ? err.message : t("failed") });
     }
   }
 
@@ -103,6 +108,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
                   {token.last_used_at ? ` · ${t("lastUsed")} ${format.relativeTime(new Date(token.last_used_at))}` : ""}
                   {token.revoked_at ? ` · ${t("revoked")}` : ""}
                 </div>
+                {rowError?.id === token.id ? row.alert : null}
               </div>
               {token.live ? (
                 <button className="btn sm" type="button" onClick={() => revoke(token.id)}>
@@ -115,12 +121,12 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
           ))
         )}
       </div>
-      {actionError ? <FieldError id="token-action-error">{actionError}</FieldError> : null}
+      {list.alert}
       <form className="form" onSubmit={create}>
         <h2 className="sc">{t("newTitle")}</h2>
         <label>
           {t("name")}
-          <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} {...fieldInvalid(formError, errorId)} />
+          <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} {...form.invalid} />
         </label>
         <label className="row" style={{ display: "flex" }}>
           <input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} /> {t("writeScope")}
@@ -130,7 +136,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
             {t("create")}
           </button>
         </div>
-        {formError ? <FieldError id={errorId}>{formError}</FieldError> : null}
+        {form.alert}
       </form>
     </>
   );

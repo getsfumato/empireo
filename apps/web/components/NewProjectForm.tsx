@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
-import { FieldError, fieldInvalid } from "./FieldError";
+import { useFieldError } from "./FieldError";
 
 export function NewProjectForm({ handle }: { handle: string }) {
   const t = useTranslations("NewProject");
@@ -16,7 +16,7 @@ export function NewProjectForm({ handle }: { handle: string }) {
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const errorId = "project-slug-error";
+  const field = useFieldError(error);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -39,7 +39,7 @@ export function NewProjectForm({ handle }: { handle: string }) {
     <form className="form" onSubmit={submit}>
       <label>
         {t("slug")}
-        <input name="slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} required minLength={1} maxLength={100} pattern="[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*" spellCheck={false} {...fieldInvalid(error, errorId)} />
+        <input name="slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} required minLength={1} maxLength={100} pattern="[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*" spellCheck={false} {...field.invalid} />
       </label>
       <p className="muted" style={{ fontSize: ".9rem" }}>
         {t("rule")} <code>{handle}/{slug || "…"}</code>
@@ -52,7 +52,7 @@ export function NewProjectForm({ handle }: { handle: string }) {
         {t("description")}
         <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
       </label>
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {field.alert}
       <div className="row">
         <button className="btn primary" type="submit" disabled={busy || !slug} aria-busy={busy || undefined}>
           {t("create")}

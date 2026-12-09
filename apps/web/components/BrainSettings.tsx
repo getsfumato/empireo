@@ -8,7 +8,7 @@ import type { BrainSummary } from "@/lib/api";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import { CopyCommand } from "./CopyCommand";
-import { FieldError, fieldInvalid } from "./FieldError";
+import { useFieldError } from "./FieldError";
 import { Icon } from "./Icon";
 
 export function BrainSettings({ owner, project, brain }: { owner: string; project: string; brain: BrainSummary }) {
@@ -21,7 +21,8 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
   const [formError, setFormError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const errorId = "brain-settings-error";
+  const saved = useFieldError(formError);
+  const synced = useFieldError(syncError);
   const path = `/b/${owner}/${project}/${brain.slug}`;
 
   async function save(event: FormEvent) {
@@ -63,7 +64,7 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
         <h2 className="sc">{t("general")}</h2>
         <label>
           {t("description")}
-          <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} {...fieldInvalid(formError, errorId)} />
+          <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} {...saved.invalid} />
         </label>
         <label>
           {t("visibility")}
@@ -80,8 +81,7 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
           <input name="default_tag" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} maxLength={128} />
         </label>
         {status ? <p className="notice" role="status">{status}</p> : null}
-        {formError ? <FieldError id={errorId}>{formError}</FieldError> : null}
-        {syncError ? <FieldError id="brain-sync-error">{syncError}</FieldError> : null}
+        {saved.alert}
         <div className="row">
           <button className="btn primary" type="submit" disabled={busy} aria-busy={busy || undefined}>
             {t("save")}
@@ -89,6 +89,7 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
           <button className="btn" type="button" onClick={sync} disabled={busy} aria-busy={busy || undefined}>
             <Icon name="sync" /> {t("sync")}
           </button>
+          {synced.alert}
         </div>
       </form>
       <section className="entry">
