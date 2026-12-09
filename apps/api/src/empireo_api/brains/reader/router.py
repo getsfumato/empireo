@@ -19,8 +19,28 @@ router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["reader"])
 
 MEMORY_TYPES = ("canonical", "episodic", "semantic", "procedural", "provenance")
 MEDIA_TYPE_RE = re.compile(r"^[a-z]+/[a-z0-9][a-z0-9.+-]*$")
-INLINE_MEDIA = ("application/pdf", "image/", "text/", "application/json")
+# 512 KiB. apps/web/lib/source.ts INLINE_TEXT_BYTES is the same bound.
 INLINE_LIMIT = 512 * 1024
+# What a browser may render on this origin. text/html and image/svg+xml are absent on purpose:
+# a public brain's blob would otherwise run as script under the app's cookies.
+INLINE_RASTER = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"})
+SANDBOX = "default-src 'none'; sandbox"
+
+
+def presentation(declared: str, size: int, download: bool) -> tuple[str, bool]:
+    """The Content-Type to send, and whether the browser may display it inline.
+
+    Text, including html and markdown, is characters (`text/plain`). SVG is an opaque download.
+    """
+    if not download and declared == "application/pdf":
+        return "application/pdf", True
+    if not download and declared in INLINE_RASTER:
+        return declared, True
+    if declared.startswith("text/") or "markdown" in declared:
+        return "text/plain", not download and size <= INLINE_LIMIT
+    if declared == "image/svg+xml":
+        return "application/octet-stream", False
+    return declared, False
 
 
 class InstallOut(BaseModel):
@@ -159,23 +179,19 @@ async def content(
         raise HTTPException(422, {"code": "bad_digest", "message": "a digest is sha256:<64 hex>"})
     service = await ready_service(session, owner, project, brain, user, tag)
     data: bytes = await run(service, "content", digest)
-    kind = media_type if media_type and MEDIA_TYPE_RE.match(media_type) else "application/octet-stream"
-    inline = (
-        not download
-        and kind.startswith(INLINE_MEDIA)
-        and (len(data) <= INLINE_LIMIT or kind == "application/pdf" or kind.startswith("image/"))
-    )
+    raw = (media_type or "").strip().lower()
+    declared = raw if MEDIA_TYPE_RE.match(raw) else "application/octet-stream"
+    kind, inline = presentation(declared, len(data), download)
     filename = re.sub(r"[^A-Za-z0-9._-]+", "_", name or digest.split(":")[1][:16])
-    disposition = f'{"inline" if inline else "attachment"}; filename="{filename}"'
-    return Response(
-        content=data,
-        media_type=kind,
-        headers={
-            "Content-Disposition": disposition,
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "private, max-age=3600",
-        },
-    )
+    headers = {
+        "Content-Type": "text/plain; charset=utf-8" if kind == "text/plain" else kind,
+        "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{filename}"',
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, max-age=3600",
+    }
+    if kind != "application/pdf":
+        headers["Content-Security-Policy"] = SANDBOX
+    return Response(content=data, headers=headers)
 
 
 @router.get("/catalog")

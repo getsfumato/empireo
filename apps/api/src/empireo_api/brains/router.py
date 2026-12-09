@@ -181,7 +181,10 @@ async def get_brain(
 
 
 # The page already asks for 200. A larger limit would be the whole chain under another name.
+# Above 200 is 422, not a clamp: a client that asked for more used to receive it.
 HISTORY_LIMIT = 200
+# Past this the index offset is refused. A bigint offset would otherwise be a 500 from Postgres.
+HISTORY_OFFSET_MAX = 100_000
 
 
 @router.get("/history", response_model=list[SnapshotOut])
@@ -192,10 +195,13 @@ async def history(
     user: OptionalUser,
     session: DbSession,
     limit: int = Query(default=100, ge=1, le=HISTORY_LIMIT),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=HISTORY_OFFSET_MAX),
 ) -> list[SnapshotOut]:
     _, row = await require_brain(session, owner, project, brain, user)
     head = next((h for h in row.heads if h.tag == row.default_tag), None)
+    # history_count is the index's length. Past it there is nothing to ask the runtime for.
+    if head is not None and head.history_count is not None and offset >= head.history_count:
+        return []
     install = await get_install(session, head.manifest_digest) if head else None
     if install is not None and install.state == "ready":
         # The runtime loads the audit and then keeps `limit` commits from the head. Ask for the window this
@@ -229,7 +235,7 @@ async def history(
         await session.execute(
             select(IndexedSnapshot)
             .where(IndexedSnapshot.brain_id == row.id)
-            .order_by(IndexedSnapshot.created_at.desc().nullslast())
+            .order_by(IndexedSnapshot.created_at.desc().nullslast(), IndexedSnapshot.digest.asc())
             .offset(offset)
             .limit(limit)
         )
