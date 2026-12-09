@@ -8,6 +8,7 @@ import type { BrainSummary } from "@/lib/api";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import { CopyCommand } from "./CopyCommand";
+import { FieldError, fieldInvalid } from "./FieldError";
 import { Icon } from "./Icon";
 
 export function BrainSettings({ owner, project, brain }: { owner: string; project: string; brain: BrainSummary }) {
@@ -19,6 +20,7 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const errorId = "brain-settings-error";
   const path = `/b/${owner}/${project}/${brain.slug}`;
 
   async function save(event: FormEvent) {
@@ -58,7 +60,7 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
         <h2 className="sc">{t("general")}</h2>
         <label>
           {t("description")}
-          <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
+          <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} {...fieldInvalid(error, errorId)} />
         </label>
         <label>
           {t("visibility")}
@@ -75,12 +77,12 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
           <input name="default_tag" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} maxLength={128} />
         </label>
         {status ? <p className="notice">{status}</p> : null}
-        {error ? <p className="field-error">{error}</p> : null}
+        {error ? <FieldError id={errorId}>{error}</FieldError> : null}
         <div className="row">
-          <button className="btn primary" type="submit" disabled={busy}>
+          <button className="btn primary" type="submit" disabled={busy} aria-busy={busy || undefined}>
             {t("save")}
           </button>
-          <button className="btn" type="button" onClick={sync} disabled={busy}>
+          <button className="btn" type="button" onClick={sync} disabled={busy} aria-busy={busy || undefined}>
             <Icon name="sync" /> {t("sync")}
           </button>
         </div>

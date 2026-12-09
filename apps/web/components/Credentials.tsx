@@ -5,6 +5,8 @@ import { useState, type FormEvent } from "react";
 
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
+import { FieldError, fieldInvalid } from "./FieldError";
+
 export type Credential = { id: string; host: string; username: string; label: string | null; created_at: string; last_used_at: string | null; brains: number };
 
 export const EXTERNAL_HOSTS = ["docker.io", "ghcr.io"] as const;
@@ -19,6 +21,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
   const [label, setLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const errorId = "credential-token-error";
 
   async function reload() {
     setRows(await clientApi<Credential[]>("/me/registry-credentials"));
@@ -73,7 +76,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
           ))
         )}
       </div>
-      {error ? <p className="field-error">{error}</p> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       <form className="form" onSubmit={add}>
         <h2 className="sc">{t("addTitle")}</h2>
         <label>
@@ -92,7 +95,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
         </label>
         <label>
           {t("token")}
-          <input name="token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} />
+          <input name="token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} {...fieldInvalid(error, errorId)} />
         </label>
         <p className="muted" style={{ fontSize: ".9rem" }}>
           {t("tokenHint")}
@@ -102,7 +105,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
           <input name="label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={100} />
         </label>
         <div className="row">
-          <button className="btn primary" type="submit" disabled={busy || !username || !token}>
+          <button className="btn primary" type="submit" disabled={busy || !username || !token} aria-busy={busy || undefined}>
             {t("add")}
           </button>
         </div>

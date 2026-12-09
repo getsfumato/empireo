@@ -5,6 +5,8 @@ import { useCallback, useState, type FormEvent } from "react";
 
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
+import { FieldError, fieldInvalid } from "./FieldError";
+
 export type SshKey = {
   id: string;
   fingerprint: string;
@@ -25,6 +27,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const errorId = "ssh-key-error";
 
   const load = useCallback(async () => {
     try {
@@ -105,7 +108,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
         )}
       </div>
       {notice ? <p className="notice">{notice}</p> : null}
-      {error ? <p className="field-error">{error}</p> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       <form className="form" onSubmit={add}>
         <h2 className="sc">{t("addTitle")}</h2>
         <label>
@@ -117,6 +120,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
             placeholder="ssh-ed25519 AAAA… you@machine"
             spellCheck={false}
             required
+            {...fieldInvalid(error, errorId)}
           />
         </label>
         <label>
@@ -124,11 +128,11 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
           <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
         </label>
         <div className="row">
-          <button className="btn primary" type="submit" disabled={busy || !publicKey.trim()}>
+          <button className="btn primary" type="submit" disabled={busy || !publicKey.trim()} aria-busy={busy || undefined}>
             {t("add")}
           </button>
           {githubLogin ? (
-            <button className="btn" type="button" onClick={importGithub} disabled={busy}>
+            <button className="btn" type="button" onClick={importGithub} disabled={busy} aria-busy={busy || undefined}>
               {t("importGithub", { login: githubLogin })}
             </button>
           ) : null}

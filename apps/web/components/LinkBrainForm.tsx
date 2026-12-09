@@ -7,6 +7,7 @@ import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import type { Credential } from "./Credentials";
+import { FieldError, fieldInvalid } from "./FieldError";
 
 /** Register a brain that already lives in Docker Hub or GHCR: empireo reads it there; pushes keep going there. */
 export function LinkBrainForm({ owner, project, credentials }: { owner: string; project: string; credentials: Credential[] }) {
@@ -18,6 +19,7 @@ export function LinkBrainForm({ owner, project, credentials }: { owner: string; 
   const [credentialId, setCredentialId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const errorId = "link-repository-error";
   const derived = repository.trim().toLowerCase().split("/").filter(Boolean).pop() ?? "";
   const host = repository.trim().toLowerCase().split("/")[0] ?? "";
   const usable = credentials.filter((c) => c.host === host);
@@ -47,7 +49,7 @@ export function LinkBrainForm({ owner, project, credentials }: { owner: string; 
       </p>
       <label>
         {t("repository")}
-        <input name="repository" value={repository} onChange={(e) => setRepository(e.target.value)} placeholder="docker.io/alexfiorenza/facultad-simulacion" spellCheck={false} required maxLength={300} />
+        <input name="repository" value={repository} onChange={(e) => setRepository(e.target.value)} placeholder="docker.io/alexfiorenza/facultad-simulacion" spellCheck={false} required maxLength={300} {...fieldInvalid(error, errorId)} />
       </label>
       <label>
         {t("slug")}
@@ -74,9 +76,9 @@ export function LinkBrainForm({ owner, project, credentials }: { owner: string; 
       <p className="muted" style={{ fontSize: ".9rem" }}>
         {t("credentialHint")}
       </p>
-      {error ? <p className="field-error">{error}</p> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       <div className="row">
-        <button className="btn primary" type="submit" disabled={busy || !repository.trim()}>
+        <button className="btn primary" type="submit" disabled={busy || !repository.trim()} aria-busy={busy || undefined}>
           {t("link")}
         </button>
       </div>

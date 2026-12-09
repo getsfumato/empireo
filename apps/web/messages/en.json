@@ -20,6 +20,11 @@
     "handle": "Handle",
     "rule": "Lowercase letters, digits and single separators. Your brains will live under",
     "submit": "Continue",
+    "confirmTitle": "Confirm the handle",
+    "confirmBody": "This names the registry namespace and the trust-root subject. It is chosen once.",
+    "namespace": "Registry namespace",
+    "confirm": "Choose this handle",
+    "back": "Edit handle",
     "failed": "That did not work. Try again."
   },
   "Projects": {
@@ -110,7 +115,9 @@
   "Members": {
     "title": "Members",
     "remove": "Remove",
-    "handle": "handle",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "handle": "Handle",
     "add": "Add",
     "failed": "That did not work."
   },

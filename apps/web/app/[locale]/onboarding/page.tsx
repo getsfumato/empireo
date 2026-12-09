@@ -1,12 +1,13 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { OnboardingForm } from "@/components/OnboardingForm";
+import { Runhead } from "@/components/Runhead";
 import { redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { requireUser } from "@/lib/session";
 
-/** One question before anything else: the handle, which becomes the registry namespace and the trust-root
- * subject (empireo.sh/<handle>). It is chosen once. */
+/** One question, then a confirmation in the same folio: the handle becomes the registry namespace and the
+ * trust-root subject (empireo.sh/<handle>). It is chosen once. */
 export default async function OnboardingPage({ params }: PageProps<"/[locale]/onboarding">) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -20,9 +21,7 @@ export default async function OnboardingPage({ params }: PageProps<"/[locale]/on
   return (
     <main id="main" className="folio two">
       <div className="margin">
-        <div className="runhead">
-          PARADISO · I · <b>LA PORTA</b>
-        </div>
+        <Runhead head="LA PORTA" plate="key" />
       </div>
       <div className="text">
         <div className="entry">

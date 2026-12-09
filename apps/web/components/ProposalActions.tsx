@@ -7,6 +7,8 @@ import { useRouter } from "@/i18n/navigation";
 import type { ProposalOut } from "@/lib/api";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
+import { FieldError } from "./FieldError";
+
 /** Re-plan and close, and a poll while the plan runs: the page refreshes when the state settles. */
 export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: string; number: number; state: ProposalOut["state"]; canAct: boolean }) {
   const t = useTranslations("Proposals");
@@ -50,13 +52,13 @@ export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: s
   if (!canAct || state === "merged" || state === "closed") return null;
   return (
     <div className="row" style={{ display: "flex", gap: ".6rem", alignItems: "center", flexWrap: "wrap" }}>
-      <button className="btn sm" type="button" onClick={() => act("plan")} disabled={busy || state === "planning"}>
+      <button className="btn sm" type="button" onClick={() => act("plan")} disabled={busy || state === "planning"} aria-busy={busy || undefined}>
         {t("replan")}
       </button>
-      <button className="btn sm" type="button" onClick={() => act("close")} disabled={busy}>
+      <button className="btn sm" type="button" onClick={() => act("close")} disabled={busy} aria-busy={busy || undefined}>
         {t("close")}
       </button>
-      {error ? <span className="field-error">{error}</span> : null}
+      {error ? <FieldError id="proposal-action-error">{error}</FieldError> : null}
     </div>
   );
 }

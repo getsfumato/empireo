@@ -5,6 +5,8 @@ import { useCallback, useState, type FormEvent } from "react";
 
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
+import { FieldError, fieldInvalid } from "./FieldError";
+
 export type Token = {
   id: string;
   name: string;
@@ -26,6 +28,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
   const [minted, setMinted] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const errorId = "token-name-error";
 
   const load = useCallback(async () => {
     try {
@@ -109,18 +112,18 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
           ))
         )}
       </div>
-      {error ? <p className="field-error">{error}</p> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       <form className="form" onSubmit={create}>
         <h2 className="sc">{t("newTitle")}</h2>
         <label>
           {t("name")}
-          <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} />
+          <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} {...fieldInvalid(error, errorId)} />
         </label>
         <label className="row" style={{ display: "flex" }}>
           <input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} /> {t("writeScope")}
         </label>
         <div className="row">
-          <button className="btn primary" type="submit" disabled={busy || !name.trim()}>
+          <button className="btn primary" type="submit" disabled={busy || !name.trim()} aria-busy={busy || undefined}>
             {t("create")}
           </button>
         </div>
