@@ -19,7 +19,8 @@ export function Credentials({ initial }: { initial: Credential[] }) {
   const [username, setUsername] = useState("");
   const [token, setToken] = useState("");
   const [label, setLabel] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const errorId = "credential-token-error";
 
@@ -30,7 +31,8 @@ export function Credentials({ initial }: { initial: Credential[] }) {
   async function add(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
+    setFormError(null);
+    setActionError(null);
     try {
       await clientApi("/me/registry-credentials", { method: "POST", body: JSON.stringify({ host, username, token, label: label || null }) });
       setUsername("");
@@ -38,19 +40,20 @@ export function Credentials({ initial }: { initial: Credential[] }) {
       setLabel("");
       await reload();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
       setBusy(false);
     }
   }
 
   async function remove(id: string) {
-    setError(null);
+    setFormError(null);
+    setActionError(null);
     try {
       await clientApi(`/me/registry-credentials/${id}`, { method: "DELETE" });
       await reload();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setActionError(err instanceof ClientApiError ? err.message : t("failed"));
     }
   }
 
@@ -76,7 +79,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
           ))
         )}
       </div>
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {actionError ? <FieldError id="credential-action-error">{actionError}</FieldError> : null}
       <form className="form" onSubmit={add}>
         <h2 className="sc">{t("addTitle")}</h2>
         <label>
@@ -95,7 +98,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
         </label>
         <label>
           {t("token")}
-          <input name="token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} {...fieldInvalid(error, errorId)} />
+          <input name="token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} {...fieldInvalid(formError, errorId)} />
         </label>
         <p className="muted" style={{ fontSize: ".9rem" }}>
           {t("tokenHint")}
@@ -109,6 +112,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
             {t("add")}
           </button>
         </div>
+        {formError ? <FieldError id={errorId}>{formError}</FieldError> : null}
       </form>
     </>
   );

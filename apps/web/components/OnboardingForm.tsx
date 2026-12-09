@@ -1,16 +1,20 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import { FieldError, fieldInvalid } from "./FieldError";
 
-/** OCI repository name grammar. An invalid handle never reaches the confirmation or the POST. */
+/** OCI repository name grammar, including the length the input already declares. */
 const OCI_HANDLE = "[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*";
 const OCI_HANDLE_RE = new RegExp(`^${OCI_HANDLE}$`);
+
+function validHandle(value: string) {
+  return value.length >= 2 && value.length <= 39 && OCI_HANDLE_RE.test(value);
+}
 
 export function OnboardingForm({ suggested }: { suggested: string }) {
   const t = useTranslations("Onboarding");
@@ -19,18 +23,28 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const moved = useRef(false);
   const errorId = "onboarding-handle-error";
+
+  useEffect(() => {
+    if (!moved.current) return;
+    if (confirming) headingRef.current?.focus();
+    else inputRef.current?.focus();
+  }, [confirming]);
 
   function review(event: FormEvent) {
     event.preventDefault();
-    if (!OCI_HANDLE_RE.test(handle)) return;
+    if (!validHandle(handle)) return;
     setError(null);
+    moved.current = true;
     setConfirming(true);
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!confirming || !OCI_HANDLE_RE.test(handle)) return;
+    if (!confirming || !validHandle(handle)) return;
     setBusy(true);
     setError(null);
     try {
@@ -46,7 +60,9 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
   if (confirming) {
     return (
       <form className="form" onSubmit={submit}>
-        <h2 className="sc">{t("confirmTitle")}</h2>
+        <h2 className="sc" ref={headingRef} tabIndex={-1}>
+          {t("confirmTitle")}
+        </h2>
         <p className="read">{t("confirmBody")}</p>
         <p className="mono">empireo.sh/{handle}</p>
         <p className="muted" style={{ fontSize: ".9rem" }}>
@@ -62,8 +78,8 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
             type="button"
             disabled={busy}
             onClick={() => {
+              moved.current = true;
               setConfirming(false);
-              setError(null);
             }}
           >
             {t("back")}
@@ -78,6 +94,7 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
       <label>
         {t("handle")}
         <input
+          ref={inputRef}
           name="handle"
           value={handle}
           onChange={(e) => {
@@ -98,7 +115,7 @@ export function OnboardingForm({ suggested }: { suggested: string }) {
       </p>
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       <div className="row">
-        <button className="btn primary" type="submit" disabled={busy || handle.length < 2}>
+        <button className="btn primary" type="submit" disabled={busy || !validHandle(handle)}>
           {t("submit")}
         </button>
       </div>

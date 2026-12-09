@@ -26,7 +26,8 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
   const [name, setName] = useState("");
   const [write, setWrite] = useState(true);
   const [minted, setMinted] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const errorId = "token-name-error";
 
@@ -34,14 +35,15 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
     try {
       setTokens(await clientApi<Token[]>("/me/tokens"));
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setActionError(err instanceof ClientApiError ? err.message : t("failed"));
     }
   }, [t]);
 
   async function create(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
+    setFormError(null);
+    setActionError(null);
     try {
       const scopes = write ? ["registry:read", "registry:write"] : ["registry:read"];
       const result = await clientApi<Token & { token: string }>("/me/tokens", {
@@ -52,19 +54,20 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
       setName("");
       await load();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
       setBusy(false);
     }
   }
 
   async function revoke(id: string) {
-    setError(null);
+    setFormError(null);
+    setActionError(null);
     try {
       await clientApi(`/me/tokens/${id}`, { method: "DELETE" });
       await load();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setActionError(err instanceof ClientApiError ? err.message : t("failed"));
     }
   }
 
@@ -112,12 +115,12 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
           ))
         )}
       </div>
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {actionError ? <FieldError id="token-action-error">{actionError}</FieldError> : null}
       <form className="form" onSubmit={create}>
         <h2 className="sc">{t("newTitle")}</h2>
         <label>
           {t("name")}
-          <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} {...fieldInvalid(error, errorId)} />
+          <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} {...fieldInvalid(formError, errorId)} />
         </label>
         <label className="row" style={{ display: "flex" }}>
           <input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} /> {t("writeScope")}
@@ -127,6 +130,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
             {t("create")}
           </button>
         </div>
+        {formError ? <FieldError id={errorId}>{formError}</FieldError> : null}
       </form>
     </>
   );

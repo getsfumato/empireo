@@ -18,7 +18,8 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
   const [description, setDescription] = useState(brain.description ?? "");
   const [defaultTag, setDefaultTag] = useState(brain.default_tag);
   const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const errorId = "brain-settings-error";
   const path = `/b/${owner}/${project}/${brain.slug}`;
@@ -26,14 +27,15 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
+    setFormError(null);
+    setSyncError(null);
     setStatus(null);
     try {
       await clientApi(path, { method: "PATCH", body: JSON.stringify({ visibility, description, default_tag: defaultTag }) });
       setStatus(t("saved"));
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
       setBusy(false);
     }
@@ -41,14 +43,15 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
 
   async function sync() {
     setBusy(true);
-    setError(null);
+    setFormError(null);
+    setSyncError(null);
     setStatus(null);
     try {
       const out = await clientApi<{ head: { tag: string; authenticity: string } | null }>(`${path}/sync`, { method: "POST" });
       setStatus(out.head ? t("synced", { tag: out.head.tag, state: out.head.authenticity }) : t("syncedEmpty"));
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setSyncError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
       setBusy(false);
     }
@@ -60,7 +63,7 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
         <h2 className="sc">{t("general")}</h2>
         <label>
           {t("description")}
-          <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} {...fieldInvalid(error, errorId)} />
+          <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} {...fieldInvalid(formError, errorId)} />
         </label>
         <label>
           {t("visibility")}
@@ -76,8 +79,9 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
           {t("defaultTag")}
           <input name="default_tag" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} maxLength={128} />
         </label>
-        {status ? <p className="notice">{status}</p> : null}
-        {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+        {status ? <p className="notice" role="status">{status}</p> : null}
+        {formError ? <FieldError id={errorId}>{formError}</FieldError> : null}
+        {syncError ? <FieldError id="brain-sync-error">{syncError}</FieldError> : null}
         <div className="row">
           <button className="btn primary" type="submit" disabled={busy} aria-busy={busy || undefined}>
             {t("save")}

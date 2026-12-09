@@ -22,7 +22,7 @@
     "submit": "Continue",
     "confirmTitle": "Confirm the handle",
     "confirmBody": "This names the registry namespace and the trust-root subject. It is chosen once.",
-    "namespace": "Registry namespace",
+    "namespace": "Registry namespace, the handle",
     "confirm": "Choose this handle",
     "back": "Edit handle",
     "failed": "That did not work. Try again."
@@ -115,9 +115,13 @@
   "Members": {
     "title": "Members",
     "remove": "Remove",
+    "removeNamed": "Remove {handle}",
     "confirm": "Confirm",
+    "confirmNamed": "Confirm removing {handle}",
     "cancel": "Cancel",
+    "cancelNamed": "Cancel removing {handle}",
     "handle": "Handle",
+    "role": "Role",
     "add": "Add",
     "failed": "That did not work."
   },

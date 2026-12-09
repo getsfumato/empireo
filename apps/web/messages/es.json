@@ -22,7 +22,7 @@
     "submit": "Continuar",
     "confirmTitle": "Confirmá el handle",
     "confirmBody": "Nombra el namespace del registry y el subject del trust root. Se elige una vez.",
-    "namespace": "Namespace del registry",
+    "namespace": "Namespace del registry, el handle",
     "confirm": "Elegí este handle",
     "back": "Editá el handle",
     "failed": "No funcionó. Probá de nuevo."
@@ -115,9 +115,13 @@
   "Members": {
     "title": "Miembros",
     "remove": "Quitar",
+    "removeNamed": "Quitá a {handle}",
     "confirm": "Confirmá",
+    "confirmNamed": "Confirmá quitar a {handle}",
     "cancel": "Cancelar",
+    "cancelNamed": "Cancelá quitar a {handle}",
     "handle": "Handle",
+    "role": "Rol",
     "add": "Agregar",
     "failed": "No funcionó."
   },
