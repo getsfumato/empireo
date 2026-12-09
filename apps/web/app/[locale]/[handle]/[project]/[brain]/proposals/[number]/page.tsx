@@ -12,7 +12,6 @@ import { Stamp } from "@/components/Stamp";
 import { Link } from "@/i18n/navigation";
 import { ApiError, apiFetch, MODULES, short, type ProposalDetail } from "@/lib/api";
 import { canWrite, getBrain } from "@/lib/brains";
-import { stateKind } from "@/lib/proposals";
 
 const VERDICT_KIND: Record<string, "" | "ok" | "warn" | "bad"> = { validated: "ok", contradicted: "bad", pending_review: "warn", rejected: "bad" };
 
@@ -56,7 +55,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
             <h1>
               #{p.number} · {p.title}
             </h1>
-            <Chip kind={stateKind(p.state)}>{t(`state.${p.state}`)}</Chip>
+            <Chip>{t(`state.${p.state}`)}</Chip>
           </div>
           <p className="meta">
             <span>

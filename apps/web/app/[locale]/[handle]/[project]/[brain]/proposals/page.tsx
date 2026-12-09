@@ -7,7 +7,6 @@ import { Runhead } from "@/components/Runhead";
 import { Link } from "@/i18n/navigation";
 import { apiFetch, short, type ProposalOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
-import { stateKind } from "@/lib/proposals";
 
 export default async function ProposalsPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/proposals">) {
   const { locale, handle, project, brain } = await params;
@@ -34,7 +33,7 @@ export default async function ProposalsPage({ params }: PageProps<"/[locale]/[ha
           {p.plan_summary ? ` · ${Object.values(p.plan_summary.modules).reduce((n, m) => n + m.added_by_them, 0)} ${t("blocksOffered")}` : ""}
         </div>
       </div>
-      <Chip kind={stateKind(p.state)}>{t(`state.${p.state}`)}</Chip>
+      <Chip>{t(`state.${p.state}`)}</Chip>
     </div>
   );
 

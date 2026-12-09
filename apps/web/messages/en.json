@@ -181,6 +181,7 @@
     "otherSignatures": "signatures over other snapshots",
     "intact": "intact",
     "intactWhy": "every one of the {n} blocks hashes to its id and every module recomputes to its root",
+    "intactWhyUnknown": "every block hashes to its id and every module recomputes to its root",
     "integrityFailed": "failed",
     "integrityFailedWhy": "a block or a module root does not recompute; the registry's bytes are not the snapshot's",
     "required": "required",

@@ -1,20 +1,20 @@
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 
-import { AuthenticityStamp, stateKey } from "@/components/AuthenticityStamp";
+import { stateKey } from "@/components/AuthenticityStamp";
 import { authKind, Chip } from "@/components/Chip";
 import { CopyCommand } from "@/components/CopyCommand";
 import { Digest } from "@/components/Digest";
 import { EmptyBrain } from "@/components/EmptyBrain";
 import { Icon } from "@/components/Icon";
 import { Runhead } from "@/components/Runhead";
-import { Stamp } from "@/components/Stamp";
 import { TagSelect } from "@/components/TagSelect";
 import { TrustGloss } from "@/components/TrustGloss";
+import { VerdictStamps, type VerdictCopy } from "@/components/VerdictStamps";
 import { Link } from "@/i18n/navigation";
 import { MODULES } from "@/lib/api";
 import { snapshotAnchor } from "@/lib/format";
-import { authenticityOf, canWrite, getBrain, getHistory, integrityOf } from "@/lib/brains";
+import { authenticityOf, canWrite, getBrain, getHistory } from "@/lib/brains";
 
 /** The repository page: the head as an entry, the two verdict stamps, the five modules, and the gloss. */
 export default async function BrainPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]">) {
@@ -31,7 +31,6 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
   const head = data.head;
   const snapshot = data.snapshot;
   const writer = canWrite(data.role);
-  const install = data.install ?? null;
   const auth = authenticityOf(data);
   const authState = auth.state;
 
@@ -46,14 +45,32 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
   const sign = `vitruvio --brain ${brain} auth sign ${signKey} && \\\n  vitruvio --brain ${brain} dist push \\\n  ${data.pull_reference} \\\n  --tag ${tagName}`;
   const needsAction = authState === "unsigned" || authState === "attributable" || authState === "unauthorized";
   const remedy = writer && needsAction;
-  const integrity = integrityOf(install);
-  const integrityVerdict = integrity.status === "intact" ? t("intact") : integrity.status === "failed" ? t("integrityFailed") : t("unverified");
-  const integrityWhy =
-    integrity.status === "intact"
-      ? t("intactWhy", { n: install?.block_count ?? snapshot?.block_count ?? 0 })
-      : integrity.status === "failed"
-        ? t("integrityFailedWhy")
-        : t("unverifiedWhy");
+  const stamps: VerdictCopy = {
+    integrity: t("integrity"),
+    intact: t("intact"),
+    integrityFailed: t("integrityFailed"),
+    unverified: t("unverified"),
+    intactWhy: (n) => t("intactWhy", { n }),
+    intactWhyUnknown: t("intactWhyUnknown"),
+    integrityFailedWhy: t("integrityFailedWhy"),
+    unverifiedWhy: t("unverifiedWhy"),
+    authenticity: t("authenticity"),
+    state: {
+      authorized: t("state.authorized"),
+      unsigned: t("state.unsigned"),
+      attributable: t("state.attributable"),
+      unauthorized: t("state.unauthorized"),
+      unknown: t("state.unknown"),
+    },
+    overviewWhy: {
+      authorized: t("overviewWhy.authorized"),
+      unsigned: t("overviewWhy.unsigned"),
+      attributable: t("overviewWhy.attributable"),
+      unauthorized: t("overviewWhy.unauthorized"),
+      unknown: t("overviewWhy.unknown"),
+    },
+    indexVerdict: t("indexVerdict"),
+  };
   const claimed = active.some((k) => !k.handle);
   const created = snapshot?.created_at ? new Date(snapshot.created_at) : null;
 
@@ -118,16 +135,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
               <h2 className="sr" id="verdicts-h">
                 {t("verdicts")}
               </h2>
-              <div className="stamps">
-                <Stamp
-                  kind={integrity.kind}
-                  label={t("integrity")}
-                  verdict={integrityVerdict}
-                  protocol={integrity.status === "unverified" ? undefined : `integrity: ${integrity.status === "intact"}`}
-                  why={integrityWhy}
-                />
-                <AuthenticityStamp data={data} base={base} />
-              </div>
+              <VerdictStamps data={data} copy={stamps} />
               {needsAction ? (
                 <div className="remedy">
                   <p>{t(`remedy.${authState}`)}</p>

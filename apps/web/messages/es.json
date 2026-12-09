@@ -181,6 +181,7 @@
     "otherSignatures": "firmas sobre otros snapshots",
     "intact": "íntegro",
     "intactWhy": "cada uno de los {n} bloques coincide con el hash de su id y cada módulo recalcula su root",
+    "intactWhyUnknown": "cada bloque coincide con el hash de su id y cada módulo recalcula su root",
     "integrityFailed": "falló",
     "integrityFailedWhy": "un bloque o un root de módulo no recalcula; los bytes del registry no son los del snapshot",
     "required": "requerido",

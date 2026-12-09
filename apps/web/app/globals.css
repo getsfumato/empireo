@@ -235,7 +235,6 @@ pre.raw { background: var(--soot); border: var(--rule); border-radius: 4px; padd
   .crumbs { font-size: .9rem; flex: 1; }
   .crumbs .sel { display: none; }
   .crumbs .anc { display: none; }
-  .tabs .in { padding-right: 0; }
   .tabs a { padding: .55rem 1rem; }
   .tbl.stack td:nth-child(4) { display: none; }
   .tbl.stack thead { display: none; }
