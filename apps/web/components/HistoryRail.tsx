@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import type { SnapshotOut } from "@/lib/api";
-import { short, snapshotAnchor } from "@/lib/format";
+import { historyHref, short, snapshotAnchor } from "@/lib/format";
 import { stateKey } from "@/lib/stamps";
 
 import { authKind, Chip } from "./Chip";
@@ -17,14 +17,14 @@ export function HistoryRail({
   historyCount,
   offset,
   pageSize,
-  hrefFor,
+  base,
 }: {
   rows: SnapshotOut[];
   headDigest: string | null;
   historyCount: number | null;
   offset: number;
   pageSize: number;
-  hrefFor: (offset: number) => string;
+  base: string;
 }) {
   const t = useTranslations("Brain");
   const format = useFormatter();
@@ -41,13 +41,13 @@ export function HistoryRail({
     !hasNewer && !hasOlder ? null : (
       <nav className="pager" aria-label={t("historyPages")}>
         {hasNewer ? (
-          <Link className="btn sm" href={hrefFor(Math.max(0, offset - pageSize))} aria-label={t("historyNewerWhere", { from: newerFrom, to: offset })}>
+          <Link className="btn sm" href={historyHref(base, Math.max(0, offset - pageSize))} aria-label={t("historyNewerWhere", { from: newerFrom, to: offset })}>
             {t("historyNewer")}
           </Link>
         ) : null}
         <span>{historyCount !== null ? t("historyRange", { from, to, count: historyCount }) : t("historyWindow", { from, to })}</span>
         {hasOlder ? (
-          <Link className="btn sm" href={hrefFor(olderOffset)} aria-label={t("historyOlderWhere", { from: olderOffset + 1, to: olderTo })}>
+          <Link className="btn sm" href={historyHref(base, olderOffset)} aria-label={t("historyOlderWhere", { from: olderOffset + 1, to: olderTo })}>
             {t("historyOlder")}
           </Link>
         ) : null}

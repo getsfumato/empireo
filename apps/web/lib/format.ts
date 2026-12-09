@@ -10,7 +10,8 @@ export function short(digest: string, n = 12): string {
 /** The history route rejects an offset above this. A larger search param is an empty page, not an error folio. */
 export const HISTORY_OFFSET_MAX = 100_000;
 
-/** A history `offset` search param: a safe non-negative integer, `"past"` when it exceeds the route's cap, else 0. */
+/** A history `offset` search param: a safe non-negative integer, `"past"` when it exceeds the route's cap, else 0.
+ * Any such integer is a real window. The next page starts after the rows just loaded, so a non-aligned offset does not skip. */
 export function historyOffset(given: string | undefined): number | "past" {
   if (given === undefined || given === "") return 0;
   if (!/^\d+$/.test(given)) return 0;
@@ -18,6 +19,11 @@ export function historyOffset(given: string | undefined): number | "past" {
   if (!Number.isSafeInteger(value)) return 0;
   if (value > HISTORY_OFFSET_MAX) return "past";
   return value;
+}
+
+/** A history page URL. Offset 0 is the bare path, which is the head of the chain. */
+export function historyHref(base: string, offset: number): string {
+  return offset > 0 ? `${base}?offset=${offset}` : base;
 }
 
 export function kb(size: number | null | undefined): string {

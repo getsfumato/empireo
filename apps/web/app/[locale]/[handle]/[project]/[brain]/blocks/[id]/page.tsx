@@ -11,7 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { kb, payloadTitle, short, type BlockOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getBlock, NotInstalled, readSourceText } from "@/lib/reader";
-import { INLINE_TEXT_BYTES, isBlobDigest, sourceMode, type SourceMode } from "@/lib/source";
+import { INLINE_TEXT_BYTES, contentMediaType, isBlobDigest, sourceMode, type SourceMode } from "@/lib/source";
 
 /** A block as a text with its apparatus: the payload in the centre, provenance and citations in the gloss. */
 export default async function BlockPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/blocks/[id]">) {
@@ -40,7 +40,7 @@ export default async function BlockPage({ params }: PageProps<"/[locale]/[handle
   const isCanonical = block?.memory_type === "canonical";
   const rawBlob = typeof payload.blob === "string" ? payload.blob : null;
   const blob = rawBlob !== null && isBlobDigest(rawBlob) ? rawBlob : null;
-  const mediaType = typeof payload.media_type === "string" ? payload.media_type : "application/octet-stream";
+  const mediaType = contentMediaType(typeof payload.media_type === "string" ? payload.media_type : "");
   const contentQuery = `media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(title.replace(/[^\w.-]+/g, "_").slice(0, 60))}`;
   const contentHref = blob ? `/api${apiPath}/content/${blob}?${contentQuery}` : null;
   const size = typeof payload.size === "number" ? payload.size : null;

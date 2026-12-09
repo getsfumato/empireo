@@ -43,7 +43,6 @@ function row(commit: (typeof fixture.data.commits)[number]): SnapshotOut {
 }
 
 const rows = fixture.data.commits.map(row);
-const hrefFor = (next: number) => (next > 0 ? `/h?offset=${next}` : "/h");
 
 afterEach(cleanup);
 
@@ -52,7 +51,7 @@ describe("history", () => {
     expect(rows).toHaveLength(67);
     const first = rows[0].digest;
     const { unmount } = render(
-      <HistoryRail rows={rows} headDigest={first} historyCount={67} offset={0} pageSize={200} hrefFor={hrefFor} />,
+      <HistoryRail rows={rows} headDigest={first} historyCount={67} offset={0} pageSize={200} base="/h" />,
     );
     const shown = document.querySelector(`[title="${first}"]`);
     expect(shown?.tagName).toBe("BUTTON");
@@ -65,7 +64,7 @@ describe("history", () => {
     expect(document.querySelector(`a[href="#${snapshotAnchor(onPage!)}"]`)).toBeTruthy();
     unmount();
 
-    render(<HistoryRail rows={rows} headDigest={first} historyCount={68} offset={0} pageSize={200} hrefFor={hrefFor} />);
+    render(<HistoryRail rows={rows} headDigest={first} historyCount={68} offset={0} pageSize={200} base="/h" />);
     const older = screen.getAllByRole("link", { name: "historyOlderWhere" });
     expect(older).toHaveLength(2);
     expect(older[0].getAttribute("href")).toBe("/h?offset=67");
@@ -73,7 +72,7 @@ describe("history", () => {
   });
 
   it("labels the page towards the head as newer", () => {
-    render(<HistoryRail rows={rows} headDigest={rows[0].digest} historyCount={600} offset={200} pageSize={200} hrefFor={hrefFor} />);
+    render(<HistoryRail rows={rows} headDigest={rows[0].digest} historyCount={600} offset={200} pageSize={200} base="/h" />);
     const newer = screen.getAllByRole("link", { name: "historyNewerWhere" });
     const older = screen.getAllByRole("link", { name: "historyOlderWhere" });
     expect(newer[0].getAttribute("href")).toBe("/h");
@@ -83,7 +82,7 @@ describe("history", () => {
 
   it("says a missing parent is on an older page, without a dangling anchor", () => {
     const child: SnapshotOut = { ...rows[0], parents: ["sha256:" + "ab".repeat(32)] };
-    render(<HistoryRail rows={[child]} headDigest={child.digest} historyCount={1} offset={0} pageSize={200} hrefFor={hrefFor} />);
+    render(<HistoryRail rows={[child]} headDigest={child.digest} historyCount={1} offset={0} pageSize={200} base="/h" />);
     const parent = document.querySelector(".parent");
     expect(parent?.querySelector("a")).toBeNull();
     expect(parent?.querySelector("button")?.getAttribute("title")).toBe(child.parents[0]);
@@ -92,9 +91,13 @@ describe("history", () => {
 
   it("rejects an offset that is not a safe page index", () => {
     expect(historyOffset(undefined)).toBe(0);
+    expect(historyOffset("")).toBe(0);
     expect(historyOffset("200")).toBe(200);
+    expect(historyOffset("50")).toBe(50);
     expect(historyOffset("1e21")).toBe(0);
     expect(historyOffset("-1")).toBe(0);
+    expect(historyOffset("abc")).toBe(0);
+    expect(historyOffset("12.7")).toBe(0);
     expect(historyOffset("100001")).toBe("past");
   });
 });

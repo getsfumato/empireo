@@ -5,8 +5,9 @@ import { Runhead } from "@/components/Runhead";
 import { TrustGloss } from "@/components/TrustGloss";
 import { Link } from "@/i18n/navigation";
 import { getBrain, getHistory } from "@/lib/brains";
-import { historyOffset } from "@/lib/format";
+import { historyHref, historyOffset } from "@/lib/format";
 
+/** The same cap as `HISTORY_LIMIT` on `GET /history`. */
 const PAGE_SIZE = 200;
 
 export default async function HistoryPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]/history">) {
@@ -43,11 +44,11 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
           <>
             <p className="muted">{t("historyEmptyPage")}</p>
             <nav className="pager" aria-label={t("historyPages")}>
-              <Link className="btn sm" href={base}>
+              <Link className="btn sm" href={historyHref(base, 0)}>
                 {t("historyNewer")}
               </Link>
               {lastOffset > 0 ? (
-                <Link className="btn sm" href={`${base}?offset=${lastOffset}`}>
+                <Link className="btn sm" href={historyHref(base, lastOffset)}>
                   {t("historyLast")}
                 </Link>
               ) : null}
@@ -60,7 +61,7 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
             historyCount={historyCount}
             offset={offset ?? 0}
             pageSize={PAGE_SIZE}
-            hrefFor={(next) => (next > 0 ? `${base}?offset=${next}` : base)}
+            base={base}
           />
         )}
       </div>
