@@ -194,29 +194,38 @@ async def test_install_state_and_deep_routes(client, installed):
         r.status_code == 200
         and r.headers["content-type"].startswith("application/pdf")
         and 'inline; filename="tp2.pdf"' in r.headers["content-disposition"]
-        and "content-security-policy" not in r.headers
+        and r.headers["content-security-policy"] == "default-src 'none'"
+        and "sandbox" not in r.headers["content-security-policy"]
     )
     r = await client.get(f"{base}/content/{'sha256:' + 'ef' * 32}?media_type=application/octet-stream")
     assert r.headers["content-disposition"].startswith("attachment")
     r = await client.get(f"{base}/content/{BLOB}?media_type=text/html;x")
-    assert r.headers["content-type"].startswith(
-        "application/octet-stream"
-    )  # a malformed media type never reaches the header
+    assert r.headers["content-disposition"].startswith("attachment") and "text/html" not in r.headers["content-type"]
     html = await client.get(f"{base}/content/{BLOB}?media_type=text/html")
     assert (
         html.headers["content-type"].startswith("text/plain")
         and "text/html" not in html.headers["content-type"]
-        and html.headers["content-disposition"].startswith("inline")
+        and html.headers["content-disposition"].startswith("attachment")
         and "sandbox" in html.headers["content-security-policy"]
+        and html.headers["x-content-type-options"] == "nosniff"
     )
     svg = await client.get(f"{base}/content/{BLOB}?media_type=image/svg+xml")
-    assert svg.headers["content-disposition"].startswith("attachment") and svg.headers["content-type"].startswith(
-        "application/octet-stream"
+    assert (
+        svg.headers["content-disposition"].startswith("attachment")
+        and svg.headers["content-type"].startswith("application/octet-stream")
+        and "image/svg" not in svg.headers["content-type"]
+        and "sandbox" in svg.headers["content-security-policy"]
     )
-    markdown = await client.get(f"{base}/content/{BLOB}?media_type=text/markdown")
-    assert markdown.headers["content-type"].startswith("text/plain") and markdown.headers[
-        "content-disposition"
-    ].startswith("inline")
+    markdown = await client.get(f"{base}/content/{BLOB}?media_type=text/markdown;%20charset=utf-8")
+    assert (
+        markdown.headers["content-type"].startswith("text/plain")
+        and "charset=utf-8" in markdown.headers["content-type"]
+        and markdown.headers["content-disposition"].startswith("inline")
+    )
+    traversed = await client.get(f"{base}/content/../../me/tokens")
+    encoded = await client.get(f"{base}/content/..%2F..%2Fme%2Ftokens")
+    assert traversed.status_code != 200 and encoded.status_code in (404, 422)
+    assert b"%PDF" not in traversed.content and b"%PDF" not in encoded.content
     png = await client.get(f"{base}/content/{BLOB}?media_type=image/png")
     assert png.headers["content-type"].startswith("image/png") and png.headers["content-disposition"].startswith(
         "inline"

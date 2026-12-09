@@ -43,4 +43,15 @@ uv run pytest apps/api
 
 Postgres must be up. The job tests also need Redis on `localhost:6379` and use database 15.
 
+## History and content
+
+`GET /b/{owner}/{project}/{brain}/history` takes `limit` (default 100, maximum 200) and `offset` (default 0,
+maximum 100000). A `limit` above 200 is 422, not a shorter page. An `offset` past the head's `history_count` is an
+empty list, and the runtime is not called. The index orders by `created_at` descending and then by digest.
+
+`GET /b/{owner}/{project}/{brain}/content/{digest}` requires `sha256:` and 64 hex digits. It inlines only
+`application/pdf`, `image/png`, `image/jpeg`, `image/gif`, `image/webp`, and `text/plain` or `text/markdown` (sent
+as `text/plain; charset=utf-8`, up to 512 KiB). `text/html` and `image/svg+xml` are attachments. The media type is
+lowercased and its parameters are stripped before that decision.
+
 Routes, the data model, and why the process is split this way are in the FastAPI docs, `docs/`, and `adr/`.
