@@ -720,7 +720,7 @@ date, authenticity chip and actors.
   Hover lifts the ground to Soot and the text to Lit, no underline. The current tab
   is a solid Robe block with Paper text at 500; its count inverts to Paper on a
   Paper outline. Counts at rest sit in a Soot pill in Chivo Mono `.76rem` Muted.
-  On phones the row fades out at its right edge instead of showing a scrollbar.
+  On phones the row scrolls without a right-edge fade, a focused tab keeps `scroll-margin`, and the scrollbar stays hidden.
 - **Links:** Vermilion Lit, no underline at rest; hover to Lit with an underline at
   `.18em` offset. Links inside the crumbs and the gloss's marginal column take the
   paper tier of their context instead.
