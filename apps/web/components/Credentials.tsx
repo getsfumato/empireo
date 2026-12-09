@@ -5,6 +5,8 @@ import { useState, type FormEvent } from "react";
 
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
+import { useFieldError } from "./FieldError";
+
 export type Credential = { id: string; host: string; username: string; label: string | null; created_at: string; last_used_at: string | null; brains: number };
 
 export const EXTERNAL_HOSTS = ["docker.io", "ghcr.io"] as const;
@@ -17,8 +19,11 @@ export function Credentials({ initial }: { initial: Credential[] }) {
   const [username, setUsername] = useState("");
   const [token, setToken] = useState("");
   const [label, setLabel] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const form = useFieldError(formError);
+  const row = useFieldError(rowError?.message ?? null);
 
   async function reload() {
     setRows(await clientApi<Credential[]>("/me/registry-credentials"));
@@ -27,7 +32,8 @@ export function Credentials({ initial }: { initial: Credential[] }) {
   async function add(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
+    setFormError(null);
+    setRowError(null);
     try {
       await clientApi("/me/registry-credentials", { method: "POST", body: JSON.stringify({ host, username, token, label: label || null }) });
       setUsername("");
@@ -35,19 +41,20 @@ export function Credentials({ initial }: { initial: Credential[] }) {
       setLabel("");
       await reload();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
       setBusy(false);
     }
   }
 
   async function remove(id: string) {
-    setError(null);
+    setFormError(null);
+    setRowError(null);
     try {
       await clientApi(`/me/registry-credentials/${id}`, { method: "DELETE" });
       await reload();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setRowError({ id, message: err instanceof ClientApiError ? err.message : t("failed") });
     }
   }
 
@@ -65,6 +72,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
                   {format.dateTime(new Date(c.created_at), { dateStyle: "medium" })}
                   {c.last_used_at ? ` · ${t("lastUsed")} ${format.relativeTime(new Date(c.last_used_at))}` : ""} · {t("usedBy", { n: c.brains })}
                 </div>
+                {rowError?.id === c.id ? row.alert : null}
               </div>
               <button className="btn sm" type="button" onClick={() => remove(c.id)}>
                 {t("remove")}
@@ -73,7 +81,6 @@ export function Credentials({ initial }: { initial: Credential[] }) {
           ))
         )}
       </div>
-      {error ? <p className="field-error">{error}</p> : null}
       <form className="form" onSubmit={add}>
         <h2 className="sc">{t("addTitle")}</h2>
         <label>
@@ -92,7 +99,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
         </label>
         <label>
           {t("token")}
-          <input name="token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} />
+          <input name="token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} {...form.invalid} />
         </label>
         <p className="muted" style={{ fontSize: ".9rem" }}>
           {t("tokenHint")}
@@ -102,10 +109,11 @@ export function Credentials({ initial }: { initial: Credential[] }) {
           <input name="label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={100} />
         </label>
         <div className="row">
-          <button className="btn primary" type="submit" disabled={busy || !username || !token}>
+          <button className="btn primary" type="submit" disabled={busy || !username || !token} aria-busy={busy || undefined}>
             {t("add")}
           </button>
         </div>
+        {form.alert}
       </form>
     </>
   );

@@ -1,0 +1,261 @@
+/** @vitest-environment jsdom */
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string, values?: Record<string, string>) => (values?.handle ? `${key} ${values.handle}` : key),
+  useFormatter: () => ({ dateTime: () => "", relativeTime: () => "" }),
+}));
+
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
+vi.mock("@/lib/client-api", () => {
+  class ClientApiError extends Error {
+    status: number;
+    code: string;
+    constructor(status: number, code: string, message: string) {
+      super(message);
+      this.name = "ClientApiError";
+      this.status = status;
+      this.code = code;
+    }
+  }
+  return { clientApi: vi.fn(), ClientApiError };
+});
+
+import { ClientApiError, clientApi } from "@/lib/client-api";
+
+import { BrainSettings } from "./BrainSettings";
+import { Credentials } from "./Credentials";
+import { LinkBrainForm } from "./LinkBrainForm";
+import { Members } from "./Members";
+import { NewBrainForm } from "./NewBrainForm";
+import { NewProjectForm } from "./NewProjectForm";
+import { NewProposalForm } from "./NewProposalForm";
+import { OnboardingForm } from "./OnboardingForm";
+import { ProposalActions } from "./ProposalActions";
+import { SshKeys } from "./SshKeys";
+import { Tokens } from "./Tokens";
+
+const api = vi.mocked(clientApi);
+
+afterEach(() => {
+  cleanup();
+  api.mockReset();
+});
+
+describe("onboarding", () => {
+  beforeEach(() => {
+    render(<OnboardingForm suggested="" registryHost="localhost:5050" />);
+  });
+
+  it("lowercases capitals and refuses a handle outside the grammar", () => {
+    const input = screen.getByRole("textbox") as HTMLInputElement;
+    expect(input.getAttribute("autocapitalize")).toBe("none");
+    fireEvent.change(input, { target: { value: "A_B" } });
+    expect(input.value).toBe("a_b");
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+    expect(api).not.toHaveBeenCalled();
+    expect(screen.getByText("empireo.sh/a_b")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "a..b" } });
+    fireEvent.submit(screen.getByRole("textbox").closest("form")!);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "a" } });
+    fireEvent.submit(screen.getByRole("textbox").closest("form")!);
+    expect(api).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "confirm" })).toBeNull();
+  });
+
+  it("shows the namespace and posts only after confirming", async () => {
+    let rejectRequest: (reason: unknown) => void = () => {};
+    api.mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          rejectRequest = reject;
+        }),
+    );
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "ada" } });
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+    expect(api).not.toHaveBeenCalled();
+    expect(screen.getByText("empireo.sh/ada")).toBeTruthy();
+    expect(screen.getByText("localhost:5050/ada")).toBeTruthy();
+    expect(screen.getByText("namespace")).toBeTruthy();
+    expect(screen.getByText("subject")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "confirmTitle" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "confirm" }));
+    expect(screen.getByRole("button", { name: "confirm" }).getAttribute("aria-busy")).toBe("true");
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(api).toHaveBeenCalledWith("/me/onboarding", { method: "POST", body: JSON.stringify({ handle: "ada" }) });
+
+    rejectRequest(new ClientApiError(409, "handle_taken", "That handle is taken"));
+    const input = await screen.findByRole("textbox");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("That handle is taken");
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(screen.queryByRole("button", { name: "confirm" })).toBeNull();
+  });
+
+  it("keeps a non-handle failure on the confirmation", async () => {
+    api.mockRejectedValue(new ClientApiError(500, "error", "The registry is down"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "ada" } });
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+    fireEvent.click(screen.getByRole("button", { name: "confirm" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("The registry is down");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("heading", { name: "confirmTitle" })).toBeTruthy();
+  });
+});
+
+describe("members", () => {
+  const member = { handle: "bea", role: "maintainer", display_name: null, avatar_url: null };
+
+  function renderMembers() {
+    render(<Members owner="ada" project="p" initial={[member]} isOwner />);
+  }
+
+  it("deletes only on the second click, and cancel restores the row", async () => {
+    api.mockResolvedValue([]);
+    renderMembers();
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed bea" }));
+    expect(api).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "confirmNamed bea" }));
+    fireEvent.click(screen.getByRole("button", { name: "cancelNamed bea" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "removeNamed bea" }));
+    expect(screen.queryByRole("button", { name: "confirmNamed bea" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed bea" }));
+    fireEvent.click(screen.getByRole("button", { name: "confirmNamed bea" }));
+    expect(api).toHaveBeenCalledWith("/projects/ada/p/members/bea", { method: "DELETE" });
+  });
+
+  it("does not mark the add field when a removal fails", async () => {
+    api.mockRejectedValue(new ClientApiError(409, "member", "Still a member"));
+    renderMembers();
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed bea" }));
+    fireEvent.click(screen.getByRole("button", { name: "confirmNamed bea" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Still a member");
+    expect(screen.getByRole("textbox").hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("announces an unknown handle", async () => {
+    api.mockRejectedValue(new ClientApiError(404, "unknown", "No such handle"));
+    renderMembers();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "nope" } });
+    fireEvent.click(screen.getByRole("button", { name: "add" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("No such handle");
+    const input = screen.getByRole("textbox");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBe(alert.id);
+  });
+
+  it("confirms one row at a time and drops it after delete", async () => {
+    const bea = { handle: "bea", role: "maintainer", display_name: null, avatar_url: null };
+    const cio = { handle: "cio", role: "reader", display_name: null, avatar_url: null };
+    api.mockImplementation(async (path) => (String(path).endsWith("/bea") ? undefined : [cio]));
+    render(<Members owner="ada" project="p" initial={[bea, cio]} isOwner />);
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed bea" }));
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed cio" }));
+    expect(screen.getByRole("button", { name: "confirmNamed cio" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "confirmNamed bea" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "cancelNamed cio" }));
+    expect(screen.getByRole("button", { name: "removeNamed bea" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "removeNamed cio" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed bea" }));
+    fireEvent.click(screen.getByRole("button", { name: "confirmNamed bea" }));
+    await waitFor(() => expect(screen.queryByText("bea")).toBeNull());
+    expect(screen.getByText("cio")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "removeNamed cio" })).toBeTruthy();
+    expect(api).toHaveBeenCalledWith("/projects/ada/p/members/bea", { method: "DELETE" });
+  });
+
+  it("does not drop another row's confirm when a delete finishes", async () => {
+    const bea = { handle: "bea", role: "maintainer", display_name: null, avatar_url: null };
+    const cio = { handle: "cio", role: "reader", display_name: null, avatar_url: null };
+    let finish: () => void = () => {};
+    const deleting = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    api.mockImplementation((path) => (String(path).endsWith("/bea") ? deleting.then(() => undefined) : Promise.resolve([cio])));
+    render(<Members owner="ada" project="p" initial={[bea, cio]} isOwner />);
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed bea" }));
+    fireEvent.click(screen.getByRole("button", { name: "confirmNamed bea" }));
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed cio" }));
+    expect(screen.getByRole("button", { name: "confirmNamed cio" })).toBeTruthy();
+    finish();
+    await waitFor(() => expect(screen.queryByText("bea")).toBeNull());
+    expect(screen.getByRole("button", { name: "confirmNamed cio" })).toBeTruthy();
+  });
+});
+
+const brain = {
+  id: "1",
+  slug: "lab",
+  description: "A lab",
+  visibility: "private" as const,
+  provider: "empireo",
+  repository: "ada/p-lab",
+  default_tag: "latest",
+  created_at: "2026-01-01T00:00:00Z",
+  head: null,
+};
+
+describe("form alerts", () => {
+  const forms: { name: string; show: () => void }[] = [
+    { name: "project", show: () => render(<NewProjectForm handle="ada" />) },
+    { name: "brain", show: () => render(<NewBrainForm owner="ada" project="p" registryHost="localhost:5050" />) },
+    { name: "link", show: () => render(<LinkBrainForm owner="ada" project="p" credentials={[]} />) },
+    { name: "settings", show: () => render(<BrainSettings owner="ada" project="p" brain={brain} />) },
+    { name: "proposal", show: () => render(<NewProposalForm base="/ada/p/lab" apiPath="/b/ada/p/lab" defaultBranch="main" />) },
+    { name: "keys", show: () => render(<SshKeys initial={[]} githubLogin={null} />) },
+    { name: "tokens", show: () => render(<Tokens initial={[]} handle="ada" registryHost="localhost:5050" />) },
+    { name: "credentials", show: () => render(<Credentials initial={[]} />) },
+  ];
+
+  it.each(forms)("points $name at the alert", async ({ show }) => {
+    api.mockRejectedValue(new ClientApiError(422, "no", "no"));
+    show();
+    fireEvent.submit(document.querySelector("form")!);
+    const alert = await screen.findByRole("alert");
+    expect(document.querySelector("[aria-describedby]")?.getAttribute("aria-describedby")).toBe(alert.id);
+  });
+
+  it("announces a proposal action without marking a field", async () => {
+    api.mockRejectedValue(new ClientApiError(422, "no", "no"));
+    render(<ProposalActions apiPath="/b/ada/p/lab" number={1} state="planned" canAct />);
+    fireEvent.click(screen.getByRole("button", { name: "close" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("no");
+    expect(document.querySelector("[aria-invalid]")).toBeNull();
+  });
+
+  it("keeps a failed revoke on its row", async () => {
+    api.mockRejectedValue(new ClientApiError(422, "no", "no"));
+    render(
+      <Tokens
+        initial={[{ id: "t1", name: "laptop", prefix: "emp", scopes: ["registry:read"], created_at: "2026-01-01T00:00:00Z", expires_at: null, last_used_at: null, revoked_at: null, live: true }]}
+        handle="ada"
+        registryHost="localhost:5050"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "revoke" }));
+    const alert = await screen.findByRole("alert");
+    expect(document.querySelector(".list")?.contains(alert)).toBe(true);
+    expect(screen.getByRole("textbox").hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("does not mark the description when a sync fails", async () => {
+    api.mockRejectedValue(new ClientApiError(422, "no", "no"));
+    render(<BrainSettings owner="ada" project="p" brain={brain} />);
+    fireEvent.click(screen.getByRole("button", { name: "sync" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("no");
+    for (const input of screen.getAllByRole("textbox")) expect(input.hasAttribute("aria-invalid")).toBe(false);
+  });
+});

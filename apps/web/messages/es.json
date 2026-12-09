@@ -20,6 +20,13 @@
     "handle": "Handle",
     "rule": "Minúsculas, dígitos y separadores simples. Tus brains van a vivir bajo",
     "submit": "Continuar",
+    "confirmTitle": "Confirmá el handle",
+    "confirmBody": "No podés cambiarlo después.",
+    "subject": "Subject del trust root",
+    "namespace": "Namespace del registry",
+    "pattern": "Minúsculas, dígitos y separadores simples . _ -.",
+    "confirm": "Elegir este handle",
+    "back": "Volver",
     "failed": "No funcionó. Probá de nuevo."
   },
   "Projects": {
@@ -110,7 +117,13 @@
   "Members": {
     "title": "Miembros",
     "remove": "Quitar",
-    "handle": "handle",
+    "removeNamed": "Quitar a {handle}",
+    "confirm": "Confirmar",
+    "confirmNamed": "Confirmar quitar a {handle}",
+    "cancel": "Cancelar",
+    "cancelNamed": "Cancelar quitar a {handle}",
+    "handle": "Handle",
+    "role": "Rol",
     "add": "Agregar",
     "failed": "No funcionó."
   },

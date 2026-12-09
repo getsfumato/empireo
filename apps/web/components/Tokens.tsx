@@ -5,6 +5,8 @@ import { useCallback, useState, type FormEvent } from "react";
 
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
+import { useFieldError } from "./FieldError";
+
 export type Token = {
   id: string;
   name: string;
@@ -24,21 +26,28 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
   const [name, setName] = useState("");
   const [write, setWrite] = useState(true);
   const [minted, setMinted] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const form = useFieldError(formError);
+  const list = useFieldError(listError);
+  const row = useFieldError(rowError?.message ?? null);
 
   const load = useCallback(async () => {
     try {
       setTokens(await clientApi<Token[]>("/me/tokens"));
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setListError(err instanceof ClientApiError ? err.message : t("failed"));
     }
   }, [t]);
 
   async function create(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
+    setFormError(null);
+    setListError(null);
+    setRowError(null);
     try {
       const scopes = write ? ["registry:read", "registry:write"] : ["registry:read"];
       const result = await clientApi<Token & { token: string }>("/me/tokens", {
@@ -49,19 +58,21 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
       setName("");
       await load();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
       setBusy(false);
     }
   }
 
   async function revoke(id: string) {
-    setError(null);
+    setFormError(null);
+    setListError(null);
+    setRowError(null);
     try {
       await clientApi(`/me/tokens/${id}`, { method: "DELETE" });
       await load();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setRowError({ id, message: err instanceof ClientApiError ? err.message : t("failed") });
     }
   }
 
@@ -97,6 +108,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
                   {token.last_used_at ? ` · ${t("lastUsed")} ${format.relativeTime(new Date(token.last_used_at))}` : ""}
                   {token.revoked_at ? ` · ${t("revoked")}` : ""}
                 </div>
+                {rowError?.id === token.id ? row.alert : null}
               </div>
               {token.live ? (
                 <button className="btn sm" type="button" onClick={() => revoke(token.id)}>
@@ -109,21 +121,22 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
           ))
         )}
       </div>
-      {error ? <p className="field-error">{error}</p> : null}
+      {list.alert}
       <form className="form" onSubmit={create}>
         <h2 className="sc">{t("newTitle")}</h2>
         <label>
           {t("name")}
-          <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} />
+          <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} {...form.invalid} />
         </label>
         <label className="row" style={{ display: "flex" }}>
           <input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} /> {t("writeScope")}
         </label>
         <div className="row">
-          <button className="btn primary" type="submit" disabled={busy || !name.trim()}>
+          <button className="btn primary" type="submit" disabled={busy || !name.trim()} aria-busy={busy || undefined}>
             {t("create")}
           </button>
         </div>
+        {form.alert}
       </form>
     </>
   );
