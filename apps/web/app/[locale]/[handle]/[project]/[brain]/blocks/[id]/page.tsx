@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
+import { CanonicalReading } from "@/components/CanonicalSource";
 import { Chip } from "@/components/Chip";
 import { CopyCommand } from "@/components/CopyCommand";
 import { Icon } from "@/components/Icon";
@@ -9,7 +10,8 @@ import { Runhead } from "@/components/Runhead";
 import { Link } from "@/i18n/navigation";
 import { kb, payloadTitle, short, type BlockOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
-import { getBlock, NotInstalled } from "@/lib/reader";
+import { getBlock, NotInstalled, readSourceText } from "@/lib/reader";
+import { sourceMode, type SourceMode } from "@/lib/source";
 
 /** A block as a text with its apparatus: the payload in the centre, provenance and citations in the gloss. */
 export default async function BlockPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/blocks/[id]">) {
@@ -38,7 +40,20 @@ export default async function BlockPage({ params }: PageProps<"/[locale]/[handle
   const isCanonical = block?.memory_type === "canonical";
   const blob = typeof payload.blob === "string" ? payload.blob : null;
   const mediaType = typeof payload.media_type === "string" ? payload.media_type : "application/octet-stream";
-  const contentHref = blob ? `/api${apiPath}/content/${blob}?media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(title.replace(/[^\w.-]+/g, "_").slice(0, 60))}` : null;
+  const contentQuery = `media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(title.replace(/[^\w.-]+/g, "_").slice(0, 60))}`;
+  const contentHref = blob ? `/api${apiPath}/content/${blob}?${contentQuery}` : null;
+  const size = typeof payload.size === "number" ? payload.size : null;
+  let mode: SourceMode = sourceMode(mediaType, size);
+  let sourceText: string | null = null;
+  if (blob && mode === "text") {
+    try {
+      sourceText = await readSourceText(`${apiPath}/content/${blob}?${contentQuery}`, size);
+      if (sourceText === null) mode = "file";
+    } catch (err) {
+      if (err instanceof NotInstalled) state = err.state;
+      else throw err;
+    }
+  }
 
   return (
     <main id="main" className="folio">
@@ -69,28 +84,25 @@ export default async function BlockPage({ params }: PageProps<"/[locale]/[handle
             </div>
             <div className="entry">
               <h2 className="sc">{isCanonical ? t("source") : t("statement")}</h2>
-              {isCanonical ? (
-                <div className="cite">
-                  <span className="ico">
-                    <Icon name={mediaType.startsWith("image/") ? "img" : "doc"} />
-                  </span>
-                  <div>
-                    {contentHref ? (
-                      <a href={contentHref} target="_blank" rel="noopener">
-                        {t("openSource")}
-                      </a>
-                    ) : null}{" "}
-                    <span className="muted">
-                      · {mediaType}
-                      {typeof payload.size === "number" ? ` · ${kb(payload.size)}` : ""}
-                    </span>
-                    {blob ? (
+              {isCanonical && contentHref ? (
+                <CanonicalReading
+                  mode={mode}
+                  href={contentHref}
+                  text={sourceText}
+                  alt={title}
+                  openLabel={t("openSource")}
+                  mediaType={mediaType}
+                  detail={typeof payload.size === "number" ? ` · ${kb(payload.size)}` : ""}
+                  blob={
+                    blob ? (
                       <div className="digest" title={blob}>
                         blob {short(blob, 16)}…
                       </div>
-                    ) : null}
-                  </div>
-                </div>
+                    ) : null
+                  }
+                />
+              ) : isCanonical ? (
+                <p className="muted">{mediaType}</p>
               ) : (
                 <dl className="payload">
                   {Object.entries(payload)

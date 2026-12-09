@@ -26,24 +26,37 @@ export type Me = {
   created_at: string;
 };
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function apiRequest(path: string, init: RequestInit = {}): Promise<Response> {
   const { getToken } = await auth();
   const token = await getToken();
   const headers = new Headers(init.headers);
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (init.body && !headers.has("content-type")) headers.set("content-type", "application/json");
-  const response = await fetch(`${ORIGIN}/api${path}`, { ...init, headers, cache: "no-store" });
-  if (!response.ok) {
-    let body: unknown = null;
-    try {
-      body = await response.json();
-    } catch {
-      body = await response.text().catch(() => null);
-    }
-    throw new ApiError(response.status, body);
+  return fetch(`${ORIGIN}/api${path}`, { ...init, headers, cache: "no-store" });
+}
+
+async function apiError(response: Response): Promise<ApiError> {
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = await response.text().catch(() => null);
   }
+  return new ApiError(response.status, body);
+}
+
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await apiRequest(path, init);
+  if (!response.ok) throw await apiError(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** A content body as text. The caller decides whether it is small enough to put on the page. */
+export async function apiFetchText(path: string): Promise<string> {
+  const response = await apiRequest(path);
+  if (!response.ok) throw await apiError(response);
+  return response.text();
 }
 
 // ---------------------------------------------------------------------------------------------- phase 4
