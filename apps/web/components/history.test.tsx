@@ -19,6 +19,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import type { SnapshotOut } from "@/lib/api";
+import { historyOffset, snapshotAnchor } from "@/lib/format";
 
 import { HistoryRail } from "./HistoryRail";
 
@@ -42,32 +43,58 @@ function row(commit: (typeof fixture.data.commits)[number]): SnapshotOut {
 }
 
 const rows = fixture.data.commits.map(row);
+const hrefFor = (next: number) => (next > 0 ? `/h?offset=${next}` : "/h");
 
 afterEach(cleanup);
 
 describe("history", () => {
-  it("copies the full digest and pages only past what is loaded", () => {
+  it("copies the full digest and offers older snapshots only past what is loaded", () => {
     expect(rows).toHaveLength(67);
     const first = rows[0].digest;
     const { unmount } = render(
-      <HistoryRail rows={rows} headDigest={first} historyCount={67} offset={0} pageSize={200} hrefFor={(next) => `/h?offset=${next}`} />,
+      <HistoryRail rows={rows} headDigest={first} historyCount={67} offset={0} pageSize={200} hrefFor={hrefFor} />,
     );
     const shown = document.querySelector(`[title="${first}"]`);
     expect(shown?.tagName).toBe("BUTTON");
     expect(shown?.getAttribute("title")).toBe(first);
     expect(shown?.textContent?.includes(first)).toBe(false);
-    expect(screen.queryByRole("link", { name: "historyNext" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "historyOlderWhere" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "historyNewerWhere" })).toBeNull();
+    const onPage = rows[0].parents.find((parent) => rows.some((entry) => entry.digest === parent));
+    expect(onPage).toBeTruthy();
+    expect(document.querySelector(`a[href="#${snapshotAnchor(onPage!)}"]`)).toBeTruthy();
     unmount();
 
-    render(<HistoryRail rows={rows} headDigest={first} historyCount={68} offset={0} pageSize={200} hrefFor={(next) => `/h?offset=${next}`} />);
-    expect(screen.getByRole("link", { name: "historyNext" }).getAttribute("href")).toBe("/h?offset=200");
+    render(<HistoryRail rows={rows} headDigest={first} historyCount={68} offset={0} pageSize={200} hrefFor={hrefFor} />);
+    const older = screen.getAllByRole("link", { name: "historyOlderWhere" });
+    expect(older).toHaveLength(2);
+    expect(older[0].getAttribute("href")).toBe("/h?offset=67");
+    expect(screen.queryByRole("link", { name: "historyNewerWhere" })).toBeNull();
   });
 
-  it("keeps a parent link when that snapshot is further back", () => {
+  it("labels the page towards the head as newer", () => {
+    render(<HistoryRail rows={rows} headDigest={rows[0].digest} historyCount={600} offset={200} pageSize={200} hrefFor={hrefFor} />);
+    const newer = screen.getAllByRole("link", { name: "historyNewerWhere" });
+    const older = screen.getAllByRole("link", { name: "historyOlderWhere" });
+    expect(newer[0].getAttribute("href")).toBe("/h");
+    expect(older[0].getAttribute("href")).toBe("/h?offset=267");
+    expect(newer[0].compareDocumentPosition(older[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("says a missing parent is on an older page, without a dangling anchor", () => {
     const child: SnapshotOut = { ...rows[0], parents: ["sha256:" + "ab".repeat(32)] };
-    render(<HistoryRail rows={[child]} headDigest={child.digest} historyCount={1} offset={0} pageSize={200} hrefFor={() => "/h"} />);
-    const link = screen.getByRole("link");
-    expect(link.getAttribute("href")).toBe("#s-" + "ab".repeat(32).slice(0, 12));
-    expect(link.closest(".parent")?.textContent).toContain("parentFurther");
+    render(<HistoryRail rows={[child]} headDigest={child.digest} historyCount={1} offset={0} pageSize={200} hrefFor={hrefFor} />);
+    const parent = document.querySelector(".parent");
+    expect(parent?.querySelector("a")).toBeNull();
+    expect(parent?.querySelector("button")?.getAttribute("title")).toBe(child.parents[0]);
+    expect(parent?.textContent).toContain("parentFurther");
+  });
+
+  it("rejects an offset that is not a safe page index", () => {
+    expect(historyOffset(undefined)).toBe(0);
+    expect(historyOffset("200")).toBe(200);
+    expect(historyOffset("1e21")).toBe(0);
+    expect(historyOffset("-1")).toBe(0);
+    expect(historyOffset("100001")).toBe("past");
   });
 });

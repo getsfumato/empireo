@@ -11,7 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { kb, payloadTitle, short, type BlockOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getBlock, NotInstalled, readSourceText } from "@/lib/reader";
-import { sourceMode, type SourceMode } from "@/lib/source";
+import { INLINE_TEXT_BYTES, isBlobDigest, sourceMode, type SourceMode } from "@/lib/source";
 
 /** A block as a text with its apparatus: the payload in the centre, provenance and citations in the gloss. */
 export default async function BlockPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/blocks/[id]">) {
@@ -38,22 +38,31 @@ export default async function BlockPage({ params }: PageProps<"/[locale]/[handle
   const records = out?.related.records ?? [];
   const cites = Array.from(new Set(records.flatMap((r) => r.record.derived_from ?? [])));
   const isCanonical = block?.memory_type === "canonical";
-  const blob = typeof payload.blob === "string" ? payload.blob : null;
+  const rawBlob = typeof payload.blob === "string" ? payload.blob : null;
+  const blob = rawBlob !== null && isBlobDigest(rawBlob) ? rawBlob : null;
   const mediaType = typeof payload.media_type === "string" ? payload.media_type : "application/octet-stream";
   const contentQuery = `media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(title.replace(/[^\w.-]+/g, "_").slice(0, 60))}`;
   const contentHref = blob ? `/api${apiPath}/content/${blob}?${contentQuery}` : null;
   const size = typeof payload.size === "number" ? payload.size : null;
   let mode: SourceMode = sourceMode(mediaType, size);
   let sourceText: string | null = null;
+  let bodyOver = false;
   if (blob && mode === "text") {
     try {
       sourceText = await readSourceText(`${apiPath}/content/${blob}?${contentQuery}`, size);
-      if (sourceText === null) mode = "file";
+      if (sourceText === null) {
+        mode = "file";
+        bodyOver = true;
+      }
     } catch (err) {
       if (err instanceof NotInstalled) state = err.state;
       else throw err;
     }
   }
+  const declaredOver = size !== null && size > INLINE_TEXT_BYTES;
+  const fileNote =
+    mode !== "file" ? null : declaredOver ? t("tooLarge", { size: kb(size) }) : bodyOver ? t("tooLargeBare") : t("cannotShow");
+  const openLabel = mode === "file" ? t("downloadSource") : t("openSource");
 
   return (
     <main id="main" className="folio">
@@ -90,7 +99,8 @@ export default async function BlockPage({ params }: PageProps<"/[locale]/[handle
                   href={contentHref}
                   text={sourceText}
                   alt={title}
-                  openLabel={t("openSource")}
+                  openLabel={openLabel}
+                  fileNote={fileNote}
                   mediaType={mediaType}
                   detail={typeof payload.size === "number" ? ` · ${kb(payload.size)}` : ""}
                   blob={

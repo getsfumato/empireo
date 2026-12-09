@@ -10,7 +10,7 @@ import { stateKey } from "@/lib/stamps";
 import { authKind, Chip } from "./Chip";
 import { Digest } from "./Digest";
 
-/** One page of the chain. A parent always links to its anchor; when that row is not on this page, the note says so. */
+/** One page of the chain, newest first. Newer moves towards the head; Older moves towards genesis. */
 export function HistoryRail({
   rows,
   headDigest,
@@ -29,30 +29,39 @@ export function HistoryRail({
   const t = useTranslations("Brain");
   const format = useFormatter();
   const loaded = new Set(rows.map((s) => s.digest));
-  const hasOlder = offset > 0;
-  const hasNext = historyCount !== null && historyCount > offset + rows.length;
+  const hasNewer = offset > 0;
+  const olderOffset = offset + rows.length;
+  const hasOlder = historyCount !== null && historyCount > olderOffset;
+  const from = offset + 1;
+  const to = offset + rows.length;
+  const newerFrom = Math.max(0, offset - pageSize) + 1;
+  const olderTo = historyCount !== null ? Math.min(historyCount, olderOffset + pageSize) : olderOffset + pageSize;
+
+  const pager = () =>
+    !hasNewer && !hasOlder ? null : (
+      <nav className="pager" aria-label={t("historyPages")}>
+        {hasNewer ? (
+          <Link className="btn sm" href={hrefFor(Math.max(0, offset - pageSize))} aria-label={t("historyNewerWhere", { from: newerFrom, to: offset })}>
+            {t("historyNewer")}
+          </Link>
+        ) : null}
+        <span>{historyCount !== null ? t("historyRange", { from, to, count: historyCount }) : t("historyWindow", { from, to })}</span>
+        {hasOlder ? (
+          <Link className="btn sm" href={hrefFor(olderOffset)} aria-label={t("historyOlderWhere", { from: olderOffset + 1, to: olderTo })}>
+            {t("historyOlder")}
+          </Link>
+        ) : null}
+      </nav>
+    );
 
   return (
     <>
-      {hasOlder || hasNext ? (
-        <div className="pager">
-          {hasOlder ? (
-            <Link className="btn sm" href={hrefFor(Math.max(0, offset - pageSize))}>
-              {t("historyOlder")}
-            </Link>
-          ) : null}
-          {hasNext ? (
-            <Link className="btn sm" href={hrefFor(offset + pageSize)}>
-              {t("historyNext")}
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      {pager()}
       <div className="rail">
         {rows.map((s, i) => {
           const gov = i + 1 < rows.length && s.trust_root_digest && s.trust_root_digest !== rows[i + 1].trust_root_digest;
           return (
-            <div key={s.digest} style={{ display: "contents" }}>
+            <div key={s.digest} className="slot">
               <div className={`dot ${s.digest === headDigest ? "head" : gov ? "gov" : ""}`} />
               <div className="row" id={snapshotAnchor(s.digest)}>
                 <div className="line">
@@ -70,18 +79,24 @@ export function HistoryRail({
                     {t("parents")}:{" "}
                     {s.parents.length === 0
                       ? t("historyGenesis")
-                      : s.parents.map((p) => (
-                          <span className="parent" key={p}>
-                            <Digest value={p} href={`#${snapshotAnchor(p)}`} />
-                            {loaded.has(p) ? null : <span>{t("parentFurther")}</span>}
-                          </span>
-                        ))}
+                      : s.parents.map((p) =>
+                          loaded.has(p) ? (
+                            <span className="parent" key={p}>
+                              <Digest value={p} href={`#${snapshotAnchor(p)}`} />
+                            </span>
+                          ) : (
+                            <span className="parent" key={p}>
+                              <Digest value={p} />
+                              <span>({t("parentFurther")})</span>
+                            </span>
+                          ),
+                        )}
                   </span>
                   <span className="muted">
                     {s.block_count} {t("blocks")}
                   </span>
                   {s.actors?.length ? (
-                    <span className="muted" style={{ overflowWrap: "anywhere" }}>
+                    <span className="muted anywhere">
                       {s.actors.map((a) => (typeof a === "object" && a && "id" in a ? String((a as { id: string }).id) : String(a))).join(", ")}
                     </span>
                   ) : null}
@@ -91,7 +106,7 @@ export function HistoryRail({
                     </Chip>
                   ) : null}
                   {s.labels && Object.keys(s.labels).length ? (
-                    <span className="muted" style={{ overflowWrap: "anywhere" }}>
+                    <span className="muted anywhere">
                       {Object.entries(s.labels)
                         .map(([k, v]) => `${k}=${v.startsWith("sha256:") ? short(v) + "…" : v}`)
                         .join(" ")}
@@ -103,6 +118,7 @@ export function HistoryRail({
           );
         })}
       </div>
+      {pager()}
     </>
   );
 }

@@ -5,6 +5,7 @@ import { Runhead } from "@/components/Runhead";
 import { TrustGloss } from "@/components/TrustGloss";
 import { Link } from "@/i18n/navigation";
 import { getBrain, getHistory } from "@/lib/brains";
+import { historyOffset } from "@/lib/format";
 
 const PAGE_SIZE = 200;
 
@@ -14,14 +15,15 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
   setRequestLocale(locale);
   const data = await getBrain(handle, project, brain);
   const given = Array.isArray(query.offset) ? query.offset[0] : query.offset;
-  const raw = Number(given ?? 0);
-  const offset = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
-  const rows = await getHistory(handle, project, brain, PAGE_SIZE, offset);
+  const requested = historyOffset(given);
+  const offset = requested === "past" ? null : requested;
+  const rows = offset === null ? [] : await getHistory(handle, project, brain, PAGE_SIZE, offset);
   const t = await getTranslations("Brain");
   const headDigest = data.head?.snapshot_digest ?? null;
   const historyCount = data.head?.history_count ?? null;
   const base = `/${handle}/${project}/${brain}/history`;
   const count = historyCount ?? (offset === 0 ? rows.length : null);
+  const lastOffset = historyCount !== null && historyCount > 0 ? Math.floor((historyCount - 1) / PAGE_SIZE) * PAGE_SIZE : 0;
 
   return (
     <main id="main" className="folio">
@@ -40,18 +42,23 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
         ) : rows.length === 0 ? (
           <>
             <p className="muted">{t("historyEmptyPage")}</p>
-            <p className="pager">
-              <Link className="btn sm" href={offset > PAGE_SIZE ? `${base}?offset=${offset - PAGE_SIZE}` : base}>
-                {t("historyOlder")}
+            <nav className="pager" aria-label={t("historyPages")}>
+              <Link className="btn sm" href={base}>
+                {t("historyNewer")}
               </Link>
-            </p>
+              {lastOffset > 0 ? (
+                <Link className="btn sm" href={`${base}?offset=${lastOffset}`}>
+                  {t("historyLast")}
+                </Link>
+              ) : null}
+            </nav>
           </>
         ) : (
           <HistoryRail
             rows={rows}
             headDigest={headDigest}
             historyCount={historyCount}
-            offset={offset}
+            offset={offset ?? 0}
             pageSize={PAGE_SIZE}
             hrefFor={(next) => (next > 0 ? `${base}?offset=${next}` : base)}
           />

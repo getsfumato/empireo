@@ -52,11 +52,40 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   return (await response.json()) as T;
 }
 
-/** A content body as text. The caller decides whether it is small enough to put on the page. */
-export async function apiFetchText(path: string): Promise<string> {
+/** A content body as text, or null when it is larger than `limit` bytes. The body is not buffered past that. */
+export async function apiFetchText(path: string, limit: number): Promise<string | null> {
   const response = await apiRequest(path);
   if (!response.ok) throw await apiError(response);
-  return response.text();
+  const declared = response.headers.get("content-length");
+  const disposition = (response.headers.get("content-disposition") ?? "").toLowerCase();
+  if ((declared !== null && Number(declared) > limit) || disposition.startsWith("attachment")) {
+    await response.body?.cancel();
+    return null;
+  }
+  const reader = response.body?.getReader();
+  if (!reader) {
+    const text = await response.text();
+    return new TextEncoder().encode(text).byteLength > limit ? null : text;
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 // ---------------------------------------------------------------------------------------------- phase 4

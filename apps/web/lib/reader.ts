@@ -28,9 +28,7 @@ export const getBlock = (path: string, id: string) => deep(() => apiFetch<BlockO
 /** The blob as text, or null when it is over the inline limit. Any other failure throws, and the folio's error page takes it. */
 export async function readSourceText(path: string, size: number | null): Promise<string | null> {
   if (size !== null && size > INLINE_TEXT_BYTES) return null;
-  const text = await deep(() => apiFetchText(path));
-  if (new TextEncoder().encode(text).byteLength > INLINE_TEXT_BYTES) return null;
-  return text;
+  return deep(() => apiFetchText(path, INLINE_TEXT_BYTES));
 }
 
 export const getCatalog = (path: string) => deep(() => apiFetch<CatalogOut>(`${path}/catalog`));

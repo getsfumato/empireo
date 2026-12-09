@@ -7,6 +7,19 @@ export function short(digest: string, n = 12): string {
   return hex.slice(0, n);
 }
 
+/** The history route rejects an offset above this. A larger search param is an empty page, not an error folio. */
+export const HISTORY_OFFSET_MAX = 100_000;
+
+/** A history `offset` search param: a safe non-negative integer, `"past"` when it exceeds the route's cap, else 0. */
+export function historyOffset(given: string | undefined): number | "past" {
+  if (given === undefined || given === "") return 0;
+  if (!/^\d+$/.test(given)) return 0;
+  const value = Number(given);
+  if (!Number.isSafeInteger(value)) return 0;
+  if (value > HISTORY_OFFSET_MAX) return "past";
+  return value;
+}
+
 export function kb(size: number | null | undefined): string {
   if (!size) return "—";
   if (size < 1024) return `${size} B`;
