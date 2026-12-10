@@ -26,7 +26,7 @@ export default async function ProjectsPage({ params }: PageProps<"/[locale]/proj
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · II · LUNA" plate="flags" />
+        <Runhead head="LUNA" plate="flags" />
       </div>
       <div className="text">
         <div className="entry">

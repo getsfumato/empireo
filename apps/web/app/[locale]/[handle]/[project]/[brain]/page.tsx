@@ -6,6 +6,7 @@ import { authKind, Chip } from "@/components/Chip";
 import { CopyCommand } from "@/components/CopyCommand";
 import { Digest } from "@/components/Digest";
 import { EmptyBrain } from "@/components/EmptyBrain";
+import { Glossary } from "@/components/Glossary";
 import { Icon } from "@/components/Icon";
 import { Runhead } from "@/components/Runhead";
 import { TagSelect } from "@/components/TagSelect";
@@ -77,7 +78,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · XXX · EMPIREO" plate="rings" />
+        <Runhead head="EMPIREO" plate="rings" />
       </div>
       <div className="text">
         <div className="entry">
@@ -135,7 +136,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
               <h2 className="sr" id="verdicts-h">
                 {t("verdicts")}
               </h2>
-              <VerdictStamps data={data} copy={stamps} />
+              <VerdictStamps data={data} copy={stamps} glossaryBase={base} />
               {needsAction ? (
                 <div className="remedy">
                   <p>{t(`remedy.${authState}`)}</p>
@@ -160,7 +161,9 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                     <th scope="col" className="num">
                       {t("blocksHeader")}
                     </th>
-                    <th scope="col">{t("root")}</th>
+                    <th scope="col">
+                      <Link href={`${base}#merkle-root`}>{t("root")}</Link>
+                    </th>
                     <th scope="col">{t("index")}</th>
                   </tr>
                 </thead>
@@ -228,6 +231,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
             <CopyCommand command={pull} pre what={t("pullCommand")} />
           </section>
         ) : null}
+        <Glossary />
       </aside>
     </main>
   );

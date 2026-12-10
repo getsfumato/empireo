@@ -15,6 +15,7 @@ export async function TrustGloss({ data, hint = true }: { data: BrainOut; hint?:
   const t = await getTranslations("Brain");
   const keys = data.trust_root.filter((k) => k.active);
   const claimed = keys.some((k) => !k.handle);
+  const overview = `/${data.owner}/${data.project}/${data.brain.slug}`;
   return (
     <section>
       <h2 className="sc">{t("trustRoot")}</h2>
@@ -37,7 +38,10 @@ export async function TrustGloss({ data, hint = true }: { data: BrainOut; hint?:
                     </>
                   ) : (
                     <span className="keywho">
-                      <span className="subject">{k.subject ?? ""}</span> <Chip>{t("claimed")}</Chip>
+                      <span className="subject">{k.subject ?? ""}</span>{" "}
+                      <Chip>
+                        <Link href={`${overview}#claimed`}>{t("claimed")}</Link>
+                      </Chip>
                     </span>
                   )}
                   <br />
@@ -45,7 +49,9 @@ export async function TrustGloss({ data, hint = true }: { data: BrainOut; hint?:
                 </div>
               ))}
             </dd>
-            <dt>{t("scopes")}</dt>
+            <dt>
+              <Link href={`${overview}#scope`}>{t("scopes")}</Link>
+            </dt>
             <dd className="chips">
               {Array.from(new Set(keys.flatMap((k) => k.scopes))).map((s) => (
                 <Chip key={s}>{s}</Chip>

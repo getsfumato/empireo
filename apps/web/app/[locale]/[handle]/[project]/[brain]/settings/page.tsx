@@ -14,7 +14,7 @@ export default async function BrainSettingsPage({ params }: PageProps<"/[locale]
   return (
     <main id="main" className="folio two">
       <div className="margin">
-        <Runhead head="PURGATORIO · IX · LA PORTA" plate="key" />
+        <Runhead head="EDEN" plate="key" />
       </div>
       <div className="text">
         <div className="entry">

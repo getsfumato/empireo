@@ -44,7 +44,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · XXII · STELLE FISSE" plate="folio" />
+        <Runhead head="STELLE FISSE" plate="folio" />
       </div>
       <div className="text">
         <div className="entry">

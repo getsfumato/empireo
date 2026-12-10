@@ -12,7 +12,7 @@ export default async function SettingsLayout({ children, params }: LayoutProps<"
   return (
     <main id="main" className="folio two">
       <div className="margin">
-        <Runhead head="PARADISO · XXIV · LA CHIAVE" plate="key" />
+        <Runhead head="RAVENNA" plate="key" />
         <SettingsNav />
       </div>
       <div className="text">{children}</div>

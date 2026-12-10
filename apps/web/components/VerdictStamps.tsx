@@ -32,7 +32,7 @@ export function blockCount(
 
 /** The two overview seals, composed once. Integrity is `integrityOf`; authenticity is `authenticityOf`. Neither reads
  * the other's verdict. */
-export function VerdictStamps({ data, copy }: { data: BrainOut; copy: VerdictCopy }) {
+export function VerdictStamps({ data, copy, glossaryBase }: { data: BrainOut; copy: VerdictCopy; glossaryBase?: string }) {
   const integrity = integrityOf(data.install);
   const auth = authenticityOf(data);
   const n = blockCount(data.install, data.snapshot);
@@ -53,6 +53,7 @@ export function VerdictStamps({ data, copy }: { data: BrainOut; copy: VerdictCop
         verdict={integrity.status === "intact" ? copy.intact : integrity.status === "failed" ? copy.integrityFailed : copy.unverified}
         protocol={integrity.status === "unverified" ? undefined : `integrity: ${integrity.status === "intact"}`}
         why={integrityWhy}
+        glossaryBase={glossaryBase}
       />
       <Stamp
         kind={authKind(auth.state)}
@@ -60,6 +61,7 @@ export function VerdictStamps({ data, copy }: { data: BrainOut; copy: VerdictCop
         verdict={copy.state[key]}
         protocol={auth.state}
         why={overviewAuthenticityWhy(auth, copy.overviewWhy[key], copy.indexVerdict)}
+        glossaryBase={glossaryBase}
       />
     </div>
   );

@@ -57,5 +57,5 @@ export async function AuthenticityStamp({ data, base }: { data: BrainOut; base: 
         {why} · {t("indexVerdict")}
       </>
     );
-  return <Stamp kind={authKind(a.state)} label={t("authenticity")} verdict={t(`state.${stateKey(a.state)}`)} protocol={a.state} why={why} />;
+  return <Stamp kind={authKind(a.state)} label={t("authenticity")} verdict={t(`state.${stateKey(a.state)}`)} protocol={a.state} why={why} glossaryBase={base} />;
 }

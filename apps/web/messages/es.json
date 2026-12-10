@@ -298,8 +298,8 @@
     "verified": "verificado",
     "claimed": "declarado",
     "untitled": "sin título",
-    "kinds": "Kinds",
-    "ofRows": "de las {n} filas mostradas"
+    "kinds": "Kinds de esta página",
+    "ofRows": "El conteo es de esta página de {n} filas, no del módulo entero."
   },
   "Block": {
     "statement": "Enunciado",
@@ -438,15 +438,30 @@
     "replan": "Re-planificar",
     "close": "Cerrar"
   },
+  "Glossary": {
+    "title": "Glosario",
+    "merkleRoot": {
+      "term": "Merkle root",
+      "phrase": "Cada bloque coincide con el hash de su id y cada módulo se recalcula hasta su Merkle root. Eso es lo que comprueba la integridad. El registry solo no puede dar fe."
+    },
+    "scope": {
+      "term": "scope",
+      "phrase": "Un scope es lo que una clave del trust root puede hacer. Una firma queda authorized solo cuando esa clave tiene el scope que el cambio requería."
+    },
+    "claimed": {
+      "term": "claimed",
+      "phrase": "Una clave se lee claimed cuando está en el trust root y ningún usuario de empireo la registró. Si es tuya, registrala en Configuración › Claves SSH y pasa a leerse como tu handle."
+    }
+  },
   "AppError": {
-    "runningHead": "EMPIREO",
+    "runningHead": "DITE",
     "title": "No se pudo leer esta página",
     "body": "empireo no pudo terminar de leer esta página. No se cambió nada. Probá de nuevo en un momento.",
     "retry": "Reintentar",
     "projects": "Tus proyectos"
   },
   "NotFound": {
-    "runningHead": "EMPIREO",
+    "runningHead": "SELVA",
     "title": "Esta página no está",
     "body": "Esa dirección no corresponde a un proyecto ni a un brain. Puede haber cambiado de nombre, o nunca se publicó.",
     "retry": "Reintentar",

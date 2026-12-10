@@ -99,6 +99,7 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 .gloss > section { border-top: var(--rule); padding-top: .8rem; }
 .gloss dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; }
 .gloss dt { color: var(--muted); font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; }
+.gloss dt.term { scroll-margin-top: 5.5rem; }
 .gloss dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
 /* entry (a snapshot as a notebook entry) and stamps (the two verdicts) */

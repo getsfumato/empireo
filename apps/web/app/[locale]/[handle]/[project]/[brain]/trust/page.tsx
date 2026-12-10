@@ -16,7 +16,7 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/[handle
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · XVIII · GIOVE" plate="key" />
+        <Runhead head="GIOVE" plate="key" />
       </div>
       <div className="text">
         <div className="entry">
