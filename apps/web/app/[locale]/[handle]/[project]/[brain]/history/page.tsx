@@ -1,90 +1,68 @@
-import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { stateKey } from "@/components/AuthenticityStamp";
-import { authKind, Chip } from "@/components/Chip";
+import { HistoryRail } from "@/components/HistoryRail";
 import { Runhead } from "@/components/Runhead";
 import { TrustGloss } from "@/components/TrustGloss";
-import { short } from "@/lib/api";
-import { snapshotAnchor } from "@/lib/format";
+import { Link } from "@/i18n/navigation";
 import { getBrain, getHistory } from "@/lib/brains";
+import { historyHref, historyOffset } from "@/lib/format";
 
-export default async function HistoryPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/history">) {
+/** The same cap as `HISTORY_LIMIT` on `GET /history`. */
+const PAGE_SIZE = 200;
+
+export default async function HistoryPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]/history">) {
   const { locale, handle, project, brain } = await params;
+  const query = await searchParams;
   setRequestLocale(locale);
   const data = await getBrain(handle, project, brain);
-  const rows = await getHistory(handle, project, brain, 200);
+  const given = Array.isArray(query.offset) ? query.offset[0] : query.offset;
+  const requested = historyOffset(given);
+  const offset = requested === "past" ? null : requested;
+  const rows = offset === null ? [] : await getHistory(handle, project, brain, PAGE_SIZE, offset);
   const t = await getTranslations("Brain");
-  const format = await getFormatter();
-  const headDigest = data.head?.snapshot_digest;
+  const headDigest = data.head?.snapshot_digest ?? null;
+  const historyCount = data.head?.history_count ?? null;
+  const base = `/${handle}/${project}/${brain}/history`;
+  const count = historyCount ?? (offset === 0 ? rows.length : null);
+  const lastOffset = historyCount !== null && historyCount > 0 ? Math.floor((historyCount - 1) / PAGE_SIZE) * PAGE_SIZE : 0;
+
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · XXVII · PRIMO MOBILE" plate="barque" />
+        <Runhead head="PRIMO MOBILE" plate="barque" />
       </div>
       <div className="text">
         <div className="entry">
           <h1>
-            {rows.length} {t("snapshots")}
+            {count ?? "—"} {t("snapshots")}
           </h1>
           <p className="read">{t("historyLede")}</p>
         </div>
-        {rows.length === 0 ? (
+        {rows.length === 0 && offset === 0 ? (
           <p className="muted">{t("noHistory")}</p>
+        ) : rows.length === 0 ? (
+          <>
+            <p className="muted">{t("historyEmptyPage")}</p>
+            <nav className="pager" aria-label={t("historyPages")}>
+              <Link className="btn sm" href={historyHref(base, 0)}>
+                {t("historyNewer")}
+              </Link>
+              {lastOffset > 0 ? (
+                <Link className="btn sm" href={historyHref(base, lastOffset)}>
+                  {t("historyLast")}
+                </Link>
+              ) : null}
+            </nav>
+          </>
         ) : (
-          <div className="rail">
-            {rows.map((s, i) => {
-              const gov = i + 1 < rows.length && s.trust_root_digest && s.trust_root_digest !== rows[i + 1].trust_root_digest;
-              return (
-                <div key={s.digest} style={{ display: "contents" }}>
-                  <div className={`dot ${s.digest === headDigest ? "head" : gov ? "gov" : ""}`} />
-                  <div className="row" id={snapshotAnchor(s.digest)}>
-                    <div className="line">
-                      <span className="digest" title={s.digest}>
-                        <b>{short(s.digest)}</b>
-                      </span>
-                      <span className="muted">{s.created_at ? format.dateTime(new Date(s.created_at), { dateStyle: "medium", timeStyle: "short" }) : "—"}</span>
-                      {authKind(s.authenticity) ? (
-                        <Chip kind={authKind(s.authenticity)}>
-                          <span title={s.authenticity}>{t(`state.${stateKey(s.authenticity)}`)}</span>
-                        </Chip>
-                      ) : null}
-                      {s.digest === headDigest ? <Chip>{t("headMarker")}</Chip> : null}
-                    </div>
-                    <div className="line">
-                      <span className="muted">
-                        {t("parents")}:{" "}
-                        {s.parents.length === 0 ? t("historyGenesis") : s.parents.map((p) => (
-                          <span className="digest" title={p} key={p} style={{ marginRight: ".4rem" }}>
-                            {short(p)}
-                          </span>
-                        ))}
-                      </span>
-                      <span className="muted">
-                        {s.block_count} {t("blocks")}
-                      </span>
-                      {s.actors?.length ? (
-                        <span className="muted" style={{ overflowWrap: "anywhere" }}>
-                          {s.actors.map((a) => (typeof a === "object" && a && "id" in a ? String((a as { id: string }).id) : String(a))).join(", ")}
-                        </span>
-                      ) : null}
-                      {s.integrity === false ? (
-                        <Chip kind="bad">
-                          <span title="integrity: false">{t("historyIntegrityFailed")}</span>
-                        </Chip>
-                      ) : null}
-                      {s.labels && Object.keys(s.labels).length ? (
-                        <span className="muted" style={{ overflowWrap: "anywhere" }}>
-                          {Object.entries(s.labels)
-                            .map(([k, v]) => `${k}=${v.startsWith("sha256:") ? short(v) + "…" : v}`)
-                            .join(" ")}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <HistoryRail
+            rows={rows}
+            headDigest={headDigest}
+            historyCount={historyCount}
+            offset={offset ?? 0}
+            pageSize={PAGE_SIZE}
+            base={base}
+          />
         )}
       </div>
       <aside className="gloss">

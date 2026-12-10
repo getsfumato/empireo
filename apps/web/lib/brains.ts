@@ -25,8 +25,8 @@ export const getProject = cache(async (owner: string, project: string): Promise<
   }
 });
 
-export const getHistory = cache(async (owner: string, project: string, brain: string, limit = 100): Promise<SnapshotOut[]> => {
-  return apiFetch<SnapshotOut[]>(`/b/${owner}/${project}/${brain}/history?limit=${limit}`);
+export const getHistory = cache(async (owner: string, project: string, brain: string, limit = 100, offset = 0): Promise<SnapshotOut[]> => {
+  return apiFetch<SnapshotOut[]>(`/b/${owner}/${project}/${brain}/history?limit=${limit}&offset=${offset}`);
 });
 
 export const canWrite = (role: ProjectOut["role"]) => role === "owner" || role === "maintainer";

@@ -13,7 +13,7 @@ from empireo_api.brains.indexer import (
     apply_index,
     head_verdict,
 )
-from empireo_api.db import Brain
+from empireo_api.db import Brain, IndexedSnapshot
 from sqlalchemy import select
 
 from tests.test_projects import onboard
@@ -123,5 +123,24 @@ async def test_apply_index_and_read_back(client, auth, session_factory):
     assert [t["tag"] for t in body["tags"]] == ["latest"]
     history = (await client.get("/api/b/alice/facultad/simulacion/history")).json()
     assert [h["digest"] for h in history] == [HEAD, OLD]
+    first = (await client.get("/api/b/alice/facultad/simulacion/history?limit=1")).json()
+    assert first[0]["digest"] == HEAD
+    later = (await client.get("/api/b/alice/facultad/simulacion/history?limit=1&offset=1")).json()
+    assert [h["digest"] for h in later] == [OLD]
+    assert (await client.get("/api/b/alice/facultad/simulacion/history?limit=201")).status_code == 422
+    assert (await client.get("/api/b/alice/facultad/simulacion/history?offset=-1")).status_code == 422
+    assert (await client.get("/api/b/alice/facultad/simulacion/history?offset=100001")).status_code == 422
+    assert (await client.get("/api/b/alice/facultad/simulacion/history?offset=2")).json() == []
+    async with session_factory() as session:
+        brain = (await session.execute(select(Brain).where(Brain.slug == "simulacion"))).scalar_one()
+        snaps = (await session.execute(select(IndexedSnapshot).where(IndexedSnapshot.brain_id == brain.id))).scalars()
+        when = datetime(2026, 10, 13, tzinfo=UTC)
+        for snap in snaps:
+            snap.created_at = when
+        await session.commit()
+    tied = [h["digest"] for h in (await client.get("/api/b/alice/facultad/simulacion/history")).json()]
+    assert tied == sorted([HEAD, OLD])
+    page = [h["digest"] for h in (await client.get("/api/b/alice/facultad/simulacion/history?limit=1&offset=1")).json()]
+    assert page == [tied[1]] and page[0] != tied[0]
     summary = (await client.get("/api/projects/alice/facultad")).json()["brains"][0]
     assert summary["head"]["authenticity"] == "authorized"

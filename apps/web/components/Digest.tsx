@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 
+import { announceCopy } from "./CopyStatus";
 import { Icon } from "./Icon";
 
 /** A digest or fingerprint cut to `n` characters, the full value in the title. With `href` the cut is a link (to the
@@ -18,17 +19,14 @@ export function Digest({ value, n = 12, bold = false, href }: { value: string; n
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
+      announceCopy(t("copied"));
       setTimeout(() => setCopied(false), 1400);
     } catch {
       /* the full value is still the title */
     }
   }
   const text = bold ? <b>{shown}</b> : shown;
-  const status = (
-    <span className="copied" aria-live="polite">
-      {copied ? t("copied") : ""}
-    </span>
-  );
+  const status = <span className="copied">{copied ? t("copied") : ""}</span>;
   if (href) {
     return (
       <span className="digest linked">

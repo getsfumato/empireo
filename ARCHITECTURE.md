@@ -113,7 +113,13 @@ warms the browse index. One install per digest at a time, held with a Redis lock
 in-process lock. A `BrainService` is opened once per install and every call runs off the event loop
 (`asyncio.to_thread`): `blocks`, `resolve` + `related`, `content`, `catalog_tree` / `catalog_browse`, `search`,
 `history`. The runtime's errors reach the client with their code, hint and retryability and the status the runtime
-maps them to.
+maps them to. `GET /history` takes `limit` (1–200; a larger value is 422, not a clamp; the default stays 100) and
+`offset` (0–100000). The index orders by `created_at` descending and then by digest, so a page does not reshuffle
+when two snapshots share a timestamp. `GET /content` displays inline only `application/pdf`, `image/png`, `image/jpeg`, `image/gif`, `image/webp`, and
+`text/plain` or `text/markdown` (both sent as `text/plain; charset=utf-8`, up to 512 KiB). `text/html` and
+`image/svg+xml` are attachments and are not served as those types. Raster and PDF responses carry
+`Content-Security-Policy: default-src 'none'` so an image and a PDF viewer still paint. Every other response adds
+`sandbox`.
 
 ## Knowledge proposals
 

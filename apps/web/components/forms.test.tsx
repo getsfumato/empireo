@@ -95,7 +95,7 @@ describe("onboarding", () => {
     const input = await screen.findByRole("textbox");
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("That handle is taken");
-    expect(document.activeElement).toBe(input);
+    await waitFor(() => expect(document.activeElement).toBe(input));
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(input.getAttribute("aria-describedby")).toBe(alert.id);
     expect(screen.queryByRole("button", { name: "confirm" })).toBeNull();

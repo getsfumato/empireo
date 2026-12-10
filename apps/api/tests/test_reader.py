@@ -105,21 +105,32 @@ class FakeService:
         }
 
     def history(self, *, limit=None):
-        return {
-            "commits": [
-                {
-                    "digest": HEAD,
-                    "parents": [],
-                    "created_at": "2026-10-13T12:32:08Z",
-                    "block_count": 988,
-                    "actors": [{"id": "a@b"}],
-                    "authenticity": "authorized",
-                    "authorized": True,
-                    "integrity": True,
-                    "head": True,
-                }
-            ]
-        }
+        self.calls.append(("history", limit))
+        commits = [
+            {
+                "digest": HEAD,
+                "parents": [],
+                "created_at": "2026-10-13T12:32:08Z",
+                "block_count": 988,
+                "actors": [{"id": "a@b"}],
+                "authenticity": "authorized",
+                "authorized": True,
+                "integrity": True,
+                "head": True,
+            },
+            {
+                "digest": "sha256:" + "11" * 32,
+                "parents": [HEAD],
+                "created_at": "2026-10-12T12:32:08Z",
+                "block_count": 10,
+                "actors": [],
+                "authenticity": "unsigned",
+                "authorized": False,
+                "integrity": True,
+                "head": False,
+            },
+        ]
+        return {"commits": commits if limit is None else commits[:limit]}
 
 
 @pytest.fixture
@@ -183,13 +194,42 @@ async def test_install_state_and_deep_routes(client, installed):
         r.status_code == 200
         and r.headers["content-type"].startswith("application/pdf")
         and 'inline; filename="tp2.pdf"' in r.headers["content-disposition"]
+        and r.headers["content-security-policy"] == "default-src 'none'"
+        and "sandbox" not in r.headers["content-security-policy"]
     )
     r = await client.get(f"{base}/content/{'sha256:' + 'ef' * 32}?media_type=application/octet-stream")
     assert r.headers["content-disposition"].startswith("attachment")
     r = await client.get(f"{base}/content/{BLOB}?media_type=text/html;x")
-    assert r.headers["content-type"].startswith(
-        "application/octet-stream"
-    )  # a malformed media type never reaches the header
+    assert r.headers["content-disposition"].startswith("attachment") and "text/html" not in r.headers["content-type"]
+    html = await client.get(f"{base}/content/{BLOB}?media_type=text/html")
+    assert (
+        html.headers["content-type"].startswith("text/plain")
+        and "text/html" not in html.headers["content-type"]
+        and html.headers["content-disposition"].startswith("attachment")
+        and "sandbox" in html.headers["content-security-policy"]
+        and html.headers["x-content-type-options"] == "nosniff"
+    )
+    svg = await client.get(f"{base}/content/{BLOB}?media_type=image/svg+xml")
+    assert (
+        svg.headers["content-disposition"].startswith("attachment")
+        and svg.headers["content-type"].startswith("application/octet-stream")
+        and "image/svg" not in svg.headers["content-type"]
+        and "sandbox" in svg.headers["content-security-policy"]
+    )
+    markdown = await client.get(f"{base}/content/{BLOB}?media_type=text/markdown;%20charset=utf-8")
+    assert (
+        markdown.headers["content-type"].startswith("text/plain")
+        and "charset=utf-8" in markdown.headers["content-type"]
+        and markdown.headers["content-disposition"].startswith("inline")
+    )
+    traversed = await client.get(f"{base}/content/../../me/tokens")
+    encoded = await client.get(f"{base}/content/..%2F..%2Fme%2Ftokens")
+    assert traversed.status_code != 200 and encoded.status_code in (404, 422)
+    assert b"%PDF" not in traversed.content and b"%PDF" not in encoded.content
+    png = await client.get(f"{base}/content/{BLOB}?media_type=image/png")
+    assert png.headers["content-type"].startswith("image/png") and png.headers["content-disposition"].startswith(
+        "inline"
+    )
 
     assert (await client.get(f"{base}/catalog")).json()["schemes"][0]["name"] == "tipo"
     assert (await client.get(f"{base}/catalog/class?reference=tipo/Ejercicios")).json()["source_rows"][0][
@@ -211,6 +251,12 @@ async def test_install_state_and_deep_routes(client, installed):
         and history[0]["integrity"] is True
         and history[0]["actors"] == [{"id": "a@b"}]
     )
+    later = (await client.get(f"{base}/history?limit=1&offset=1")).json()
+    assert len(later) == 1 and later[0]["digest"] != HEAD
+    seen = len(fake.calls)
+    assert (await client.get(f"{base}/history?offset=2")).json() == []
+    assert len(fake.calls) == seen  # history_count is 2, so the runtime is not asked
+    assert (await client.get(f"{base}/history?offset=100001")).status_code == 422
 
 
 async def test_deep_routes_need_an_install(client, auth, session_factory):
