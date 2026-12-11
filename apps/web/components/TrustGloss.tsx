@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { BrainOut } from "@/lib/api";
 import { canWrite } from "@/lib/brains";
+import { GLOSSARY_IDS, GlossAnchor } from "@/lib/glossary";
 
 import { Chip } from "./Chip";
 import { Digest } from "./Digest";
@@ -10,9 +11,10 @@ import { Digest } from "./Digest";
 /** The trust-root summary in the gloss: digest, the keys in force with their handles, their scopes. A key no empireo
  * user has registered reads as "claimed"; to a maintainer the gloss says how it becomes a name, unless the page says it
  * beside its own remedy (`hint={false}`). */
-export async function TrustGloss({ data, hint = true }: { data: BrainOut; hint?: boolean }) {
+export async function TrustGloss({ data, hint = true, samePage = false }: { data: BrainOut; hint?: boolean; samePage?: boolean }) {
   const writer = canWrite(data.role);
   const t = await getTranslations("Brain");
+  const glossary = await getTranslations("Glossary");
   const keys = data.trust_root.filter((k) => k.active);
   const claimed = keys.some((k) => !k.handle);
   const overview = `/${data.owner}/${data.project}/${data.brain.slug}`;
@@ -39,9 +41,9 @@ export async function TrustGloss({ data, hint = true }: { data: BrainOut; hint?:
                   ) : (
                     <span className="keywho">
                       <span className="subject">{k.subject ?? ""}</span>{" "}
-                      <Chip>
-                        <Link href={`${overview}#claimed`}>{t("claimed")}</Link>
-                      </Chip>
+                      <GlossAnchor id={GLOSSARY_IDS.claimed} hrefBase={overview} samePage={samePage} className="chip">
+                        {t("claimed")}
+                      </GlossAnchor>
                     </span>
                   )}
                   <br />
@@ -50,7 +52,9 @@ export async function TrustGloss({ data, hint = true }: { data: BrainOut; hint?:
               ))}
             </dd>
             <dt>
-              <Link href={`${overview}#scope`}>{t("scopes")}</Link>
+              <GlossAnchor id={GLOSSARY_IDS.scope} hrefBase={overview} samePage={samePage}>
+                {glossary("scope.term")}
+              </GlossAnchor>
             </dt>
             <dd className="chips">
               {Array.from(new Set(keys.flatMap((k) => k.scopes))).map((s) => (

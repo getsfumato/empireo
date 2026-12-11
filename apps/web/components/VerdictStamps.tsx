@@ -1,5 +1,6 @@
 import type { BrainOut } from "@/lib/api";
 import { authenticityOf, integrityOf } from "@/lib/brains";
+import { glossTerms } from "@/lib/glossary";
 import { overviewAuthenticityWhy, stateKey } from "@/lib/stamps";
 
 import { authKind } from "./Chip";
@@ -37,6 +38,7 @@ export function VerdictStamps({ data, copy, glossaryBase }: { data: BrainOut; co
   const auth = authenticityOf(data);
   const n = blockCount(data.install, data.snapshot);
   const key = stateKey(auth.state);
+  const link = (why: string) => (glossaryBase ? glossTerms(why, glossaryBase, true) : why);
   const integrityWhy =
     integrity.status === "intact"
       ? n === null
@@ -52,16 +54,14 @@ export function VerdictStamps({ data, copy, glossaryBase }: { data: BrainOut; co
         label={copy.integrity}
         verdict={integrity.status === "intact" ? copy.intact : integrity.status === "failed" ? copy.integrityFailed : copy.unverified}
         protocol={integrity.status === "unverified" ? undefined : `integrity: ${integrity.status === "intact"}`}
-        why={integrityWhy}
-        glossaryBase={glossaryBase}
+        why={link(integrityWhy)}
       />
       <Stamp
         kind={authKind(auth.state)}
         label={copy.authenticity}
         verdict={copy.state[key]}
         protocol={auth.state}
-        why={overviewAuthenticityWhy(auth, copy.overviewWhy[key], copy.indexVerdict)}
-        glossaryBase={glossaryBase}
+        why={link(overviewAuthenticityWhy(auth, copy.overviewWhy[key], copy.indexVerdict))}
       />
     </div>
   );

@@ -27,6 +27,10 @@ body { background: var(--pitch); color: var(--veiled); font: 400 16px/1.5 var(--
 ::placeholder { color: var(--muted); opacity: 1; }
 a { color: var(--vermilion-lit); text-decoration: none; text-underline-offset: .18em; }
 a:hover { color: var(--lit); text-decoration: underline; }
+/* a glossary annotation keeps the colour of the label it sits in; the dotted rule is the cue, vermilion only when pointed at */
+a.gloss-link { color: inherit; text-decoration: underline dotted; text-decoration-color: var(--ash); text-underline-offset: .2em; }
+a.chip.gloss-link { color: var(--veiled); }
+a.gloss-link:hover, a.gloss-link:focus-visible, a.chip.gloss-link:hover, a.chip.gloss-link:focus-visible { color: var(--vermilion-lit); }
 :focus-visible { outline: 1.5px solid var(--vermilion); outline-offset: 3px; border-radius: 2px; }
 code, kbd, .mono { font-family: var(--mono); font-size: .88em; }
 .digest { font-family: var(--mono); font-size: .82rem; color: var(--veiled); letter-spacing: .01em; }
@@ -98,6 +102,8 @@ svg.ic { width: 1em; height: 1em; vertical-align: -.15em; fill: none; stroke: cu
 .line { display: flex; flex-wrap: wrap; gap: .35rem .8rem; align-items: baseline; }
 .gloss > section { border-top: var(--rule); padding-top: .8rem; }
 .gloss dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; }
+.gloss .glossary dl { grid-template-columns: 1fr; gap: .6rem; }
+.gloss .glossary dl > div { display: grid; gap: .15rem; }
 .gloss dt { color: var(--muted); font-family: var(--sc); font-size: .76rem; letter-spacing: .04em; }
 .gloss dt.term { scroll-margin-top: 5.5rem; }
 .gloss dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }

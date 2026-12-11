@@ -14,8 +14,9 @@ import { TrustGloss } from "@/components/TrustGloss";
 import { VerdictStamps, type VerdictCopy } from "@/components/VerdictStamps";
 import { Link } from "@/i18n/navigation";
 import { MODULES } from "@/lib/api";
-import { snapshotAnchor } from "@/lib/format";
 import { authenticityOf, canWrite, getBrain, getHistory } from "@/lib/brains";
+import { snapshotAnchor } from "@/lib/format";
+import { GLOSSARY_IDS, GlossAnchor } from "@/lib/glossary";
 
 /** The repository page: the head as an entry, the two verdict stamps, the five modules, and the gloss. */
 export default async function BrainPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]">) {
@@ -162,7 +163,9 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                       {t("blocksHeader")}
                     </th>
                     <th scope="col">
-                      <Link href={`${base}#merkle-root`}>{t("root")}</Link>
+                      <GlossAnchor id={GLOSSARY_IDS.merkleRoot} samePage>
+                        {t("root")}
+                      </GlossAnchor>
                     </th>
                     <th scope="col">{t("index")}</th>
                   </tr>
@@ -197,7 +200,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
         )}
       </div>
       <aside className="gloss">
-        <TrustGloss data={data} hint={!remedy} />
+        <TrustGloss data={data} hint={!remedy} samePage />
         {head ? (
           <section>
             <h2 className="sc">{t("latest")}</h2>

@@ -203,8 +203,8 @@
     "notInTrustRoot": "not in the trust root",
     "otherSignatures": "signatures over other snapshots",
     "intact": "intact",
-    "intactWhy": "every one of the {n} blocks hashes to its id and every module recomputes to its root",
-    "intactWhyUnknown": "every block hashes to its id and every module recomputes to its root",
+    "intactWhy": "every one of the {n} blocks hashes to its id and every module recomputes to its Merkle root",
+    "intactWhyUnknown": "every block hashes to its id and every module recomputes to its Merkle root",
     "integrityFailed": "failed",
     "integrityFailedWhy": "a block or a module root does not recompute; the registry's bytes are not the snapshot's",
     "required": "required",
@@ -442,7 +442,7 @@
     "title": "Glossary",
     "merkleRoot": {
       "term": "Merkle root",
-      "phrase": "Every block hashes to its id and every module recomputes to its Merkle root. Integrity checks that. The registry alone cannot vouch for it."
+      "phrase": "Every block's content hashes to its id and every module recomputes to its Merkle root. Integrity checks that. The registry alone cannot vouch for it."
     },
     "scope": {
       "term": "scope",
@@ -468,6 +468,7 @@
     "projects": "Your projects"
   },
   "BrainError": {
+    "runningHead": "STIGIA",
     "title": "This brain could not be read",
     "body": "The registry or empireo's API failed while reading it. Nothing was changed; the brain is as it was pushed. Try again in a moment.",
     "ref": "Reference {digest}",

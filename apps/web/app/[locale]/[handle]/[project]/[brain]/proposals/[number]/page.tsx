@@ -88,7 +88,6 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
                 label={tb("integrity")}
                 verdict={offered.integrity === false ? tb("integrityFailed") : offered.integrity ? tb("intact") : tb("unverified")}
                 why={offered.integrity ? t("intactOffered") : t("integrityOfferedWhy")}
-                glossaryBase={base}
               />
               <Stamp
                 kind={authKind(offered.state)}
@@ -96,7 +95,6 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
                 verdict={tb(`state.${stateKey(offered.state ?? "unknown")}`)}
                 protocol={offered.state ?? "unknown"}
                 why={signers.length ? `${t("signedBy")}: ${signers.join(", ")} · ${t("stance")}` : `${t("unsignedOffered")}${offered.findings.length ? ` (${offered.findings.join(", ")})` : ""}`}
-                glossaryBase={base}
               />
             </div>
             <div className="entry">

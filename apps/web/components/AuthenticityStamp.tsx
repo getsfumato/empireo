@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import type { BrainOut } from "@/lib/api";
 import { authenticityOf } from "@/lib/brains";
 import { snapshotAnchor } from "@/lib/format";
+import { glossTerms } from "@/lib/glossary";
 import { stateKey } from "@/lib/stamps";
 
 import { authKind } from "./Chip";
@@ -57,5 +58,5 @@ export async function AuthenticityStamp({ data, base }: { data: BrainOut; base: 
         {why} · {t("indexVerdict")}
       </>
     );
-  return <Stamp kind={authKind(a.state)} label={t("authenticity")} verdict={t(`state.${stateKey(a.state)}`)} protocol={a.state} why={why} glossaryBase={base} />;
+  return <Stamp kind={authKind(a.state)} label={t("authenticity")} verdict={t(`state.${stateKey(a.state)}`)} protocol={a.state} why={glossTerms(why, base)} />;
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 
 /** A page outside a brain: one text column, a running head that is only a name, a retry, and the way back.
- * No stack, no digest, no canto. */
+ * No stack and no digest. */
 export function NoticeFolio({
   runningHead,
   title,
