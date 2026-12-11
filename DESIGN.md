@@ -282,7 +282,7 @@ Michelino) and then shifted only in L for UI tints; nothing was chosen by taste.
 
 The voice is literary without quotation: each surface carries a running head that is
 only a name — a celestial body or a place — and no verse is quoted anywhere. Every protocol word
-(snapshot, trust root, scope, canonical, attributable, composition, Merkle root)
+(snapshot, trust root, scope, canonical, attributable, composition, Merkle root, claimed)
 stays untranslated and exact in both UI languages, with one exception: the verdict
 words on a seal or a verdict chip (intact, failed, authorized, unsigned, attributable,
 unauthorized) read in the reader's language, and the exact protocol state stays one
@@ -471,7 +471,7 @@ motto on the landing, no line under a heading.
 
 **The Protocol Words Rule.** Protocol terms stay in their exact English form in both
 languages: snapshot, trust root, scope, canonical, attributable, composition, Merkle
-root, head, block id. The tabs keep their technical names; the running head is a
+root, claimed, head, block id. The tabs keep their technical names; the running head is a
 name and nothing else.
 
 ## Layout
@@ -572,9 +572,9 @@ The linocut motifs are the system's one organic form: seeded SVG plates in a 160
 viewbox, every shape a jittered polygon or a tapered gouge sliver filled in Paper,
 one accent (a centre, a bit, an initial, a flag) filled in Vermilion, the whole
 plate passed through a fractal-noise displacement filter (`baseFrequency 0.035 0.05`,
-scale `1.8`) so edges read as cut, not drawn. Six motifs: rings (overview), folio
-(modules, block), sun (catalog), barque (history), key (trust, settings), flags
-(proposals, projects).
+scale `1.8`) so edges read as cut, not drawn. Six motifs: rings (overview, and
+search), folio (modules, block, and the unreadable brain, STIGIA), sun (catalog),
+barque (history), key (trust, settings, onboarding), flags (proposals, projects).
 
 ### Named Rules
 
