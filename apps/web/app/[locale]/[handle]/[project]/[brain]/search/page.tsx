@@ -33,7 +33,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · IV · LUNA" plate="folio" />
+        <Runhead head="MARTE" plate="rings" />
       </div>
       <div className="text">
         <div className="entry">

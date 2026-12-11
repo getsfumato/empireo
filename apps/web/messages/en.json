@@ -203,8 +203,8 @@
     "notInTrustRoot": "not in the trust root",
     "otherSignatures": "signatures over other snapshots",
     "intact": "intact",
-    "intactWhy": "every one of the {n} blocks hashes to its id and every module recomputes to its root",
-    "intactWhyUnknown": "every block hashes to its id and every module recomputes to its root",
+    "intactWhy": "every one of the {n} blocks hashes to its id and every module recomputes to its Merkle root",
+    "intactWhyUnknown": "every block hashes to its id and every module recomputes to its Merkle root",
     "integrityFailed": "failed",
     "integrityFailedWhy": "a block or a module root does not recompute; the registry's bytes are not the snapshot's",
     "required": "required",
@@ -298,8 +298,8 @@
     "verified": "verified",
     "claimed": "claimed",
     "untitled": "untitled",
-    "kinds": "Kinds",
-    "ofRows": "of the {n} rows shown"
+    "kinds": "Kinds on this page",
+    "ofRows": "Counts for this page of {n} rows, not the whole module."
   },
   "Block": {
     "statement": "Statement",
@@ -438,21 +438,37 @@
     "replan": "Re-plan",
     "close": "Close"
   },
+  "Glossary": {
+    "title": "Glossary",
+    "merkleRoot": {
+      "term": "Merkle root",
+      "phrase": "Every block's content hashes to its id and every module recomputes to its Merkle root. Integrity checks that. The registry alone cannot vouch for it."
+    },
+    "scope": {
+      "term": "scope",
+      "phrase": "A scope is what a trust-root key is allowed to do. A signature is authorized only when that key holds the scope the change required."
+    },
+    "claimed": {
+      "term": "claimed",
+      "phrase": "A key reads as claimed when it is in the trust root and no empireo user has registered it. Register yours under Settings › SSH keys and it reads as your handle."
+    }
+  },
   "AppError": {
-    "runningHead": "EMPIREO",
+    "runningHead": "DITE",
     "title": "This page could not be read",
     "body": "empireo could not finish reading this page. Nothing was changed. Try again in a moment.",
     "retry": "Try again",
     "projects": "Your projects"
   },
   "NotFound": {
-    "runningHead": "EMPIREO",
+    "runningHead": "SELVA",
     "title": "This page is not here",
     "body": "That address does not match a project or a brain. It may have been renamed, or it was never published.",
     "retry": "Try again",
     "projects": "Your projects"
   },
   "BrainError": {
+    "runningHead": "STIGIA",
     "title": "This brain could not be read",
     "body": "The registry or empireo's API failed while reading it. Nothing was changed; the brain is as it was pushed. Try again in a moment.",
     "ref": "Reference {digest}",

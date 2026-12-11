@@ -165,7 +165,7 @@
     "emptyTitle": "Sin push todavía",
     "emptyBody": "El repositorio existe en el registry; la página se llena cuando llega el primer snapshot.",
     "trustRoot": "Trust root",
-    "claimed": "declarada",
+    "claimed": "claimed",
     "scopes": "Scopes",
     "noTrustRoot": "Ningún trust root viaja con este head.",
     "latest": "Últimos snapshots",
@@ -203,8 +203,8 @@
     "notInTrustRoot": "fuera del trust root",
     "otherSignatures": "firmas sobre otros snapshots",
     "intact": "íntegro",
-    "intactWhy": "cada uno de los {n} bloques coincide con el hash de su id y cada módulo recalcula su root",
-    "intactWhyUnknown": "cada bloque coincide con el hash de su id y cada módulo recalcula su root",
+    "intactWhy": "cada uno de los {n} bloques coincide con el hash de su id y cada módulo recalcula su Merkle root",
+    "intactWhyUnknown": "cada bloque coincide con el hash de su id y cada módulo recalcula su Merkle root",
     "integrityFailed": "falló",
     "integrityFailedWhy": "un bloque o un root de módulo no recalcula; los bytes del registry no son los del snapshot",
     "required": "requerido",
@@ -235,7 +235,7 @@
     },
     "actorsUnvouched": "El head nombra a {actors} como autor, pero ninguna clave firmante respalda ese nombre.",
     "digest": "Digest",
-    "claimedHint": "Una clave figura como declarada hasta que un usuario de empireo la registra. Si es tuya, sumala en <keys>Configuración › Claves SSH</keys> y se va a leer como tu handle.",
+    "claimedHint": "Una clave figura como claimed hasta que un usuario de empireo la registra. Si es tuya, sumala en <keys>Configuración › Claves SSH</keys> y se va a leer como tu handle.",
     "loading": "Leyendo el brain…",
     "state": {
       "authorized": "autorizado",
@@ -249,7 +249,7 @@
     "pullCommand": "el comando de pull",
     "pushCommand": "el comando de push",
     "trustHolds": "el trust root contiene {keys}",
-    "claimedKey": "{who} (declarada)",
+    "claimedKey": "{who} (claimed)",
     "unsignedMark": "sin firmar"
   },
   "BrainSettings": {
@@ -298,8 +298,8 @@
     "verified": "verificado",
     "claimed": "declarado",
     "untitled": "sin título",
-    "kinds": "Kinds",
-    "ofRows": "de las {n} filas mostradas"
+    "kinds": "Kinds de esta página",
+    "ofRows": "El conteo es de esta página de {n} filas, no del módulo entero."
   },
   "Block": {
     "statement": "Enunciado",
@@ -438,21 +438,37 @@
     "replan": "Re-planificar",
     "close": "Cerrar"
   },
+  "Glossary": {
+    "title": "Glosario",
+    "merkleRoot": {
+      "term": "Merkle root",
+      "phrase": "Cada bloque coincide con el hash de su id y cada módulo se recalcula hasta su Merkle root. Eso es lo que comprueba la integridad. El registry solo no puede dar fe."
+    },
+    "scope": {
+      "term": "scope",
+      "phrase": "Un scope es lo que una clave del trust root puede hacer. Una firma queda authorized solo cuando esa clave tiene el scope que el cambio requería."
+    },
+    "claimed": {
+      "term": "claimed",
+      "phrase": "Una clave se lee claimed cuando está en el trust root y ningún usuario de empireo la registró. Si es tuya, registrala en Configuración › Claves SSH y pasa a leerse como tu handle."
+    }
+  },
   "AppError": {
-    "runningHead": "EMPIREO",
+    "runningHead": "DITE",
     "title": "No se pudo leer esta página",
     "body": "empireo no pudo terminar de leer esta página. No se cambió nada. Probá de nuevo en un momento.",
     "retry": "Reintentar",
     "projects": "Tus proyectos"
   },
   "NotFound": {
-    "runningHead": "EMPIREO",
+    "runningHead": "SELVA",
     "title": "Esta página no está",
     "body": "Esa dirección no corresponde a un proyecto ni a un brain. Puede haber cambiado de nombre, o nunca se publicó.",
     "retry": "Reintentar",
     "projects": "Tus proyectos"
   },
   "BrainError": {
+    "runningHead": "STIGIA",
     "title": "No se pudo leer este brain",
     "body": "El registry o la API de empireo fallaron al leerlo. No se cambió nada; el brain sigue como se publicó. Probá de nuevo en un momento.",
     "ref": "Referencia {digest}",

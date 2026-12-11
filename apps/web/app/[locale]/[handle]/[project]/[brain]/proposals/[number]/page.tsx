@@ -42,7 +42,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · V · MERCURIO" plate="flags" />
+        <Runhead head="MERCURIO" plate="flags" />
         <div className="marginal">
           <Link href={`${base}/proposals`}>
             <Icon name="chev" /> {t("title")}

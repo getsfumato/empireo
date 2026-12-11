@@ -1,24 +1,19 @@
-import { Motif } from "./Motif";
+"use client";
+
+import { useTranslations } from "next-intl";
+
+import { PlateMark } from "./PlateMark";
 import type { Plate } from "./plates";
 
-/** The margin of a folio: one linocut, then the running head. A lone name is the sphere, in red.
- * Older heads still pass "cantica · number · SPHERE"; only the last part is the sphere. */
+/** The margin of a folio: one linocut, then a running head that is only a name.
+ * Client-safe, so the brain error page can use the same margin as every other folio. */
 export function Runhead({ head, plate }: { head: string; plate?: Plate }) {
-  const parts = head.split(" · ");
-  const last = parts[parts.length - 1];
+  const t = useTranslations("Motif");
   return (
     <>
-      {plate ? <Motif plate={plate} /> : null}
+      {plate ? <PlateMark plate={plate} label={t(plate)} /> : null}
       <div className="runhead">
-        {parts.length > 1 ? (
-          <>
-            <span>{parts.slice(0, -1).join(" · ")}</span>
-            <br />
-            <b>{last}</b>
-          </>
-        ) : (
-          <b>{head}</b>
-        )}
+        <b>{head}</b>
       </div>
     </>
   );
