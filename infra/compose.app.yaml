@@ -1,0 +1,56 @@
+# Local app overlay. Share loopback so registry references stay localhost:5050
+# both on the host and for the API's per-request authenticated OCI client.
+services:
+  registry:
+    environment:
+      REGISTRY_HTTP_ADDR: ":5050"
+    ports: !override
+      - "127.0.0.1:5050:5050"
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -S -O /dev/null http://localhost:5050/v2/ 2>&1 | grep -qE 'HTTP/1.1 (401|200)'"]
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+      additional_contexts:
+        vitruvio: ../../vitruvio
+    network_mode: service:registry
+    depends_on:
+      registry: {condition: service_started}
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    env_file:
+      - path: ../apps/api/.env
+        required: false
+    environment:
+      EMPIREO_HOST: 0.0.0.0
+      EMPIREO_DATABASE_URL: postgresql+asyncpg://empireo:empireo@postgres:5432/empireo
+      EMPIREO_REDIS_URL: redis://redis:6379/0
+      EMPIREO_CACHE_DIR: /data/installs
+      EMPIREO_MEDIA_DIR: /data/media
+      EMPIREO_BILLING_ENABLED: "false"
+    volumes:
+      - ./certs/token.key:/workspace/empireo/infra/certs/token.key:ro
+      - reader-data:/data
+    command: ["sh","-ec","alembic -c apps/api/alembic.ini upgrade head && exec empireo-api"]
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+    env_file:
+      - path: ../apps/web/.env.local
+        required: false
+    environment:
+      EMPIREO_API_ORIGIN: http://registry:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+  minio:
+    profiles: [s3]
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    command: server /data --console-address ":9001"
+    ports: ["127.0.0.1:9000:9000","127.0.0.1:9001:9001"]
+    volumes: ["minio-data:/data"]
+volumes:
+  reader-data:
+  minio-data:

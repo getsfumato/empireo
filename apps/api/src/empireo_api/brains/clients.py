@@ -34,6 +34,7 @@ class RegistryAccess:
     host: str
     insecure: bool
     anonymous: bool
+    hosted: bool = False
 
 
 def host_of(repository: str) -> str:
@@ -41,7 +42,7 @@ def host_of(repository: str) -> str:
 
 
 def _oras_registry(hostname: str, insecure: bool) -> Any:
-    import oras.provider
+    import oras.provider  # type: ignore[import-untyped]
 
     return oras.provider.Registry(hostname=hostname, insecure=insecure, auth_backend="token")
 
@@ -76,6 +77,7 @@ def hosted_access(repository: str, key: SigningKey) -> RegistryAccess:
         host_of(repository),
         settings.registry_insecure,
         False,
+        hosted=True,
     )
 
 

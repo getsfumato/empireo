@@ -61,6 +61,7 @@ class PersonalAccessToken(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(100))
+    client: Mapped[str | None] = mapped_column(String(32))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)  # sha256 hex of the full token
     prefix: Mapped[str] = mapped_column(String(12))  # the part shown in lists
     scopes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)  # registry:read | registry:write

@@ -64,3 +64,23 @@ async def verify_basic(session: AsyncSession, username: str, password: str) -> t
     token.last_used_at = utcnow()
     await session.commit()
     return user, token
+
+
+async def verify_api(session: AsyncSession, plain: str) -> tuple[User, PersonalAccessToken] | None:
+    if not plain.startswith(MARKER) or not plain.isascii():
+        return None
+    row = (
+        await session.execute(
+            select(PersonalAccessToken, User)
+            .join(User, User.id == PersonalAccessToken.user_id)
+            .where(PersonalAccessToken.token_hash == hash_token(plain))
+        )
+    ).first()
+    if row is None:
+        return None
+    token, user = row
+    if not is_live(token) or "api:write" not in token.scopes:
+        return None
+    token.last_used_at = utcnow()
+    await session.commit()
+    return user, token

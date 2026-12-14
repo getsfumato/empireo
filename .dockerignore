@@ -1,0 +1,9 @@
+**/.env*
+**/.git
+**/.venv
+**/.next
+**/__pycache__
+**/node_modules
+**/*.tsbuildinfo
+**/.empireo-*
+infra/certs

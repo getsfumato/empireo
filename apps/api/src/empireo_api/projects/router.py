@@ -6,7 +6,9 @@ from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 
-from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
+from empireo_api.auth.deps import ApiUser as CurrentUser
+from empireo_api.auth.deps import DbSession
+from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused, host_of
 from empireo_api.brains.indexer import index_brain
 from empireo_api.db import Brain, Project, ProjectMember, RegistryCredential, User

@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
+from empireo_api.auth.deps import ApiUser as CurrentUser
+from empireo_api.auth.deps import DbSession
+from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.reader.cache import ensure_install, get_install, run, service_for
+from empireo_api.brains.reader.media import stream_content
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
 from empireo_api.projects.service import require_brain
 
@@ -19,8 +24,6 @@ router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["reader"])
 
 MEMORY_TYPES = ("canonical", "episodic", "semantic", "procedural", "provenance")
 MEDIA_TYPE_RE = re.compile(r"^[a-z]+/[a-z0-9][a-z0-9.+-]*$")
-INLINE_MEDIA = ("application/pdf", "image/", "text/", "application/json")
-INLINE_LIMIT = 512 * 1024
 
 
 class InstallOut(BaseModel):
@@ -148,6 +151,7 @@ async def content(
     project: str,
     brain: str,
     digest: str,
+    request: Request,
     user: OptionalUser,
     session: DbSession,
     media_type: str | None = Query(default=None, max_length=120),
@@ -157,25 +161,25 @@ async def content(
 ) -> Response:
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise HTTPException(422, {"code": "bad_digest", "message": "a digest is sha256:<64 hex>"})
-    service = await ready_service(session, owner, project, brain, user, tag)
-    data: bytes = await run(service, "content", digest)
+    _, target, head, row = await locate(session, owner, project, brain, user, tag)
+    if row is None or row.state != "ready":
+        raise HTTPException(
+            409,
+            {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
+        )
     kind = media_type if media_type and MEDIA_TYPE_RE.match(media_type) else "application/octet-stream"
-    inline = (
-        not download
-        and kind.startswith(INLINE_MEDIA)
-        and (len(data) <= INLINE_LIMIT or kind == "application/pdf" or kind.startswith("image/"))
-    )
     filename = re.sub(r"[^A-Za-z0-9._-]+", "_", name or digest.split(":")[1][:16])
-    disposition = f'{"inline" if inline else "attachment"}; filename="{filename}"'
-    return Response(
-        content=data,
-        media_type=kind,
-        headers={
-            "Content-Disposition": disposition,
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "private, max-age=3600",
-        },
-    )
+    header = request.headers.get("range")
+    if request.headers.get("if-range", f'"{digest}"') != f'"{digest}"':
+        header = None
+    try:
+        return await asyncio.to_thread(
+            stream_content, Path(row.path), digest, target.provider == "hosted", header, kind, filename, download
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "content unavailable") from exc
+    except OSError as exc:
+        raise HTTPException(502, "content verification failed") from exc
 
 
 @router.get("/catalog")

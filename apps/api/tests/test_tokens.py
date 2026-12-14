@@ -32,3 +32,57 @@ async def test_token_lifecycle(client, auth, unique_sub, session_factory):
     assert (await client.get("/api/me/tokens", headers=h)).json()[0]["live"] is False
     async with session_factory() as session:
         assert await verify_basic(session, "tokenuser", minted["token"]) is None
+
+
+async def test_cli_exchange(client, auth, signer, monkeypatch):
+    import time
+
+    import jwt
+    from empireo_api.settings import settings
+
+    from tests.conftest import ISSUER
+    from tests.test_projects import onboard
+
+    monkeypatch.setattr(settings, "clerk_issuer", ISSUER)
+    monkeypatch.setattr(settings, "cli_client_id", "vitruvio-test")
+    web = await onboard(client, auth, "author")
+    discovery = await client.get("/.well-known/empireo.json")
+    assert discovery.json()["client_id"] == "vitruvio-test"
+    assert "public" in discovery.headers["cache-control"]
+    path = "/api/cli/tokens/exchange"
+    body = {"hostname": "desktop"}
+    assert (await client.post(path, json=body, headers=web)).status_code == 401
+
+    def oauth(app_id, ttl=60):
+        now = int(time.time())
+        token = jwt.encode(
+            {
+                "iss": ISSUER,
+                "iat": now,
+                "exp": now + ttl,
+                "sub": "user_author",
+                "client_id": app_id,
+                "scope": "profile",
+                "aud": settings.public_api_url,
+            },
+            signer.private_pem,
+            algorithm="RS256",
+            headers={"kid": signer.kid, "typ": "at+jwt"},
+        )
+        return {"Authorization": "Bearer " + token}
+
+    for bad in (oauth("other"), oauth("vitruvio-test", -300)):
+        assert (await client.post(path, json=body, headers=bad)).status_code == 401
+    assert (await client.get("/api/me/tokens", headers=oauth("vitruvio-test"))).status_code == 401
+    result = await client.post(path, json=body, headers=oauth("vitruvio-test"))
+    assert result.status_code == 200 and result.headers["cache-control"] == "no-store"
+    pat = result.json()["token"]
+    cli = {"Authorization": "Bearer " + pat}
+    assert (await client.get("/api/me/tokens", headers=cli)).status_code == 401
+    listed = (await client.get("/api/me/tokens", headers=web)).json()[0]
+    assert listed["client"] == "cli" and "desktop" in listed["name"]
+    assert (await client.post("/api/projects", json={"slug": "biology"}, headers=cli)).status_code == 201
+    assert (await client.get("/v2/token", auth=("author", pat))).status_code == 200
+    assert (await client.delete("/api/cli/tokens/current", headers=cli)).status_code == 204
+    assert (await client.get("/v2/token", auth=("author", pat))).status_code == 401
+    assert (await client.post("/api/projects", json={"slug": "physics"}, headers=cli)).status_code == 401

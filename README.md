@@ -76,3 +76,30 @@ Why it is built this way is in [ARCHITECTURE.md](ARCHITECTURE.md) and the decisi
 ## License
 
 MIT.
+
+## Local application stack
+
+From this checkout, with the sibling vitruvio checkout present and development
+registry keys generated as above, run
+
+```sh
+docker compose -f infra/compose.yaml -f infra/compose.app.yaml up --build -d
+```
+
+The overlay runs migrations and starts the API and Next development server.
+Use http://localhost:3000, http://localhost:8000/health/live and localhost:5050.
+The API shares the registry network namespace so local OCI names resolve
+identically for the browser, CLI and API. The separate hosted job worker is pending.
+
+For CLI login set EMPIREO_CLI_CLIENT_ID in apps/api/.env to the public Clerk
+device client. Enable JWT access tokens and profile scope. Set EMPIREO_PUBLIC_API_URL
+to the browser origin plus /api (default http://localhost:3000/api). The discovery
+route returns 503 until configured. A configured audience must name the public API.
+Run `vitruvio empireo login --host localhost:3000` after choosing a handle.
+
+Private media defaults to a local volume. For S3-compatible storage set
+EMPIREO_MEDIA_BACKEND=s3, EMPIREO_MEDIA_ENDPOINT, EMPIREO_MEDIA_BUCKET,
+EMPIREO_MEDIA_REGION, EMPIREO_MEDIA_ACCESS_KEY and EMPIREO_MEDIA_SECRET_KEY.
+Use a private, pre-created bucket with scoped access. For local S3 tests add
+`--profile s3` before `up` and use http://minio:9000 inside Compose.
+The optional MinIO service is for development only. Never expose it publicly.

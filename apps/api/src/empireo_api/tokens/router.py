@@ -20,6 +20,7 @@ router = APIRouter(prefix="/me/tokens", tags=["tokens"])
 class TokenOut(BaseModel):
     id: uuid.UUID
     name: str
+    client: str | None
     prefix: str
     scopes: list[str]
     created_at: datetime
@@ -33,6 +34,7 @@ class TokenOut(BaseModel):
         return cls(
             id=t.id,
             name=t.name,
+            client=t.client,
             prefix=t.prefix,
             scopes=list(t.scopes or []),
             created_at=t.created_at,

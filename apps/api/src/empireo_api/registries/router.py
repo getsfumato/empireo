@@ -75,13 +75,14 @@ async def list_credentials(user: CurrentUser, session: DbSession) -> list[Creden
         .scalars()
         .all()
     )
-    counts = {}
+    counts: dict[uuid.UUID, int] = {}
     if rows:
         usage = await session.execute(
             select(Brain.external_credential_id).where(Brain.external_credential_id.in_([r.id for r in rows]))
         )
         for (cid,) in usage:
-            counts[cid] = counts.get(cid, 0) + 1
+            if cid is not None:
+                counts[cid] = counts.get(cid, 0) + 1
     return [CredentialOut.of(r, counts.get(r.id, 0)) for r in rows]
 
 

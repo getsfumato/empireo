@@ -41,3 +41,4 @@ fixtures/**/blobs/
 
 # Clerk CLI link (local)
 .clerk/
+.empireo-media/

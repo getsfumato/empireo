@@ -27,6 +27,7 @@ dependencies = [
     # The engine. vitruvio is resolved from ../vitruvio in development (see the root pyproject's [tool.uv.sources]).
     "vitruvio-runtime",
     "pyboltzmann[oci,authenticity]==0.10.1",
+    "boto3>=1.45.0",
 ]
 
 [project.scripts]

@@ -108,11 +108,13 @@ class ClerkVerifier:
         except KeyError:
             raise AuthError("unknown signing key", "unknown_key") from None
 
-    async def verify(self, token: str) -> Claims:
+    async def verify(self, token: str, *, cli_client: str | None = None, audience: str | None = None) -> Claims:
         try:
             header = jwt.get_unverified_header(token)
         except jwt.PyJWTError as exc:
             raise AuthError(f"malformed token: {exc}", "malformed") from exc
+        if (header.get("typ") == "at+jwt") != (cli_client is not None):
+            raise AuthError("wrong token type", "invalid")
         kid = header.get("kid")
         if not kid:
             raise AuthError("token names no key", "malformed")
@@ -124,14 +126,19 @@ class ClerkVerifier:
                 algorithms=["RS256"],
                 issuer=self.issuer,
                 leeway=self.leeway,
-                options={"require": ["exp", "iat", "sub"], "verify_aud": False},
+                audience=audience,
+                options={"require": ["exp", "iat", "sub"], "verify_aud": cli_client is not None},
             )
         except jwt.ExpiredSignatureError as exc:
             raise AuthError("session expired", "expired") from exc
         except jwt.PyJWTError as exc:
             raise AuthError(f"invalid token: {exc}", "invalid") from exc
         azp = payload.get("azp")
-        if azp and azp not in self.authorized_parties:
+        if cli_client is not None:
+            scope = payload.get("scope")
+            if payload.get("client_id") != cli_client or not isinstance(scope, str) or "profile" not in scope.split():
+                raise AuthError("wrong CLI client or scope", "invalid")
+        elif azp and azp not in self.authorized_parties:
             raise AuthError(f"unauthorized party {azp}", "azp")
         if payload.get("sts") == "pending":
             raise AuthError("session pending", "pending")
