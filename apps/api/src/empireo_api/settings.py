@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     media_access_key: str | None = Field(default=None, repr=False)
     media_secret_key: str | None = Field(default=None, repr=False)
 
+    billing_enabled: bool = False
+
     # Brain reader
     cache_dir: Path = Field(default=Path(".empireo-cache"), description="Where installed brains live")
     max_brain_bytes: int = 2 * 1024**3

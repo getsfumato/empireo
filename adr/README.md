@@ -15,3 +15,4 @@ One file per decision, numbered, never edited after acceptance except to mark it
 | [0008](0008-two-languages-protocol-terms-stay.md) | English and Spanish from the first page; protocol terms stay as they are |
 
 - [0009 Portable registry and private object storage](0009-portable-storage.md)
+- [0010 Measuring usage before pricing](0010-metering.md)

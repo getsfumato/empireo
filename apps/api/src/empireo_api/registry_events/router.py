@@ -13,6 +13,7 @@ from empireo_api.brains.indexer import index_brain
 from empireo_api.db import Brain, RegistryEvent, SessionLocal, get_session
 from empireo_api.db.base import utcnow
 from empireo_api.settings import settings
+from empireo_api.usage import record_pull
 
 log = logging.getLogger("empireo.registry")
 router = APIRouter(tags=["hooks"])
@@ -57,9 +58,12 @@ async def registry_hook(
             continue
         target = event.get("target") or {}
         action = event.get("action", "")
+        repository = f"{settings.registry_host}/{target.get('repository', '')}"
+        if action == "pull" and target.get("mediaType") not in MANIFEST_MEDIA_TYPES and not target.get("tag"):
+            accepted += int(await record_pull(session, repository, event))
+            continue
         if action != "push" or target.get("mediaType") not in MANIFEST_MEDIA_TYPES:
             continue
-        repository = f"{settings.registry_host}/{target.get('repository', '')}"
         if await session.get(RegistryEvent, event["id"]) is not None:
             continue
         row = RegistryEvent(

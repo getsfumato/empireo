@@ -1,0 +1,12 @@
+{
+  "source": "Synthetic test inputs only. Not provider rates or an offer.",
+  "target_margin": "0.60",
+  "fee_fraction": "0.05",
+  "fixed_fee": "0.50",
+  "rates": {"gb_month": "0.02", "million_tokens": "0.01", "cpu_hours": "0.10"},
+  "scenarios": {"base": {}, "storage +25%": {"gb_month": "1.25"}, "embedding x2": {"million_tokens": "2"}},
+  "usage": {
+    "registry": {"gb_month": "10", "cpu_hours": "1"},
+    "remote-runtime": {"gb_month": "10", "cpu_hours": "4", "million_tokens": "50"}
+  }
+}
