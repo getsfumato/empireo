@@ -103,3 +103,8 @@ EMPIREO_MEDIA_REGION, EMPIREO_MEDIA_ACCESS_KEY and EMPIREO_MEDIA_SECRET_KEY.
 Use a private, pre-created bucket with scoped access. For local S3 tests add
 `--profile s3` before `up` and use http://minio:9000 inside Compose.
 The optional MinIO service is for development only. Never expose it publicly.
+
+To exercise an unreleased SDK, append `-f infra/compose.sdk.yaml` before
+`up`. The API mounts the sibling pyboltzmann source read-only. Override
+`PYBOLTZMANN_SRC` with an absolute path to its src directory if needed.
+Omit the overlay and recreate the API to restore the locked release.
