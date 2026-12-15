@@ -14,7 +14,7 @@ from boltzmann.store.oci_layout import OciLayoutStore
 from fastapi import HTTPException
 from starlette.responses import StreamingResponse
 
-from empireo_api.storage import CHUNK, MediaStorage, media_storage
+from empireo_api.storage import CHUNK, MediaStorage, ReadStream, media_storage
 
 MAGIC = {
     "application/pdf": (b"%PDF-",),
@@ -77,7 +77,7 @@ def window(header: str | None, size: int) -> tuple[int, int]:
     raise HTTPException(416, headers={"Content-Range": f"bytes */{size}"})
 
 
-def chunks(stream: BinaryIO, remaining: int) -> Iterator[bytes]:
+def chunks(stream: ReadStream, remaining: int) -> Iterator[bytes]:
     try:
         while remaining:
             part = stream.read(min(remaining, CHUNK))
@@ -95,6 +95,7 @@ def stream_content(
     metadata = root / "media.json"
     known = json.loads(metadata.read_text()).get(digest) if hosted and metadata.exists() else None
     source = verified_file(root, digest)
+    reader: ReadStream = source
     try:
         size = source.seek(0, 2)
         start, stop = window(header, size)
@@ -106,7 +107,7 @@ def stream_content(
                 pass  # Verified install remains usable during a backend migration.
             else:
                 source.close()
-                source = source_remote
+                reader = source_remote
             kind = known
         inline = not download and (kind in MAGIC or (kind in ("text/plain", "application/json") and size <= 512 * 1024))
         headers = {
@@ -121,8 +122,8 @@ def stream_content(
         if header:
             headers["Content-Range"] = f"bytes {start}-{stop - 1}/{size}"
         return StreamingResponse(
-            chunks(source, stop - start), status_code=206 if header else 200, media_type=kind, headers=headers
+            chunks(reader, stop - start), status_code=206 if header else 200, media_type=kind, headers=headers
         )
     except BaseException:
-        source.close()
+        reader.close()
         raise

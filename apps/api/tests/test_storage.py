@@ -45,3 +45,49 @@ def test_copy_verified_only(backend, tmp_path):
     assert backend.size("media/sha256/" + pdf[7:]) == 8
     with pytest.raises(FileNotFoundError):
         backend.size("media/sha256/" + wrong[7:])
+
+
+def test_range_cannot_read_past_end(backend):
+    backend.put("sample", BytesIO(b"012345"))
+    stream = backend.open_range("sample", 1, 3)
+    try:
+        assert stream.read(1) == b"1"
+        assert stream.read() == b"23"
+        assert stream.read(100) == b""
+    finally:
+        stream.close()
+    for args in ((-1, 1), (0, 0), (0, -1)):
+        with pytest.raises(ValueError):
+            backend.open_range("sample", *args)
+
+
+@pytest.mark.asyncio
+async def test_migrated_media_and_local_fallback(backend, tmp_path, monkeypatch):
+    from empireo_api.brains.reader import media
+
+    layout = OciLayoutStore(tmp_path / "brain")
+    payload = b"%PDF-1.4 test"
+    digest = str(layout.put_bytes(payload))
+    key = "media/sha256/" + digest[7:]
+    service = Mock()
+    service.blocks.return_value = {
+        "rows": [{"blob": digest, "media_type": "application/pdf"}],
+        "truncated": False,
+    }
+    local = LocalStorage(tmp_path / "original")
+    copy_media(service, tmp_path, local)
+    backend.put(key, BytesIO(b"".join(chunks(local.open_range(key, 0, len(payload)), len(payload)))))
+    local.delete(key)
+    spy = Mock(wraps=backend)
+    monkeypatch.setattr(media, "media_storage", lambda: spy)
+    for hosted in (False, True, True):
+        response = media.stream_content(tmp_path, digest, hosted, "bytes=1-3", "application/pdf", "a.pdf", False)
+        assert response.status_code == 206
+        assert response.headers["etag"] == f'"{digest}"'
+        assert b"".join([part async for part in response.body_iterator]) == b"PDF"
+        if hosted:
+            spy.open_range.assert_called_once_with(key, 1, 3)
+            backend.delete(key)
+            spy.reset_mock()
+        else:
+            spy.open_range.assert_not_called()

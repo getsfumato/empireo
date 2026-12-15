@@ -21,8 +21,35 @@ class ObjectStorage(Protocol):
     def delete(self, key: str) -> None: ...
 
 
+class ReadStream(Protocol):
+    def read(self, size: int = -1, /) -> bytes: ...
+    def close(self) -> None: ...
+
+
+class _Window:
+    def __init__(self, source: ReadStream, length: int):
+        self.source = source
+        self.remaining = length
+
+    def read(self, size: int = -1) -> bytes:
+        limit = self.remaining if size < 0 else min(size, self.remaining)
+        if not limit:
+            return b""
+        data = self.source.read(limit)
+        self.remaining -= len(data)
+        return data
+
+    def close(self) -> None:
+        self.source.close()
+
+
+def validate_range(offset: int, length: int) -> None:
+    if offset < 0 or length <= 0:
+        raise ValueError("invalid byte range")
+
+
 class RangeReadable(Protocol):
-    def open_range(self, key: str, offset: int, length: int) -> BinaryIO: ...
+    def open_range(self, key: str, offset: int, length: int) -> ReadStream: ...
 
 
 class MediaStorage(ObjectStorage, RangeReadable, Protocol):
@@ -53,10 +80,15 @@ class LocalStorage:
     def size(self, key: str) -> int:
         return (self.root / checked(key)).stat().st_size
 
-    def open_range(self, key: str, offset: int, length: int) -> BinaryIO:
+    def open_range(self, key: str, offset: int, length: int) -> ReadStream:
+        validate_range(offset, length)
         source = (self.root / checked(key)).open("rb")
-        source.seek(offset)
-        return source
+        try:
+            source.seek(offset)
+            return _Window(source, length)
+        except BaseException:
+            source.close()
+            raise
 
     def delete(self, key: str) -> None:
         (self.root / checked(key)).unlink(missing_ok=True)
@@ -85,8 +117,14 @@ class S3CompatibleStorage:
     def size(self, key: str) -> int:
         return int(self._call("head_object", key)["ContentLength"])
 
-    def open_range(self, key: str, offset: int, length: int) -> BinaryIO:
-        return self._call("get_object", key, Range=f"bytes={offset}-{offset + length - 1}")["Body"]
+    def open_range(self, key: str, offset: int, length: int) -> ReadStream:
+        validate_range(offset, length)
+        response = self._call("get_object", key, Range=f"bytes={offset}-{offset + length - 1}")
+        body = response["Body"]
+        if not response.get("ContentRange", "").startswith(f"bytes {offset}-"):
+            body.close()
+            raise OSError("storage did not honor the requested range")
+        return _Window(body, length)
 
     def delete(self, key: str) -> None:
         self._call("delete_object", key)
