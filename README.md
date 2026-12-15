@@ -116,3 +116,42 @@ To exercise an unreleased SDK, append `-f infra/compose.sdk.yaml` before
 `up`. The API mounts the sibling pyboltzmann source read-only. Override
 `PYBOLTZMANN_SRC` with an absolute path to its src directory if needed.
 Omit the overlay and recreate the API to restore the locked release.
+
+### Resume the MVP on another machine
+
+For the unreleased integration, start in an empty working directory with GitHub CLI
+authenticated. After merging a PR, clone its default branch instead of checking it out.
+
+```sh
+gh repo clone gaussia-labs/pyboltzmann gaussia/pyboltzmann
+gh repo clone getsfumato/vitruvio sfumato/vitruvio
+gh repo clone getsfumato/empireo sfumato/empireo
+(cd gaussia/pyboltzmann && gh pr checkout 71)
+(cd sfumato/vitruvio && gh pr checkout 139 && uv sync --all-packages)
+cd sfumato/empireo
+git switch feat/mvp-foundations
+infra/scripts/gen-dev-keys.sh
+```
+
+Configure the development environment files as described above before starting.
+Use the public Clerk device client ID. Keep private keys and credentials outside Git.
+The SDK overlay below assumes this directory layout.
+
+```sh
+docker compose -f infra/compose.yaml -f infra/compose.app.yaml -f infra/compose.sdk.yaml up --build -d
+curl -f http://localhost:8000/health/live
+# Sign in at http://localhost:3000 and choose a handle before continuing.
+../vitruvio/.venv/bin/vitruvio empireo login --host localhost:3000
+../vitruvio/.venv/bin/vitruvio empireo whoami --host localhost:3000
+```
+
+Each machine has its own Postgres database, registry and private media volumes.
+A new checkout starts empty. Recreate projects and publish from a trusted local
+brain copy, or restore a consistent backup of the original volumes and keys.
+Sign in again rather than transferring a CLI credential.
+
+Release pyboltzmann first, then refresh the Vitruvio SDK pin and lockfile before
+releasing Vitruvio. Finally update the API SDK pin, lockfile and CI wheel version
+and checksum in Empireo. Recheck the private push, installation and media search
+without the SDK overlay. Vitruvio 0.32.1 returns ordinary search hits without
+media enrichment. The API signals that case with `media_unavailable`.

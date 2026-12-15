@@ -523,4 +523,14 @@ async def test_media_search_is_opt_in(client, installed, monkeypatch):
     original = await client.post(path, json={"text": "example"})
     assert "media" not in original.json()["matches"][0]
     response = await client.post(path, json={"text": "example", "include": ["media"]})
-    assert response.json()["matches"][0]["media"][0]["fragment"] == "#page=4"
+    import sys
+    from importlib.util import find_spec
+
+    if find_spec("vitruvio.runtime.media_results") is not None:
+        assert response.json()["matches"][0]["media"][0]["fragment"] == "#page=4"
+    else:
+        assert response.json() == {**original.json(), "media_unavailable": True}
+
+    monkeypatch.setitem(sys.modules, "vitruvio.runtime.media_results", None)
+    legacy = await client.post(path, json={"text": "example", "include": ["media"]})
+    assert legacy.json() == {**original.json(), "media_unavailable": True}

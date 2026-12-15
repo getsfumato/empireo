@@ -219,7 +219,13 @@ async def search(
     kinds = [m for m in (body.memory_types or []) if m in MEMORY_TYPES] or None
     evidence = await run(service, "search", body.text, memory_types=kinds, limit=body.limit)
     if "media" in body.include:
-        from vitruvio.runtime.media_results import with_media
+        try:
+            from vitruvio.runtime.media_results import with_media
+        except ModuleNotFoundError as exc:
+            if exc.name != "vitruvio.runtime.media_results":
+                raise
+            # Released Vitruvio 0.32.1 predates media enrichment.
+            return {**evidence, "media_unavailable": True}
 
         return await asyncio.to_thread(with_media, service, evidence)
     return evidence
