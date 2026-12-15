@@ -270,3 +270,19 @@ async def test_seeking(client, installed, session_factory, auth, tmp_path):
     assert (await client.get(url, headers=alice)).status_code == 200
     (tmp_path / "brain" / "blobs" / "sha256" / BLOB[7:]).write_bytes(b"corrupt")
     assert (await client.get(url, headers=alice)).status_code == 502
+
+
+async def test_media_search_is_opt_in(client, installed, monkeypatch):
+    fake, _ = installed
+    path = "/api/b/alice/facultad/simulacion/search"
+    row = {"memory_type": "semantic", "block_id": BLOCK, "sources": [{"block_id": BLOB, "locator": "page=4"}]}
+    monkeypatch.setattr(fake, "search", lambda *a, **kw: {"matches": [row]})
+    monkeypatch.setattr(
+        fake,
+        "resolve",
+        lambda _: {"memory_type": "canonical", "payload": {"blob": BLOB, "media_type": "application/pdf"}},
+    )
+    original = await client.post(path, json={"text": "example"})
+    assert "media" not in original.json()["matches"][0]
+    response = await client.post(path, json={"text": "example", "include": ["media"]})
+    assert response.json()["matches"][0]["media"][0]["fragment"] == "#page=4"

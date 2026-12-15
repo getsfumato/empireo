@@ -6,7 +6,7 @@ import asyncio
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
@@ -205,6 +205,7 @@ async def catalog_class(
 
 
 class SearchIn(BaseModel):
+    include: list[Literal["media"]] = Field(default_factory=list)
     text: str = Field(min_length=1, max_length=500)
     memory_types: list[str] | None = None
     limit: int = Field(default=10, ge=1, le=50)
@@ -216,4 +217,9 @@ async def search(
 ) -> dict[str, Any]:
     service = await ready_service(session, owner, project, brain, user, tag)
     kinds = [m for m in (body.memory_types or []) if m in MEMORY_TYPES] or None
-    return await run(service, "search", body.text, memory_types=kinds, limit=body.limit)
+    evidence = await run(service, "search", body.text, memory_types=kinds, limit=body.limit)
+    if "media" in body.include:
+        from vitruvio.runtime.media_results import with_media
+
+        return await asyncio.to_thread(with_media, service, evidence)
+    return evidence

@@ -29,4 +29,4 @@ export const getCatalog = (path: string) => deep(() => apiFetch<CatalogOut>(`${p
 export const getCatalogClass = (path: string, reference: string) => deep(() => apiFetch<CatalogClassOut>(`${path}/catalog/class?reference=${encodeURIComponent(reference)}`));
 
 export const search = (path: string, text: string, limit = 20) =>
-  deep(() => apiFetch<SearchOut>(`${path}/search`, { method: "POST", body: JSON.stringify({ text, limit }) }));
+  deep(() => apiFetch<SearchOut>(`${path}/search`, { method: "POST", body: JSON.stringify({ text, limit, include: ["media"] }) }));

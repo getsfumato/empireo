@@ -294,6 +294,7 @@
     "pick": "Elegí una class"
   },
   "Search": {
+    "openEvidence": "Abrir evidencia",
     "title": "Buscar",
     "placeholder": "Buscar en este brain",
     "lede": "La búsqueda responde con evidencia: cada resultado trae las fuentes canónicas en las que se apoya y si verificó contra los roots de los módulos.",
