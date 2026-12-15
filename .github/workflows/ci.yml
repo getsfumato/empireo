@@ -1,0 +1,75 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: empireo
+          POSTGRES_PASSWORD: empireo
+          POSTGRES_DB: empireo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U empireo -d empireo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      EMPIREO_TEST_DATABASE_URL: postgresql+asyncpg://empireo:empireo@localhost:5432/empireo_test
+      # Latest release with a wheel bundle: getsfumato/vitruvio v0.32.1.
+      # The digest is the GitHub asset sha256 of vitruvio-v0.32.1-wheels.tar.gz.
+      # Local development keeps the editable path sources in pyproject.toml.
+      VITRUVIO_VERSION: "0.32.1"
+      VITRUVIO_WHEELS_SHA256: "240d72c0dcdcfd6795a0521a1580532a129d8c376d587392e85900a7e75d4c1e"
+      UV_NO_SOURCES: "1"
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.11"
+      - name: Install the pinned vitruvio wheel bundle
+        run: |
+          set -euo pipefail
+          file="vitruvio-v${VITRUVIO_VERSION}-wheels.tar.gz"
+          url="https://github.com/getsfumato/vitruvio/releases/download/v${VITRUVIO_VERSION}/${file}"
+          curl -fsSL -o "$file" "$url"
+          echo "${VITRUVIO_WHEELS_SHA256}  ${file}" | sha256sum -c -
+          tar -xzf "$file"
+          echo "UV_FIND_LINKS=${PWD}/vitruvio-v${VITRUVIO_VERSION}-wheels" >> "$GITHUB_ENV"
+      - name: Sync
+        run: uv sync --all-packages --all-groups
+      - name: Ruff
+        # apps/api is clean. design/brand and design/mocks are generators and are not part of this gate.
+        run: uv run ruff check apps/api
+      - name: Pytest
+        run: uv run pytest apps/api

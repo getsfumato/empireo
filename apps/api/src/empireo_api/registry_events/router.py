@@ -2,20 +2,16 @@
 
 from __future__ import annotations
 
-import logging
-from typing import Annotated, Any
+from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from empireo_api.brains.indexer import index_brain
-from empireo_api.db import Brain, RegistryEvent, SessionLocal, get_session
+from empireo_api.db import RegistryEvent, get_session
 from empireo_api.db.base import utcnow
 from empireo_api.settings import settings
 from empireo_api.usage import record_pull
 
-log = logging.getLogger("empireo.registry")
 router = APIRouter(tags=["hooks"])
 
 MANIFEST_MEDIA_TYPES = {
@@ -24,22 +20,9 @@ MANIFEST_MEDIA_TYPES = {
 }
 
 
-async def reindex(repository: str, tags: list[str] | None, key: Any) -> None:
-    """Runs after the response: a fresh session, the brain, the index."""
-    async with SessionLocal() as session:
-        brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
-        if brain is None:
-            return
-        try:
-            await index_brain(session, brain, key, tags)
-        except Exception:  # noqa: BLE001
-            log.exception("re-index of %s failed", repository)
-
-
 @router.post("/hooks/registry", status_code=202)
 async def registry_hook(
     request: Request,
-    background: BackgroundTasks,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, int]:
     expected = f"Bearer {settings.registry_hook_secret}"
@@ -50,7 +33,8 @@ async def registry_hook(
     if not isinstance(events, list):
         raise HTTPException(400, {"code": "bad_payload", "message": "expected {events: [...]}"})
     key = getattr(request.app.state, "token_signing_key", None)
-    indexer = getattr(request.app.state, "reindex", reindex)
+    # Tests replace this. Production enqueues; the worker loads the signing key itself.
+    indexer = getattr(request.app.state, "reindex", None)
     accepted = 0
     pending: dict[str, set[str] | None] = {}
     for event in events:
@@ -88,6 +72,12 @@ async def registry_hook(
             pending[repository] = None  # a referrer or an untagged manifest: refresh every tag
     await session.commit()
     if key is not None:
+        from empireo_api.jobs import queue_index
+
         for repository, tags in pending.items():
-            background.add_task(indexer, repository, sorted(tags) if tags else None, key)
+            tag_list = sorted(tags) if tags else None
+            if indexer is not None:
+                await indexer(repository, tag_list, key)
+            else:
+                await queue_index(repository, tag_list)
     return {"accepted": accepted}

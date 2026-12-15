@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
 import pytest
 from boltzmann.identity.digest import OciDigest
 from boltzmann.store.oci_layout import OciLayoutStore
 from empireo_api.brains.indexer import apply_index
 from empireo_api.brains.reader import cache
 from empireo_api.brains.reader import router as reader_router
-from empireo_api.db import Brain, BrainInstall
+from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
+from empireo_api.settings import settings
 from sqlalchemy import select
 
 from tests.test_index import HEAD, result
@@ -104,21 +108,32 @@ class FakeService:
         }
 
     def history(self, *, limit=None):
-        return {
-            "commits": [
-                {
-                    "digest": HEAD,
-                    "parents": [],
-                    "created_at": "2026-10-13T12:32:08Z",
-                    "block_count": 988,
-                    "actors": [{"id": "a@b"}],
-                    "authenticity": "authorized",
-                    "authorized": True,
-                    "integrity": True,
-                    "head": True,
-                }
-            ]
-        }
+        self.calls.append(("history", limit))
+        commits = [
+            {
+                "digest": HEAD,
+                "parents": [],
+                "created_at": "2026-10-13T12:32:08Z",
+                "block_count": 988,
+                "actors": [{"id": "a@b"}],
+                "authenticity": "authorized",
+                "authorized": True,
+                "integrity": True,
+                "head": True,
+            },
+            {
+                "digest": "sha256:" + "11" * 32,
+                "parents": [HEAD],
+                "created_at": "2026-10-12T12:32:08Z",
+                "block_count": 10,
+                "actors": [],
+                "authenticity": "unsigned",
+                "authorized": False,
+                "integrity": True,
+                "head": False,
+            },
+        ]
+        return {"commits": commits if limit is None else commits[:limit]}
 
 
 @pytest.fixture
@@ -185,13 +200,42 @@ async def test_install_state_and_deep_routes(client, installed):
         r.status_code == 200
         and r.headers["content-type"].startswith("application/pdf")
         and 'inline; filename="tp2.pdf"' in r.headers["content-disposition"]
+        and r.headers["content-security-policy"] == "default-src 'none'"
+        and "sandbox" not in r.headers["content-security-policy"]
     )
     r = await client.get(f"{base}/content/{LARGE}?media_type=application/octet-stream")
     assert r.headers["content-disposition"].startswith("attachment")
     r = await client.get(f"{base}/content/{BLOB}?media_type=text/html;x")
-    assert r.headers["content-type"].startswith(
-        "application/octet-stream"
-    )  # a malformed media type never reaches the header
+    assert r.headers["content-disposition"].startswith("attachment") and "text/html" not in r.headers["content-type"]
+    html = await client.get(f"{base}/content/{BLOB}?media_type=text/html")
+    assert (
+        html.headers["content-type"].startswith("text/plain")
+        and "text/html" not in html.headers["content-type"]
+        and html.headers["content-disposition"].startswith("attachment")
+        and "sandbox" in html.headers["content-security-policy"]
+        and html.headers["x-content-type-options"] == "nosniff"
+    )
+    svg = await client.get(f"{base}/content/{BLOB}?media_type=image/svg+xml")
+    assert (
+        svg.headers["content-disposition"].startswith("attachment")
+        and svg.headers["content-type"].startswith("application/octet-stream")
+        and "image/svg" not in svg.headers["content-type"]
+        and "sandbox" in svg.headers["content-security-policy"]
+    )
+    markdown = await client.get(f"{base}/content/{BLOB}?media_type=text/markdown;%20charset=utf-8")
+    assert (
+        markdown.headers["content-type"].startswith("text/plain")
+        and "charset=utf-8" in markdown.headers["content-type"]
+        and markdown.headers["content-disposition"].startswith("inline")
+    )
+    traversed = await client.get(f"{base}/content/../../me/tokens")
+    encoded = await client.get(f"{base}/content/..%2F..%2Fme%2Ftokens")
+    assert traversed.status_code != 200 and encoded.status_code in (404, 422)
+    assert b"%PDF" not in traversed.content and b"%PDF" not in encoded.content
+    png = await client.get(f"{base}/content/{BLOB}?media_type=image/png")
+    assert png.headers["content-type"].startswith("image/png") and png.headers["content-disposition"].startswith(
+        "inline"
+    )
 
     assert (await client.get(f"{base}/catalog")).json()["schemes"][0]["name"] == "tipo"
     assert (await client.get(f"{base}/catalog/class?reference=tipo/Ejercicios")).json()["source_rows"][0][
@@ -213,6 +257,12 @@ async def test_install_state_and_deep_routes(client, installed):
         and history[0]["integrity"] is True
         and history[0]["actors"] == [{"id": "a@b"}]
     )
+    later = (await client.get(f"{base}/history?limit=1&offset=1")).json()
+    assert len(later) == 1 and later[0]["digest"] != HEAD
+    seen = len(fake.calls)
+    assert (await client.get(f"{base}/history?offset=2")).json() == []
+    assert len(fake.calls) == seen  # history_count is 2, so the runtime is not asked
+    assert (await client.get(f"{base}/history?offset=100001")).status_code == 422
 
 
 async def test_deep_routes_need_an_install(client, auth, session_factory):
@@ -232,21 +282,209 @@ async def test_deep_routes_need_an_install(client, auth, session_factory):
     assert r.status_code == 409 and r.json()["detail"]["code"] == "not_installed"
     # starting an install needs a session; the state it reports is "installing"
     assert (await client.post(f"{base}/install")).status_code == 401
-    calls = []
+    queued: list[str] = []
 
-    async def fake_run(access, tag, digest):
-        calls.append((access.display, tag, digest))
+    async def fake_queue(digest: str) -> None:
+        queued.append(digest)
 
-    cache_run = cache._run
-    cache._run = fake_run  # type: ignore[assignment]
+    from empireo_api import jobs
+
+    real_queue = jobs.queue_install
+    jobs.queue_install = fake_queue  # type: ignore[assignment]
     try:
         r = await client.post(f"{base}/install", headers=alice)
         assert r.status_code == 202 and r.json()["state"] == "installing"
-        for task in list(cache._tasks.values()):
-            await task
     finally:
-        cache._run = cache_run  # type: ignore[assignment]
-    assert calls and calls[0][1] == "latest"
+        jobs.queue_install = real_queue  # type: ignore[assignment]
+    assert queued and queued[0] == r.json()["manifest_digest"]
+
+
+def _digest(n: int) -> str:
+    return "sha256:" + f"{n:02x}" * 32
+
+
+def _plant(path: Path, n: int) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "blob").write_bytes(b"x" * n)
+
+
+async def _hosted(session, *, slug: str, provider: str, digest: str) -> None:
+    user = User(clerk_user_id=f"user-{slug}-{provider}", handle=f"{slug}{provider}"[:39])
+    session.add(user)
+    await session.flush()
+    project = Project(owner_user_id=user.id, slug="p", name="P")
+    session.add(project)
+    await session.flush()
+    brain = Brain(project_id=project.id, slug="b", repository=f"localhost/{slug}/{provider}", provider=provider)
+    session.add(brain)
+    await session.flush()
+    session.add(
+        BrainHead(
+            brain_id=brain.id,
+            tag="latest",
+            manifest_digest=digest,
+            snapshot_digest=_digest(9),
+            module_summary={},
+        )
+    )
+
+
+def _install(path: Path, digest: str, *, when: datetime, size: int | None, state: str = "ready") -> BrainInstall:
+    return BrainInstall(
+        manifest_digest=digest,
+        repository="localhost/cache/p-b",
+        tag="latest",
+        path=str(path),
+        state=state,
+        disk_bytes=size,
+        snapshot_digest=_digest(9),
+        last_used_at=when,
+    )
+
+
+async def test_evicts_oldest_unused_and_keeps_the_hosted_head(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_max_bytes", 100)
+    old = datetime(2020, 1, 1, tzinfo=UTC)
+    newer = old + timedelta(days=1)
+    head = _digest(1)
+    other = _digest(2)
+    head_dir = tmp_path / "head"
+    other_dir = tmp_path / "other"
+    _plant(head_dir, 80)
+    _plant(other_dir, 80)
+    async with session_factory() as session:
+        await _hosted(session, slug="hosted", provider="hosted", digest=head)
+        session.add(_install(head_dir, head, when=old, size=80))
+        session.add(_install(other_dir, other, when=newer, size=80))
+        await session.commit()
+        evicted = await cache.evict_if_needed(session)
+        assert evicted == [other]
+        assert not other_dir.exists() and head_dir.exists()
+        kept = await session.get(BrainInstall, head)
+        gone = await session.get(BrainInstall, other)
+        assert kept is not None and kept.state == "ready"
+        assert gone is not None and gone.state == "evicted"
+
+
+async def test_evicts_skips_an_open_install(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_max_bytes", 50)
+    old = datetime(2020, 1, 1, tzinfo=UTC)
+    busy = _digest(3)
+    free = _digest(4)
+    busy_dir = tmp_path / "busy"
+    free_dir = tmp_path / "free"
+    _plant(busy_dir, 40)
+    _plant(free_dir, 40)
+    cache._services[busy] = object()
+    try:
+        async with session_factory() as session:
+            session.add(_install(busy_dir, busy, when=old, size=40))
+            session.add(_install(free_dir, free, when=old + timedelta(days=1), size=40))
+            await session.commit()
+            evicted = await cache.evict_if_needed(session)
+        assert evicted == [free]
+        assert busy_dir.exists() and not free_dir.exists()
+        assert busy in cache._services
+    finally:
+        cache._services.pop(busy, None)
+
+
+async def test_missing_directory_is_not_deleted_blindly(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_max_bytes", 10)
+    missing = tmp_path / "gone"
+    known = tmp_path / "known"
+    _plant(known, 40)
+    async with session_factory() as session:
+        session.add(_install(missing, _digest(5), when=datetime(2020, 1, 1, tzinfo=UTC), size=None))
+        session.add(_install(known, _digest(6), when=datetime(2020, 1, 2, tzinfo=UTC), size=40))
+        await session.commit()
+        evicted = await cache.evict_if_needed(session)
+        assert evicted == [_digest(6)]
+        row = await session.get(BrainInstall, _digest(5))
+        assert row is not None and row.state == "ready"
+
+
+async def test_null_disk_bytes_uses_the_directory_size(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_max_bytes", 10)
+    path = tmp_path / "measured"
+    _plant(path, 40)
+    digest = _digest(7)
+    async with session_factory() as session:
+        session.add(_install(path, digest, when=datetime(2020, 1, 1, tzinfo=UTC), size=None))
+        await session.commit()
+        evicted = await cache.evict_if_needed(session)
+        assert evicted == [digest]
+        assert not path.exists()
+
+
+async def test_installing_and_locked_rows_are_kept(session_factory, tmp_path, monkeypatch):
+    from empireo_api.locks import JobLock, reset_client
+
+    monkeypatch.setattr(settings, "cache_max_bytes", 10)
+    monkeypatch.setattr(settings, "redis_url", "redis://localhost:6379/15")
+    reset_client()
+    old = datetime(2020, 1, 1, tzinfo=UTC)
+    installing, locked, free = _digest(11), _digest(12), _digest(13)
+    installing_dir, locked_dir, free_dir = tmp_path / "installing", tmp_path / "locked", tmp_path / "free"
+    for path in (installing_dir, locked_dir, free_dir):
+        _plant(path, 40)
+    held = JobLock("install", locked)
+    assert await held.acquire()
+    try:
+        async with session_factory() as session:
+            session.add(_install(free_dir, free, when=old, size=40))
+            session.add(_install(installing_dir, installing, when=old + timedelta(days=1), size=40, state="installing"))
+            session.add(_install(locked_dir, locked, when=old + timedelta(days=2), size=40))
+            await session.commit()
+            assert await cache.evict_if_needed(session) == [free]
+            assert installing_dir.exists() and locked_dir.exists() and not free_dir.exists()
+    finally:
+        await held.release()
+        reset_client()
+
+
+async def test_external_head_is_not_protected(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_max_bytes", 10)
+    path = tmp_path / "external"
+    _plant(path, 40)
+    digest = _digest(8)
+    async with session_factory() as session:
+        await _hosted(session, slug="ext", provider="external", digest=digest)
+        session.add(_install(path, digest, when=datetime(2020, 1, 1, tzinfo=UTC), size=40))
+        await session.commit()
+        assert await cache.evict_if_needed(session) == [digest]
+
+
+async def test_finish_sweeps_the_cache(session_factory, monkeypatch):
+    calls: list[str] = []
+
+    async def spy(session=None):
+        calls.append("sweep")
+        return []
+
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
+    monkeypatch.setattr(cache, "evict_if_needed", spy)
+    await cache._finish("sha256:" + "00" * 32, error={"code": "x", "message": "y"})
+    assert calls == ["sweep"]
+
+
+async def test_startup_sweeps_the_cache(monkeypatch):
+    from empireo_api.jobs import startup
+
+    calls: list[str] = []
+
+    async def recover():
+        calls.append("recover")
+        return []
+
+    async def sweep(session=None):
+        calls.append("sweep")
+        return []
+
+    monkeypatch.setattr("empireo_api.jobs.recover_stranded", recover)
+    monkeypatch.setattr("empireo_api.jobs.evict_if_needed", sweep)
+    await startup({})
+    assert calls == ["recover", "sweep"]
 
 
 async def test_seeking(client, installed, session_factory, auth, tmp_path):

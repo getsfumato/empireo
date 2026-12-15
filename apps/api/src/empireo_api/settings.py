@@ -16,6 +16,9 @@ from typing import Literal
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# The registry hook accepts this value only when EMPIREO_ENV is exactly "development".
+DEV_HOOK_SECRET = "dev-registry-hook-secret"
+
 SCRUBBED_ENV = (
     "VITRUVIO_REGISTRY_USERNAME",
     "VITRUVIO_REGISTRY_TOKEN",
@@ -36,13 +39,30 @@ def scrub_environment() -> list[str]:
     return removed
 
 
+def enforce_hook_secret(env: str, secret: str | None) -> None:
+    """Refuse to boot outside development when the registry hook secret is missing or still the dev default.
+
+    The error names the variables and never includes the secret.
+    """
+    if env == "development":
+        return
+    if secret is None or secret.strip() == "" or secret == DEV_HOOK_SECRET:
+        raise RuntimeError(
+            "EMPIREO_REGISTRY_HOOK_SECRET must be set to a non-default value when EMPIREO_ENV is not 'development'"
+        )
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="EMPIREO_", env_file=(".env", "apps/api/.env"), extra="ignore")
 
+    # Exactly "development" keeps the dev hook secret. Any other value refuses to boot with it.
+    env: str = "development"
     host: str = "127.0.0.1"
     port: int = 8000
     database_url: str = "postgresql+asyncpg://empireo:empireo@localhost:5432/empireo"
     redis_url: str = "redis://localhost:6379/0"
+    # How long a worker may hold an install or index lock. Expiry mid-run fails the row.
+    job_lock_ttl_ms: int = 10 * 60 * 1000
 
     media_backend: Literal["local", "s3"] = "local"
     media_dir: Path = Path(".empireo-media")
@@ -71,7 +91,7 @@ class Settings(BaseSettings):
     token_key_path: Path = Path("infra/certs/token.key")
     token_kid: str = "empireo-dev"
     token_ttl_seconds: int = 300
-    registry_hook_secret: str = "dev-registry-hook-secret"
+    registry_hook_secret: str = DEV_HOOK_SECRET
 
     # Clerk. The web app's keys are accepted under their own names so one env file can feed both processes.
     cli_client_id: str | None = None

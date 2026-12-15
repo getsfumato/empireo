@@ -18,7 +18,8 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   const { locale, handle, project, brain, type } = await params;
   const query = await searchParams;
   setRequestLocale(locale);
-  if (!(MODULES as readonly string[]).includes(type)) notFound();
+  const moduleType = MODULES.find((item) => item === type);
+  if (!moduleType) notFound();
   const data = await getBrain(handle, project, brain);
   const t = await getTranslations("Modules");
   const tb = await getTranslations("Brain");
@@ -43,12 +44,12 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · XXII · STELLE FISSE" plate="folio" />
+        <Runhead head="STELLE FISSE" plate="folio" />
       </div>
       <div className="text">
         <div className="entry">
           <h1>{type}</h1>
-          <p className="read">{tb(`moduleDesc.${type}`)}</p>
+          <p className="read">{tb(`moduleDesc.${moduleType}`)}</p>
           {summary[type]?.root ? (
             <p className="meta">
               <span className="digest" title={summary[type].root ?? ""}>

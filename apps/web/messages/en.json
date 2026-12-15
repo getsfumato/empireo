@@ -20,6 +20,13 @@
     "handle": "Handle",
     "rule": "Lowercase letters, digits and single separators. Your brains will live under",
     "submit": "Continue",
+    "confirmTitle": "Confirm the handle",
+    "confirmBody": "You can't change it afterwards.",
+    "subject": "Trust-root subject",
+    "namespace": "Registry namespace",
+    "pattern": "Lowercase letters, digits, and single . _ - separators.",
+    "confirm": "Choose this handle",
+    "back": "Back",
     "failed": "That did not work. Try again."
   },
   "Projects": {
@@ -110,7 +117,13 @@
   "Members": {
     "title": "Members",
     "remove": "Remove",
-    "handle": "handle",
+    "removeNamed": "Remove {handle}",
+    "confirm": "Confirm",
+    "confirmNamed": "Confirm removing {handle}",
+    "cancel": "Cancel",
+    "cancelNamed": "Cancel removing {handle}",
+    "handle": "Handle",
+    "role": "Role",
     "add": "Add",
     "failed": "That did not work."
   },
@@ -162,7 +175,19 @@
     "pull": "Pull this brain",
     "snapshots": "snapshots",
     "historyLede": "Every snapshot names its parents by digest; the chain is the proof of order. The first parent is the history a change was made onto.",
+    "historyGenesis": "genesis",
+    "historyIntegrityFailed": "integrity failed",
     "noHistory": "No history has travelled yet.",
+    "historyEmptyPage": "There are no snapshots at this offset. Go back to the latest.",
+    "historyPages": "History pages",
+    "historyNewer": "Newer",
+    "historyOlder": "Older",
+    "historyLast": "Last page",
+    "historyNewerWhere": "Newer snapshots ({from}–{to})",
+    "historyOlderWhere": "Older snapshots ({from}–{to})",
+    "historyRange": "{from}–{to} of {count}",
+    "historyWindow": "{from}–{to}",
+    "parentFurther": "Parent is on an older page",
     "headMarker": "head",
     "trustLede": "The keys authorised to sign for this brain travel inside every snapshot. A verifier asks one question per signature: was this key authorised, with the scope the change required, at this position in the chain?",
     "signaturesOverHead": "Signatures over the head",
@@ -178,7 +203,8 @@
     "notInTrustRoot": "not in the trust root",
     "otherSignatures": "signatures over other snapshots",
     "intact": "intact",
-    "intactWhy": "every one of the {n} blocks hashes to its id and every module recomputes to its root",
+    "intactWhy": "every one of the {n} blocks hashes to its id and every module recomputes to its Merkle root",
+    "intactWhyUnknown": "every block hashes to its id and every module recomputes to its Merkle root",
     "integrityFailed": "failed",
     "integrityFailedWhy": "a block or a module root does not recompute; the registry's bytes are not the snapshot's",
     "required": "required",
@@ -193,6 +219,13 @@
     "vectorIndex": "vector · {model}",
     "signedEarlier": "{n, plural, one {# earlier snapshot carries a signature} other {# earlier snapshots carry signatures}}",
     "unsignedWhy": "no signature refers to the head: it was pushed without being signed",
+    "overviewWhy": {
+      "authorized": "A trust-root key signed this head.",
+      "unsigned": "No signature refers to this head.",
+      "attributable": "Signed by a key the trust root does not hold.",
+      "unauthorized": "Signed without the scope this change required.",
+      "unknown": "Not judged until the brain is installed."
+    },
     "attributableWhy": "signed by a key the trust root does not hold: the signature names who, not with what authority",
     "unauthorizedWhy": "signed by a trust-root key without the scope this change required",
     "remedy": {
@@ -265,13 +298,17 @@
     "verified": "verified",
     "claimed": "claimed",
     "untitled": "untitled",
-    "kinds": "Kinds",
-    "ofRows": "of the {n} rows shown"
+    "kinds": "Kinds on this page",
+    "ofRows": "Counts for this page of {n} rows, not the whole module."
   },
   "Block": {
     "statement": "Statement",
     "source": "Source",
     "openSource": "Open the source",
+    "downloadSource": "Download",
+    "tooLarge": "Too large to show here ({size}).",
+    "tooLargeBare": "Too large to show here.",
+    "cannotShow": "This file cannot be shown here.",
     "cites": "Cites",
     "raw": "Raw block (JSON)",
     "provenance": "Provenance",
@@ -291,6 +328,8 @@
     "sources": "sources",
     "unclassified": "Unclassified",
     "source": "Source",
+    "media": "media",
+    "size": "size",
     "pick": "Pick a class"
   },
   "Search": {
@@ -400,7 +439,37 @@
     "replan": "Re-plan",
     "close": "Close"
   },
+  "Glossary": {
+    "title": "Glossary",
+    "merkleRoot": {
+      "term": "Merkle root",
+      "phrase": "Every block's content hashes to its id and every module recomputes to its Merkle root. Integrity checks that. The registry alone cannot vouch for it."
+    },
+    "scope": {
+      "term": "scope",
+      "phrase": "A scope is what a trust-root key is allowed to do. A signature is authorized only when that key holds the scope the change required."
+    },
+    "claimed": {
+      "term": "claimed",
+      "phrase": "A key reads as claimed when it is in the trust root and no empireo user has registered it. Register yours under Settings › SSH keys and it reads as your handle."
+    }
+  },
+  "AppError": {
+    "runningHead": "DITE",
+    "title": "This page could not be read",
+    "body": "empireo could not finish reading this page. Nothing was changed. Try again in a moment.",
+    "retry": "Try again",
+    "projects": "Your projects"
+  },
+  "NotFound": {
+    "runningHead": "SELVA",
+    "title": "This page is not here",
+    "body": "That address does not match a project or a brain. It may have been renamed, or it was never published.",
+    "retry": "Try again",
+    "projects": "Your projects"
+  },
   "BrainError": {
+    "runningHead": "STIGIA",
     "title": "This brain could not be read",
     "body": "The registry or empireo's API failed while reading it. Nothing was changed; the brain is as it was pushed. Try again in a moment.",
     "ref": "Reference {digest}",

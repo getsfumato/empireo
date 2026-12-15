@@ -39,7 +39,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · X · SOLE" plate="sun" />
+        <Runhead head="SOLE" plate="sun" />
       </div>
       <div className="text">
         <div className="entry">
@@ -96,8 +96,8 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                 <thead>
                   <tr>
                     <th>{t("source")}</th>
-                    <th>media</th>
-                    <th className="num">size</th>
+                    <th>{t("media")}</th>
+                    <th className="num">{t("size")}</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -5,6 +5,7 @@ import { Chip } from "@/components/Chip";
 import { Digest } from "@/components/Digest";
 import { Runhead } from "@/components/Runhead";
 import { getBrain } from "@/lib/brains";
+import { GLOSSARY_IDS, GlossAnchor } from "@/lib/glossary";
 
 export default async function TrustPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/trust">) {
   const { locale, handle, project, brain } = await params;
@@ -16,7 +17,7 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/[handle
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · XVIII · GIOVE" plate="key" />
+        <Runhead head="GIOVE" plate="key" />
       </div>
       <div className="text">
         <div className="entry">
@@ -25,7 +26,7 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/[handle
         </div>
         {head ? (
           <div className="stamps">
-            <AuthenticityStamp data={data} base={`/${handle}/${project}/${brain}`} keys />
+            <AuthenticityStamp data={data} base={`/${handle}/${project}/${brain}`} />
           </div>
         ) : null}
         <div className="entry">
@@ -54,7 +55,15 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/[handle
                         <span className="detail mono">{k.public_key.split(" ")[0]}</span>
                       </td>
                       <td>
-                        {k.handle ? <span className="handle">{k.handle}</span> : <span className="muted">{t("claimed")}</span>}
+                        {k.handle ? (
+                          <span className="handle">{k.handle}</span>
+                        ) : (
+                          <span className="muted">
+                            <GlossAnchor id={GLOSSARY_IDS.claimed} hrefBase={`/${handle}/${project}/${brain}`}>
+                              {t("claimed")}
+                            </GlossAnchor>
+                          </span>
+                        )}
                         <span className="detail">{k.subject ?? ""}</span>
                       </td>
                       <td>
@@ -98,7 +107,19 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/[handle
                           </span>
                         </td>
                         <td>
-                          {s.handle ? <span className="handle">{s.handle}</span> : <span className="muted">{key ? t("claimed") : t("notInTrustRoot")}</span>}
+                          {s.handle ? (
+                            <span className="handle">{s.handle}</span>
+                          ) : (
+                            <span className="muted">
+                              {key ? (
+                                <GlossAnchor id={GLOSSARY_IDS.claimed} hrefBase={`/${handle}/${project}/${brain}`}>
+                                  {t("claimed")}
+                                </GlossAnchor>
+                              ) : (
+                                t("notInTrustRoot")
+                              )}
+                            </span>
+                          )}
                           <span className="detail">{key?.subject ?? ""}</span>
                         </td>
                         <td>

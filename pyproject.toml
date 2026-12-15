@@ -16,8 +16,8 @@ members = ["apps/api"]
 
 [tool.uv.sources]
 # vitruvio is not on PyPI: nine pure-Python distributions released as a wheel bundle on GitHub. In development
-# they come from the sibling checkout, editable, so a fix there is visible here without a release. The Docker
-# image installs the pinned release bundle instead (see infra/Dockerfile.api).
+# they come from the sibling checkout, editable, so a fix there is visible here without a release. CI ignores
+# these path sources and installs the pinned release bundle instead (see .github/workflows/ci.yml).
 vitruvio-kernel = { path = "../vitruvio/packages/kernel", editable = true }
 vitruvio-stats = { path = "../vitruvio/packages/stats", editable = true }
 vitruvio-embeddings = { path = "../vitruvio/packages/embeddings", editable = true }

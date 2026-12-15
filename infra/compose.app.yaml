@@ -9,7 +9,7 @@ services:
       - "127.0.0.1:8000:8000"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -S -O /dev/null http://localhost:5050/v2/ 2>&1 | grep -qE 'HTTP/1.1 (401|200)'"]
-  api:
+  api: &application
     build:
       context: ..
       dockerfile: infra/Dockerfile.api
@@ -34,6 +34,18 @@ services:
       - ./certs/token.key:/workspace/empireo/infra/certs/token.key:ro
       - reader-data:/data
     command: ["sh","-ec","alembic -c apps/api/alembic.ini upgrade head && exec empireo-api"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/live')"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  jobs:
+    <<: *application
+    depends_on:
+      api: {condition: service_healthy}
+    command: ["arq", "empireo_api.jobs.WorkerSettings"]
+    healthcheck:
+      disable: true
   web:
     build:
       context: ..

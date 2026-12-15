@@ -31,7 +31,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/[hand
   return (
     <main id="main" className="folio">
       <div className="margin">
-        <Runhead head="PARADISO · II · LUNA" plate="flags" />
+        <Runhead head="FIRENZE" plate="flags" />
       </div>
       <div className="text">
         <div className="entry">

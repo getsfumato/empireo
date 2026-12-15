@@ -280,9 +280,9 @@ unsigned, attributable or pending. They are never mixed into one badge. Every co
 was measured by k-means in CIELab from the cover (and, for the verdicts, from
 Michelino) and then shifted only in L for UI tints; nothing was chosen by taste.
 
-The voice is literary without quotation: each surface carries a running head naming
-a sphere or canto of the Comedy, and no verse is quoted anywhere. Every protocol word
-(snapshot, trust root, scope, canonical, attributable, composition, Merkle root)
+The voice is literary without quotation: each surface carries a running head that is
+only a name — a celestial body or a place — and no verse is quoted anywhere. Every protocol word
+(snapshot, trust root, scope, canonical, attributable, composition, Merkle root, claimed)
 stays untranslated and exact in both UI languages, with one exception: the verdict
 words on a seal or a verdict chip (intact, failed, authorized, unsigned, attributable,
 unauthorized) read in the reader's language, and the exact protocol state stays one
@@ -297,7 +297,7 @@ Motion is one state change (Copied) and 160ms eases.
 
 - Three-column folio: margin, text, gloss; evidence centred, apparatus around it.
 - Oktubre ground: the cover's black with cool greys, and three tiers of its paper white; no warm umber, no parchment.
-- Red at page scale: wordmark, top-bar rule, landing title, the running-head sphere, and solid Robe blocks for the active tab and the primary action, always with paper type.
+- Red at page scale: wordmark, top-bar rule, landing title, the running-head name, and solid Robe blocks for the active tab and the primary action, always with paper type.
 - Two verdict hues, verdigris and ochre, used for verdicts only and never fused.
 - Four faces with one job each: Alegreya reads, Alegreya SC labels, Alegreya Sans operates, Chivo Mono digests.
 - A linocut motif and a running head in the left margin; no epigraph, no kicker or eyebrow above any heading.
@@ -318,7 +318,7 @@ UI tints move only L in Lab with a and b fixed.
   Pitch), the head dot on the history rail, the focus ring, the text-selection
   ground, and the one red accent inside each linocut motif.
 - **Vermilion Lit** (`#f4543e`): Vermilion raised in L for small text on the ground —
-  links, the sphere name in the running head, a hovered title in a table.
+  links, the name in the running head, a hovered title in a table.
 - **Vermilion Pale** (`#ffb0a3`): ink for text that sits on Dried — the bad chip and
   the bad stamp seal.
 - **Robe** (`#bc2925`): the cover's darker red. The ground of the active tab block
@@ -383,7 +383,7 @@ hold 4.5:1 on Soot:
 
 **The Oktubre Leads Rule.** The page is the cover's black, its paper and its red,
 at page scale: the wordmark, the rule under the top bar, the landing title, the
-running-head sphere, the active tab block and the primary button are red. Red is
+running-head name, the active tab block and the primary button are red. Red is
 still never a section ground or a panel; it is a line, a word, or one block the hand
 is about to act on.
 
@@ -459,19 +459,20 @@ numbers.
 Chivo Mono digests. A heading is never set in the sans; a button is never set in
 the serif; a digest is never set in anything but the mono.
 
-**The Running Head, Not Eyebrow Rule.** The sphere and canto line lives in the left
-margin as a book's running head (small caps, Muted, the sphere name in Vermilion
-Lit). No kicker, eyebrow or category label is placed above a heading in the text
-column.
+**The Running Head, Not Eyebrow Rule.** A name, and only a name, lives in the left
+margin as a book's running head (small caps, the name in Vermilion Lit). No cantica,
+no roman numeral. No kicker, eyebrow or category label is placed above a heading in
+the text column. No two surfaces share a name. The proposals list and the proposal
+itself are one surface and share one. A plate may be shared; a name may not.
 
-**The No Quotation Rule.** The Comedy gives the running heads their sphere and canto
-names and nothing more. No verse is quoted anywhere in the interface — no epigraph
-in the margin, no motto on the landing, no line under a heading.
+**The No Quotation Rule.** The Comedy gives the running heads their names and nothing
+more. No verse is quoted anywhere in the interface — no epigraph in the margin, no
+motto on the landing, no line under a heading.
 
 **The Protocol Words Rule.** Protocol terms stay in their exact English form in both
 languages: snapshot, trust root, scope, canonical, attributable, composition, Merkle
-root, head, block id. The tabs keep their technical names; only the running head
-speaks Dante.
+root, claimed, head, block id. The tabs keep their technical names; the running head is a
+name and nothing else.
 
 ## Layout
 
@@ -514,7 +515,7 @@ columns), `2.4rem` (landing blocks). Gutter is `max(16px, safe-area-inset-left)`
 | Below | What changes |
 | --- | --- |
 | `980px` | the folio becomes one column; the margin turns into a wrapping row with the motif at `3.5rem` beside the running head, the marginal link hidden; the sign-in card stretches; brain rows collapse to name and actions with the digest on its own line |
-| `640px` | the search leaves the top bar; the tag select and the ancestor crumbs (handle, project) leave the crumbs, leaving the brain name; the tab row fades out at its right edge over `3.5rem` and tabs widen to `.55rem 1rem`; the language switch shows its two-letter abbreviation; the stamps stack; the module table reflows (`.tbl.stack`: header hidden, name and description full width, one metadata line with its small-cap label, the index column hidden); the wide title cell narrows to `14rem` |
+| `640px` | the search leaves the top bar; the tag select and the ancestor crumbs (handle, project) leave the crumbs, leaving the brain name; the tab row scrolls without a right-edge fade, a focused tab keeps `scroll-margin`, and tabs widen to `.55rem 1rem`; the language switch shows its two-letter abbreviation; the stamps stack; the module table reflows (`.tbl.stack`: header hidden, name and description full width, one metadata line with its small-cap label, the index column hidden); the wide title cell narrows to `14rem` |
 
 ### Named Rules
 
@@ -571,9 +572,9 @@ The linocut motifs are the system's one organic form: seeded SVG plates in a 160
 viewbox, every shape a jittered polygon or a tapered gouge sliver filled in Paper,
 one accent (a centre, a bit, an initial, a flag) filled in Vermilion, the whole
 plate passed through a fractal-noise displacement filter (`baseFrequency 0.035 0.05`,
-scale `1.8`) so edges read as cut, not drawn. Six motifs: rings (overview), folio
-(modules, block), sun (catalog), barque (history), key (trust, settings), flags
-(proposals, projects).
+scale `1.8`) so edges read as cut, not drawn. Six motifs: rings (overview, and
+search), folio (modules, block, and the unreadable brain, STIGIA), sun (catalog),
+barque (history), key (trust, settings, onboarding), flags (proposals, projects).
 
 ### Named Rules
 
@@ -593,10 +594,33 @@ of the cover.
 ### The Motif and the Running Head (signature)
 
 The left margin of every folio. First the surface's linocut (`.motif-wrap svg`,
-`7.5rem` wide, `3.5rem` on phones), then the running head: Label in Muted with the
-sphere name on its own line in Vermilion Lit 500 (`PARADISO · XXX` / **EMPIREO**).
-There is no epigraph below it. Below `980px` the motif and the running head sit side
-by side in a wrapping row.
+`7.5rem` wide, `3.5rem` on phones), then the running head: the surface's name in
+Vermilion Lit 500 (**EMPIREO**). There is no cantica and no numeral, and no epigraph
+below it. Below `980px` the motif and the running head sit side by side in a wrapping
+row.
+
+A running head is one name, a celestial body or a place. Search does not use the
+folio plate.
+
+| Surface | Name | Plate |
+| --- | --- | --- |
+| Projects | LUNA | flags |
+| Project | FIRENZE | flags |
+| New project | VENERE | flags |
+| Overview | EMPIREO | rings |
+| Module | STELLE FISSE | folio |
+| Block | SATURNO | folio |
+| Catalog | SOLE | sun |
+| Search | MARTE | rings |
+| History | PRIMO MOBILE | barque |
+| Trust | GIOVE | key |
+| Proposals | MERCURIO | flags |
+| Brain settings | EDEN | key |
+| Onboarding | LA PORTA | key |
+| Account settings | RAVENNA | key |
+| Missing page | SELVA | — |
+| Page that could not be read | DITE | — |
+| Brain that could not be read | STIGIA | folio |
 
 ### The Logo (signature)
 
@@ -702,7 +726,7 @@ date, authenticity chip and actors.
 - **Form fields:** Soot ground, hairline, `4px`, `.5rem .6rem`, Alegreya Sans
   `.95rem` Lit; textareas switch to Chivo Mono `.8rem` for keys. Labels are the
   Label voice stacked above the field with `.3rem` gap; forms max `40rem`.
-- **Focus:** the global vermilion ring. No error state is built.
+- **Focus:** the global vermilion ring. An invalid field keeps the hairline in Robe, and the message under it is Vermilion Pale at `.88rem` with `role="alert"`.
 - **Notice:** Ochre Ground with an Ochre border and Ochre Lit text, `4px`, `.6rem
   .8rem`, `.88rem` — the one informational surface, used for the "example data"
   disclosure on the proposal.
@@ -720,7 +744,7 @@ date, authenticity chip and actors.
   Hover lifts the ground to Soot and the text to Lit, no underline. The current tab
   is a solid Robe block with Paper text at 500; its count inverts to Paper on a
   Paper outline. Counts at rest sit in a Soot pill in Chivo Mono `.76rem` Muted.
-  On phones the row fades out at its right edge instead of showing a scrollbar.
+  On phones the row scrolls without a right-edge fade, a focused tab keeps `scroll-margin`, and the scrollbar stays hidden.
 - **Links:** Vermilion Lit, no underline at rest; hover to Lit with an underline at
   `.18em` offset. Links inside the crumbs and the gloss's marginal column take the
   paper tier of their context instead.
@@ -755,14 +779,13 @@ border, and `prefers-reduced-motion` removes even that.
 
 - **Do** compose every brain surface as a folio: `11rem` margin, text, `19rem` gloss,
   `2.2rem` between, collapsing to one column under `980px`.
-- **Do** put one linocut motif and the sphere-and-canto running head in the left
-  margin, the motif at `7.5rem` (`3.5rem` on phones), the running head in Muted with
-  the sphere in Vermilion Lit.
+- **Do** put one linocut motif and a running head that is only a name in the left
+  margin, the motif at `7.5rem` (`3.5rem` on phones), the name in Vermilion Lit.
 - **Do** keep every dark value in the cool ramp Pitch, Soot, Smoke, Ash, Cinder, and
   every text value in Lit, Veiled, Muted, Faint. Reach for the next tier, not an
   opacity.
 - **Do** commit red at page scale: the wordmark, the `2px` rule under the top bar,
-  the landing title, the running-head sphere, the head dot, the focus ring, links in
+  the landing title, the running-head name, the head dot, the focus ring, links in
   Vermilion Lit, and one Robe block per view with Paper type.
 - **Do** pronounce every verdict as a separate stamp with its reason beside it, in
   Verdigris Lit, Ochre Lit or Vermilion Pale, outlined not filled.
@@ -791,7 +814,7 @@ border, and `prefers-reduced-motion` removes even that.
 - **Don't** paint red as a section ground, a panel or a second block on the same
   view; and never set black type on Vermilion.
 - **Don't** quote a verse of the Comedy anywhere — no epigraph, no motto, no
-  attribution line. The running head names the sphere; that is all.
+  attribution line. The running head is a name and nothing more: no cantica, no numeral.
 - **Don't** put a kicker, eyebrow or category line above a heading. The running head
   is the only overline, and it lives in the margin.
 - **Don't** make a command the primary action, add a "From the CLI" section, or put

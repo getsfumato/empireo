@@ -26,24 +26,66 @@ export type Me = {
   created_at: string;
 };
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function apiRequest(path: string, init: RequestInit = {}): Promise<Response> {
   const { getToken } = await auth();
   const token = await getToken();
   const headers = new Headers(init.headers);
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (init.body && !headers.has("content-type")) headers.set("content-type", "application/json");
-  const response = await fetch(`${ORIGIN}/api${path}`, { ...init, headers, cache: "no-store" });
-  if (!response.ok) {
-    let body: unknown = null;
-    try {
-      body = await response.json();
-    } catch {
-      body = await response.text().catch(() => null);
-    }
-    throw new ApiError(response.status, body);
+  return fetch(`${ORIGIN}/api${path}`, { ...init, headers, cache: "no-store" });
+}
+
+async function apiError(response: Response): Promise<ApiError> {
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = await response.text().catch(() => null);
   }
+  return new ApiError(response.status, body);
+}
+
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await apiRequest(path, init);
+  if (!response.ok) throw await apiError(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** A content body as text, or null when it is larger than `limit` bytes. The body is not buffered past that. */
+export async function apiFetchText(path: string, limit: number): Promise<string | null> {
+  const response = await apiRequest(path);
+  if (!response.ok) throw await apiError(response);
+  const declared = response.headers.get("content-length");
+  const disposition = (response.headers.get("content-disposition") ?? "").toLowerCase();
+  if ((declared !== null && Number(declared) > limit) || disposition.startsWith("attachment")) {
+    await response.body?.cancel();
+    return null;
+  }
+  const reader = response.body?.getReader();
+  if (!reader) {
+    const text = await response.text();
+    return new TextEncoder().encode(text).byteLength > limit ? null : text;
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 // ---------------------------------------------------------------------------------------------- phase 4

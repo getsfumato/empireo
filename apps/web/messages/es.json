@@ -20,6 +20,13 @@
     "handle": "Handle",
     "rule": "Minúsculas, dígitos y separadores simples. Tus brains van a vivir bajo",
     "submit": "Continuar",
+    "confirmTitle": "Confirmá el handle",
+    "confirmBody": "No podés cambiarlo después.",
+    "subject": "Subject del trust root",
+    "namespace": "Namespace del registry",
+    "pattern": "Minúsculas, dígitos y separadores simples . _ -.",
+    "confirm": "Elegir este handle",
+    "back": "Volver",
     "failed": "No funcionó. Probá de nuevo."
   },
   "Projects": {
@@ -110,7 +117,13 @@
   "Members": {
     "title": "Miembros",
     "remove": "Quitar",
-    "handle": "handle",
+    "removeNamed": "Quitar a {handle}",
+    "confirm": "Confirmar",
+    "confirmNamed": "Confirmar quitar a {handle}",
+    "cancel": "Cancelar",
+    "cancelNamed": "Cancelar quitar a {handle}",
+    "handle": "Handle",
+    "role": "Rol",
     "add": "Agregar",
     "failed": "No funcionó."
   },
@@ -152,7 +165,7 @@
     "emptyTitle": "Sin push todavía",
     "emptyBody": "El repositorio existe en el registry; la página se llena cuando llega el primer snapshot.",
     "trustRoot": "Trust root",
-    "claimed": "declarada",
+    "claimed": "claimed",
     "scopes": "Scopes",
     "noTrustRoot": "Ningún trust root viaja con este head.",
     "latest": "Últimos snapshots",
@@ -162,7 +175,19 @@
     "pull": "Traer este brain",
     "snapshots": "snapshots",
     "historyLede": "Cada snapshot nombra a sus padres por digest; la cadena es la prueba del orden. El primer padre es la historia sobre la que se hizo un cambio.",
+    "historyGenesis": "génesis",
+    "historyIntegrityFailed": "integridad fallida",
     "noHistory": "Todavía no viajó historia.",
+    "historyEmptyPage": "No hay snapshots en este offset. Volvé a los más recientes.",
+    "historyPages": "Páginas de la historia",
+    "historyNewer": "Ver más recientes",
+    "historyOlder": "Ver más antiguos",
+    "historyLast": "Ver la última página",
+    "historyNewerWhere": "Snapshots más recientes ({from}–{to})",
+    "historyOlderWhere": "Snapshots más antiguos ({from}–{to})",
+    "historyRange": "{from}–{to} de {count}",
+    "historyWindow": "{from}–{to}",
+    "parentFurther": "El padre está en una página anterior",
     "headMarker": "head",
     "trustLede": "Las claves autorizadas a firmar este brain viajan dentro de cada snapshot. El verificador hace una pregunta por firma: ¿estaba esta clave autorizada, con el scope que el cambio requería, en esta posición de la cadena?",
     "signaturesOverHead": "Firmas sobre el head",
@@ -178,7 +203,8 @@
     "notInTrustRoot": "fuera del trust root",
     "otherSignatures": "firmas sobre otros snapshots",
     "intact": "íntegro",
-    "intactWhy": "cada uno de los {n} bloques coincide con el hash de su id y cada módulo recalcula su root",
+    "intactWhy": "cada uno de los {n} bloques coincide con el hash de su id y cada módulo recalcula su Merkle root",
+    "intactWhyUnknown": "cada bloque coincide con el hash de su id y cada módulo recalcula su Merkle root",
     "integrityFailed": "falló",
     "integrityFailedWhy": "un bloque o un root de módulo no recalcula; los bytes del registry no son los del snapshot",
     "required": "requerido",
@@ -191,8 +217,15 @@
     "modulesCaption": "Los cinco módulos del head, con sus cantidades de bloques y sus Merkle roots",
     "blocksHeader": "Bloques",
     "vectorIndex": "vectorial · {model}",
-    "signedEarlier": "{n, plural, one {# snapshot anterior lleva firma} other {# snapshots anteriores llevan firma}}",
+    "signedEarlier": "{n, plural, one {un snapshot anterior lleva firma} other {# snapshots anteriores llevan firma}}",
     "unsignedWhy": "ninguna firma refiere al head: se publicó sin firmar",
+    "overviewWhy": {
+      "authorized": "Una clave del trust root firmó este head.",
+      "unsigned": "Ninguna firma refiere a este head.",
+      "attributable": "Firmado con una clave que el trust root no contiene.",
+      "unauthorized": "Firmado sin el scope que este cambio requería.",
+      "unknown": "Sin juzgar hasta que el brain se instale."
+    },
     "attributableWhy": "firmado con una clave que el trust root no contiene: la firma dice quién, no con qué autoridad",
     "unauthorizedWhy": "firmado con una clave del trust root sin el scope que este cambio requería",
     "remedy": {
@@ -202,7 +235,7 @@
     },
     "actorsUnvouched": "El head nombra a {actors} como autor, pero ninguna clave firmante respalda ese nombre.",
     "digest": "Digest",
-    "claimedHint": "Una clave figura como declarada hasta que un usuario de empireo la registra. Si es tuya, sumala en <keys>Configuración › Claves SSH</keys> y se va a leer como tu handle.",
+    "claimedHint": "Una clave figura como claimed hasta que un usuario de empireo la registra. Si es tuya, sumala en <keys>Configuración › Claves SSH</keys> y se va a leer como tu handle.",
     "loading": "Leyendo el brain…",
     "state": {
       "authorized": "autorizado",
@@ -216,7 +249,7 @@
     "pullCommand": "el comando de pull",
     "pushCommand": "el comando de push",
     "trustHolds": "el trust root contiene {keys}",
-    "claimedKey": "{who} (declarada)",
+    "claimedKey": "{who} (claimed)",
     "unsignedMark": "sin firmar"
   },
   "BrainSettings": {
@@ -265,13 +298,17 @@
     "verified": "verificado",
     "claimed": "declarado",
     "untitled": "sin título",
-    "kinds": "Kinds",
-    "ofRows": "de las {n} filas mostradas"
+    "kinds": "Kinds de esta página",
+    "ofRows": "El conteo es de esta página de {n} filas, no del módulo entero."
   },
   "Block": {
     "statement": "Enunciado",
     "source": "Fuente",
     "openSource": "Abrir la fuente",
+    "downloadSource": "Descargar",
+    "tooLarge": "Es demasiado grande para mostrarlo acá ({size}).",
+    "tooLargeBare": "Es demasiado grande para mostrarlo acá.",
+    "cannotShow": "No se puede mostrar acá.",
     "cites": "Cita",
     "raw": "Bloque crudo (JSON)",
     "provenance": "Provenance",
@@ -291,6 +328,8 @@
     "sources": "fuentes",
     "unclassified": "Sin clasificar",
     "source": "Fuente",
+    "media": "medio",
+    "size": "tamaño",
     "pick": "Elegí una class"
   },
   "Search": {
@@ -400,7 +439,37 @@
     "replan": "Re-planificar",
     "close": "Cerrar"
   },
+  "Glossary": {
+    "title": "Glosario",
+    "merkleRoot": {
+      "term": "Merkle root",
+      "phrase": "Cada bloque coincide con el hash de su id y cada módulo se recalcula hasta su Merkle root. Eso es lo que comprueba la integridad. El registry solo no puede dar fe."
+    },
+    "scope": {
+      "term": "scope",
+      "phrase": "Un scope es lo que una clave del trust root puede hacer. Una firma queda authorized solo cuando esa clave tiene el scope que el cambio requería."
+    },
+    "claimed": {
+      "term": "claimed",
+      "phrase": "Una clave se lee claimed cuando está en el trust root y ningún usuario de empireo la registró. Si es tuya, registrala en Configuración › Claves SSH y pasa a leerse como tu handle."
+    }
+  },
+  "AppError": {
+    "runningHead": "DITE",
+    "title": "No se pudo leer esta página",
+    "body": "empireo no pudo terminar de leer esta página. No se cambió nada. Probá de nuevo en un momento.",
+    "retry": "Reintentar",
+    "projects": "Tus proyectos"
+  },
+  "NotFound": {
+    "runningHead": "SELVA",
+    "title": "Esta página no está",
+    "body": "Esa dirección no corresponde a un proyecto ni a un brain. Puede haber cambiado de nombre, o nunca se publicó.",
+    "retry": "Reintentar",
+    "projects": "Tus proyectos"
+  },
   "BrainError": {
+    "runningHead": "STIGIA",
     "title": "No se pudo leer este brain",
     "body": "El registry o la API de empireo fallaron al leerlo. No se cambió nada; el brain sigue como se publicó. Probá de nuevo en un momento.",
     "ref": "Referencia {digest}",

@@ -16,7 +16,7 @@ from empireo_api.auth.deps import ApiUser as CurrentUser
 from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.reader.cache import ensure_install, get_install, run, service_for
-from empireo_api.brains.reader.media import stream_content
+from empireo_api.brains.reader.media import normalize_media_type, stream_content
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
 from empireo_api.projects.service import require_brain
 
@@ -167,7 +167,7 @@ async def content(
             409,
             {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
         )
-    kind = media_type if media_type and MEDIA_TYPE_RE.match(media_type) else "application/octet-stream"
+    kind = normalize_media_type(media_type)
     filename = re.sub(r"[^A-Za-z0-9._-]+", "_", name or digest.split(":")[1][:16])
     header = request.headers.get("range")
     if request.headers.get("if-range", f'"{digest}"') != f'"{digest}"':

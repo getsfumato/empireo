@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 
+import { Runhead } from "@/components/Runhead";
 import { Link } from "@/i18n/navigation";
 
 /** A brain page that could not be read: the registry or the API refused or failed. Says so plainly, offers a
@@ -15,7 +16,9 @@ export default function BrainError({ error, retry }: { error: unknown; retry: ()
   }, [error]);
   return (
     <main id="main" className="folio two">
-      <div className="margin" />
+      <div className="margin">
+        <Runhead head={t("runningHead")} plate="folio" />
+      </div>
       <div className="text">
         <div className="entry">
           <h1>{t("title")}</h1>

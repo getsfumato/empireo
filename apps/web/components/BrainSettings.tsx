@@ -8,6 +8,7 @@ import type { BrainSummary } from "@/lib/api";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import { CopyCommand } from "./CopyCommand";
+import { useFieldError } from "./FieldError";
 import { Icon } from "./Icon";
 
 export function BrainSettings({ owner, project, brain }: { owner: string; project: string; brain: BrainSummary }) {
@@ -17,21 +18,25 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
   const [description, setDescription] = useState(brain.description ?? "");
   const [defaultTag, setDefaultTag] = useState(brain.default_tag);
   const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const saved = useFieldError(formError);
+  const synced = useFieldError(syncError);
   const path = `/b/${owner}/${project}/${brain.slug}`;
 
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
+    setFormError(null);
+    setSyncError(null);
     setStatus(null);
     try {
       await clientApi(path, { method: "PATCH", body: JSON.stringify({ visibility, description, default_tag: defaultTag }) });
       setStatus(t("saved"));
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
       setBusy(false);
     }
@@ -39,14 +44,15 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
 
   async function sync() {
     setBusy(true);
-    setError(null);
+    setFormError(null);
+    setSyncError(null);
     setStatus(null);
     try {
       const out = await clientApi<{ head: { tag: string; authenticity: string } | null }>(`${path}/sync`, { method: "POST" });
       setStatus(out.head ? t("synced", { tag: out.head.tag, state: out.head.authenticity }) : t("syncedEmpty"));
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setSyncError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
       setBusy(false);
     }
@@ -58,7 +64,7 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
         <h2 className="sc">{t("general")}</h2>
         <label>
           {t("description")}
-          <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
+          <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} {...saved.invalid} />
         </label>
         <label>
           {t("visibility")}
@@ -74,15 +80,16 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
           {t("defaultTag")}
           <input name="default_tag" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} maxLength={128} />
         </label>
-        {status ? <p className="notice">{status}</p> : null}
-        {error ? <p className="field-error">{error}</p> : null}
+        {status ? <p className="notice" role="status">{status}</p> : null}
+        {saved.alert}
         <div className="row">
-          <button className="btn primary" type="submit" disabled={busy}>
+          <button className="btn primary" type="submit" disabled={busy} aria-busy={busy || undefined}>
             {t("save")}
           </button>
-          <button className="btn" type="button" onClick={sync} disabled={busy}>
+          <button className="btn" type="button" onClick={sync} disabled={busy} aria-busy={busy || undefined}>
             <Icon name="sync" /> {t("sync")}
           </button>
+          {synced.alert}
         </div>
       </form>
       <section className="entry">

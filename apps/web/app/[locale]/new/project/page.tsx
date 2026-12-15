@@ -13,7 +13,7 @@ export default async function NewProjectPage({ params }: PageProps<"/[locale]/ne
   return (
     <main id="main" className="folio two">
       <div className="margin">
-        <Runhead head="PARADISO · II · LUNA" plate="flags" />
+        <Runhead head="VENERE" plate="flags" />
       </div>
       <div className="text">
         <div className="entry">
