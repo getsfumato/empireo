@@ -45,6 +45,7 @@ async def test_cli_exchange(client, auth, signer, monkeypatch):
 
     monkeypatch.setattr(settings, "clerk_issuer", ISSUER)
     monkeypatch.setattr(settings, "cli_client_id", "vitruvio-test")
+    monkeypatch.setattr(settings, "cli_allow_missing_audience", False)
     web = await onboard(client, auth, "author")
     discovery = await client.get("/.well-known/empireo.json")
     assert discovery.json()["client_id"] == "vitruvio-test"
@@ -53,7 +54,7 @@ async def test_cli_exchange(client, auth, signer, monkeypatch):
     body = {"hostname": "desktop"}
     assert (await client.post(path, json=body, headers=web)).status_code == 401
 
-    def oauth(app_id, ttl=60):
+    def oauth(app_id, ttl=60, audience=settings.public_api_url):
         now = int(time.time())
         token = jwt.encode(
             {
@@ -63,7 +64,7 @@ async def test_cli_exchange(client, auth, signer, monkeypatch):
                 "sub": "user_author",
                 "client_id": app_id,
                 "scope": "profile",
-                "aud": settings.public_api_url,
+                **({"aud": audience} if audience is not None else {}),
             },
             signer.private_pem,
             algorithm="RS256",
@@ -74,7 +75,16 @@ async def test_cli_exchange(client, auth, signer, monkeypatch):
     for bad in (oauth("other"), oauth("vitruvio-test", -300)):
         assert (await client.post(path, json=body, headers=bad)).status_code == 401
     assert (await client.get("/api/me/tokens", headers=oauth("vitruvio-test"))).status_code == 401
-    result = await client.post(path, json=body, headers=oauth("vitruvio-test"))
+    public = oauth("vitruvio-test", audience=None)
+    assert (await client.post(path, json=body, headers=public)).status_code == 401
+    monkeypatch.setattr(settings, "cli_allow_missing_audience", True)
+    for bad in (
+        oauth("other", audience=None),
+        oauth("vitruvio-test", audience="another"),
+        oauth("vitruvio-test", audience=""),
+    ):
+        assert (await client.post(path, json=body, headers=bad)).status_code == 401
+    result = await client.post(path, json=body, headers=public)
     assert result.status_code == 200 and result.headers["cache-control"] == "no-store"
     pat = result.json()["token"]
     cli = {"Authorization": "Bearer " + pat}

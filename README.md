@@ -92,9 +92,14 @@ The API shares the registry network namespace so local OCI names resolve
 identically for the browser, CLI and API. The separate hosted job worker is pending.
 
 For CLI login set EMPIREO_CLI_CLIENT_ID in apps/api/.env to the public Clerk
-device client. Enable JWT access tokens and profile scope. Set EMPIREO_PUBLIC_API_URL
+device client. Enable Device authorization grant, JWT access tokens and the
+openid and profile scopes. Keep the client public and omit the client secret. Set EMPIREO_PUBLIC_API_URL
 to the browser origin plus /api (default http://localhost:3000/api). The discovery
 route returns 503 until configured. A configured audience must name the public API.
+For a dedicated Clerk development client that issues JWTs without an audience,
+set EMPIREO_CLI_ALLOW_MISSING_AUDIENCE=true in apps/api/.env and recreate the
+API container. This defaults to false. A present audience must still match,
+and the API requires the configured client ID and profile scope.
 Run `vitruvio empireo login --host localhost:3000` after choosing a handle.
 
 Private media defaults to a local volume. For S3-compatible storage set

@@ -75,6 +75,7 @@ class Settings(BaseSettings):
 
     # Clerk. The web app's keys are accepted under their own names so one env file can feed both processes.
     cli_client_id: str | None = None
+    cli_allow_missing_audience: bool = False
     public_api_url: str = "http://localhost:3000/api"
     clerk_publishable_key: str | None = Field(
         default=None,

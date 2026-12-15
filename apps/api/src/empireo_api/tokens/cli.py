@@ -47,7 +47,10 @@ async def exchange(body: Device, request: Request, response: Response, session: 
         raise HTTPException(503, "CLI OAuth is not configured")
     try:
         claims = await verifier.verify(
-            bearer(request), cli_client=settings.cli_client_id, audience=settings.public_api_url.rstrip("/")
+            bearer(request),
+            cli_client=settings.cli_client_id,
+            audience=settings.public_api_url.rstrip("/"),
+            allow_missing_audience=settings.cli_allow_missing_audience,
         )
     except AuthError as exc:
         raise HTTPException(401, "invalid CLI access token") from exc

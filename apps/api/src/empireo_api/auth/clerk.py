@@ -108,7 +108,14 @@ class ClerkVerifier:
         except KeyError:
             raise AuthError("unknown signing key", "unknown_key") from None
 
-    async def verify(self, token: str, *, cli_client: str | None = None, audience: str | None = None) -> Claims:
+    async def verify(
+        self,
+        token: str,
+        *,
+        cli_client: str | None = None,
+        audience: str | None = None,
+        allow_missing_audience: bool = False,
+    ) -> Claims:
         try:
             header = jwt.get_unverified_header(token)
         except jwt.PyJWTError as exc:
@@ -129,6 +136,24 @@ class ClerkVerifier:
                 audience=audience,
                 options={"require": ["exp", "iat", "sub"], "verify_aud": cli_client is not None},
             )
+        except jwt.MissingRequiredClaimError as exc:
+            # Public Clerk device clients may omit aud. Retry only that specific
+            # failure, retaining signature, issuer, lifetime and client checks.
+            if not (cli_client and allow_missing_audience and exc.claim == "aud"):
+                raise AuthError("missing required claim", "invalid") from exc
+            try:
+                payload = jwt.decode(
+                    token,
+                    key,
+                    algorithms=["RS256"],
+                    issuer=self.issuer,
+                    leeway=self.leeway,
+                    options={"require": ["exp", "iat", "sub"]},
+                )
+            except jwt.PyJWTError as retry_error:
+                raise AuthError("invalid token", "invalid") from retry_error
+            if "aud" in payload:
+                raise AuthError("invalid audience", "invalid") from exc
         except jwt.ExpiredSignatureError as exc:
             raise AuthError("session expired", "expired") from exc
         except jwt.PyJWTError as exc:
