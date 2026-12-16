@@ -9,10 +9,30 @@
     "skip": "Skip to content"
   },
   "Landing": {
-    "tagline": "Knowledge that any model can read, and none of them owns.",
-    "lede": "Your brains as repositories: the evidence, what was derived from it, who signed it, what changed.",
+    "lede": "What you know, ready to share.",
     "signIn": "Sign in",
-    "signUp": "Create an account"
+    "signUp": "Create an account",
+    "title": "Brain as a service.",
+    "beats": {
+      "gather": {
+        "title": "Gather it.",
+        "say": "Your notes, your documents and your sources, in one brain.",
+        "alt": "A woman looks down with a frown, engraved in lines"
+      },
+      "share": {
+        "title": "Share it.",
+        "say": "With one person, with your team, or with everyone. You choose.",
+        "alt": "A screaming face on a round shield, engraved in lines"
+      },
+      "check": {
+        "title": "Check it.",
+        "say": "Every fact shows where it came from.",
+        "alt": "One hand guides another to touch a wound, engraved in lines"
+      }
+    },
+    "close": "Publish your first brain.",
+    "baas": "BaaS · Brain as a service",
+    "credits": "Plates: Gustave Doré, 1868, and engravings after Caravaggio. Public domain."
   },
   "Onboarding": {
     "title": "Choose your handle",
@@ -27,20 +47,26 @@
     "pattern": "Lowercase letters, digits, and single . _ - separators.",
     "confirm": "Choose this handle",
     "back": "Back",
-    "failed": "That did not work. Try again."
+    "failed": "That did not work. Try again.",
+    "loading": "Loading",
+    "saving": "Saving…"
   },
   "Projects": {
     "title": "Projects",
     "lede": "Signed in as {handle}. A project holds brains; each brain is a repository in the registry.",
     "emptyTitle": "No projects yet",
     "emptyBody": "Create a project, register a brain in it, and push from the CLI.",
-    "you": "You",
     "account": "Account",
     "keys": "SSH keys",
     "tokens": "Access tokens",
     "newProject": "New project",
-    "brains": "brains",
-    "noBrains": "No brains registered yet."
+    "brains": "{n, plural, one {# brain} other {# brains}}",
+    "noBrains": "No brains registered yet.",
+    "handle": "handle",
+    "namespace": "namespace",
+    "keysNote": "The public keys you sign snapshots with.",
+    "tokensNote": "What the vitruvio CLI presents to the registry as a password.",
+    "noDescription": "No description"
   },
   "Settings": {
     "title": "Settings",
@@ -51,7 +77,7 @@
   "Keys": {
     "heading": "SSH keys",
     "lede": "The public keys you sign snapshots with. When a trust root or a signature names one of them, the page says @you.",
-    "loading": "Loading…",
+    "loading": "Loading",
     "none": "No keys yet.",
     "remove": "Remove",
     "addTitle": "Add a key",
@@ -60,12 +86,16 @@
     "add": "Add key",
     "importGithub": "Import from GitHub ({login})",
     "imported": "Imported {added} from {login}; {skipped} already registered.",
-    "failed": "That did not work."
+    "failed": "That did not work.",
+    "verified": "verified",
+    "titlePlaceholder": "laptop",
+    "publicKeyPlaceholder": "ssh-ed25519 AAAA… you@host",
+    "adding": "Adding…"
   },
   "Tokens": {
     "heading": "Access tokens",
     "lede": "What the vitruvio CLI presents to the registry as a password. A token is shown once.",
-    "loading": "Loading…",
+    "loading": "Loading",
     "none": "No tokens yet.",
     "onceLabel": "Your new token",
     "onceHint": "Copy it now; it will not be shown again. Then log the CLI in:",
@@ -78,9 +108,12 @@
     "newTitle": "New token",
     "name": "Name",
     "namePlaceholder": "laptop",
-    "writeScope": "Allow pushing (registry:write)",
+    "writeScope": "Allow pushing",
     "create": "Create token",
-    "failed": "That did not work."
+    "failed": "That did not work.",
+    "creating": "Creating…",
+    "tokenWhat": "the token",
+    "loginWhat": "the login command"
   },
   "Common": {
     "copy": "Copy",
@@ -95,7 +128,10 @@
     "name": "Name",
     "description": "Description",
     "create": "Create project",
-    "failed": "That did not work."
+    "failed": "That did not work.",
+    "cancel": "Cancel",
+    "creating": "Creating…",
+    "loading": "Loading"
   },
   "NewBrain": {
     "title": "Register a brain",
@@ -103,16 +139,24 @@
     "rule": "The repository the CLI pushes to:",
     "description": "Description",
     "visibility": "Visibility",
-    "private": "private: members of the project",
-    "public": "public: anyone can pull",
+    "private": "private",
+    "public": "public",
     "create": "Register brain",
-    "failed": "That did not work."
+    "failed": "That did not work.",
+    "privateNote": "members of the project",
+    "publicNote": "anyone can pull",
+    "slugPlaceholder": "algebra",
+    "creating": "Registering…",
+    "loading": "Loading"
   },
   "Project": {
     "brains": "Brains",
-    "brainsCount": "brains",
+    "brainsCount": "{n, plural, one {# brain} other {# brains}}",
     "noBrains": "No brains registered yet.",
-    "registry": "Repositories"
+    "registry": "Repositories",
+    "add": "Add a brain",
+    "addNew": "Register a new one",
+    "addLink": "Link an external one"
   },
   "Members": {
     "title": "Members",
@@ -125,7 +169,8 @@
     "handle": "Handle",
     "role": "Role",
     "add": "Add",
-    "failed": "That did not work."
+    "failed": "That did not work.",
+    "handlePlaceholder": "handle"
   },
   "Brain": {
     "tabs": {
@@ -195,10 +240,10 @@
     "keysInForce": "Keys in force",
     "fingerprint": "Fingerprint",
     "subject": "Subject",
-    "since": "since",
+    "since": "since rev.",
     "active": "active",
     "retired": "retired from",
-    "claimedScopes": "claimed",
+    "claimedScopes": "claimed scopes",
     "outcome": "outcome",
     "notInTrustRoot": "not in the trust root",
     "otherSignatures": "signatures over other snapshots",
@@ -250,7 +295,30 @@
     "pushCommand": "push command",
     "trustHolds": "the trust root holds {keys}",
     "claimedKey": "{who} (claimed)",
-    "unsignedMark": "unsigned"
+    "unsignedMark": "unsigned",
+    "install": "Install",
+    "installHint": "Copy the command and run it wherever you want to read this brain.",
+    "activity": "Activity",
+    "about": "About",
+    "project": "project",
+    "composition": "Composition",
+    "compositionLabel": "Blocks by module",
+    "modulesCount": "{n, plural, one {# module} other {# modules}}",
+    "blocksInHead": "{n, plural, one {# block} other {# blocks}} in the head",
+    "trustKeys": "Keys",
+    "trustKeysInForce": "{n} in force",
+    "trustStatus": "status",
+    "trustKey": "Key",
+    "heldScopes": "held scopes",
+    "trustRequiredScopes": "required scopes",
+    "trustAttribution": "Attribution",
+    "trustAttributionLede": "Actors named in provenance, compared with the subjects of the keys that signed.",
+    "trustVerified": "verified",
+    "trustAsserted": "asserted",
+    "trustLegacy": "legacy",
+    "historyAssistedBy": "assisted by {who}",
+    "blocksN": "{n, plural, one {# block} other {# blocks}}",
+    "snapshotsN": "{n, plural, one {# snapshot} other {# snapshots}}"
   },
   "BrainSettings": {
     "title": "Settings",
@@ -265,12 +333,18 @@
     "save": "Save",
     "sync": "Re-read the registry",
     "saved": "Saved.",
-    "synced": "Index refreshed: {tag} is {state}.",
-    "syncedEmpty": "Index refreshed: nothing published yet.",
+    "synced": "{tag} is {state}.",
+    "syncedEmpty": "Nothing published yet.",
     "failed": "That did not work.",
     "publish": "Publish from the CLI",
     "publishHint": "Log in once with an access token, then push. The page updates when the registry reports the push.",
-    "publishExternal": "This brain lives in {host}. Pushes keep going there with your own CLI; empireo only reads. Re-read the registry after a push: that registry does not notify empireo."
+    "publishExternal": "This brain lives in {host}. Pushes keep going there with your own CLI; empireo only reads. Re-read the registry after a push: that registry does not notify empireo.",
+    "publicNote": "anyone can pull",
+    "privateNote": "members of the project",
+    "syncedTitle": "Index refreshed",
+    "loading": "Loading",
+    "saving": "Saving…",
+    "syncing": "Re-reading…"
   },
   "Install": {
     "installing": "Installing the head to read it deeply…",
@@ -279,27 +353,32 @@
     "failed": "Install failed",
     "retry": "Retry",
     "noteTitle": "Not installed yet",
-    "noteBody": "Blocks, catalog and search read from an installed copy. The row under the tabs shows the install; the page refreshes when it is ready.",
-    "noteFailed": "The install failed. Retry from the row under the tabs.",
+    "noteBody": "Blocks, catalog and search read from an installed copy. The page updates when it is ready.",
+    "noteFailed": "The install failed. Retry from the notice above.",
     "failedUnknown": "Install failed, and the registry gave no reason. Retry, or re-read the brain from Settings."
   },
   "Modules": {
     "filter": "Filter by title, detail, origin or id",
-    "showing": "Showing",
-    "of": "of",
     "prev": "Previous",
     "next": "Next",
     "title": "Title",
-    "kind": "Kind",
-    "media": "Media",
-    "origin": "Origin",
-    "author": "Author",
-    "identity": "Identity",
+    "kind": "kind",
+    "media": "media",
+    "author": "author",
     "verified": "verified",
     "claimed": "claimed",
     "untitled": "untitled",
     "kinds": "Kinds on this page",
-    "ofRows": "Counts for this page of {n} rows, not the whole module."
+    "ofRows": "Counts for this page of {n} rows, not the whole module.",
+    "range": "{from}–{to} of {total}",
+    "size": "size",
+    "subject": "subject",
+    "evidence": "evidence",
+    "evidenceShort": "{n} evid.",
+    "id": "id",
+    "blocksCount": "{n, plural, one {# block} other {# blocks}}",
+    "sortedById": "sorted by id",
+    "none": "No block matches the filter."
   },
   "Block": {
     "statement": "Statement",
@@ -310,48 +389,55 @@
     "tooLargeBare": "Too large to show here.",
     "cannotShow": "This file cannot be shown here.",
     "cites": "Cites",
-    "raw": "Raw block (JSON)",
+    "raw": "Raw block",
     "provenance": "Provenance",
-    "record": "record",
     "derivedFrom": "derived from",
-    "verdict": "verdict",
-    "checks": "checks",
     "task": "task",
     "assisted": "assisted by",
     "membership": "Membership",
-    "membershipText": "Every block hashes to its id and sits under its module's Merkle root; integrity was recomputed at install."
+    "membershipText": "Every block hashes to its id and sits under its module's Merkle root; integrity was recomputed at install.",
+    "payload": "Payload",
+    "blob": "blob"
   },
   "Catalog": {
     "schemes": "Schemes",
     "lede": "Classifications are semantic blocks: a scheme declares an axis, a class is a node on it, a placement files one canonical source. Reorganising moves no evidence.",
-    "classes": "classes",
-    "sources": "sources",
     "unclassified": "Unclassified",
     "source": "Source",
     "media": "media",
     "size": "size",
-    "pick": "Pick a class"
+    "pick": "Pick a class",
+    "id": "id",
+    "sourcesCount": "{n, plural, one {# source} other {# sources}}",
+    "classesCount": "{n, plural, one {# class} other {# classes}}"
   },
   "Search": {
     "openEvidence": "Open evidence",
     "title": "Search",
     "placeholder": "Search this brain",
     "lede": "Search answers with evidence: every match carries the canonical sources it rests on and whether it verified against the module roots.",
-    "results": "matches",
     "allVerified": "all verified",
     "notAllVerified": "not all verified",
     "none": "Nothing matched.",
     "verified": "verified",
     "unverified": "unverified",
-    "sources": "sources",
-    "verifiedAgainst": "Verified against"
+    "verifiedAgainst": "Verified against",
+    "placeholderIn": "Search {brain}",
+    "resultsCount": "{n, plural, one {# match} other {# matches}}",
+    "sourcesCount": "{n, plural, one {# source} other {# sources}}",
+    "score": "score",
+    "how": "How it answers",
+    "plan": "Plan",
+    "intent": "intent",
+    "signature": "signature",
+    "heading": "Matches for “{q}”"
   },
   "Registries": {
     "heading": "External registries",
     "lede": "Read tokens for brains you link from Docker Hub or GHCR. Stored encrypted, offered only to the host they were saved for. Public repositories read without one, within the registry's anonymous limits.",
     "none": "No credentials yet.",
     "lastUsed": "last used",
-    "usedBy": "{n} linked brains",
+    "usedBy": "{n, plural, one {# linked brain} other {# linked brains}}",
     "remove": "Remove",
     "addTitle": "Add a credential",
     "host": "Registry",
@@ -360,7 +446,10 @@
     "tokenHint": "A read-only access token from that registry, never your password. It is shown nowhere after saving.",
     "label": "Label",
     "add": "Save credential",
-    "failed": "That did not work."
+    "failed": "That did not work.",
+    "labelPlaceholder": "docker hub",
+    "saving": "Saving…",
+    "loading": "Loading"
   },
   "LinkBrain": {
     "title": "Link an external brain",
@@ -368,13 +457,17 @@
     "repository": "Repository",
     "slug": "Slug",
     "visibility": "Visibility",
-    "private": "private: members of the project",
-    "public": "public: anyone can see it",
+    "private": "private",
+    "public": "public",
     "credential": "Credential",
     "anonymous": "anonymous read",
     "credentialHint": "Only credentials saved for this host are offered. Add one under Settings · Registries.",
     "link": "Link brain",
-    "failed": "That did not work."
+    "failed": "That did not work.",
+    "privateNote": "members of the project",
+    "publicNote": "anyone can see it",
+    "linking": "Linking…",
+    "loading": "Loading"
   },
   "Proposals": {
     "title": "Proposals",
@@ -410,17 +503,17 @@
     "signedBy": "signed by",
     "stance": "judged as an offer: an unlisted key is identified, not an impersonation",
     "unsignedOffered": "no signature over the offered snapshot: identified by its history only",
-    "diff": "Changes by module",
-    "addedByThem": "added by them",
-    "addedByUs": "added by us",
+    "diff": "What changes",
+    "addedByThem": "+ them",
+    "addedByUs": "+ us",
     "removed": "removed",
-    "verdicts": "Verdicts, block by block",
+    "verdicts": "Verdict by block",
     "verdict": "verdict",
     "issue": "issue",
     "conflictsWith": "conflicts with",
-    "strategy": "What each strategy keeps",
-    "snapshotsKept": "their snapshots kept",
-    "theirSig": "their signature survives",
+    "strategy": "Strategy",
+    "snapshotsKept": "keeps snapshots",
+    "theirSig": "keeps their signature",
     "yes": "yes",
     "no": "no",
     "mergeCli": "Merge from the CLI",
@@ -437,7 +530,17 @@
     "owner": "owner",
     "contributor": "contributor",
     "replan": "Re-plan",
-    "close": "Close"
+    "close": "Close",
+    "mergeCommands": "merge commands",
+    "block": "Block",
+    "strategyCol": "strategy",
+    "parentsCol": "parents",
+    "branch": "branch",
+    "sourcePlaceholder": "empireo.sh/you/project-brain",
+    "loading": "Loading",
+    "opening": "Opening…",
+    "replanning": "Planning…",
+    "closing": "Closing…"
   },
   "Glossary": {
     "title": "Glossary",
@@ -455,33 +558,45 @@
     }
   },
   "AppError": {
-    "runningHead": "DITE",
     "title": "This page could not be read",
     "body": "empireo could not finish reading this page. Nothing was changed. Try again in a moment.",
     "retry": "Try again",
     "projects": "Your projects"
   },
   "NotFound": {
-    "runningHead": "SELVA",
     "title": "This page is not here",
     "body": "That address does not match a project or a brain. It may have been renamed, or it was never published.",
     "retry": "Try again",
     "projects": "Your projects"
   },
   "BrainError": {
-    "runningHead": "STIGIA",
     "title": "This brain could not be read",
     "body": "The registry or empireo's API failed while reading it. Nothing was changed; the brain is as it was pushed. Try again in a moment.",
     "ref": "Reference {digest}",
     "retry": "Try again",
     "projects": "Your projects"
   },
-  "Motif": {
-    "rings": "Rings of light",
-    "folio": "An open folio",
-    "sun": "A sun with cut rays",
-    "barque": "A barque with two figures",
-    "flags": "Three red flags",
-    "key": "A key"
+  "Command": {
+    "title": "Search",
+    "trigger": "Search empireo",
+    "placeholder": "Search brains or actions",
+    "none": "Nothing matches.",
+    "brains": "Brains",
+    "inBrain": "In {brain}",
+    "actions": "Actions",
+    "projects": "Your projects",
+    "newProject": "New project",
+    "settings": "Account settings",
+    "move": "move",
+    "open": "open",
+    "close": "close"
+  },
+  "Auth": {
+    "signIn": "Sign in",
+    "signUp": "Create an account",
+    "signInLede": "Get to your projects and the brains you published.",
+    "signUpLede": "Pick a handle and publish your first brain.",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?"
   }
 }

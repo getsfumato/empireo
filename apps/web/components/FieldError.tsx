@@ -2,11 +2,14 @@
 
 import { useId, type ReactNode } from "react";
 
-/** A form error announced as soon as it appears. Colour and size come from `.field-error`. */
+import { Icon } from "./Icon";
+
+/** A form error announced as soon as it appears: the mark, then what went wrong. */
 export function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="field-error" role="alert">
-      {children}
+    <p id={id} className="error" role="alert">
+      <Icon name="x" size={13} />
+      <span>{children}</span>
     </p>
   );
 }

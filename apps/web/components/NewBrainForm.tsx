@@ -7,6 +7,8 @@ import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import { useFieldError } from "./FieldError";
+import { Icon } from "./Icon";
+import { SubmitButton } from "./SubmitButton";
 
 export function NewBrainForm({ owner, project, registryHost }: { owner: string; project: string; registryHost: string }) {
   const t = useTranslations("NewBrain");
@@ -20,6 +22,7 @@ export function NewBrainForm({ owner, project, registryHost }: { owner: string; 
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -37,30 +40,56 @@ export function NewBrainForm({ owner, project, registryHost }: { owner: string; 
 
   return (
     <form className="form" onSubmit={submit}>
-      <h2 className="sc">{t("title")}</h2>
-      <label>
-        {t("slug")}
-        <input name="slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} required maxLength={100} pattern="[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*" spellCheck={false} {...field.invalid} />
-      </label>
-      <p className="muted" style={{ fontSize: ".9rem" }}>
-        {t("rule")} <code className="mono">{registryHost}/{owner}/{project}-{slug || "…"}</code>
-      </p>
-      <label>
-        {t("description")}
-        <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
-      </label>
-      <label>
-        {t("visibility")}
-        <select name="visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as "public" | "private")}>
-          <option value="private">{t("private")}</option>
-          <option value="public">{t("public")}</option>
-        </select>
+      <label className="field short">
+        <span>{t("slug")}</span>
+        <input
+          type="text"
+          className="mono"
+          name="slug"
+          value={slug}
+          onChange={(e) => setSlug(e.target.value.toLowerCase())}
+          placeholder={t("slugPlaceholder")}
+          required
+          maxLength={100}
+          pattern="[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
+          spellCheck={false}
+          {...field.invalid}
+        />
+        <span className="desc">
+          {t("rule")}{" "}
+          <code>
+            {registryHost}/{owner}/{project}-{slug || "<slug>"}
+          </code>
+        </span>
       </label>
       {field.alert}
-      <div className="row">
-        <button className="btn primary" type="submit" disabled={busy || !slug} aria-busy={busy || undefined}>
-          {t("create")}
-        </button>
+      <label className="field">
+        <span>{t("description")}</span>
+        <input type="text" name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
+      </label>
+      <fieldset className="field">
+        <legend>{t("visibility")}</legend>
+        <div className="choices">
+          <label className="choice">
+            <input type="radio" name="visibility" value="private" checked={visibility === "private"} onChange={() => setVisibility("private")} />
+            <span>
+              <Icon name="lock" size={16} />
+              <b>{t("private")}</b>
+              <small>{t("privateNote")}</small>
+            </span>
+          </label>
+          <label className="choice">
+            <input type="radio" name="visibility" value="public" checked={visibility === "public"} onChange={() => setVisibility("public")} />
+            <span>
+              <Icon name="globe" size={16} />
+              <b>{t("public")}</b>
+              <small>{t("publicNote")}</small>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+      <div className="formrow">
+        <SubmitButton label={t("create")} busyLabel={t("creating")} loading={t("loading")} busy={busy} disabled={!slug} />
       </div>
     </form>
   );

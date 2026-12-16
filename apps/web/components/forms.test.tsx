@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
@@ -9,6 +10,11 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  Link: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock("@/lib/client-api", () => {
@@ -41,6 +47,16 @@ import { Tokens } from "./Tokens";
 
 const api = vi.mocked(clientApi);
 
+// the plate of an empty list watches whether it is on screen; jsdom has no IntersectionObserver
+vi.stubGlobal(
+  "IntersectionObserver",
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
+
 afterEach(() => {
   cleanup();
   api.mockReset();
@@ -58,7 +74,7 @@ describe("onboarding", () => {
     expect(input.value).toBe("a_b");
     fireEvent.click(screen.getByRole("button", { name: "submit" }));
     expect(api).not.toHaveBeenCalled();
-    expect(screen.getByText("empireo.sh/a_b")).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).getByText("empireo.sh/a_b")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "back" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "a..b" } });
@@ -80,14 +96,18 @@ describe("onboarding", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "ada" } });
     fireEvent.click(screen.getByRole("button", { name: "submit" }));
     expect(api).not.toHaveBeenCalled();
-    expect(screen.getByText("empireo.sh/ada")).toBeTruthy();
-    expect(screen.getByText("localhost:5050/ada")).toBeTruthy();
-    expect(screen.getByText("namespace")).toBeTruthy();
-    expect(screen.getByText("subject")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "confirmTitle" }));
+    // the confirmation is a dialog over the form: it names what the handle becomes and takes the focus
+    const dialog = screen.getByRole("dialog", { name: "confirmTitle" });
+    expect(within(dialog).getByText("empireo.sh/ada")).toBeTruthy();
+    expect(within(dialog).getByText("localhost:5050/ada")).toBeTruthy();
+    expect(within(dialog).getByText("namespace")).toBeTruthy();
+    expect(within(dialog).getByText("subject")).toBeTruthy();
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    expect(screen.queryByRole("textbox")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "confirm" }));
-    expect(screen.getByRole("button", { name: "confirm" }).getAttribute("aria-busy")).toBe("true");
+    // while the request is out the same button says so
+    expect(screen.getByRole("button", { name: /saving$/ }).getAttribute("aria-busy")).toBe("true");
     expect(api).toHaveBeenCalledTimes(1);
     expect(api).toHaveBeenCalledWith("/me/onboarding", { method: "POST", body: JSON.stringify({ handle: "ada" }) });
 
@@ -210,7 +230,7 @@ const brain = {
 
 describe("form alerts", () => {
   const forms: { name: string; show: () => void }[] = [
-    { name: "project", show: () => render(<NewProjectForm handle="ada" />) },
+    { name: "project", show: () => render(<NewProjectForm handle="ada" registryHost="localhost:5050" />) },
     { name: "brain", show: () => render(<NewBrainForm owner="ada" project="p" registryHost="localhost:5050" />) },
     { name: "link", show: () => render(<LinkBrainForm owner="ada" project="p" credentials={[]} />) },
     { name: "settings", show: () => render(<BrainSettings owner="ada" project="p" brain={brain} />) },
@@ -247,7 +267,7 @@ describe("form alerts", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "revoke" }));
     const alert = await screen.findByRole("alert");
-    expect(document.querySelector(".list")?.contains(alert)).toBe(true);
+    expect(document.querySelector(".items")?.contains(alert)).toBe(true);
     expect(screen.getByRole("textbox").hasAttribute("aria-invalid")).toBe(false);
   });
 

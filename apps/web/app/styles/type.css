@@ -1,0 +1,32 @@
+.ui :is(.idline h1, .title, .lone h1) { font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); letter-spacing: var(--display-track); line-height: var(--display-leading); }
+.ui .title { font-size: 2.125rem; }
+.ui .blockhead .title { max-width: 24ch; font-size: 2.75rem; }
+.ui .lone h1 { font-size: 3rem; }
+@media (min-width: 768px) {
+  .ui.ui .idline h1 { font-size: 2.125rem; }
+}
+@media (max-width: 767px) {
+  .ui.ui .title { font-size: 1.8125rem; }
+  .ui.ui .blockhead .title { font-size: 2.125rem; }
+  .ui.ui .lone h1 { font-size: 2.25rem; }
+  .ui.app.app .idline h1 { font-size: 2rem; }
+  .ui.app.app .brainhead.compact .idline h1 { font-size: 1.75rem; }
+}
+.ui :is(.rtitle, .pname, .sourceview h3) { font-family: var(--font-display); font-weight: var(--heading-weight); font-stretch: var(--heading-stretch); letter-spacing: var(--heading-track); line-height: var(--heading-leading); }
+.ui .rtitle { font-size: 1.5rem; }
+.ui .pname { font-size: 1.4375rem; }
+.ui .sourceview h3 { font-size: 1.3125rem; }
+@media (max-width: 767px) {
+  .ui.ui .rtitle { font-size: 1.3125rem; }
+}
+.ui :is(section > h2:not(.title), .rail h2, .activity h2, .stamp .k, .tbl th, .rtype) { font-size: var(--label-size); font-weight: var(--label-weight); font-stretch: var(--label-stretch); letter-spacing: var(--label-track); text-transform: uppercase; }
+.ui .stamp .seal { font-size: 0.7812rem; font-weight: var(--label-weight); font-stretch: var(--label-stretch); letter-spacing: .08em; text-transform: uppercase; }
+.ui .read.big { font-size: 1.2188rem; }
+.ui .sourceview { font-size: 0.9688rem; line-height: 1.55; }
+.ui.app .rail .read { font-size: 0.9688rem; }
+.ui :is(.pagehead, .emptystate, .lone) .read { font-size: 1rem; }
+@media (max-width: 767px) {
+  .ui.app.app .lead { font-size: 1rem; }
+}
+.ui .field textarea:not([placeholder]) { font-size: 0.9375rem; }
+.ui .tbl th.num { white-space: nowrap; }

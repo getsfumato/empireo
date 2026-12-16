@@ -13,7 +13,7 @@ export async function Glossary() {
   ] as const;
   return (
     <section className="glossary" aria-labelledby="glossary-title">
-      <h2 id="glossary-title" className="sc">
+      <h2 id="glossary-title">
         {t("title")}
       </h2>
       <dl>

@@ -1,6 +1,6 @@
 # empireo web
 
-Next.js 16 (App Router), React 19, TypeScript, plain CSS with the tokens from `../../DESIGN.md`, `next-intl` for
+Next.js 16 (App Router), React 19, TypeScript, Tailwind v4 and shadcn/ui conventions on the tokens from `../../DESIGN.md` (ADR-0011), `next-intl` for
 `en`/`es` under `/{locale}`. `/api/*` is rewritten to the FastAPI service (`EMPIREO_API_ORIGIN`, default
 `http://localhost:8000`).
 

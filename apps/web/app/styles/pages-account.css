@@ -1,0 +1,30 @@
+/* Rules the account pages need and the design sheets do not carry. Keep it short: the look lives in the ported sheets. */
+
+/* a failure belongs to the field it marks: it sits under it at the field's own gap, not the form's */
+.form > .field + .error { margin-top: -12px; }
+.form.tight > .field + .error { margin-top: -6px; }
+.dialog .error { font-size: 0.8438rem; color: var(--destructive); }
+/* in a row of a list, a failure takes its own line under the row */
+.items li:has(> .error) { flex-wrap: wrap; }
+.items li > .error, .members li > .error { flex-basis: 100%; }
+
+/* a native select wearing the design's select: the control fills the frame, the chevron is the design's */
+.field > .sel.wide { font: 400 0.7812rem/1 var(--font-mono); }
+.sel.wide select { flex: 1; min-width: 0; align-self: stretch; appearance: none; outline: 0; cursor: pointer; }
+.sel.wide select option { color: var(--foreground); background: var(--popover); }
+.sel.wide:focus-within { border-color: var(--ring); box-shadow: 0 0 0 3px var(--ring-soft); }
+/* a secret is typed in a password input, which the design's field rules (text inputs) do not reach */
+.field > .input { height: auto; padding: 9px 11px; }
+
+/* projects: the head's digest is a button and keeps its own width (the empty line of a box, `.box > .none`, is in
+   pages-govern.css) */
+.headcol .digest.copy { justify-self: start; }
+
+/* the door (sign-in, sign-up): the frame fills the window; the drawing stopped at 760 */
+@media (min-width: 768px) {
+  .ui.site.signin { min-height: 100dvh; }
+}
+/* On the first step the page gives the title in its own words, so Clerk's header stands down; on any later step
+   Clerk's header names the step and the page's title steps aside. Clerk's own sheet is unlayered: !important. */
+.site .clerk :is(.cl-signIn-start, .cl-signUp-start) > .cl-header { display: none !important; }
+.site .clerk:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) > :is(h1, p:not(.alt)) { display: none; }

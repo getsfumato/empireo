@@ -1,0 +1,239 @@
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Fragment } from "react";
+
+import { Chip } from "@/components/Chip";
+import { Digest } from "@/components/Digest";
+import { Icon } from "@/components/Icon";
+import { NotInstalledNote } from "@/components/NotInstalledNote";
+import { TrustGloss } from "@/components/TrustGloss";
+import { Link } from "@/i18n/navigation";
+import { kb, MODULES, type BlockRow, type BlocksOut } from "@/lib/api";
+import { getBrain } from "@/lib/brains";
+import { getBlocks, NotInstalled } from "@/lib/reader";
+
+const LIMIT = 80;
+
+/** What the runtime adds to a row in the modules that have it: semantic and procedural name a subject, and every
+ * module that cites counts its evidence. */
+type Row = BlockRow & { subject?: string | null; evidence_count?: number | null };
+
+const clip = (text: string, n: number) => (text.length > n ? text.slice(0, n) + "…" : text);
+
+/** A module as a table: the switcher between the five, then every block with its title, kind, who claims it and
+ * whether a signature vouches. */
+export default async function ModulePage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]/modules/[type]">) {
+  const { locale, handle, project, brain, type } = await params;
+  const query = await searchParams;
+  setRequestLocale(locale);
+  const moduleType = MODULES.find((item) => item === type);
+  if (!moduleType) notFound();
+  const data = await getBrain(handle, project, brain);
+  const t = await getTranslations("Modules");
+  const tb = await getTranslations("Brain");
+  const base = `/${handle}/${project}/${brain}`;
+  const apiPath = `/b/${handle}/${project}/${brain}`;
+  const offset = Math.max(0, Number(query.offset ?? 0) || 0);
+  const q = typeof query.q === "string" ? query.q : "";
+  let blocks: BlocksOut | null = null;
+  let state: string | null = null;
+  if (data.head) {
+    try {
+      blocks = await getBlocks(apiPath, type, offset, LIMIT, q);
+    } catch (err) {
+      if (err instanceof NotInstalled) state = err.state;
+      else throw err;
+    }
+  }
+  const summary = data.head?.module_summary ?? {};
+  const rows: Row[] = blocks?.rows ?? [];
+  const kinds: Record<string, number> = {};
+  for (const r of rows) kinds[r.kind ?? "—"] = (kinds[r.kind ?? "—"] ?? 0) + 1;
+  const isCanonical = type === "canonical";
+  // a column the module does not carry is not drawn empty
+  const hasSubject = rows.some((r) => r.subject);
+  const hasEvidence = rows.some((r) => typeof r.evidence_count === "number");
+  const pageHref = (to: number) => `${base}/modules/${type}?offset=${to}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  const hasPrev = offset > 0;
+  const hasNext = blocks ? offset + rows.length < blocks.matched : false;
+
+  return (
+    <main id="main" className="forge">
+      <div className="content">
+        <nav className="seg" aria-label={tb("tabs.modules")}>
+          {MODULES.map((m) => (
+            <Link key={m} href={`${base}/modules/${m}`} aria-current={m === type ? "page" : undefined}>
+              <i className={`sw ${m}`} aria-hidden="true" />
+              <span>{m}</span>
+              <span className="count">{summary[m]?.block_count ?? "—"}</span>
+            </Link>
+          ))}
+        </nav>
+        <header className="pagehead">
+          <div>
+            <h2 className="title">{type}</h2>
+            <p className="read">{tb(`moduleDesc.${moduleType}`)}</p>
+          </div>
+          {summary[type]?.root ? (
+            <p className="meta">
+              <span className="muted">{tb("root")}</span> <Digest value={summary[type].root ?? ""} />
+              <span className="muted">{t("blocksCount", { n: summary[type].block_count ?? 0 })}</span>
+            </p>
+          ) : null}
+        </header>
+        {!data.head ? (
+          <p className="notice">{tb("emptyTitle")}</p>
+        ) : state !== null ? (
+          <NotInstalledNote state={state} />
+        ) : blocks ? (
+          <>
+            <form className="toolbar" method="get">
+              <label className="search grow">
+                <Icon name="search" size={15} />
+                <input type="search" name="q" defaultValue={q} placeholder={t("filter")} aria-label={t("filter")} />
+              </label>
+              <span className="pager">
+                <span>{t("range", { from: blocks.matched === 0 ? 0 : offset + 1, to: Math.min(offset + rows.length, blocks.matched), total: blocks.matched })}</span>
+                {hasPrev ? (
+                  <Link className="btn sm sq" href={pageHref(Math.max(0, offset - LIMIT))} aria-label={t("prev")}>
+                    <Icon name="left" size={14} />
+                  </Link>
+                ) : (
+                  <a className="btn sm sq" role="link" aria-disabled="true" aria-label={t("prev")}>
+                    <Icon name="left" size={14} />
+                  </a>
+                )}
+                {hasNext ? (
+                  <Link className="btn sm sq" href={pageHref(offset + LIMIT)} aria-label={t("next")}>
+                    <Icon name="right" size={14} />
+                  </Link>
+                ) : (
+                  <a className="btn sm sq" role="link" aria-disabled="true" aria-label={t("next")}>
+                    <Icon name="right" size={14} />
+                  </a>
+                )}
+              </span>
+            </form>
+            <section className="box" aria-labelledby="blocks-h">
+              <header>
+                <b id="blocks-h">{t("blocksCount", { n: blocks.matched })}</b>
+                <span className="muted">{t("sortedById")}</span>
+              </header>
+              {rows.length === 0 ? (
+                <p className="muted nomatch">{t("none")}</p>
+              ) : (
+                <div className="scroll">
+                  <table className="tbl blocks">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("title")}</th>
+                        <th scope="col" className="c-kind">
+                          {isCanonical ? t("media") : t("kind")}
+                        </th>
+                        {isCanonical ? (
+                          <th scope="col" className="num c-ev">
+                            {t("size")}
+                          </th>
+                        ) : null}
+                        {hasSubject ? (
+                          <th scope="col" className="c-subject">
+                            {t("subject")}
+                          </th>
+                        ) : null}
+                        {hasEvidence ? (
+                          <th scope="col" className="num c-ev">
+                            {t("evidence")}
+                          </th>
+                        ) : null}
+                        <th scope="col" className="c-who">
+                          {t("author")}
+                        </th>
+                        <th scope="col" className="c-id">
+                          {t("id")}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((r) => {
+                        const claim = r.authorship?.claims?.[0];
+                        const detail = r.detail ?? "";
+                        const kind = isCanonical ? (
+                          <span className="muted">
+                            {r.media_type ?? "—"}
+                            {r.size ? ` · ${kb(r.size)}` : ""}
+                          </span>
+                        ) : (
+                          <Chip>{r.kind ?? "—"}</Chip>
+                        );
+                        const evidence = typeof r.evidence_count === "number" ? r.evidence_count : null;
+                        return (
+                          <tr key={r.block_id}>
+                            <td className="t">
+                              <Link href={`${base}/blocks/${r.block_id}`}>{r.title || t("untitled")}</Link>
+                              {detail ? <span className="detail">{clip(detail, 132)}</span> : null}
+                              {r.origin && r.origin !== detail ? <span className="detail origin">{clip(r.origin, 90)}</span> : null}
+                              <span className="rowmeta">
+                                {kind}
+                                {evidence !== null ? <span>{t("evidenceShort", { n: evidence })}</span> : null}
+                                <Digest value={r.block_id} n={8} />
+                              </span>
+                            </td>
+                            <td className="c-kind">
+                              {isCanonical ? (
+                                <span className="muted media" title={r.media_type ?? undefined}>
+                                  {r.media_type ?? "—"}
+                                </span>
+                              ) : (
+                                kind
+                              )}
+                            </td>
+                            {isCanonical ? <td className="num c-ev">{kb(r.size)}</td> : null}
+                            {hasSubject ? <td className="c-subject">{r.subject || "·"}</td> : null}
+                            {hasEvidence ? <td className="num c-ev">{evidence ?? "·"}</td> : null}
+                            <td className="c-who">
+                              {claim ? (
+                                <>
+                                  <span className="handle">{claim.actor?.id ?? "—"}</span>
+                                  <span className="detail">{claim.actor_verified ? <Chip kind="ok" icon="check">{t("verified")}</Chip> : <Chip kind="warn">{t("claimed")}</Chip>}</span>
+                                </>
+                              ) : (
+                                <span className="muted">·</span>
+                              )}
+                            </td>
+                            <td className="c-id">
+                              <Digest value={r.block_id} n={8} />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        ) : null}
+      </div>
+      <aside className="rail">
+        {/* a module whose rows carry no kind (the canonical sources, the provenance records) has nothing to count */}
+        {blocks && rows.some((r) => r.kind) ? (
+          <section>
+            <h2>{t("kinds")}</h2>
+            <dl className="kv">
+              {Object.entries(kinds)
+                .sort((a, b) => b[1] - a[1])
+                .map(([k, v]) => (
+                  <Fragment key={k}>
+                    <dt>{k}</dt>
+                    <dd className="mono">{v}</dd>
+                  </Fragment>
+                ))}
+            </dl>
+            <p className="muted small">{t("ofRows", { n: rows.length })}</p>
+          </section>
+        ) : null}
+        <TrustGloss data={data} />
+      </aside>
+    </main>
+  );
+}

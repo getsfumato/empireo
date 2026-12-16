@@ -1,0 +1,34 @@
+.mk { display: block; flex: none; color: var(--foreground); }
+.lockup-d { --mk: 30px; display: inline-flex; align-items: flex-end; gap: calc(var(--mk) * .165); line-height: 1; }
+.lockup-d .mk { width: var(--mk); height: var(--mk); margin-bottom: calc(var(--mk) * -.132); }
+.lockup-d .wm { font-family: var(--font-display); font-size: calc(var(--mk) * .7); font-weight: 800; font-stretch: 66%; line-height: .74; letter-spacing: .035em; text-transform: uppercase; color: var(--brand); }
+@media (max-width: 767px) {
+  .ui.ui .lockup-d { --mk: 27px; }
+}
+.wordmark { align-items: center; }
+.emptystate .mark { width: 60px; height: 60px; margin: -4px 0 4px -6px; }
+.lone .mark { width: 88px; height: 88px; margin-bottom: 6px; opacity: 1; }
+.installing .mk { margin: -4px 2px -4px -2px; }
+.orbit .ring { transform-origin: 32px 32px; }
+.orbit .dot { transform: translate(var(--tx), var(--ty)); }
+.orbit .track { fill: none; stroke: currentColor; stroke-width: var(--tw, .7); opacity: 0; }
+.orbit.sm { --tw: 2; --to: .3; }
+.orbit.tiny { --tw: 3.4; --to: .34; }
+.orbit .k1 { --period: 2.4s; --turn: 1080deg; }
+.orbit .k2 { --period: 4s; --turn: 720deg; }
+.orbit .k3 { --period: 6.4s; --turn: 360deg; }
+.orbit.loop .dot { animation: diez-unfurl 1.1s cubic-bezier(.65, 0, .35, 1) both; }
+.orbit.loop .ring { animation: diez-spin var(--period) linear infinite; }
+.orbit.loop .track { animation: diez-track-in 1.1s ease-out both; }
+.orbit.cycle .dot { animation: diez-cycle 7s cubic-bezier(.65, 0, .35, 1) infinite; }
+.orbit.cycle .ring { animation: diez-turn 7s cubic-bezier(.6, 0, .4, 1) infinite; }
+.orbit.cycle .track { animation: diez-track 7s ease-in-out infinite; }
+@keyframes diez-unfurl { from { transform: translate(var(--tx), var(--ty)); } 28% { transform: translate(var(--tx), var(--ty)) scale(var(--k)); } to { transform: translate(var(--ox), var(--oy)) scale(var(--k)); } }
+@keyframes diez-spin { to { transform: rotate(360deg); } }
+@keyframes diez-track-in { from, 40% { opacity: 0; } to { opacity: var(--to, .18); } }
+@keyframes diez-cycle { 0%, 8%, 92%, 100% { transform: translate(var(--tx), var(--ty)); } 13%, 87% { transform: translate(var(--tx), var(--ty)) scale(var(--k)); } 26%, 74% { transform: translate(var(--ox), var(--oy)) scale(var(--k)); } }
+@keyframes diez-turn { 0%, 12% { transform: rotate(0deg); } 88%, 100% { transform: rotate(var(--turn)); } }
+@keyframes diez-track { 0%, 18%, 82%, 100% { opacity: 0; } 30%, 70% { opacity: var(--to, .18); } }
+.orbit.tiny .k1 { --period: 1.5s; }
+.orbit.tiny .track { opacity: var(--to); animation: none; }
+@media (prefers-reduced-motion: reduce) { .orbit .dot, .orbit .ring, .orbit .track { animation: none !important; } }

@@ -1,0 +1,146 @@
+/* What a real viewport needs and the design's fixed frames (1440 and 390) did not have to say: gutters that follow
+   the window, overlays fixed to it, and the few parts the app has that the drawings did not. */
+
+body.ui { min-height: 100dvh; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* gutters: the frames drew 80px at 1440; between a phone and that, the gutter is a share of the window */
+@media (min-width: 768px) {
+  /* on a very wide window the bar's contents keep to the same column as the page under it */
+  .app.app .top { padding: 0 max(var(--gutter), calc((100% - var(--measure)) / 2)); }
+  .app.app .brainhead > .in, .app.app .tabs.line .in, .app.app .forge, .app.app .installbar { max-width: calc(var(--measure) + 2 * var(--gutter)); padding-inline: var(--gutter); }
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  .app.app .forge:not(.norail, .page) { grid-template-columns: minmax(0, 1fr) 264px; gap: 28px; }
+  .app.app .search { width: 220px; }
+}
+
+/* top bar */
+.top .lockup-d { --mk: 26px; }
+.top .wordmark:hover { text-decoration: none; }
+.top .searchlink { display: none; }
+.top .lang { font-size: 0.875rem; }
+.top .lang .abbr { display: none; }
+.top .search input::-webkit-search-cancel-button { display: none; }
+@media (max-width: 767px) {
+  .app.app .top .search { display: none; }
+  .app.app .top .searchlink { display: grid; }
+  .app.app .top .lang { padding: 0 10px; }
+  .app.app .top .lang .full { display: none; }
+  .app.app .top .lang .abbr { display: inline; }
+}
+
+/* outside a brain the field is a button into the command palette */
+.search.asbutton { cursor: pointer; text-align: left; font: inherit; }
+.search.asbutton span { flex: 1; color: var(--muted-foreground); }
+.search.asbutton:hover { border-color: var(--border-strong); }
+.command [cmdk-group-heading] { padding: 8px 9px 4px; font-size: 0.7188rem; font-weight: 600; font-stretch: 88%; letter-spacing: .09em; text-transform: uppercase; color: var(--muted-foreground); }
+.command [cmdk-list] { max-height: min(52vh, 420px); overflow-y: auto; }
+.command .none { padding: 18px 9px; color: var(--muted-foreground); }
+
+/* brain header: the tabs scroll sideways on a phone instead of ending in a fade that hides the last ones */
+.brainhead .path a { color: inherit; }
+.brainhead .path a:hover { color: var(--foreground); }
+.tabs.line .in { position: relative; }
+.tabs.line .in:has(.ind) a[aria-current]::after { content: none; }
+.tabs .ind { position: absolute; left: 0; bottom: 0; width: 1px; height: 2px; background: var(--brand); transform-origin: 0 50%; transform: translateX(var(--x, 0px)) scaleX(var(--w, 0)); transition: transform var(--dur-slow) var(--ease-out); pointer-events: none; }
+@media (max-width: 767px) {
+  .ui.ui .tabs.line .in { overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 28px; }
+  .ui.ui .tabs.line .in::-webkit-scrollbar { display: none; }
+  .app.app .brainhead.compact .lead, .app.app .brainhead.compact .actions { display: none; }
+}
+.sel { cursor: pointer; }
+.sel.still { cursor: default; }
+.sel.still:hover { background: none; border-color: var(--border); }
+.install summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.install .pop .cmd { align-items: center; }
+
+/* the install line under the header */
+.installbar { margin: 0 auto; padding-top: 20px; }
+.installbar + .forge { padding-top: 20px; }
+.installing { display: flex; align-items: center; gap: 10px; font-size: 0.875rem; color: var(--foreground-veiled); }
+@media (max-width: 767px) {
+  .app.app .installbar { padding: 16px 16px 0; }
+}
+
+/* digests: the cut copies itself; beside a link the copy is its own small button */
+.digest.linked { display: inline-flex; align-items: center; gap: 2px; }
+.digest.linked a { color: inherit; }
+.digest.linked a:hover { color: var(--foreground); }
+.digcopy { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; color: var(--muted-foreground); background: none; border: 0; border-radius: var(--radius-sm); opacity: 0; transition: opacity var(--dur) var(--ease-out), color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out); }
+:is(.digest.linked:hover, li:hover, tr:hover, .who:hover) .digcopy, .digcopy:focus-visible, .digcopy.done { opacity: 1; }
+.digcopy:hover, .digcopy.done { color: var(--foreground); background: var(--muted); }
+@media (hover: none) { .digcopy, .digest.copy .ic { opacity: 1; } }
+.cmd.stack { margin: 0; white-space: pre-wrap; }
+/* the part of a command that reads best unbroken moves to the next line whole; it only breaks inside when it is
+   longer than the line itself, so a long repository name never pushes a narrow page sideways */
+.cmd code { min-width: 0; }
+.cmd code .nb { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+
+/* overview: the parts the drawings did not need */
+.headbar .who > b { font-weight: 500; }
+/* inside a brain the h1 is the brain's name, so the state's title is an h2 drawn like the standalone one */
+.ui .lone.inbrain .title { font-size: 2.25rem; }
+@media (max-width: 767px) {
+  .ui.ui .lone.inbrain .title { font-size: 1.875rem; }
+}
+.chip.mono { font-family: var(--font-mono); font-size: 0.7188rem; letter-spacing: 0; }
+.app .headbar .who { flex-wrap: wrap; row-gap: 4px; }
+.app .headbar .count { white-space: nowrap; }
+.app .headbar .facts { min-width: 0; }
+.headbar .who .facts a { color: var(--link); }
+.remedy { display: grid; gap: 10px; padding: 14px 16px; font-size: 0.875rem; color: var(--foreground-veiled); background: var(--card); border: 1px solid var(--verdict-warn-border); border-radius: var(--radius-lg); }
+.note { font-size: 0.8438rem; color: var(--muted-foreground); }
+.note a, .remedy a, .read a { color: var(--link); }
+.box .scroll { overflow-x: auto; }
+.rail .keywho { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.rail .keywho .subject { color: var(--foreground-veiled); overflow-wrap: anywhere; }
+.rail .key + .key { margin-top: 8px; }
+.rail .glossary dl { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.rail .glossary dl > div { display: grid; gap: 2px; }
+.rail .glossary dt { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--foreground); scroll-margin-top: 24px; }
+.rail .glossary dd { color: var(--muted-foreground); }
+.gloss-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--foreground-faint); }
+.gloss-link:hover { text-decoration-style: solid; text-decoration-color: var(--brand); }
+:target { animation: m-fade var(--dur-page) var(--ease-out); }
+
+/* a form error reads the same inside a field and under a whole form */
+.error { display: flex; align-items: flex-start; gap: 6px; max-width: 64ch; font-size: 0.8438rem; color: var(--destructive); }
+.error .ic { margin-top: 3px; }
+
+/* overlays belong to the window, not to a frame; Radix portals them into the body, which carries `.ui` */
+.ui > .scrim { position: fixed; inset: 0; z-index: 40; overflow-y: auto; }
+/* `atop`, not the design's `top`: that name is the top bar's, and its height would win here */
+.scrim.atop { place-items: start center; padding: 104px 16px 16px; }
+@media (max-width: 767px) {
+  .ui.ui > .scrim.atop { place-items: start stretch; padding: 12px; }
+}
+.scrim > .bare { width: min(560px, 100%); outline: 0; }
+.scrim > .bare > .command { width: 100%; }
+.toaster { position: fixed; z-index: 45; display: grid; gap: 8px; justify-items: end; }
+.menu[data-radix-menu-content], .tip { z-index: 50; }
+.menu :is([role="menuitem"], [role="menuitemradio"], [role="option"]) { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 9px; color: var(--foreground-veiled); white-space: nowrap; border-radius: var(--radius-md); cursor: pointer; outline: 0; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.menu :is([data-highlighted], [data-selected="true"]) { color: var(--foreground); background: var(--accent); }
+.menu [aria-checked="true"] { font-weight: 500; color: var(--foreground); }
+.menu .danger[data-highlighted] { color: var(--destructive); background: var(--destructive-bg); }
+.menu [data-disabled] { opacity: .45; pointer-events: none; }
+.menu code { font-size: 0.8125rem; }
+@media (max-width: 767px) {
+  .ui.ui .menu [role="menuitemradio"] { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scrim[data-state="open"] { animation: m-fade var(--dur) var(--ease-out); }
+  .scrim[data-state="open"] > :is(.dialog, .command) { animation: m-rise var(--dur-slow) var(--ease-out); }
+  .tip { animation: m-fade var(--dur-fast) var(--ease-out); }
+  .toast { animation: m-toast 4200ms both; }
+}
+
+/* entrances: a list arrives as a list, once, and stays put */
+@media (prefers-reduced-motion: no-preference) {
+  .rise > * { animation: m-rise var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+  .rise > :nth-child(2) { --i: 1; } .rise > :nth-child(3) { --i: 2; } .rise > :nth-child(4) { --i: 3; } .rise > :nth-child(5) { --i: 4; }
+  .rise > :nth-child(6) { --i: 5; } .rise > :nth-child(7) { --i: 6; } .rise > :nth-child(n + 8) { --i: 7; }
+  .stamp .seal { animation: m-stamp var(--dur-mark) backwards; animation-delay: 120ms; }
+  .stamp + .stamp .seal { animation-delay: 240ms; }
+  .commits.rail li::before { transform-origin: 50% 0; animation: m-draw var(--dur-page) var(--ease-out) backwards; }
+}

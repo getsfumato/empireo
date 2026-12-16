@@ -104,7 +104,7 @@ describe("history", () => {
 
   it("does not hand the server page's function to the client rail", () => {
     const source = readFileSync(
-      path.resolve(process.cwd(), "app/[locale]/[handle]/[project]/[brain]/history/page.tsx"),
+      path.resolve(process.cwd(), "app/[locale]/(app)/[handle]/[project]/[brain]/history/page.tsx"),
       "utf8",
     );
     const rail = source.slice(source.indexOf("<HistoryRail"), source.indexOf("/>", source.indexOf("<HistoryRail")));

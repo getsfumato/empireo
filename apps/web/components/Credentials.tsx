@@ -6,6 +6,9 @@ import { useState, type FormEvent } from "react";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import { useFieldError } from "./FieldError";
+import { Icon } from "./Icon";
+import { Plate } from "./Plate";
+import { SubmitButton } from "./SubmitButton";
 
 export type Credential = { id: string; host: string; username: string; label: string | null; created_at: string; last_used_at: string | null; brains: number };
 
@@ -31,6 +34,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
 
   async function add(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setFormError(null);
     setRowError(null);
@@ -60,60 +64,67 @@ export function Credentials({ initial }: { initial: Credential[] }) {
 
   return (
     <>
-      <div className="list" aria-live="polite">
+      <div aria-live="polite">
         {rows.length === 0 ? (
-          <p className="muted">{t("none")}</p>
+          <div className="emptyrow">
+            <Plate state="void" />
+            <p>{t("none")}</p>
+          </div>
         ) : (
-          rows.map((c) => (
-            <div className="it" key={c.id}>
-              <div>
-                <span className="lit">{c.label ?? c.host}</span> <span className="muted">· {c.username}@{c.host}</span>
-                <div className="d">
-                  {format.dateTime(new Date(c.created_at), { dateStyle: "medium" })}
-                  {c.last_used_at ? ` · ${t("lastUsed")} ${format.relativeTime(new Date(c.last_used_at))}` : ""} · {t("usedBy", { n: c.brains })}
-                </div>
+          <ul className="items rise">
+            {rows.map((c) => (
+              <li key={c.id}>
+                <span className="name">
+                  <b>{c.label ?? c.host}</b>{" "}
+                  <span className="mono muted">
+                    {c.host} · {c.username}
+                  </span>
+                  <span className="detail">
+                    {format.dateTime(new Date(c.created_at), { dateStyle: "medium" })}
+                    {c.last_used_at ? ` · ${t("lastUsed")} ${format.relativeTime(new Date(c.last_used_at))}` : ""} · {t("usedBy", { n: c.brains })}
+                  </span>
+                </span>
+                <button className="btn sm" type="button" onClick={() => remove(c.id)}>
+                  {t("remove")}
+                </button>
                 {rowError?.id === c.id ? row.alert : null}
-              </div>
-              <button className="btn sm" type="button" onClick={() => remove(c.id)}>
-                {t("remove")}
-              </button>
-            </div>
-          ))
+              </li>
+            ))}
+          </ul>
         )}
       </div>
       <form className="form" onSubmit={add}>
-        <h2 className="sc">{t("addTitle")}</h2>
-        <label>
-          {t("host")}
-          <select name="host" value={host} onChange={(e) => setHost(e.target.value)}>
-            {EXTERNAL_HOSTS.map((h) => (
-              <option key={h} value={h}>
-                {h}
-              </option>
-            ))}
-          </select>
+        <h3>{t("addTitle")}</h3>
+        <label className="field short">
+          <span>{t("host")}</span>
+          <span className="sel wide">
+            <select name="host" value={host} onChange={(e) => setHost(e.target.value)}>
+              {EXTERNAL_HOSTS.map((h) => (
+                <option key={h} value={h}>
+                  {h}
+                </option>
+              ))}
+            </select>
+            <Icon name="down" size={13} />
+          </span>
         </label>
-        <label>
-          {t("username")}
-          <input name="username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" required maxLength={200} />
+        <label className="field short">
+          <span>{t("username")}</span>
+          <input type="text" className="mono" name="username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" required maxLength={200} />
         </label>
-        <label>
-          {t("token")}
-          <input name="token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} {...form.invalid} />
+        <label className="field">
+          <span>{t("token")}</span>
+          <input type="password" className="input mono" name="token" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} {...form.invalid} />
+          <span className="desc">{t("tokenHint")}</span>
         </label>
-        <p className="muted" style={{ fontSize: ".9rem" }}>
-          {t("tokenHint")}
-        </p>
-        <label>
-          {t("label")}
-          <input name="label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={100} />
-        </label>
-        <div className="row">
-          <button className="btn primary" type="submit" disabled={busy || !username || !token} aria-busy={busy || undefined}>
-            {t("add")}
-          </button>
-        </div>
         {form.alert}
+        <label className="field short">
+          <span>{t("label")}</span>
+          <input type="text" name="label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("labelPlaceholder")} maxLength={100} />
+        </label>
+        <div className="formrow">
+          <SubmitButton label={t("add")} busyLabel={t("saving")} loading={t("loading")} busy={busy} disabled={!username || !token} />
+        </div>
       </form>
     </>
   );

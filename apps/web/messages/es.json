@@ -9,10 +9,30 @@
     "skip": "Saltar al contenido"
   },
   "Landing": {
-    "tagline": "Conocimiento que cualquier modelo puede leer y ninguno posee.",
-    "lede": "Tus brains como repositorios: la evidencia, lo que se derivó de ella, quién la firmó, qué cambió.",
+    "lede": "Lo que sabés, listo para compartir.",
     "signIn": "Iniciar sesión",
-    "signUp": "Crear una cuenta"
+    "signUp": "Crear una cuenta",
+    "title": "Brain as a service.",
+    "beats": {
+      "gather": {
+        "title": "Juntalo.",
+        "say": "Tus apuntes, tus documentos y tus fuentes, en un brain.",
+        "alt": "Una mujer mira hacia abajo con el ceño fruncido, grabada en líneas"
+      },
+      "share": {
+        "title": "Compartilo.",
+        "say": "Con una persona, con tu equipo o con todos. Vos elegís.",
+        "alt": "Un rostro que grita sobre un escudo redondo, grabado en líneas"
+      },
+      "check": {
+        "title": "Comprobalo.",
+        "say": "Cada dato muestra de dónde salió.",
+        "alt": "Una mano guía a otra hasta tocar una herida, grabadas en líneas"
+      }
+    },
+    "close": "Publicá tu primer brain.",
+    "baas": "BaaS · Brain as a service",
+    "credits": "Láminas: Gustave Doré, 1868, y grabados a partir de Caravaggio. Dominio público."
   },
   "Onboarding": {
     "title": "Elegí tu handle",
@@ -27,20 +47,26 @@
     "pattern": "Minúsculas, dígitos y separadores simples . _ -.",
     "confirm": "Elegir este handle",
     "back": "Volver",
-    "failed": "No funcionó. Probá de nuevo."
+    "failed": "No funcionó. Probá de nuevo.",
+    "loading": "Cargando",
+    "saving": "Guardando…"
   },
   "Projects": {
     "title": "Proyectos",
     "lede": "Sesión iniciada como {handle}. Un proyecto agrupa brains; cada brain es un repositorio en el registry.",
     "emptyTitle": "Todavía no hay proyectos",
     "emptyBody": "Creá un proyecto, registrá un brain y hacé push desde la CLI.",
-    "you": "Vos",
     "account": "Cuenta",
     "keys": "Claves SSH",
     "tokens": "Tokens de acceso",
     "newProject": "Proyecto nuevo",
-    "brains": "brains",
-    "noBrains": "Todavía no hay brains registrados."
+    "brains": "{n, plural, one {# brain} other {# brains}}",
+    "noBrains": "Todavía no hay brains registrados.",
+    "handle": "handle",
+    "namespace": "namespace",
+    "keysNote": "Las claves públicas con las que firmás snapshots.",
+    "tokensNote": "Lo que la CLI de vitruvio presenta al registry como contraseña.",
+    "noDescription": "Sin descripción"
   },
   "Settings": {
     "title": "Configuración",
@@ -51,7 +77,7 @@
   "Keys": {
     "heading": "Claves SSH",
     "lede": "Las claves públicas con las que firmás snapshots. Cuando un trust root o una firma nombra una de ellas, la página dice @vos.",
-    "loading": "Cargando…",
+    "loading": "Cargando",
     "none": "Todavía no hay claves.",
     "remove": "Quitar",
     "addTitle": "Agregar una clave",
@@ -60,12 +86,16 @@
     "add": "Agregar clave",
     "importGithub": "Importar desde GitHub ({login})",
     "imported": "Importadas {added} de {login}; {skipped} ya registradas.",
-    "failed": "No funcionó."
+    "failed": "No funcionó.",
+    "verified": "verificada",
+    "titlePlaceholder": "laptop",
+    "publicKeyPlaceholder": "ssh-ed25519 AAAA… vos@host",
+    "adding": "Agregando…"
   },
   "Tokens": {
     "heading": "Tokens de acceso",
     "lede": "Lo que la CLI de vitruvio presenta al registry como contraseña. Un token se muestra una sola vez.",
-    "loading": "Cargando…",
+    "loading": "Cargando",
     "none": "Todavía no hay tokens.",
     "onceLabel": "Tu token nuevo",
     "onceHint": "Copialo ahora; no se vuelve a mostrar. Después iniciá sesión en la CLI:",
@@ -78,9 +108,12 @@
     "newTitle": "Token nuevo",
     "name": "Nombre",
     "namePlaceholder": "laptop",
-    "writeScope": "Permitir push (registry:write)",
+    "writeScope": "Permitir push",
     "create": "Crear token",
-    "failed": "No funcionó."
+    "failed": "No funcionó.",
+    "creating": "Creando…",
+    "tokenWhat": "el token",
+    "loginWhat": "el comando de login"
   },
   "Common": {
     "copy": "Copiar",
@@ -95,7 +128,10 @@
     "name": "Nombre",
     "description": "Descripción",
     "create": "Crear proyecto",
-    "failed": "No funcionó."
+    "failed": "No funcionó.",
+    "cancel": "Cancelar",
+    "creating": "Creando…",
+    "loading": "Cargando"
   },
   "NewBrain": {
     "title": "Registrar un brain",
@@ -103,16 +139,24 @@
     "rule": "El repositorio al que la CLI hace push:",
     "description": "Descripción",
     "visibility": "Visibilidad",
-    "private": "privado: miembros del proyecto",
-    "public": "público: cualquiera puede hacer pull",
+    "private": "privado",
+    "public": "público",
     "create": "Registrar brain",
-    "failed": "No funcionó."
+    "failed": "No funcionó.",
+    "privateNote": "miembros del proyecto",
+    "publicNote": "cualquiera puede hacer pull",
+    "slugPlaceholder": "algebra",
+    "creating": "Registrando…",
+    "loading": "Cargando"
   },
   "Project": {
     "brains": "Brains",
-    "brainsCount": "brains",
+    "brainsCount": "{n, plural, one {# brain} other {# brains}}",
     "noBrains": "Todavía no hay brains registrados.",
-    "registry": "Repositorios"
+    "registry": "Repositorios",
+    "add": "Sumar un brain",
+    "addNew": "Registrar uno nuevo",
+    "addLink": "Linkear uno externo"
   },
   "Members": {
     "title": "Miembros",
@@ -125,7 +169,8 @@
     "handle": "Handle",
     "role": "Rol",
     "add": "Agregar",
-    "failed": "No funcionó."
+    "failed": "No funcionó.",
+    "handlePlaceholder": "handle"
   },
   "Brain": {
     "tabs": {
@@ -195,10 +240,10 @@
     "keysInForce": "Claves vigentes",
     "fingerprint": "Fingerprint",
     "subject": "Subject",
-    "since": "desde",
+    "since": "desde rev.",
     "active": "activa",
     "retired": "retirada desde",
-    "claimedScopes": "declarados",
+    "claimedScopes": "claimed scopes",
     "outcome": "resultado",
     "notInTrustRoot": "fuera del trust root",
     "otherSignatures": "firmas sobre otros snapshots",
@@ -250,7 +295,30 @@
     "pushCommand": "el comando de push",
     "trustHolds": "el trust root contiene {keys}",
     "claimedKey": "{who} (claimed)",
-    "unsignedMark": "sin firmar"
+    "unsignedMark": "sin firmar",
+    "install": "Instalar",
+    "installHint": "Copiá el comando y corrélo donde quieras leer este brain.",
+    "activity": "Actividad",
+    "about": "Acerca de",
+    "project": "proyecto",
+    "composition": "Composición",
+    "compositionLabel": "Bloques por módulo",
+    "modulesCount": "{n, plural, one {# módulo} other {# módulos}}",
+    "blocksInHead": "{n, plural, one {# bloque} other {# bloques}} en el head",
+    "trustKeys": "Claves",
+    "trustKeysInForce": "{n, plural, one {# vigente} other {# vigentes}}",
+    "trustStatus": "estado",
+    "trustKey": "Clave",
+    "heldScopes": "held scopes",
+    "trustRequiredScopes": "required scopes",
+    "trustAttribution": "Attribution",
+    "trustAttributionLede": "Actores nombrados en provenance, comparados con los subjects de las claves que firmaron.",
+    "trustVerified": "verificado",
+    "trustAsserted": "asserted",
+    "trustLegacy": "legacy",
+    "historyAssistedBy": "asistido por {who}",
+    "blocksN": "{n, plural, one {# bloque} other {# bloques}}",
+    "snapshotsN": "{n, plural, one {# snapshot} other {# snapshots}}"
   },
   "BrainSettings": {
     "title": "Configuración",
@@ -265,12 +333,18 @@
     "save": "Guardar",
     "sync": "Releer el registry",
     "saved": "Guardado.",
-    "synced": "Índice actualizado: {tag} está {state}.",
-    "syncedEmpty": "Índice actualizado: todavía no hay nada publicado.",
+    "synced": "{tag} está {state}.",
+    "syncedEmpty": "Todavía no hay nada publicado.",
     "failed": "No funcionó.",
     "publish": "Publicar desde la CLI",
     "publishHint": "Iniciá sesión una vez con un token de acceso y hacé push. La página se actualiza cuando el registry reporta el push.",
-    "publishExternal": "Este brain vive en {host}. Los pushes siguen yendo ahí con tu propia CLI; empireo solo lee. Releé el registry después de un push: ese registry no le avisa a empireo."
+    "publishExternal": "Este brain vive en {host}. Los pushes siguen yendo ahí con tu propia CLI; empireo solo lee. Releé el registry después de un push: ese registry no le avisa a empireo.",
+    "publicNote": "cualquiera puede hacer pull",
+    "privateNote": "miembros del proyecto",
+    "syncedTitle": "Índice actualizado",
+    "loading": "Cargando",
+    "saving": "Guardando…",
+    "syncing": "Releyendo…"
   },
   "Install": {
     "installing": "Instalando el head para leerlo en profundidad…",
@@ -279,30 +353,35 @@
     "failed": "La instalación falló",
     "retry": "Reintentar",
     "noteTitle": "Todavía no instalado",
-    "noteBody": "Bloques, catálogo y búsqueda leen de una copia instalada. La fila bajo las pestañas muestra la instalación; la página se actualiza cuando está lista.",
-    "noteFailed": "La instalación falló. Reintentá desde la fila bajo las pestañas.",
+    "noteBody": "Bloques, catálogo y búsqueda leen de una copia instalada. La página se actualiza cuando está lista.",
+    "noteFailed": "La instalación falló. Reintentá desde el aviso de arriba.",
     "failedUnknown": "La instalación falló y el registry no dio motivo. Reintentá, o releé el brain desde Configuración."
   },
   "Modules": {
     "filter": "Filtrar por título, detalle, origen o id",
-    "showing": "Mostrando",
-    "of": "de",
     "prev": "Anterior",
     "next": "Siguiente",
     "title": "Título",
-    "kind": "Kind",
-    "media": "Media",
-    "origin": "Origen",
-    "author": "Autor",
-    "identity": "Identidad",
+    "kind": "kind",
+    "media": "media",
+    "author": "autor",
     "verified": "verificado",
     "claimed": "declarado",
     "untitled": "sin título",
     "kinds": "Kinds de esta página",
-    "ofRows": "El conteo es de esta página de {n} filas, no del módulo entero."
+    "ofRows": "El conteo es de esta página de {n} filas, no del módulo entero.",
+    "range": "{from}–{to} de {total}",
+    "size": "tamaño",
+    "subject": "subject",
+    "evidence": "evidencia",
+    "evidenceShort": "{n} evid.",
+    "id": "id",
+    "blocksCount": "{n, plural, one {# bloque} other {# bloques}}",
+    "sortedById": "ordenados por id",
+    "none": "Ningún bloque coincide con el filtro."
   },
   "Block": {
-    "statement": "Enunciado",
+    "statement": "Statement",
     "source": "Fuente",
     "openSource": "Abrir la fuente",
     "downloadSource": "Descargar",
@@ -310,48 +389,55 @@
     "tooLargeBare": "Es demasiado grande para mostrarlo acá.",
     "cannotShow": "No se puede mostrar acá.",
     "cites": "Cita",
-    "raw": "Bloque crudo (JSON)",
+    "raw": "Bloque crudo",
     "provenance": "Provenance",
-    "record": "registro",
     "derivedFrom": "derivado de",
-    "verdict": "veredicto",
-    "checks": "checks",
     "task": "task",
     "assisted": "asistido por",
     "membership": "Pertenencia",
-    "membershipText": "Cada bloque coincide con el hash de su id y vive bajo el Merkle root de su módulo; la integridad se recalculó al instalar."
+    "membershipText": "Cada bloque coincide con el hash de su id y vive bajo el Merkle root de su módulo; la integridad se recalculó al instalar.",
+    "payload": "Payload",
+    "blob": "blob"
   },
   "Catalog": {
     "schemes": "Schemes",
     "lede": "Las clasificaciones son bloques semánticos: un scheme declara un eje, una class es un nodo y un placement archiva una fuente canónica. Reorganizar no mueve evidencia.",
-    "classes": "classes",
-    "sources": "fuentes",
     "unclassified": "Sin clasificar",
     "source": "Fuente",
-    "media": "medio",
+    "media": "media",
     "size": "tamaño",
-    "pick": "Elegí una class"
+    "pick": "Elegí una class",
+    "id": "id",
+    "sourcesCount": "{n, plural, one {# fuente} other {# fuentes}}",
+    "classesCount": "{n, plural, one {# class} other {# classes}}"
   },
   "Search": {
     "openEvidence": "Abrir evidencia",
     "title": "Buscar",
     "placeholder": "Buscar en este brain",
     "lede": "La búsqueda responde con evidencia: cada resultado trae las fuentes canónicas en las que se apoya y si verificó contra los roots de los módulos.",
-    "results": "resultados",
     "allVerified": "todo verificado",
     "notAllVerified": "no todo verificado",
     "none": "Nada coincidió.",
     "verified": "verificado",
     "unverified": "sin verificar",
-    "sources": "fuentes",
-    "verifiedAgainst": "Verificado contra"
+    "verifiedAgainst": "Verificado contra",
+    "placeholderIn": "Buscar en {brain}",
+    "resultsCount": "{n, plural, one {# resultado} other {# resultados}}",
+    "sourcesCount": "{n, plural, one {# fuente} other {# fuentes}}",
+    "score": "score",
+    "how": "Cómo responde",
+    "plan": "Plan",
+    "intent": "intent",
+    "signature": "signature",
+    "heading": "Resultados de «{q}»"
   },
   "Registries": {
     "heading": "Registries externos",
     "lede": "Tokens de lectura para brains que linkeás desde Docker Hub o GHCR. Guardados cifrados, ofrecidos solo al host para el que se guardaron. Los repositorios públicos se leen sin token, dentro del límite anónimo del registry.",
     "none": "Todavía no hay credenciales.",
     "lastUsed": "usada",
-    "usedBy": "{n} brains linkeados",
+    "usedBy": "{n, plural, one {# brain linkeado} other {# brains linkeados}}",
     "remove": "Quitar",
     "addTitle": "Agregar una credencial",
     "host": "Registry",
@@ -360,7 +446,10 @@
     "tokenHint": "Un access token de solo lectura de ese registry, nunca tu contraseña. No se muestra en ningún lado después de guardarlo.",
     "label": "Etiqueta",
     "add": "Guardar credencial",
-    "failed": "No funcionó."
+    "failed": "No funcionó.",
+    "labelPlaceholder": "docker hub",
+    "saving": "Guardando…",
+    "loading": "Cargando"
   },
   "LinkBrain": {
     "title": "Linkear un brain externo",
@@ -368,13 +457,17 @@
     "repository": "Repositorio",
     "slug": "Slug",
     "visibility": "Visibilidad",
-    "private": "privado: miembros del proyecto",
-    "public": "público: cualquiera lo ve",
+    "private": "privado",
+    "public": "público",
     "credential": "Credencial",
     "anonymous": "lectura anónima",
     "credentialHint": "Solo se ofrecen credenciales guardadas para este host. Agregá una en Configuración · Registries.",
     "link": "Linkear brain",
-    "failed": "No funcionó."
+    "failed": "No funcionó.",
+    "privateNote": "miembros del proyecto",
+    "publicNote": "cualquiera lo ve",
+    "linking": "Linkeando…",
+    "loading": "Cargando"
   },
   "Proposals": {
     "title": "Proposals",
@@ -410,20 +503,20 @@
     "signedBy": "firmado por",
     "stance": "juzgado como oferta: una clave no listada queda identificada, no es suplantación",
     "unsignedOffered": "sin firma sobre el snapshot ofrecido: identificado solo por su historia",
-    "diff": "Cambios por módulo",
-    "addedByThem": "agregados por ellos",
-    "addedByUs": "agregados por nosotros",
+    "diff": "Qué cambia",
+    "addedByThem": "+ ellos",
+    "addedByUs": "+ nosotros",
     "removed": "quitados",
-    "verdicts": "Veredictos, bloque a bloque",
+    "verdicts": "Veredicto por bloque",
     "verdict": "veredicto",
     "issue": "problema",
     "conflictsWith": "contradice a",
-    "strategy": "Qué conserva cada estrategia",
-    "snapshotsKept": "conserva sus snapshots",
-    "theirSig": "sobrevive su firma",
+    "strategy": "Estrategia",
+    "snapshotsKept": "conserva snapshots",
+    "theirSig": "conserva su firma",
     "yes": "sí",
     "no": "no",
-    "mergeCli": "Mergear desde la CLI",
+    "mergeCli": "Merge desde la CLI",
     "mergeText": "empireo nunca firma por vos. Fetch, plan, merge y push desde tu máquina; esta página se cierra sola cuando el head contiene el snapshot ofrecido.",
     "offered": "Snapshot ofrecido",
     "ancestor": "ancestro común",
@@ -437,7 +530,17 @@
     "owner": "owner",
     "contributor": "contribuidor",
     "replan": "Re-planificar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "mergeCommands": "los comandos de merge",
+    "block": "Bloque",
+    "strategyCol": "strategy",
+    "parentsCol": "parents",
+    "branch": "branch",
+    "sourcePlaceholder": "empireo.sh/vos/proyecto-brain",
+    "loading": "Cargando",
+    "opening": "Abriendo…",
+    "replanning": "Planificando…",
+    "closing": "Cerrando…"
   },
   "Glossary": {
     "title": "Glosario",
@@ -455,33 +558,45 @@
     }
   },
   "AppError": {
-    "runningHead": "DITE",
     "title": "No se pudo leer esta página",
     "body": "empireo no pudo terminar de leer esta página. No se cambió nada. Probá de nuevo en un momento.",
     "retry": "Reintentar",
     "projects": "Tus proyectos"
   },
   "NotFound": {
-    "runningHead": "SELVA",
     "title": "Esta página no está",
     "body": "Esa dirección no corresponde a un proyecto ni a un brain. Puede haber cambiado de nombre, o nunca se publicó.",
     "retry": "Reintentar",
     "projects": "Tus proyectos"
   },
   "BrainError": {
-    "runningHead": "STIGIA",
     "title": "No se pudo leer este brain",
     "body": "El registry o la API de empireo fallaron al leerlo. No se cambió nada; el brain sigue como se publicó. Probá de nuevo en un momento.",
     "ref": "Referencia {digest}",
     "retry": "Reintentar",
     "projects": "Tus proyectos"
   },
-  "Motif": {
-    "rings": "Anillos de luz",
-    "folio": "Un folio abierto",
-    "sun": "Un sol de rayos tallados",
-    "barque": "Una barca con dos figuras",
-    "flags": "Tres banderas rojas",
-    "key": "Una llave"
+  "Command": {
+    "title": "Buscar",
+    "trigger": "Buscar en empireo",
+    "placeholder": "Buscar brains o acciones",
+    "none": "Nada coincide.",
+    "brains": "Brains",
+    "inBrain": "En {brain}",
+    "actions": "Acciones",
+    "projects": "Tus proyectos",
+    "newProject": "Proyecto nuevo",
+    "settings": "Configuración de la cuenta",
+    "move": "moverse",
+    "open": "abrir",
+    "close": "cerrar"
+  },
+  "Auth": {
+    "signIn": "Iniciar sesión",
+    "signUp": "Crear una cuenta",
+    "signInLede": "Entrá a tus proyectos y a los brains que publicaste.",
+    "signUpLede": "Elegís un handle y publicás tu primer brain.",
+    "noAccount": "¿No tenés cuenta?",
+    "haveAccount": "¿Ya tenés cuenta?"
   }
 }

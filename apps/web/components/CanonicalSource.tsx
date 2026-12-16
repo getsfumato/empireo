@@ -4,7 +4,7 @@ import type { SourceMode } from "@/lib/source";
 
 import { Icon } from "./Icon";
 
-/** The canonical blob in the text column. Markdown stays characters: nothing here parses it. */
+/** The canonical blob in its reading box. Markdown stays characters: nothing here parses it. */
 export function CanonicalSource({
   mode,
   href,
@@ -18,19 +18,31 @@ export function CanonicalSource({
   alt: string;
   fallback: string;
 }) {
-  if (mode === "text" && text !== null) return <pre className="source-view">{text}</pre>;
+  if (mode === "text" && text !== null) {
+    return (
+      <div className="box source">
+        <pre className="sourceview">{text}</pre>
+      </div>
+    );
+  }
   if (mode === "image") {
-    // The bytes are the brain's blob. next/image would rewrite that URL.
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className="source-image" src={href} alt={alt} />;
+    return (
+      <div className="box source">
+        {/* The bytes are the brain's blob. next/image would rewrite that URL. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={href} alt={alt} />
+      </div>
+    );
   }
   if (mode === "pdf") {
     return (
-      <object className="source-pdf" data={href} type="application/pdf" aria-label={alt}>
-        <a href={href} target="_blank" rel="noopener">
-          {fallback}
-        </a>
-      </object>
+      <div className="box source">
+        <object data={href} type="application/pdf" aria-label={alt}>
+          <a href={href} target="_blank" rel="noopener">
+            {fallback}
+          </a>
+        </object>
+      </div>
     );
   }
   return null;
@@ -60,24 +72,25 @@ export function CanonicalReading({
 }) {
   const download = mode === "file";
   return (
-    <div className="canonical">
+    <>
       <div className="cite">
-        <span className="ico">
-          <Icon name={mediaType.toLowerCase().startsWith("image/") ? "img" : "doc"} />
-        </span>
-        <div>
-          {fileNote ? <span className="muted note">{fileNote}</span> : null}
-          <a href={href} {...(download ? { download: "" } : { target: "_blank", rel: "noopener" })}>
-            {openLabel}
-          </a>{" "}
-          <span className="muted">
-            · {mediaType}
-            {detail}
+        <Icon name="doc" size={20} />
+        <span>
+          {fileNote ? <span className="note">{fileNote}</span> : null}
+          <span>
+            <a className="more" href={href} {...(download ? { download: "" } : { target: "_blank", rel: "noopener" })}>
+              {openLabel}
+              <Icon name={download ? "download" : "right"} size={13} />
+            </a>{" "}
+            <span className="muted">
+              {mediaType}
+              {detail}
+            </span>
           </span>
           {blob}
-        </div>
+        </span>
       </div>
       <CanonicalSource mode={mode} href={href} text={text} alt={alt} fallback={openLabel} />
-    </div>
+    </>
   );
 }

@@ -9,8 +9,12 @@ import { stateKey } from "@/lib/stamps";
 
 import { authKind, Chip } from "./Chip";
 import { Digest } from "./Digest";
+import { Icon } from "./Icon";
 
-/** One page of the chain, newest first. Newer moves towards the head; Older moves towards genesis. */
+const names = (list: SnapshotOut["actors"]) => (list ?? []).map((a) => (typeof a === "object" && a && "id" in a ? String(a.id) : String(a))).join(", ");
+
+/** One page of the chain, newest first, drawn as a rail. Newer moves towards the head; Older moves towards genesis.
+ * Integrity and authenticity are two chips, never one. */
 export function HistoryRail({
   rows,
   headDigest,
@@ -39,85 +43,99 @@ export function HistoryRail({
 
   const pager = () =>
     !hasNewer && !hasOlder ? null : (
-      <nav className="pager" aria-label={t("historyPages")}>
-        {hasNewer ? (
-          <Link className="btn sm" href={historyHref(base, Math.max(0, offset - pageSize))} aria-label={t("historyNewerWhere", { from: newerFrom, to: offset })}>
-            {t("historyNewer")}
-          </Link>
-        ) : null}
-        <span>{historyCount !== null ? t("historyRange", { from, to, count: historyCount }) : t("historyWindow", { from, to })}</span>
-        {hasOlder ? (
-          <Link className="btn sm" href={historyHref(base, olderOffset)} aria-label={t("historyOlderWhere", { from: olderOffset + 1, to: olderTo })}>
-            {t("historyOlder")}
-          </Link>
-        ) : null}
-      </nav>
+      <div className="toolbar">
+        <nav className="pager" aria-label={t("historyPages")}>
+          <span>{historyCount !== null ? t("historyRange", { from, to, count: historyCount }) : t("historyWindow", { from, to })}</span>
+          {hasNewer ? (
+            <Link className="btn sm sq" href={historyHref(base, Math.max(0, offset - pageSize))} aria-label={t("historyNewerWhere", { from: newerFrom, to: offset })} title={t("historyNewer")}>
+              <Icon name="left" size={14} />
+            </Link>
+          ) : (
+            <button className="btn sm sq" type="button" aria-label={t("historyNewer")} disabled>
+              <Icon name="left" size={14} />
+            </button>
+          )}
+          {hasOlder ? (
+            <Link className="btn sm sq" href={historyHref(base, olderOffset)} aria-label={t("historyOlderWhere", { from: olderOffset + 1, to: olderTo })} title={t("historyOlder")}>
+              <Icon name="right" size={14} />
+            </Link>
+          ) : (
+            <button className="btn sm sq" type="button" aria-label={t("historyOlder")} disabled>
+              <Icon name="right" size={14} />
+            </button>
+          )}
+        </nav>
+      </div>
     );
 
   return (
     <>
       {pager()}
-      <div className="rail">
+      <ul className="hist rise">
         {rows.map((s, i) => {
+          const isHead = s.digest === headDigest;
           const gov = i + 1 < rows.length && s.trust_root_digest && s.trust_root_digest !== rows[i + 1].trust_root_digest;
+          const who = names(s.actors);
+          const assisted = names(s.assisted_by);
           return (
-            <div key={s.digest} className="slot">
-              <div className={`dot ${s.digest === headDigest ? "head" : gov ? "gov" : ""}`} />
-              <div className="row" id={snapshotAnchor(s.digest)}>
-                <div className="line">
-                  <Digest value={s.digest} bold />
-                  <span className="muted">{s.created_at ? format.dateTime(new Date(s.created_at), { dateStyle: "medium", timeStyle: "short" }) : "—"}</span>
-                  {authKind(s.authenticity) ? (
-                    <Chip kind={authKind(s.authenticity)}>
-                      <span title={s.authenticity}>{t(`state.${stateKey(s.authenticity)}`)}</span>
-                    </Chip>
-                  ) : null}
-                  {s.digest === headDigest ? <Chip>{t("headMarker")}</Chip> : null}
-                </div>
-                <div className="line">
-                  <span className="muted">
-                    {t("parents")}:{" "}
-                    {s.parents.length === 0
-                      ? t("historyGenesis")
-                      : s.parents.map((p) =>
-                          loaded.has(p) ? (
-                            <span className="parent" key={p}>
-                              <Digest value={p} href={`#${snapshotAnchor(p)}`} />
-                            </span>
-                          ) : (
-                            <span className="parent" key={p}>
-                              <Digest value={p} />
-                              <span>({t("parentFurther")})</span>
-                            </span>
-                          ),
-                        )}
-                  </span>
-                  <span className="muted">
-                    {s.block_count} {t("blocks")}
-                  </span>
-                  {s.actors?.length ? (
-                    <span className="muted anywhere">
-                      {s.actors.map((a) => (typeof a === "object" && a && "id" in a ? String((a as { id: string }).id) : String(a))).join(", ")}
-                    </span>
-                  ) : null}
-                  {s.integrity === false ? (
-                    <Chip kind="bad">
-                      <span title="integrity: false">{t("historyIntegrityFailed")}</span>
-                    </Chip>
-                  ) : null}
-                  {s.labels && Object.keys(s.labels).length ? (
-                    <span className="muted anywhere">
-                      {Object.entries(s.labels)
-                        .map(([k, v]) => `${k}=${v.startsWith("sha256:") ? short(v) + "…" : v}`)
-                        .join(" ")}
-                    </span>
-                  ) : null}
-                </div>
+            <li key={s.digest} id={snapshotAnchor(s.digest)}>
+              <i className={isHead ? "dot head" : gov ? "dot gov" : "dot"} aria-hidden="true" />
+              <div className="l1">
+                <Digest value={s.digest} bold />
+                {isHead ? <Chip>{t("headMarker")}</Chip> : null}
+                {authKind(s.authenticity) ? (
+                  <Chip kind={authKind(s.authenticity)}>
+                    <span title={s.authenticity}>{t(`state.${stateKey(s.authenticity)}`)}</span>
+                  </Chip>
+                ) : null}
+                {s.integrity === true ? (
+                  <Chip kind="ok" icon="check">
+                    <span title="integrity: true">{t("intact")}</span>
+                  </Chip>
+                ) : s.integrity === false ? (
+                  <Chip kind="bad" icon="x">
+                    <span title="integrity: false">{t("historyIntegrityFailed")}</span>
+                  </Chip>
+                ) : null}
+                {s.created_at ? <time dateTime={s.created_at}>{format.dateTime(new Date(s.created_at), { dateStyle: "medium", timeStyle: "short" })}</time> : <time>—</time>}
               </div>
-            </div>
+              <div className="l2">
+                {who ? <span className="wrap">{who}</span> : null}
+                {assisted ? <span className="wrap">{t("historyAssistedBy", { who: assisted })}</span> : null}
+                <span>
+                  {t("blocksN", { n: s.block_count })}
+                </span>
+                <span className="parents">
+                  {t("parents")}
+                  {s.parents.length === 0 ? (
+                    <span>{t("historyGenesis")}</span>
+                  ) : (
+                    s.parents.map((p) =>
+                      loaded.has(p) ? (
+                        <span className="parent" key={p}>
+                          <Digest value={p} n={8} href={`#${snapshotAnchor(p)}`} />
+                        </span>
+                      ) : (
+                        <span className="parent" key={p}>
+                          <Digest value={p} n={8} />
+                          <span>({t("parentFurther")})</span>
+                        </span>
+                      ),
+                    )
+                  )}
+                </span>
+                {s.labels && Object.keys(s.labels).length ? (
+                  <span className="wrap">
+                    {Object.entries(s.labels)
+                      .map(([k, v]) => `${k}=${v.startsWith("sha256:") ? short(v) + "…" : v}`)
+                      .join(" ")}
+                  </span>
+                ) : null}
+              </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
       {pager()}
     </>
   );
