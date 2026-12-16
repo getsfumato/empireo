@@ -17,7 +17,7 @@ from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.reader.cache import ensure_install, get_install, run, service_for
 from empireo_api.brains.reader.media import normalize_media_type, stream_content
-from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
+from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User, release
 from empireo_api.projects.service import require_brain
 
 router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["reader"])
@@ -84,6 +84,8 @@ async def ready_service(
             409,
             {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
         )
+    # Everything a deep read needs from the database is loaded. What follows is the runtime's, and it can be slow.
+    await release(session)
     return await service_for(row)
 
 
@@ -169,13 +171,14 @@ async def content(
         )
     kind = normalize_media_type(media_type)
     filename = re.sub(r"[^A-Za-z0-9._-]+", "_", name or digest.split(":")[1][:16])
+    path, hosted = Path(row.path), target.provider == "hosted"
+    # The body streams after this returns, and the session would otherwise live as long as the download.
+    await release(session)
     header = request.headers.get("range")
     if request.headers.get("if-range", f'"{digest}"') != f'"{digest}"':
         header = None
     try:
-        return await asyncio.to_thread(
-            stream_content, Path(row.path), digest, target.provider == "hosted", header, kind, filename, download
-        )
+        return await asyncio.to_thread(stream_content, path, digest, hosted, header, kind, filename, download)
     except FileNotFoundError as exc:
         raise HTTPException(404, "content unavailable") from exc
     except OSError as exc:

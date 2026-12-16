@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -9,10 +11,12 @@ from boltzmann.store.oci_layout import OciLayoutStore
 from empireo_api.brains.indexer import apply_index
 from empireo_api.brains.reader import cache
 from empireo_api.brains.reader import router as reader_router
-from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
+from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User, get_session
 from empireo_api.settings import settings
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from tests.conftest import TEST_URL
 from tests.test_index import HEAD, result
 from tests.test_projects import onboard
 
@@ -263,6 +267,60 @@ async def test_install_state_and_deep_routes(client, installed):
     assert (await client.get(f"{base}/history?offset=2")).json() == []
     assert len(fake.calls) == seen  # history_count is 2, so the runtime is not asked
     assert (await client.get(f"{base}/history?offset=100001")).status_code == 422
+
+
+def _gated(call, entered: threading.Event, leave: threading.Event):
+    """`call`, held inside the runtime until the test lets it go."""
+
+    def slow(*args, **kwargs):
+        entered.set()
+        leave.wait(10)
+        return call(*args, **kwargs)
+
+    return slow
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body", "slow"),
+    [
+        ("GET", "/modules/semantic/blocks", None, "blocks"),
+        ("GET", f"/blocks/{BLOCK}", None, "resolve"),
+        ("GET", "/catalog", None, "catalog_tree"),
+        ("GET", "/catalog/class?reference=tipo/Ejercicios", None, "catalog_browse"),
+        ("POST", "/search", {"text": "variables"}, "search"),
+        ("GET", "/history", None, "history"),
+        ("GET", f"/content/{BLOB}", None, "stream"),
+    ],
+)
+async def test_a_slow_read_holds_no_database_connection(app, client, installed, monkeypatch, method, path, body, slow):
+    """A pool of one connection: while a reader waits on the runtime, another request still gets it."""
+    fake, alice = installed
+    narrow = create_async_engine(TEST_URL, pool_size=1, max_overflow=0, pool_timeout=2)
+    sessions = async_sessionmaker(narrow, expire_on_commit=False)
+
+    async def the_only_connection():
+        async with sessions() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = the_only_connection
+    entered, leave = threading.Event(), threading.Event()
+    if slow == "stream":
+        monkeypatch.setattr(reader_router, "stream_content", _gated(reader_router.stream_content, entered, leave))
+    else:
+        monkeypatch.setattr(fake, slow, _gated(getattr(fake, slow), entered, leave))
+    base = "/api/b/alice/facultad/simulacion"
+    reading = asyncio.create_task(client.request(method, base + path, json=body, headers=alice))
+    try:
+        while not entered.is_set() and not reading.done():
+            await asyncio.sleep(0.01)
+        assert entered.is_set(), "the read ended before it reached the runtime"
+        assert narrow.pool.checkedout() == 0
+        # the brain page reads the database; with the connection held it would wait two seconds and fail
+        assert (await client.get(base, headers=alice)).status_code == 200
+    finally:
+        leave.set()
+        assert (await reading).status_code == 200
+        await narrow.dispose()
 
 
 async def test_deep_routes_need_an_install(client, auth, session_factory):

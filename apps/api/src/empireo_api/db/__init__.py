@@ -15,7 +15,7 @@ from empireo_api.db.models import (
     TrustRootKey,
     User,
 )
-from empireo_api.db.session import SessionLocal, engine, get_session, make_engine
+from empireo_api.db.session import SessionLocal, engine, get_session, make_engine, release
 
 __all__ = [
     "Base",
@@ -37,4 +37,5 @@ __all__ = [
     "engine",
     "get_session",
     "make_engine",
+    "release",
 ]

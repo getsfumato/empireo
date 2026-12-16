@@ -17,7 +17,7 @@ from empireo_api.brains.clients import RegistryRefused
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import get_install, run, service_for
 from empireo_api.brains.reader.router import InstallOut, install_out
-from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User
+from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User, release
 from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
 from empireo_api.projects.service import brain_summary, head_out, require_brain
 from empireo_api.registry_token.access import role_in
@@ -207,7 +207,9 @@ async def history(
     install = await get_install(session, head.manifest_digest) if head else None
     if install is not None and install.state == "ready":
         # The runtime loads the audit and then keeps `limit` commits from the head. Ask for the window this
-        # page needs and drop the prefix here. vitruvio's history() takes no offset.
+        # page needs and drop the prefix here. vitruvio's history() takes no offset. The audit can take minutes,
+        # and the database is not needed while it runs.
+        await release(session)
         service = await service_for(install)
         data = await run(service, "history", limit=limit + offset)
         out = []
