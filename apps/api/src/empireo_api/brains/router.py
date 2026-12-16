@@ -15,7 +15,8 @@ from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused
 from empireo_api.brains.indexer import IndexLockLost, index_brain
-from empireo_api.brains.reader.cache import get_install, run, service_for
+from empireo_api.brains.reader.cache import get_install, service_for
+from empireo_api.brains.reader.history import window as history_window
 from empireo_api.brains.reader.router import InstallOut, install_out
 from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User, release
 from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
@@ -206,14 +207,12 @@ async def history(
         return []
     install = await get_install(session, head.manifest_digest) if head else None
     if install is not None and install.state == "ready":
-        # The runtime loads the audit and then keeps `limit` commits from the head. Ask for the window this
-        # page needs and drop the prefix here. vitruvio's history() takes no offset. The audit can take minutes,
-        # and the database is not needed while it runs.
+        # The runtime's own history() audits every snapshot before it keeps `limit` of them, minutes on a long
+        # chain. The reader audits this window only and keeps the rows; the database is not needed meanwhile.
         await release(session)
         service = await service_for(install)
-        data = await run(service, "history", limit=limit + offset)
         out = []
-        for c in list(data.get("commits") or [])[offset : offset + limit]:
+        for c in await history_window(install.manifest_digest, service, offset=offset, limit=limit):
             out.append(
                 SnapshotOut(
                     digest=c["digest"],

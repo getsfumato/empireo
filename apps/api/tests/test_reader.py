@@ -10,6 +10,7 @@ from boltzmann.identity.digest import OciDigest
 from boltzmann.store.oci_layout import OciLayoutStore
 from empireo_api.brains.indexer import apply_index
 from empireo_api.brains.reader import cache
+from empireo_api.brains.reader import history as reader_history
 from empireo_api.brains.reader import router as reader_router
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User, get_session
 from empireo_api.settings import settings
@@ -111,9 +112,8 @@ class FakeService:
             "verified_against": {},
         }
 
-    def history(self, *, limit=None):
-        self.calls.append(("history", limit))
-        commits = [
+    def commits(self):
+        return [
             {
                 "digest": HEAD,
                 "parents": [],
@@ -137,7 +137,20 @@ class FakeService:
                 "head": False,
             },
         ]
-        return {"commits": commits if limit is None else commits[:limit]}
+
+
+class FakeAudit:
+    """Stands in for the reader's `Audit`: the fake service's commits, and a record of which were audited."""
+
+    def __init__(self, service: FakeService) -> None:
+        self.service = service
+
+    def order(self):
+        return [c["digest"] for c in self.service.commits()]
+
+    def rows(self, digests, into):
+        self.service.calls.append(("audit", *digests))
+        into.update({c["digest"]: c for c in self.service.commits() if c["digest"] in digests})
 
 
 @pytest.fixture
@@ -177,6 +190,8 @@ async def installed(client, auth, session_factory, monkeypatch, tmp_path):
 
     monkeypatch.setattr(reader_router, "service_for", fake_service_for)
     monkeypatch.setattr("empireo_api.brains.router.service_for", fake_service_for)
+    monkeypatch.setattr(reader_history, "Audit", FakeAudit)
+    monkeypatch.setattr(reader_history, "_kept", {})  # every test installs the same manifest digest
     return fake, alice
 
 
@@ -255,17 +270,22 @@ async def test_install_state_and_deep_routes(client, installed):
         and fake.calls[-1] == ("search", "variables", ["semantic"], 5)
     )
 
+    newest = (await client.get(f"{base}/history?limit=1")).json()
+    assert len(newest) == 1 and newest[0]["digest"] == HEAD and newest[0]["head"] is True
+    assert fake.calls[-1] == ("audit", HEAD)  # the window, not the chain
     history = (await client.get(f"{base}/history")).json()
     assert (
         history[0]["source"] == "runtime"
         and history[0]["integrity"] is True
         and history[0]["actors"] == [{"id": "a@b"}]
     )
+    assert fake.calls[-1] == ("audit", "sha256:" + "11" * 32)  # the head was audited once and kept
     later = (await client.get(f"{base}/history?limit=1&offset=1")).json()
     assert len(later) == 1 and later[0]["digest"] != HEAD
     seen = len(fake.calls)
+    assert (await client.get(f"{base}/history")).json() == history
     assert (await client.get(f"{base}/history?offset=2")).json() == []
-    assert len(fake.calls) == seen  # history_count is 2, so the runtime is not asked
+    assert len(fake.calls) == seen  # kept rows are not audited again; past history_count nothing is asked
     assert (await client.get(f"{base}/history?offset=100001")).status_code == 422
 
 
@@ -288,7 +308,7 @@ def _gated(call, entered: threading.Event, leave: threading.Event):
         ("GET", "/catalog", None, "catalog_tree"),
         ("GET", "/catalog/class?reference=tipo/Ejercicios", None, "catalog_browse"),
         ("POST", "/search", {"text": "variables"}, "search"),
-        ("GET", "/history", None, "history"),
+        ("GET", "/history", None, "audit"),
         ("GET", f"/content/{BLOB}", None, "stream"),
     ],
 )
@@ -304,7 +324,9 @@ async def test_a_slow_read_holds_no_database_connection(app, client, installed, 
 
     app.dependency_overrides[get_session] = the_only_connection
     entered, leave = threading.Event(), threading.Event()
-    if slow == "stream":
+    if slow == "audit":
+        monkeypatch.setattr(FakeAudit, "rows", _gated(FakeAudit.rows, entered, leave))
+    elif slow == "stream":
         monkeypatch.setattr(reader_router, "stream_content", _gated(reader_router.stream_content, entered, leave))
     else:
         monkeypatch.setattr(fake, slow, _gated(getattr(fake, slow), entered, leave))

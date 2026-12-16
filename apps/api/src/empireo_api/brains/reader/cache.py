@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from empireo_api.brains.reader import history
 from empireo_api.brains.reader.service import install_root, open_service
 from empireo_api.db import Brain, BrainHead, BrainInstall, SessionLocal
 from empireo_api.db.base import utcnow
@@ -123,6 +124,7 @@ async def run(service: Any, method: str, *args: Any, **kwargs: Any) -> Any:
 
 def forget(manifest_digest: str) -> None:
     _services.pop(manifest_digest, None)
+    history.forget(manifest_digest)
 
 
 def _known_bytes(row: BrainInstall) -> int | None:
