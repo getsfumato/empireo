@@ -1,0 +1,43 @@
+/* ——— plate.css: Doré's rose as a component, shared by the landing and the app. Loaded after ui.css.
+   --rose and --pair are set by the page (plate.py): as data URIs here, because a mask loaded from file:// is
+   blocked as cross-origin; in the app they are plain url(/art/rose.svg). ——— */
+
+/* ——— the plate: Doré's rose as ink, in bands that turn around its light ———
+   Radii are fractions of the plate's width, measured on the scan: the rings part at .10, .19, .245, .32, .375.
+   The innermost band is the fastest and all turn the same way, as in the loader. */
+.plate { --pw: 720px; --cx: 48.94%; --cy: 43.9%; --ink: var(--lit); --f: .5px; position: absolute; width: var(--pw); aspect-ratio: 1000 / 1228; }
+.plate > i { position: absolute; inset: 0; background: var(--ink); transform-origin: var(--cx) var(--cy);
+  mask-image: var(--rose), radial-gradient(circle at var(--cx) var(--cy), transparent calc(var(--pw) * var(--r0) - var(--f)), #000 calc(var(--pw) * var(--r0) + var(--f)), #000 calc(var(--pw) * var(--r1) - var(--f)), transparent calc(var(--pw) * var(--r1) + var(--f)));
+  mask-size: 100% 100%; mask-repeat: no-repeat; mask-composite: intersect; }
+.plate .core { --r0: -1; --r1: .1; }
+.plate .ra { --r0: .1; --r1: .19; --period: 150s; }
+.plate .rb { --r0: .19; --r1: .245; --period: 240s; }
+.plate .rc { --r0: .245; --r1: .32; --period: 400s; }
+.plate .rd { --r0: .32; --r1: .375; --period: 640s; }
+.plate .out { --r0: .375; --r1: 3; opacity: .86; }
+.plate :is(.ra, .rb, .rc, .rd) { animation: plate-turn var(--period) linear infinite; will-change: transform; }
+.screen:not(.live) .plate > i { animation-play-state: paused; }
+@keyframes plate-turn { to { transform: rotate(360deg); } }
+.plate .pair { background: var(--brand); mask: var(--pair) 0 0 / 100% 100% no-repeat; }
+@media (prefers-reduced-motion: reduce) { .plate > i { animation: none; } }
+
+/* ——— the plate inside the app: one image, told in states ———
+   full   the rose, inked and turning (landing, sign-in)
+   void   nothing published yet: the rings as a dashed layout, before any ink
+   lost   nothing at this address: the rose without its centre
+   off    something failed: the plate printed out of register, the second ink slipped
+   While something loads, the mark's orbit loader takes the place of the plate. */
+.plate.void > i:not(.pair) { inset: auto; left: calc(var(--pw) * (.4894 - var(--r1))); top: calc(var(--pw) * (.5391 - var(--r1))); width: calc(var(--pw) * var(--r1) * 2); height: calc(var(--pw) * var(--r1) * 2);
+  background: none; mask: none; border: 1px dashed var(--border-strong); border-radius: 50%; transform-origin: 50% 50%; opacity: 1; }
+.plate.void .out { --r1: .455; }
+.plate.lost :is(.core, .ra, .rb, .rc) { display: none; }
+.plate.off::before { content: ""; position: absolute; inset: 0; background: var(--brand); mask: var(--rose) 0 0 / 100% 100% no-repeat; translate: calc(var(--pw) * .024) calc(var(--pw) * .016); opacity: .62; }
+.plate.off > i { animation: none; will-change: auto; }
+
+/* where it sits */
+.lone .plate { position: relative; --pw: 330px; margin-bottom: calc(var(--pw) * -.06); }
+.lone.inbrain .plate { --pw: 250px; }
+.screen.m .lone .plate { --pw: 250px; }
+.emptystate .plate { position: relative; --pw: 176px; margin: -6px 0 calc(var(--pw) * -.1) -8px; }
+.emptyrow { display: flex; align-items: center; gap: 18px; padding: 18px 20px; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--foreground-veiled); }
+.emptyrow .plate { position: relative; flex: none; --pw: 92px; margin: -4px 0 calc(var(--pw) * -.14); }

@@ -1,0 +1,90 @@
+/* ——— landing.css: the landing and sign-in (phase 6). Loaded after ui.css.
+   All the art is public domain and prepared by art.py: Doré's plate as a vector mask (art/rose.svg) and three
+   paintings by Caravaggio redrawn as line engravings (art/judith.svg, medusa.svg, wound.svg).
+   --rose and --pair are set by the page: here as data URIs, because a mask loaded from file:// is blocked as
+   cross-origin; in the app they are plain url(/art/rose.svg). ——— */
+
+.screen.L { --gut: 96px; background: var(--background); }
+.screen.L.m { --gut: 20px; }
+.L .art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+/* ——— nav ——— */
+.L .nav { position: relative; z-index: 3; display: flex; align-items: center; gap: 22px; height: 72px; padding: 0 var(--gut); }
+.L .nav a:not(.btn, .wordmark) { font-size: 14.5px; color: var(--foreground-veiled); }
+.L .nav a:not(.btn, .wordmark):hover { color: var(--foreground); }
+.L.m .nav { height: 56px; gap: 14px; }
+
+/* ——— hero ——— */
+.L .hero { position: relative; margin-top: -72px; padding: 72px var(--gut) 0; height: 860px; display: grid; align-content: center; }
+.L .hero .copy { position: relative; z-index: 2; width: 560px; padding-bottom: 28px; }
+.L .tag { font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); font-size: 96px; line-height: .92; letter-spacing: -.016em; text-wrap: balance; }
+.L .hero .lede { margin-top: 26px; max-width: 30ch; font-size: 26px; line-height: 1.4; color: var(--foreground-veiled); text-wrap: pretty; }
+.L .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.L .hero .plate { left: 648px; top: 26px; }
+
+.L.m .hero { margin-top: -56px; padding: 56px var(--gut) 48px; height: auto; display: block; }
+.L.m .hero .copy { width: auto; padding: 0; margin-top: 492px; }
+.L.m .tag { font-size: 60px; }
+.L.m .hero .lede { margin-top: 18px; font-size: 20px; }
+.L.m .cta { flex-direction: column; margin-top: 28px; }
+.L.m .cta .btn { justify-content: center; height: 48px; }
+.L.m .hero .plate { --pw: 440px; left: -25px; top: 30px; }
+
+/* ——— three things it does, each beside an engraving, alternating sides ——— */
+.L .beats { padding: 24px var(--gut) 0; }
+.L .beat { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0 72px; min-height: 620px; }
+.L .beat .fig { margin: 0; display: grid; justify-items: center; }
+.L .beat .fig img { display: block; width: auto; height: 560px; max-width: 100%; }
+.L .beat:nth-child(even) .fig { order: 2; }
+.L .beat .title { color: var(--foreground); font-size: 92px; line-height: .94; }
+.L .beat .say { margin-top: 18px; max-width: 26ch; font-size: 21px; line-height: 1.45; color: var(--foreground-veiled); text-wrap: pretty; }
+.L.m .beats { padding-top: 32px; }
+.L.m .beat { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 28px 0 36px; }
+.L.m .beat .fig { order: 0; justify-items: start; margin-left: -12px; }
+.L.m .beat .fig img { height: 330px; }
+.L.m .beat .title { margin-top: 8px; font-size: 54px; }
+.L.m .beat .say { margin-top: 14px; font-size: 17.5px; }
+
+/* the close: the rose again, rising from below */
+.L .close { position: relative; margin-top: 96px; height: 640px; padding: 0 var(--gut); display: grid; align-content: start; justify-items: center; text-align: center; border-top: 1px solid var(--border); }
+.L .close .title { position: relative; z-index: 2; margin-top: 84px; color: var(--foreground); font-size: 64px; max-width: 16ch; }
+.L .close .cta { position: relative; z-index: 2; justify-content: center; }
+.L .close .plate { --pw: 1180px; left: 50%; top: 262px; translate: -48.94% 0; }
+.L .close .plate .pair { display: none; }
+.L .close .plate > i { animation: none; will-change: auto; }
+.L.m .close { margin-top: 56px; height: 470px; }
+.L.m .close .title { margin-top: 56px; font-size: 40px; }
+.L.m .close .cta { width: 100%; }
+.L.m .close .plate { --pw: 560px; top: 300px; }
+
+.L .foot { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 20px var(--gut) 24px; border-top: 1px solid var(--border); background: var(--background); font-size: 13.5px; color: var(--muted-foreground); }
+.L .foot .lockup-d { --mk: 22px; }
+.L .foot a:hover { color: var(--foreground); }
+
+/* ——— the engravings on their own, to judge each one ——— */
+.L.sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; padding: 56px var(--gut) 48px; }
+.L.sheet figure { margin: 0; }
+.L.sheet img { display: block; width: 100%; height: 520px; object-fit: contain; }
+.L.sheet figcaption { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; line-height: 1.5; color: var(--muted-foreground); }
+.L.sheet figcaption b { display: block; color: var(--foreground); font-weight: 600; }
+
+/* ——— sign-in ——— */
+.L.signin { display: grid; grid-template-columns: 1fr 1fr; min-height: 760px; }
+.L.signin .side { position: relative; overflow: hidden; border-right: 1px solid var(--border); }
+.L.signin .side .wordmark { position: absolute; z-index: 2; left: 48px; top: 26px; }
+.L.signin .side .plate { --pw: 700px; left: 50%; top: 50%; translate: -48.94% -43.9%; }
+.L.signin .door { display: grid; align-content: center; justify-items: center; padding: 48px; }
+.L .clerk { width: min(380px, 100%); }
+.L .clerk h1 { font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); font-size: 40px; line-height: 1; letter-spacing: var(--display-track); }
+.L .clerk > p { margin-top: 10px; color: var(--foreground-veiled); }
+.L .clerk .form { margin-top: 28px; }
+.L .clerk .btn { width: 100%; justify-content: center; }
+.L .clerk .alt { margin-top: 22px; font-size: 14.5px; color: var(--muted-foreground); }
+.L .clerk .alt a { color: var(--link); }
+.L.signin.m { grid-template-columns: 1fr; min-height: 0; }
+.L.signin.m .side { height: 250px; border-right: 0; border-bottom: 1px solid var(--border); }
+.L.signin.m .side .wordmark { left: 20px; top: 16px; }
+.L.signin.m .side::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 72px; background: linear-gradient(var(--background) 30%, transparent); }
+.L.signin.m .side .plate { --pw: 520px; translate: -48.94% -36%; }
+.L.signin.m .door { padding: 36px 20px 48px; }
+.L.signin.m .clerk h1 { font-size: 34px; }

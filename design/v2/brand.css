@@ -1,0 +1,57 @@
+
+/* ——— brand.css: the Diez mark in pages, and the brand sheet ——— */
+.mk { display: block; flex: none; color: var(--foreground); }
+.lockup-d { --mk: 30px; display: inline-flex; align-items: flex-end; gap: calc(var(--mk) * .165); line-height: 1; }
+.lockup-d .mk { width: var(--mk); height: var(--mk); margin-bottom: calc(var(--mk) * -.132); }
+.lockup-d .wm { font-family: var(--font-display); font-size: calc(var(--mk) * .7); font-weight: 800; font-stretch: 66%; line-height: .74; letter-spacing: .035em; text-transform: uppercase; color: var(--brand); }
+.screen.m .lockup-d, .usebar.m .lockup-d { --mk: 27px; }
+.wordmark { align-items: center; }
+.emptystate .mark { width: 60px; height: 60px; margin: -4px 0 4px -6px; }
+.lone .mark { width: 88px; height: 88px; margin-bottom: 6px; opacity: 1; }
+
+/* the animated mark: brand.ORBIT_CSS is appended after this file */
+
+/* sheet */
+.brandsheet .bs { max-width: 1280px; margin: 0 auto; padding: 0 48px 56px; }
+.brandsheet .bs h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; font-stretch: 76%; line-height: 1.12; letter-spacing: 0; text-transform: none; color: var(--foreground); }
+.brandsheet .bs h2.gap { margin-top: 40px; }
+.brandsheet .bs h2 + .muted { margin: 6px 0 18px; max-width: 58ch; font-size: 15px; line-height: 1.5; }
+.bs.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; }
+.bs.hero-row { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 20px; }
+.stage { display: grid; place-items: center; min-height: 420px; border: 1px solid var(--border); border-radius: var(--radius-2xl); }
+.stage.pad { min-height: 0; padding: 40px; margin-bottom: 12px; justify-items: start; }
+.stage.pad.stacked { justify-items: center; }
+.on-pitch { background: var(--pitch); color: var(--lit); }
+.on-paper { background: var(--lit); color: var(--pitch); }
+.on-red { background: var(--vermilion); }
+.lockup-d.xl { --mk: 124px; }
+.lockup-d.lg { --mk: 66px; }
+.lockup-d.v { flex-direction: column; align-items: center; gap: 18px; }
+.lockup-d.v .mk { width: 88px; height: 88px; margin: 0; }
+.lockup-d.v .wm { font-size: 34px; letter-spacing: .09em; margin-right: -.09em; }
+.construct { display: block; width: 100%; max-width: 520px; color: var(--foreground); background: var(--pitch); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.construct .lattice line { stroke: var(--cinder); stroke-width: 1; }
+.construct .bbox { fill: none; stroke: var(--ash); stroke-width: 1; }
+.construct .clear { fill: none; stroke: var(--ash); stroke-width: 1; stroke-dasharray: 4 5; }
+.construct .dim { fill: none; stroke: var(--verdigris-lit); stroke-width: 1.5; }
+.construct text { font: 400 14px/1 var(--font-mono); fill: var(--foreground-veiled); }
+.ladder.big { display: flex; align-items: flex-end; gap: 28px; padding: 24px 28px; background: var(--pitch); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.ladder.big.small { margin-top: 12px; }
+.ladder.big .rung { display: grid; gap: 10px; justify-items: center; }
+.ladder.big small { font: 400 11px/1 var(--font-mono); color: var(--muted-foreground); }
+.colors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.colors .cs { display: grid; gap: 0; margin: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.colors .cs .mk { box-sizing: border-box; width: 100%; height: auto; padding: 14px; }
+.colors figcaption { padding: 8px 10px; font-size: 12.5px; color: var(--foreground-veiled); background: var(--card); }
+.usebar { margin-bottom: 12px; overflow: hidden; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.usebar .top { padding: 0 24px; border-bottom: 0; }
+.usebar.m { width: 390px; }
+.usebar.m .top { gap: 4px; height: 52px; padding: 0 8px 0 16px; }
+.uses-row { display: flex; align-items: center; gap: 28px; margin-top: 20px; }
+.tab { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; font-size: 12.5px; white-space: nowrap; color: var(--foreground-veiled); background: var(--muted); border-radius: 8px 8px 0 0; }
+.appicon-img { filter: drop-shadow(0 12px 18px rgb(0 0 0 / .6)); }
+.loaders { display: flex; align-items: flex-end; gap: 40px; padding: 28px; background: var(--pitch); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.loaders figure { display: grid; gap: 12px; justify-items: center; margin: 0; }
+.loaders figcaption { font: 400 11px/1 var(--font-mono); color: var(--muted-foreground); }
+.installing .mk { margin: -4px 2px -4px -2px; }
+.files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 24px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--foreground-veiled); }
