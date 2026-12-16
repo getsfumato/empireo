@@ -6,7 +6,7 @@ Track progress in [#43](https://github.com/getsfumato/empireo/issues/43) and [#8
 
 Use Git, GitHub CLI, OpenSSH (ssh-agent, ssh-keygen and ssh-add), Docker Desktop with Compose supporting !override, Python 3.11+ and uv. Run from the Empireo checkout. The test creates a temporary archive from tracked sources, generates a fresh Ed25519 key and starts a randomly named stack. It needs free loopback ports 13002, 15552 and 18002. It never reads the development env files, mounts existing brains or forwards webhooks to the development API. Cleanup removes only the test project's volumes, containers and local Compose images. If interrupted by a hard kill, identify the exact empireo-phase-* project in docker compose ls before removing its resources.
 
-### Before releases
+### While the Empireo PRs are independent
 
 Use fresh clones. The named branches below refer to PRs #80, #79, #82 and #83. The script applies only the application and infrastructure changes to an untracked temporary copy. Running it does not merge branches. Use this candidate mode while those PRs are independent.
 
@@ -17,12 +17,36 @@ git fetch origin \
   refs/pull/79/head:refs/heads/feat/tenant-isolation \
   refs/pull/82/head:refs/heads/feat/oci-short-lived-auth \
   refs/pull/83/head:refs/heads/feat/proposal-job-access
+```
+
+For the published client, use the same verified bundle as the server. This example runs from the #85 branch and keeps all generated files under a fresh temporary directory.
+
+```sh
+set -eu
+client=$(mktemp -d)
+git archive chore/released-runtime infra/runtime.env infra/scripts/released-runtime.sh | tar -x -C "$client"
+uv venv --python 3.11 "$client/cli"
+(
+  cd "$client"
+  mkdir wheels
+  PATH="$client/cli/bin:$PATH" sh infra/scripts/released-runtime.sh
+  . ./infra/runtime.env
+  uv pip install --python "$client/cli/bin/python" --find-links "$client/wheels" \
+    "$client/wheels/vitruvio-$VITRUVIO_VERSION-py3-none-any.whl" requests cryptography
+  uv pip check --python "$client/cli/bin/python"
+)
+VITRUVIO_PYTHON="$client/cli/bin/python" infra/scripts/phase-one.sh --candidate --released-client
+```
+
+The published client check compares runtime and SDK versions with the API and rejects editable installs. The verified pair is Vitruvio 0.33.1 and pyboltzmann 0.11.0. It submits a hand-annotated candidate through the released task API. This covers the private registry, worker and reader independently of the passage importer.
+
+To additionally exercise rendition import, use a separate checkout of Vitruvio #146 and omit --released-client. The default path requires the passage importer and fails if it is unavailable.
+
+```sh
 (cd ../vitruvio && gh pr checkout 146 && uv sync --all-packages)
 export VITRUVIO_PYTHON="$(cd ../vitruvio && pwd)/.venv/bin/python"
 infra/scripts/phase-one.sh --candidate
 ```
-
-The API and jobs use the checksum-verified official bundle from infra/runtime.env. The host interpreter needs the new Vitruvio passage command, requests and cryptography. Record the actual client and server versions for every run. In candidate mode the client is a development checkout. The worker and API initially use Vitruvio 0.33.0 and SDK 0.10.1.
 
 ### After releases
 

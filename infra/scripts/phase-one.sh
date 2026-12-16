@@ -20,7 +20,14 @@ clean() {
 trap clean EXIT
 trap 'exit 1' INT TERM HUP
 base=HEAD
-if [ "${1:-}" = --candidate ]; then base=chore/released-runtime; fi
+if [ "${1:-}" = --candidate ]; then base=chore/released-runtime; shift; fi
+if [ "${1:-}" = --released-client ]; then
+    export PHASE_RELEASED_CLIENT=1
+    shift
+else
+    export PHASE_RELEASED_CLIENT=0
+fi
+[ "$#" = 0 ] || exit 2
 git archive "$base" | tar -x -C "$scratch"
 if [ "$base" != HEAD ]; then
     for ref in feat/tenant-isolation feat/oci-short-lived-auth feat/proposal-job-access; do
@@ -58,7 +65,13 @@ EOF
 compose config -q
 started=1
 compose up -d --build --wait --wait-timeout 120
-compose exec -T api python -c 'import importlib.metadata as m; print("Published runtime",m.version("vitruvio-runtime"),m.version("pyboltzmann"))'
+versions='from importlib.metadata import version; print(version("vitruvio-runtime"), version("pyboltzmann"))'
+server=$(compose exec -T api python -c "$versions")
+echo "Published runtime $server"
+if [ "$PHASE_RELEASED_CLIENT" = 1 ]; then
+    client=$("$VITRUVIO_PYTHON" -c "$versions")
+    [ "$client" = "$server" ] || { echo "Release mismatch: client $client" >&2; exit 1; }
+fi
 # Start the disposable signer only after the Docker build. Never use the user's agent.
 ssh-keygen -q -t ed25519 -N '' -C phase-test -f "$scratch/signer"
 ssh-agent sh -ec '

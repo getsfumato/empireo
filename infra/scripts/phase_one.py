@@ -4,20 +4,20 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import time
 import wave
-from importlib.metadata import version
+from importlib.metadata import distribution, version
 from pathlib import Path
 
 import requests
 from vitruvio.ingest.evidence import Evidence
 from vitruvio.kernel import resolve
 from vitruvio.runtime import BrainService
-from vitruvio.runtime.media import commit_rendition
 
 seed = """
 import asyncio, json, uuid
@@ -113,10 +113,34 @@ with tempfile.TemporaryDirectory() as tmp:
     source = s.register(
         Evidence.from_bytes(data, media_type="audio/wav", origin="synthetic://tone", normalize_with="none")
     )["block_id"]
-    header = {"duration": 1, "source_blob": "sha256:" + hashlib.sha256(data).hexdigest()}
-    words = {"words": [{"start": 0, "end": 1, "text": "diapasón"}]}
-    records = io.BytesIO((json.dumps(header) + "\n" + json.dumps(words)).encode())
-    commit_rendition(s, source, records, occurred_at="2026-01-01T12:00:00Z")
+    if os.environ["PHASE_RELEASED_CLIENT"] == "1":
+        for package in ("vitruvio-runtime", "pyboltzmann"):
+            origin = json.loads(distribution(package).read_text("direct_url.json") or "{}")
+            if origin.get("dir_info", {}).get("editable"):
+                raise SystemExit(f"editable {package} is not a released client")
+        task = s.define_task(source, allowed=["episodic"])
+        candidate = {
+            "memory_type": "episodic",
+            "evidence": [source],
+            "locator": "t=0.000,1.000",
+            "payload": {"summary": "diapasón", "occurred_at": "2026-01-01T12:00:00Z"},
+        }
+        report = s.commit_candidates(
+            {
+                "task_id": task["task_id"],
+                "producer": {"kind": "pipeline", "id": "empireo.fixture", "version": "1"},
+                "candidates": [candidate],
+            },
+            task,
+        )
+        assert len(report["committed"]) == 1
+    else:
+        from vitruvio.runtime.media import commit_rendition
+
+        header = {"duration": 1, "source_blob": "sha256:" + hashlib.sha256(data).hexdigest()}
+        words = {"words": [{"start": 0, "end": 1, "text": "diapasón"}]}
+        records = io.BytesIO((json.dumps(header) + "\n" + json.dumps(words)).encode())
+        commit_rendition(s, source, records, occurred_at="2026-01-01T12:00:00Z")
     s.index_build()
     ref = f"127.0.0.1:15552/{owner}/test-book"
     signed = s.auth_sign(fingerprint)
