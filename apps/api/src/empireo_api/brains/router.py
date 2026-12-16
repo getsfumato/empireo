@@ -262,7 +262,9 @@ async def history(
 async def patch_brain(
     owner: str, project: str, brain: str, body: BrainPatch, user: CurrentUser, session: DbSession
 ) -> BrainSummary:
-    _, row = await require_brain(session, owner, project, brain, user, write=True)
+    parent, row = await require_brain(session, owner, project, brain, user, write=True)
+    if body.visibility is not None and body.visibility != row.visibility and parent.owner_user_id != user.id:
+        raise HTTPException(403, {"code": "forbidden", "message": "only the owner changes visibility"})
     if body.description is not None:
         row.description = body.description
     if body.visibility is not None:

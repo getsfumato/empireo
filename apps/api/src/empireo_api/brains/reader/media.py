@@ -152,7 +152,7 @@ def stream_content(
             "ETag": f'"{digest}"',
             "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": DISPLAY_POLICY if kind in MAGIC or kind in INLINE_RASTER else SANDBOX,
-            "Cache-Control": "private, max-age=3600",
+            "Cache-Control": "private, no-store",
         }
         if header:
             headers["Content-Range"] = f"bytes {start}-{stop - 1}/{size}"

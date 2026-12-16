@@ -534,3 +534,48 @@ async def test_media_search_is_opt_in(client, installed, monkeypatch):
     monkeypatch.setitem(sys.modules, "vitruvio.runtime.media_results", None)
     legacy = await client.post(path, json={"text": "example", "include": ["media"]})
     assert legacy.json() == {**original.json(), "media_unavailable": True}
+
+
+async def test_private_membership_revocation_on_shared_install(client, installed, auth, session_factory):
+    import asyncio
+
+    _, owner = installed
+    other = await onboard(client, auth, "other")
+    base = "/api/b/alice/facultad/simulacion"
+    members = "/api/projects/alice/facultad/members"
+    assert (await client.patch(base, headers=owner, json={"visibility": "private"})).status_code == 200
+    await client.post("/api/projects", headers=other, json={"slug": "mine"})
+    await client.post("/api/projects/other/mine/brains", headers=other, json={"slug": "copy"})
+    async with session_factory() as session:
+        copy = (await session.execute(select(Brain).where(Brain.slug == "copy"))).scalar_one()
+        await apply_index(session, copy, result())
+        await session.commit()
+
+    async def read(path, user):
+        return await client.get(path + "/content/" + BLOB, headers={**user, "Range": "bytes=0-3"})
+
+    own, foreign, copy_result = await asyncio.gather(
+        read(base, owner), read(base, other), read("/api/b/other/mine/copy", other)
+    )
+    assert [r.status_code for r in [own, foreign, copy_result]] == [206, 404, 206]
+    assert own.headers["cache-control"] == "private, no-store"
+    for role in ("reader", "maintainer"):
+        granted = await client.post(members, headers=owner, json={"handle": "other", "role": role})
+        assert granted.is_success
+        assert (await read(base, other)).status_code == 206
+        assert (await client.patch(base, headers=other, json={"visibility": "public"})).status_code == 403
+        assert (
+            await client.post(members, headers=other, json={"handle": "alice", "role": "reader"})
+        ).status_code == 403
+        created = await client.post("/api/projects/alice/facultad/brains", headers=other, json={"slug": "another"})
+        assert created.status_code == (403 if role == "reader" else 201)
+        public = await client.post(
+            "/api/projects/alice/facultad/brains", headers=other, json={"slug": "pub", "visibility": "public"}
+        )
+        assert public.status_code == 403
+    assert (await client.delete(members + "/other", headers=owner)).status_code == 204
+    for suffix in ("", "/install", "/catalog", "/history", "/blocks/" + BLOCK, "/modules/canonical/blocks"):
+        assert (await client.get(base + suffix, headers=other)).status_code == 404
+    assert (await client.post(base + "/search", headers=other, json={"text": "synthetic"})).status_code == 404
+    assert (await read(base, other)).status_code == 404
+    assert (await read("/api/b/other/mine/copy", other)).status_code == 206

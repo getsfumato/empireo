@@ -90,6 +90,8 @@ async def patch_project(owner: str, slug: str, body: ProjectPatch, user: Current
 @router.post("/{owner}/{slug}/brains", response_model=BrainSummary, status_code=201)
 async def create_brain(owner: str, slug: str, body: BrainIn, user: CurrentUser, session: DbSession) -> BrainSummary:
     project = await require_project(session, owner, slug, user, write=True)
+    if body.visibility == "public" and project.owner_user_id != user.id:
+        raise HTTPException(403, {"code": "forbidden", "message": "only the owner can make a brain public"})
     brain_slug = validate_slug(body.slug, "brain")
     repository = f"{settings.registry_host}/{owner}/{slug}-{brain_slug}"
     brain = Brain(
@@ -178,6 +180,8 @@ async def link_brain(
     """Register a brain that lives in a registry empireo does not operate. Read-only: pushes keep going where
     they go today; the page reads what is published there."""
     project = await require_project(session, owner, slug, user, write=True)
+    if body.visibility == "public" and project.owner_user_id != user.id:
+        raise HTTPException(403, {"code": "forbidden", "message": "only the owner can make a brain public"})
     repository = body.repository.strip().lower().removeprefix("https://").removeprefix("oci://").strip("/")
     parts = repository.split("/")
     if len(parts) < 3 or any(not p for p in parts):
