@@ -17,7 +17,7 @@ from empireo_api.proposals import planner
 from empireo_api.settings import DEV_HOOK_SECRET, settings
 from sqlalchemy import select
 
-REDIS_URL = "redis://localhost:6379/15"
+REDIS_URL = os.environ.get("EMPIREO_TEST_REDIS_URL", "redis://localhost:6379/15")
 
 
 def _digest(byte: str) -> str:
@@ -389,10 +389,16 @@ async def test_plan_defers_instead_of_failing_while_install_runs(jobs_db, sessio
                 module_summary={},
             )
         )
+        source = Brain(project_id=project.id, slug="src", repository="localhost/jobs/source")
+        session.add(source)
+        await session.flush()
         proposal = Proposal(
             number=1,
             target_brain_id=brain.id,
             target_branch="latest",
+            opened_by=user.id,
+            planning_user_id=user.id,
+            source_brain_id=source.id,
             title="wait",
             source_repository="localhost/jobs/source",
             state="planning",

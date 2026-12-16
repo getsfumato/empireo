@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import shutil
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +28,9 @@ from empireo_api.brains.clients import (
 )
 from empireo_api.brains.reader.cache import ensure_install, get_install
 from empireo_api.brains.reader.service import _remote_ops, open_service
-from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
+from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal, User
 from empireo_api.db.base import utcnow
+from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
 
@@ -37,6 +39,37 @@ log = logging.getLogger("empireo.proposals")
 
 def workspace_for(proposal_id: Any) -> Path:
     return settings.cache_dir / "proposals" / str(proposal_id)
+
+
+async def readable_source(session: AsyncSession, proposal: Proposal, user: User | None) -> bool:
+    """Resolve against current membership, including linked private registries."""
+    src = await session.scalar(
+        select(Brain).where(Brain.repository == proposal.source_repository).execution_options(populate_existing=True)
+    )
+    if proposal.source_brain_id is None:
+        return (
+            src is None
+            and host_of(proposal.source_repository) in settings.external_registry_hosts
+            and host_of(proposal.source_repository) != settings.registry_host
+        )
+    return src is not None and src.id == proposal.source_brain_id and can_read(src, user, src.project)
+
+
+async def _authorized(session: AsyncSession, proposal: Proposal) -> bool:
+    user = await session.get(User, proposal.planning_user_id) if proposal.planning_user_id else None
+    target = await session.get(Brain, proposal.target_brain_id, populate_existing=True)
+    if user is None or target is None or not can_read(target, user, target.project):
+        return False
+    if user.id != proposal.opened_by and not can_write(target.project, user):
+        return False
+    return await readable_source(session, proposal, user)
+
+
+async def _deny(session: AsyncSession, proposal: Proposal) -> Proposal:
+    proposal.state = "failed"
+    proposal.error = {"code": "access_revoked", "message": "proposal access changed"}
+    await session.commit()
+    return proposal
 
 
 async def source_access(session: AsyncSession, repository: str, key: SigningKey | None) -> RegistryAccess:
@@ -120,13 +153,15 @@ def _summarize(plan: dict[str, Any], auth: dict[str, Any], titles: dict[str, str
     }
 
 
-def _plan_blocking(
-    workspace: Path, install_path: Path, source: RegistryAccess, tag: str, refresh: bool
-) -> dict[str, Any]:
-    if refresh or not workspace.exists():
-        if workspace.exists():
-            shutil.rmtree(workspace)
+def _isolated_plan(install_path: Path, source: RegistryAccess, tag: str) -> dict[str, Any]:
+    # The thread owns cleanup even if its awaiting task is cancelled.
+    with tempfile.TemporaryDirectory(prefix="empireo-plan-") as scratch:
+        workspace = Path(scratch) / "layout"
         shutil.copytree(install_path, workspace)
+        return _plan_blocking(workspace, source, tag)
+
+
+def _plan_blocking(workspace: Path, source: RegistryAccess, tag: str) -> dict[str, Any]:
     service = open_service(workspace)
     service.install_ops.remote = _remote_ops(service.session, source.client)
     fetched = service.install_ops.fetch(source.display, tag=tag, reconcile=False)
@@ -155,6 +190,9 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
     await session.refresh(proposal)
     if proposal.state != "planning":
         return proposal
+    if not await _authorized(session, proposal):
+        return await _deny(session, proposal)
+    requester = proposal.planning_user_id
     brain = await session.get(Brain, proposal.target_brain_id)
     head = (
         next((h for h in brain.heads if h.branch == proposal.target_branch or h.tag == proposal.target_branch), None)
@@ -197,17 +235,21 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
         proposal.error = {"code": exc.code, "message": str(exc)}
         await session.commit()
         return proposal
-    refresh = proposal.target_head_digest_at_plan != head.snapshot_digest
+    if not await _authorized(session, proposal):
+        return await _deny(session, proposal)
     try:
-        outcome = await asyncio.to_thread(
-            _plan_blocking, workspace_for(proposal.id), Path(install.path), source, proposal.source_tag, refresh
-        )
-    except Exception as exc:  # noqa: BLE001 - recorded, never lost
-        log.exception("planning proposal %s failed", proposal.id)
+        outcome = await asyncio.to_thread(_isolated_plan, Path(install.path), source, proposal.source_tag)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("planning proposal %s failed (%s)", proposal.id, type(exc).__name__)
         proposal.state = "failed"
-        proposal.error = {"code": "plan_failed", "kind": type(exc).__name__, "message": str(exc)[:1000]}
+        proposal.error = {"code": "plan_failed", "message": "planning failed"}
         await session.commit()
         return proposal
+    await session.refresh(proposal, with_for_update=True)
+    if proposal.state != "planning" or proposal.planning_user_id != requester:
+        return proposal
+    if not await _authorized(session, proposal):
+        return await _deny(session, proposal)
     proposal.source_snapshot_digest = outcome["theirs"]
     proposal.target_head_digest_at_plan = head.snapshot_digest
     proposal.error = None

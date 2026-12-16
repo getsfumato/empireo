@@ -151,3 +151,25 @@ def test_merge_commands_name_the_brain():
         "vitruvio --brain simulacion dist fetch localhost:5050/bob/facultad-simulacion --tag latest --no-reconcile"
     )
     assert "reconcile merge sha256:" in text and "PR #3" in text
+
+
+async def test_private_source_controls_results_on_a_public_target(client, world, session_factory):
+    base = "/api/b/alice/facultad/simulacion/proposals"
+    src = f"{settings.registry_host}/bob/facultad-simulacion"
+    response = await client.post(base, json={"title": "proposal", "source_repository": src}, headers=world["carol"])
+    assert response.status_code == 201
+    await drain(world)
+    assert (await client.get(f"{base}/1")).status_code == 200
+    async with session_factory() as session:
+        proposal = await session.scalar(select(Proposal))
+        assert proposal.planning_user_id == proposal.opened_by
+        assert await planner._authorized(session, proposal)
+        source = await session.get(Brain, proposal.source_brain_id)
+        source.visibility = "private"
+        await session.commit()
+        assert not await planner._authorized(session, proposal)
+    for headers in ({}, world["alice"], world["carol"]):
+        assert (await client.get(base, headers=headers)).json() == []
+        assert (await client.get(f"{base}/1", headers=headers)).status_code == 404
+    assert (await client.post(f"{base}/1/plan", headers=world["alice"])).status_code == 404
+    assert (await client.get(f"{base}/1", headers=world["bob"])).status_code == 200
