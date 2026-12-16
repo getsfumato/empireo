@@ -63,10 +63,10 @@ jobs:
           echo "UV_FIND_LINKS=${PWD}/wheels" >> "$GITHUB_ENV"
       - name: Sync
         run: |
-          . ./infra/runtime.env
+          python infra/scripts/check_runtime_pins.py
           uv sync --all-packages --all-groups
           uv pip check
-          uv run python -c "from importlib.metadata import version; assert version('vitruvio-runtime') == '$VITRUVIO_VERSION'"
+          uv run python infra/scripts/check_runtime_pins.py --installed
       - name: Round-trip a synthetic release artifact
         run: uv run python infra/scripts/check_released.py
       - name: Ruff
