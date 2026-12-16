@@ -155,3 +155,17 @@ releasing Vitruvio. Finally update the API SDK pin, lockfile and CI wheel versio
 and checksum in Empireo. Recheck the private push, installation and media search
 without the SDK overlay. Vitruvio 0.32.1 returns ordinary search hits without
 media enrichment. The API signals that case with `media_unavailable`.
+
+### Run the published packages
+
+Use the following stack for a release smoke test, without any sibling source checkouts.
+The API and jobs images verify the same Vitruvio release digest as CI.
+Update `infra/runtime.env` together with the API SDK pin when a compatible bundle is published.
+
+```sh
+docker compose -f infra/compose.yaml -f infra/compose.app.yaml -f infra/compose.released.yaml up --build -d
+```
+
+Keep this overlay separate from the local SDK overlay. Supply the development keys
+and environment files described above. The lockfile tracks the editable workspace.
+The release build resolves the published wheel metadata with local sources disabled.
