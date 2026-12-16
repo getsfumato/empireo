@@ -48,7 +48,7 @@ git forge cannot say any of those things; a generic knowledge base cannot prove 
   the browser. Pull requests of knowledge are reviewed in the browser and merged with `dist fetch` +
   `reconcile merge` + `dist push`.
 - Protocol vocabulary stays in English in both UI languages (`snapshot`, `trust root`, `scope`, `canonical`,
-  `attributable`); the surrounding voice is literary (see Brand Commitments).
+  `attributable`); the surrounding voice is plain and direct (see Brand Commitments).
 - Two UI languages from the first screen: English and Spanish.
 
 ## Capabilities and Constraints
@@ -72,21 +72,24 @@ git forge cannot say any of those things; a generic knowledge base cannot prove 
 
 ## Brand Commitments
 
-- Name: **empireo**, after Dante's Empyrean (Paradiso XXX–XXXIII), the light beyond the spheres. Lowercase
-  wordmark in Michelangelus Bold, shipped as outlines; the mark is the Empyrean rings around a red point
-  (`design/brand`, decided 2026-10-22).
+- Name: **empireo**, after Dante's Empyrean (Paradiso XXX–XXXIII), the light beyond the spheres. The mark is ten
+  points in a triangle, nine paper and one vermilion at the apex; the wordmark is live text in Archivo, condensed
+  and heavy (`design/v2/brand`, decided December 2026, ADR-0011).
 - Independent product: not presented as a sub-brand of vitruvio or sfumato; its own identity and typography.
-- Voice: **literary, without quotation**. The Comedy is the thread: each surface carries a running head naming
-  its sphere or canto, the tone is evocative, but no verses are quoted in the interface; protocol terms are never
-  paraphrased.
+- Voice: **plain and direct**. The Comedy stays in the name, the mark and the art; it is not in the interface.
+  No surface is named after a sphere or a canto, no verses are quoted, and protocol terms are never paraphrased.
+- Outside the product it is said in three words: **brain as a service**. A brain is knowledge that can be
+  shared; it is never called a model.
 - Palette is pinned to three images and measured from them, not chosen, and the *Oktubre* cover (Patricio Rey y
   sus Redonditos de Ricota, art by Rocambole) leads: its black is the ground, its paper white and greys are the
-  text, its red is committed at page scale (rules, the active tab, the primary action, the wordmark). Domenico di
-  Michelino's *Dante and the Comedy* gives the verdict colours (the verdigris spheres, the ochre trim); Delacroix's
-  *La Barque de Dante* gives the barque motif. Gustave Doré's Paradiso XXXI (the Empyrean's rings) is a motif.
-- Illustrations are original linocuts in the cover's spirit, authored as SVG in two inks (paper white, red) on
-  black: one small motif per surface in the folio's margin (rings, folio, sun, barque, key, flags). No hero plate:
-  the landing is type and the sign-in. The cover itself is never reproduced.
+  text, its red is committed at page scale (the active tab, the primary action, the wordmark). Domenico di
+  Michelino's *Dante and the Comedy* gives the verdict colours (the verdigris spheres, the ochre trim). The cover
+  itself is never reproduced.
+- Art is public domain, as SVG in two inks (paper white, red) on black: Gustave Doré's rose (1868) and line
+  engravings after Caravaggio. It appears where it says something: the landing, the sign-in, and the empty,
+  missing and failed states. Never as decoration on a working screen.
+- The interface answers: a press, a load and a verdict each have a motion, short and said once, and all of it is
+  off under reduced motion.
 - Two verdicts rule: integrity and authenticity are never collapsed into one badge or one color.
 
 ## Evidence on Hand

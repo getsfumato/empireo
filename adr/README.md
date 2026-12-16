@@ -16,3 +16,4 @@ One file per decision, numbered, never edited after acceptance except to mark it
 
 - [0009 Portable registry and private object storage](0009-portable-storage.md)
 - [0010 Measuring usage before pricing](0010-metering.md)
+- [0011 The second design system: a forge, drawn first, on Tailwind and shadcn/ui](0011-design-system-v2.md)

@@ -3,7 +3,7 @@
 empireo is three processes and a registry.
 
 ```
-browser ──► apps/web (Next.js 16, i18n en/es, plain CSS tokens)
+browser ──► apps/web (Next.js 16, i18n en/es, Tailwind + shadcn/ui)
                 │  /api/* (same-origin proxy)
                 ▼
             apps/api (FastAPI, uv, Python 3.11)

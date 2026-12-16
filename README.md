@@ -11,7 +11,7 @@ The engine is [vitruvio](https://vitruvio.sh); empireo adds the people, the regi
 ## Layout
 
 ```
-apps/web    Next.js 16, i18n en/es, plain CSS tokens from DESIGN.md
+apps/web    Next.js 16, i18n en/es, Tailwind v4 + shadcn/ui on the tokens from DESIGN.md
 apps/api    FastAPI: Clerk-verified sessions, registry token server, brain reader over vitruvio.runtime, jobs
 infra       compose stack: postgres, redis, OCI registry (CNCF distribution, token auth delegated to the API)
 design      mocks (phase 2) and fixtures captured from a real brain
