@@ -22,6 +22,10 @@ jobs:
   api:
     runs-on: ubuntu-latest
     services:
+      registry:
+        image: registry:3
+        ports:
+          - 15987:5000
       postgres:
         image: postgres:16
         env:
@@ -46,11 +50,6 @@ jobs:
           --health-retries 10
     env:
       EMPIREO_TEST_DATABASE_URL: postgresql+asyncpg://empireo:empireo@localhost:5432/empireo_test
-      # Latest release with a wheel bundle: getsfumato/vitruvio v0.32.1.
-      # The digest is the GitHub asset sha256 of vitruvio-v0.32.1-wheels.tar.gz.
-      # Local development keeps the editable path sources in pyproject.toml.
-      VITRUVIO_VERSION: "0.32.1"
-      VITRUVIO_WHEELS_SHA256: "240d72c0dcdcfd6795a0521a1580532a129d8c376d587392e85900a7e75d4c1e"
       UV_NO_SOURCES: "1"
     steps:
       - uses: actions/checkout@v7.0.1
@@ -59,15 +58,17 @@ jobs:
           python-version: "3.11"
       - name: Install the pinned vitruvio wheel bundle
         run: |
-          set -euo pipefail
-          file="vitruvio-v${VITRUVIO_VERSION}-wheels.tar.gz"
-          url="https://github.com/getsfumato/vitruvio/releases/download/v${VITRUVIO_VERSION}/${file}"
-          curl -fsSL -o "$file" "$url"
-          echo "${VITRUVIO_WHEELS_SHA256}  ${file}" | sha256sum -c -
-          tar -xzf "$file"
-          echo "UV_FIND_LINKS=${PWD}/vitruvio-v${VITRUVIO_VERSION}-wheels" >> "$GITHUB_ENV"
+          mkdir wheels
+          sh infra/scripts/released-runtime.sh
+          echo "UV_FIND_LINKS=${PWD}/wheels" >> "$GITHUB_ENV"
       - name: Sync
-        run: uv sync --all-packages --all-groups
+        run: |
+          . ./infra/runtime.env
+          uv sync --all-packages --all-groups
+          uv pip check
+          uv run python -c "from importlib.metadata import version; assert version('vitruvio-runtime') == '$VITRUVIO_VERSION'"
+      - name: Round-trip a synthetic release artifact
+        run: uv run python infra/scripts/check_released.py
       - name: Ruff
         # apps/api is clean. design/brand and design/mocks are generators and are not part of this gate.
         run: uv run ruff check apps/api
