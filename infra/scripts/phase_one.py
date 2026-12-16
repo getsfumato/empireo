@@ -141,12 +141,58 @@ with tempfile.TemporaryDirectory() as tmp:
         words = {"words": [{"start": 0, "end": 1, "text": "diapasón"}]}
         records = io.BytesIO((json.dumps(header) + "\n" + json.dumps(words)).encode())
         commit_rendition(s, source, records, occurred_at="2026-01-01T12:00:00Z")
+    interrupt = os.environ["PHASE_INTERRUPT_UPLOAD"] == "1"
+    if interrupt:
+        from vitruvio.ingest.staging import stage_path
+
+        # Random bytes keep the compressed canonical layer above two 4 MiB chunks.
+        large = Path(tmp) / "large.bin"
+        with large.open("xb") as dest:
+            for _ in range(9):
+                dest.write(os.urandom(1 << 20))
+        with stage_path(large, origin="synthetic://large") as staged:
+            s.register(staged)
     s.index_build()
     ref = f"127.0.0.1:15552/{owner}/test-book"
     signed = s.auth_sign(fingerprint)
     assert s.auth_status()["state"] == "authorized"
     print("signed", flush=True)
-    result = s.push(ref, tag="latest", insecure=True, username=owner, token=a[1])
+
+    def publish():
+        s.push(ref, tag="latest", insecure=True, username=owner, token=a[1])
+
+    if interrupt:
+        from unittest.mock import patch
+
+        import oras.provider
+
+        original_request = oras.provider.Registry.do_request
+        offsets = []
+        chunk = 4 << 20
+
+        def lose_second_ack(registry, url, method, *args, **kwargs):
+            response = original_request(registry, url, method, *args, **kwargs)
+            if method == "PATCH":
+                assert response.status_code == 202
+                offsets.append(int(kwargs["headers"]["Content-Range"].split("-")[0]))
+                if len(offsets) == 2:
+                    response.close()
+                    raise ConnectionError("simulated lost upload acknowledgment")
+            return response
+
+        with patch.object(oras.provider.Registry, "do_request", lose_second_ack):
+            try:
+                publish()
+            except Exception:
+                if offsets != [0, chunk]:
+                    raise
+            else:
+                raise AssertionError("expected an interrupted push")
+            publish()
+        assert offsets == [0, chunk, 2 * chunk], offsets
+        print("resumed at 8 MiB", flush=True)
+    else:
+        publish()
     print("push ok", flush=True)
     for _ in range(25):
         r = call(a, "GET", brain + "/install", expected=(200, 404, 409))

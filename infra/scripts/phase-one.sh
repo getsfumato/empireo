@@ -27,6 +27,13 @@ if [ "${1:-}" = --released-client ]; then
 else
     export PHASE_RELEASED_CLIENT=0
 fi
+export PHASE_INTERRUPT_UPLOAD=0
+if [ "${1:-}" = --interrupt-upload ]; then
+    export PHASE_INTERRUPT_UPLOAD=1
+    export VITRUVIO_RESUME_REGISTRY=127.0.0.1:15552
+    export XDG_STATE_HOME="$scratch/client-state"
+    shift
+fi
 [ "$#" = 0 ] || exit 2
 git archive "$base" | tar -x -C "$scratch"
 if [ "$base" != HEAD ]; then

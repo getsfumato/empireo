@@ -62,3 +62,15 @@ The stack test seeds two disposable identities and CLI-scoped PATs inside the is
 - Run the PDF and audio workers from Vitruvio #144 and #145. Register originals with normalization disabled. Use `vitruvio ingest passages SOURCE DERIVATIVE.jsonl` from #146, supplying the recording time with timezone for audio. Only use --reviewed after checking flagged pages. Build indices, push and pull into an initialized empty brain. Check lexical audio search, a cross-language semantic page query, original bytes, signature trust and reported model tags.
 - For Clerk Development, use independent profiles and two account holders. Each approves their own device login. Check own private projects, crossed reads, reader and maintainer changes, removal, scoped token renewal, old bearer expiry and device logout. Record elapsed times, HTTP statuses and versions only. Keep tokens and personal media out of reports.
 - Roll back application images and schema together. Stop ingress before changing the proxy or rolling back the proposal identity migration. That downgrade drops the requester and source bindings. Re-upgrade and verify permissions before reopening access. Keep Distribution private throughout.
+
+### Recover a private upload after a lost acknowledgment
+
+Use a client with the passage importer, file staging and registry resume support (Vitruvio #146, #143 and #142) and a pyboltzmann build with UploadJournal (#76). Set VITRUVIO_PYTHON to that isolated interpreter. While the server changes are independent, run the following from the Empireo checkout.
+
+```sh
+infra/scripts/phase-one.sh --candidate --interrupt-upload
+```
+
+The test adds 9 MiB of synthetic random data to the signed brain. It discards the second successful PATCH response, repeats the push and checks the three byte offsets (0, 4194304 and 8388608). It then runs the same signature, search, Range and role checks as the normal suite. The script scopes the journal to the disposable registry and discards the temporary client state on exit. A missing journal must fail this test. Use the default run without the interruption flag for older clients.
+
+After the compatible releases and server integration, use a fresh packaged client and run `infra/scripts/phase-one.sh --released-client --interrupt-upload`. This uses the annotated candidate API for the time span and checks matching client and server versions.
