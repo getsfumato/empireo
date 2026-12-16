@@ -121,3 +121,47 @@ async def test_no_key_configured(client, app):
     app.state.token_signing_key = None
     r = await client.get("/v2/token", params={"service": SERVICE})
     assert r.status_code == 503
+
+
+@pytest.mark.parametrize(
+    ("age", "ttl", "issuer", "audience", "valid"),
+    [
+        (0, 60, "empireo", SERVICE, True),
+        (60, 60, "empireo", SERVICE, False),
+        (0, 300, "empireo", SERVICE, False),
+        (0, 60, "other", SERVICE, False),
+        (0, 60, "empireo", "other", False),
+        (-90, 60, "empireo", SERVICE, False),
+    ],
+)
+async def test_proxy_bearer(client, app, age, ttl, issuer, audience, valid):
+    from datetime import UTC, datetime, timedelta
+
+    key = app.state.token_signing_key = SigningKey.generate()
+    token = mint(
+        key,
+        issuer=issuer,
+        audience=audience,
+        subject="reader",
+        access=[],
+        ttl_seconds=ttl,
+        now=datetime.now(UTC) - timedelta(seconds=age),
+    ).token
+    for credential, expected in [(f"Bearer {token}", valid), ("Bearer invalid", False), ("", False)]:
+        response = await client.get("/internal/oci/authorize", headers={"Authorization": credential})
+        assert response.status_code == 204
+        assert response.headers["Cache-Control"] == "no-store"
+        assert (response.headers.get("X-OCI-Valid") == "yes") is expected
+
+
+def test_hosted_reader_renews_scoped_token_per_request():
+    from empireo_api.brains.clients import hosted_access
+
+    key = SigningKey.generate()
+    auth = hosted_access("localhost:5050/test/project", key).client._registry.auth
+    tokens = [auth.get_auth_header()["Authorization"].removeprefix("Bearer ") for _ in range(2)]
+    assert tokens[0] != tokens[1]
+    for token in tokens:
+        claims = verify(token, key, issuer=settings.token_issuer, audience=SERVICE)
+        assert claims["access"] == [{"type": "repository", "name": "test/project", "actions": ["pull"]}]
+        assert claims["exp"] - claims["iat"] <= 60

@@ -1,0 +1,33 @@
+# Distribution remains responsible for repository, action and cross-repository
+# mount checks. Strip stale credentials so it generates the exact OCI challenge.
+map $verified $bearer {
+    default "";
+    yes $http_authorization;
+}
+server {
+    listen 5050;
+    access_log off;
+    client_max_body_size 0;
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_request_buffering off;
+    proxy_cache off;
+    location = /_verify {
+        internal;
+        proxy_method GET;
+        proxy_pass_request_body off;
+        proxy_pass_request_headers off;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header Content-Length "";
+        proxy_pass ${EMPIREO_AUTH_ORIGIN}/internal/oci/authorize;
+    }
+    location /v2/ {
+        auth_request /_verify;
+        auth_request_set $verified $upstream_http_x_oci_valid;
+        proxy_set_header Authorization $bearer;
+        proxy_set_header Host $http_host;
+        proxy_set_header Connection "";
+        proxy_pass http://127.0.0.1:5000;
+    }
+    location / { return 404; }
+}

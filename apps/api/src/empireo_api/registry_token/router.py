@@ -11,13 +11,14 @@ import base64
 import binascii
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+import jwt
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.db import get_session
 from empireo_api.registry_token.access import Account, grant
-from empireo_api.registry_token.keys import SigningKey, mint
+from empireo_api.registry_token.keys import SigningKey, mint, verify
 from empireo_api.registry_token.scopes import parse_scopes
 from empireo_api.settings import settings
 from empireo_api.tokens.service import verify_basic
@@ -95,3 +96,18 @@ async def registry_token(
 async def registry_jwks(key: Annotated[SigningKey, Depends(signing_key)]) -> dict:
     """The same document infra/certs/jwks.json holds, for operators who would rather fetch it."""
     return key.jwks()
+
+
+@router.get("/internal/oci/authorize", include_in_schema=False)
+def authorize(request: Request, key: Annotated[SigningKey, Depends(signing_key)]) -> Response:
+    """Only a verified bearer may reach Distribution. Missing marker triggers a native challenge."""
+    headers = {"Cache-Control": "no-store"}
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() == "bearer":
+        try:
+            claims = verify(token, key, issuer=settings.token_issuer, audience=settings.token_service)
+            if 0 < claims["exp"] - claims["iat"] <= 60:
+                headers["X-OCI-Valid"] = "yes"
+        except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
+            pass
+    return Response(status_code=204, headers=headers)
