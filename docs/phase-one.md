@@ -4,7 +4,7 @@ Track progress in [#43](https://github.com/getsfumato/empireo/issues/43) and [#8
 
 ## Reproduce on a second machine
 
-Use Git, GitHub CLI, Docker Desktop with Compose supporting !override, Python 3.11+ and uv. Run from the Empireo checkout. The test creates a temporary archive from tracked sources, generates a fresh Ed25519 key and starts a randomly named stack. It needs free loopback ports 13002, 15552 and 18002. It never reads the development env files, mounts existing brains or forwards webhooks to the development API. Cleanup removes only the test project's volumes, containers and local Compose images. If interrupted by a hard kill, identify the exact empireo-phase-* project in docker compose ls before removing its resources.
+Use Git, GitHub CLI, OpenSSH (ssh-agent, ssh-keygen and ssh-add), Docker Desktop with Compose supporting !override, Python 3.11+ and uv. Run from the Empireo checkout. The test creates a temporary archive from tracked sources, generates a fresh Ed25519 key and starts a randomly named stack. It needs free loopback ports 13002, 15552 and 18002. It never reads the development env files, mounts existing brains or forwards webhooks to the development API. Cleanup removes only the test project's volumes, containers and local Compose images. If interrupted by a hard kill, identify the exact empireo-phase-* project in docker compose ls before removing its resources.
 
 ### Before releases
 
@@ -27,6 +27,8 @@ The API and jobs use the checksum-verified official bundle from infra/runtime.en
 ### After releases
 
 After the maintainer merges each dependency PR, verify its publication before updating downstream pins. Use a clean client environment installed from the official wheel bundle, set VITRUVIO_PYTHON to that interpreter and run `infra/scripts/phase-one.sh` on the integrated branch. Verify the SDK pin in both applications, the bundle checksum and the resolved environment. A successful candidate check alone cannot close the official installation gate.
+
+The script starts a dedicated SSH agent with one ephemeral signing key. It signs the snapshot and checks the installed digest, authorized signature and verified actor. This proves attribution under the test brain's governance policy. External trust in a production signing identity is a separate decision.
 
 The stack test seeds two disposable identities and CLI-scoped PATs inside the isolated API, then creates a private project over HTTP. A synthetic WAV and a manually annotated time span test the publication, webhook, worker, installation, integrity check, search and Range paths without downloading models. Expected access sequence for the second account is denied, reader, maintainer, removed. The final request verifies that device logout does not affect the first identity. The web container starts, but browser onboarding is tested separately.
 

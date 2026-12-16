@@ -99,7 +99,11 @@ with tempfile.TemporaryDirectory() as tmp:
         brain=Path(tmp) / "brain", actor_id="test@example.org", assisted_by=[], require_layout=False, declaring=True
     )
     s = BrainService(cfg)
-    s.init()
+    (identity,) = s.auth_keys()["keys"]
+    if identity["public_key"].split()[:2] != Path(sys.argv[2]).read_text().split()[:2]:
+        raise SystemExit("expected the disposable signer")
+    fingerprint = identity["fingerprint"]
+    s.init(governed=True, sign_with=[fingerprint])
     # An annotated synthetic tone exercises the reader independently of model availability.
     stream = io.BytesIO()
     with wave.open(stream, "wb") as audio:
@@ -115,6 +119,9 @@ with tempfile.TemporaryDirectory() as tmp:
     commit_rendition(s, source, records, occurred_at="2026-01-01T12:00:00Z")
     s.index_build()
     ref = f"127.0.0.1:15552/{owner}/test-book"
+    signed = s.auth_sign(fingerprint)
+    assert s.auth_status()["state"] == "authorized"
+    print("signed", flush=True)
     result = s.push(ref, tag="latest", insecure=True, username=owner, token=a[1])
     print("push ok", flush=True)
     for _ in range(25):
@@ -130,6 +137,10 @@ with tempfile.TemporaryDirectory() as tmp:
         time.sleep(1)
     print(info["state"], info.get("integrity"), flush=True)
     assert info["state"] == "ready" and info["integrity"]
+    assert info["snapshot_digest"] == signed["snapshot"]
+    assert info["authenticity"]["state"] == "authorized"
+    assert "test@example.org" in info["attribution"]["verified"]
+    print("authorized", flush=True)
     search = {"text": "diapasón", "include": ["media"]}
     hits = call(a, "POST", brain + "/search", search).json()["matches"]
     assert hits[0]["media"][0]["fragment"] == "#t=0,1"

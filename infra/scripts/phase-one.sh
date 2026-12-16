@@ -59,4 +59,9 @@ compose config -q
 started=1
 compose up -d --build --wait --wait-timeout 120
 compose exec -T api python -c 'import importlib.metadata as m; print("Published runtime",m.version("vitruvio-runtime"),m.version("pyboltzmann"))'
-"$VITRUVIO_PYTHON" "$script" "$project"
+# Start the disposable signer only after the Docker build. Never use the user's agent.
+ssh-keygen -q -t ed25519 -N '' -C phase-test -f "$scratch/signer"
+ssh-agent sh -ec '
+    ssh-add -q "$1"
+    exec "$2" "$3" "$4" "$1.pub"
+' sh "$scratch/signer" "$VITRUVIO_PYTHON" "$script" "$project"
