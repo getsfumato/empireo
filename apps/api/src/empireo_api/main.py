@@ -25,6 +25,8 @@ from empireo_api.registry_token.keys import SigningKey
 from empireo_api.registry_token.router import router as registry_token_router
 from empireo_api.settings import enforce_hook_secret, scrub_environment, settings
 from empireo_api.ssh_keys.router import router as ssh_keys_router
+from empireo_api.tokens.cli import discovery
+from empireo_api.tokens.cli import router as cli_router
 from empireo_api.tokens.router import router as tokens_router
 from empireo_api.users.router import router as users_router
 
@@ -39,6 +41,7 @@ async def postgres_status() -> str:
     from empireo_api.db.session import engine
 
     try:
+
         async def ping() -> None:
             async with engine.connect() as conn:
                 await conn.execute(text("SELECT 1"))
@@ -121,6 +124,8 @@ def create_app() -> FastAPI:
         )
 
     api = APIRouter(prefix=settings.api_prefix)
+    app.get("/.well-known/empireo.json")(discovery)
+    api.include_router(cli_router)
     api.include_router(users_router)
     api.include_router(ssh_keys_router)
     api.include_router(tokens_router)

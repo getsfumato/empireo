@@ -20,6 +20,8 @@ def test_other_env_rejects_missing_or_dev_secret(secret):
     message = str(caught.value)
     assert "EMPIREO_ENV" in message
     assert DEV_HOOK_SECRET not in message
+
+
 def test_other_env_accepts_a_real_secret():
     enforce_hook_secret("production", "a-real-hook-secret")
     enforce_hook_secret("Production", "a-real-hook-secret")

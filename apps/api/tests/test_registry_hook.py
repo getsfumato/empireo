@@ -45,3 +45,24 @@ async def test_manifest_push_schedules_reindex(client, app, auth):
     app.state.reindex_calls.clear()
     r = await client.post("/hooks/registry", json={"events": [event("e5", "alice/p-b", "v1")]}, headers=HOOK)
     assert r.json()["accepted"] == 1 and app.state.reindex_calls == [(f"{settings.registry_host}/alice/p-b", ["v1"])]
+
+
+async def test_authorized_bytes_per_owner(client, auth, session_factory):
+    from empireo_api.db.models import UsageEvent, User
+    from sqlalchemy import select
+
+    alice = await onboard(client, auth, "alice")
+    await client.post("/api/projects", json={"slug": "p"}, headers=alice)
+    for slug, visibility in [("pub", "public"), ("priv", "private")]:
+        await client.post("/api/projects/alice/p/brains", json={"slug": slug, "visibility": visibility}, headers=alice)
+        original = event(slug, "alice/p-" + slug, None, "application/octet-stream", "pull")
+        original["actor"] = {"name": "bob"}
+        retry = {**original, "id": slug + "retry"}
+        r = await client.post("/hooks/registry", json={"events": [original, original, retry]}, headers=HOOK)
+        assert r.json()["accepted"] == 1
+    async with session_factory() as session:
+        rows = (await session.scalars(select(UsageEvent))).all()
+        owner = await session.scalar(select(User.id).where(User.handle == "alice"))
+        assert len(rows) == 2
+        assert all(row.user_id == owner and row.quantity == 10 and row.sent_at is None for row in rows)
+        assert {row.details["billable"] for row in rows} == {True, False}

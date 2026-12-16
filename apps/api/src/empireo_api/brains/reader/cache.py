@@ -93,9 +93,9 @@ async def _finish(manifest_digest: str, outcome: Any = None, error: dict[str, An
                 row.authenticity = outcome.authenticity
                 row.attribution = outcome.attribution
                 row.signature_refs = [
-                    s.get("record") or s.get("key")
+                    ref
                     for s in (outcome.authenticity.get("signatures") or [])
-                    if isinstance(s, dict)
+                    if isinstance(s, dict) and isinstance(ref := s.get("record") or s.get("key"), str)
                 ]
             row.last_used_at = utcnow()
             await session.commit()

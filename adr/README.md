@@ -13,3 +13,6 @@ One file per decision, numbered, never edited after acceptance except to mark it
 | [0006](0006-proposals-reviewed-here-merged-there.md) | Knowledge proposals are reviewed on the web and merged with the CLI |
 | [0007](0007-two-verdicts-that-diagnose.md) | Two verdicts, always apart, and each one says why |
 | [0008](0008-two-languages-protocol-terms-stay.md) | English and Spanish from the first page; protocol terms stay as they are |
+
+- [0009 Portable registry and private object storage](0009-portable-storage.md)
+- [0010 Measuring usage before pricing](0010-metering.md)

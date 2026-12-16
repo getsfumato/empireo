@@ -27,7 +27,7 @@ from empireo_api.brains.clients import (
 )
 from empireo_api.brains.reader.cache import ensure_install, get_install
 from empireo_api.brains.reader.service import _remote_ops, open_service
-from empireo_api.db import Brain, Proposal, SessionLocal
+from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
 from empireo_api.db.base import utcnow
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
@@ -166,11 +166,12 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
         proposal.error = {"code": "no_target_head", "message": "the target branch has nothing published"}
         await session.commit()
         return proposal
-    install = await ensure_install(session, brain, head.tag, head.manifest_digest, key)
-    if install.state != "ready":
+    initial = await ensure_install(session, brain, head.tag, head.manifest_digest, key)
+    install: BrainInstall | None = initial
+    if initial.state != "ready":
         from empireo_api.jobs import run_install
 
-        await run_install(install.manifest_digest)
+        await run_install(initial.manifest_digest)
         install = await get_install(session, head.manifest_digest)
         if install is not None:
             await session.refresh(install)

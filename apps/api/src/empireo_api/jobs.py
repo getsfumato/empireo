@@ -245,4 +245,4 @@ class WorkerSettings:
 def main() -> None:
     from arq.worker import run_worker
 
-    run_worker(WorkerSettings)
+    run_worker({k: v for k, v in vars(WorkerSettings).items() if not k.startswith("_")})

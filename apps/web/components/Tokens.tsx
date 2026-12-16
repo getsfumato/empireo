@@ -11,6 +11,7 @@ export type Token = {
   id: string;
   name: string;
   prefix: string;
+  client?: string | null;
   scopes: string[];
   created_at: string;
   expires_at: string | null;
@@ -101,7 +102,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
           tokens.map((token) => (
             <div className="it" key={token.id}>
               <div>
-                <span className="lit">{token.name}</span> <span className="digest">{token.prefix}…</span>
+                <span className="lit">{token.name}</span>{token.client && <span className="digest"> · {token.client}</span>} <span className="digest">{token.prefix}…</span>
                 <div className="d">
                   {token.scopes.join(", ")} · {t("created")} {format.dateTime(new Date(token.created_at), { dateStyle: "medium" })}
                   {token.expires_at ? ` · ${t("expires")} ${format.dateTime(new Date(token.expires_at), { dateStyle: "medium" })}` : ""}

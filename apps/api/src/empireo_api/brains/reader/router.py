@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from datetime import datetime
-from typing import Any
+from pathlib import Path
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
+from empireo_api.auth.deps import ApiUser as CurrentUser
+from empireo_api.auth.deps import DbSession
+from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.reader.cache import ensure_install, get_install, run, service_for
+from empireo_api.brains.reader.media import normalize_media_type, stream_content
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
 from empireo_api.projects.service import require_brain
 
@@ -19,38 +24,6 @@ router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["reader"])
 
 MEMORY_TYPES = ("canonical", "episodic", "semantic", "procedural", "provenance")
 MEDIA_TYPE_RE = re.compile(r"^[a-z]+/[a-z0-9][a-z0-9.+-]*$")
-# 512 KiB. apps/web/lib/source.ts INLINE_TEXT_BYTES is the same bound.
-INLINE_LIMIT = 512 * 1024
-# Closed set. text/html and image/svg+xml are not here: a public brain's blob would run as script on this origin.
-INLINE_RASTER = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
-INLINE_TEXT = frozenset({"text/plain", "text/markdown"})
-# sandbox stays off raster and PDF responses so <img> and <object> can still paint them.
-DISPLAY_POLICY = "default-src 'none'"
-SANDBOX = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
-
-
-def normalize_media_type(value: str | None) -> str:
-    """Lowercase, parameters stripped. The same shape apps/web `contentMediaType` accepts."""
-    raw = (value or "").split(";", 1)[0].strip().lower()
-    return raw if MEDIA_TYPE_RE.match(raw) else "application/octet-stream"
-
-
-def presentation(declared: str, size: int, download: bool) -> tuple[str, bool]:
-    """The Content-Type to send, and whether the browser may display it inline.
-
-    Markdown is characters (`text/plain`). HTML and SVG are attachments, never their own types.
-    """
-    if not download and declared == "application/pdf":
-        return "application/pdf", True
-    if not download and declared in INLINE_RASTER:
-        return declared, True
-    if declared in INLINE_TEXT:
-        return "text/plain", not download and size <= INLINE_LIMIT
-    if declared == "image/svg+xml":
-        return "application/octet-stream", False
-    if declared == "text/html":
-        return "text/plain", False
-    return declared, False
 
 
 class InstallOut(BaseModel):
@@ -178,6 +151,7 @@ async def content(
     project: str,
     brain: str,
     digest: str,
+    request: Request,
     user: OptionalUser,
     session: DbSession,
     media_type: str | None = Query(default=None, max_length=120),
@@ -187,19 +161,25 @@ async def content(
 ) -> Response:
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise HTTPException(422, {"code": "bad_digest", "message": "a digest is sha256:<64 hex>"})
-    service = await ready_service(session, owner, project, brain, user, tag)
-    data: bytes = await run(service, "content", digest)
-    declared = normalize_media_type(media_type)
-    kind, inline = presentation(declared, len(data), download)
+    _, target, head, row = await locate(session, owner, project, brain, user, tag)
+    if row is None or row.state != "ready":
+        raise HTTPException(
+            409,
+            {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
+        )
+    kind = normalize_media_type(media_type)
     filename = re.sub(r"[^A-Za-z0-9._-]+", "_", name or digest.split(":")[1][:16])
-    headers = {
-        "Content-Type": "text/plain; charset=utf-8" if kind == "text/plain" else kind,
-        "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{filename}"',
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, max-age=3600",
-        "Content-Security-Policy": DISPLAY_POLICY if kind == "application/pdf" or kind in INLINE_RASTER else SANDBOX,
-    }
-    return Response(content=data, headers=headers)
+    header = request.headers.get("range")
+    if request.headers.get("if-range", f'"{digest}"') != f'"{digest}"':
+        header = None
+    try:
+        return await asyncio.to_thread(
+            stream_content, Path(row.path), digest, target.provider == "hosted", header, kind, filename, download
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "content unavailable") from exc
+    except OSError as exc:
+        raise HTTPException(502, "content verification failed") from exc
 
 
 @router.get("/catalog")
@@ -225,6 +205,7 @@ async def catalog_class(
 
 
 class SearchIn(BaseModel):
+    include: list[Literal["media"]] = Field(default_factory=list)
     text: str = Field(min_length=1, max_length=500)
     memory_types: list[str] | None = None
     limit: int = Field(default=10, ge=1, le=50)
@@ -236,4 +217,15 @@ async def search(
 ) -> dict[str, Any]:
     service = await ready_service(session, owner, project, brain, user, tag)
     kinds = [m for m in (body.memory_types or []) if m in MEMORY_TYPES] or None
-    return await run(service, "search", body.text, memory_types=kinds, limit=body.limit)
+    evidence = await run(service, "search", body.text, memory_types=kinds, limit=body.limit)
+    if "media" in body.include:
+        try:
+            from vitruvio.runtime.media_results import with_media
+        except ModuleNotFoundError as exc:
+            if exc.name != "vitruvio.runtime.media_results":
+                raise
+            # Released Vitruvio 0.32.1 predates media enrichment.
+            return {**evidence, "media_unavailable": True}
+
+        return await asyncio.to_thread(with_media, service, evidence)
+    return evidence

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Literal
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -63,6 +64,16 @@ class Settings(BaseSettings):
     # How long a worker may hold an install or index lock. Expiry mid-run fails the row.
     job_lock_ttl_ms: int = 10 * 60 * 1000
 
+    media_backend: Literal["local", "s3"] = "local"
+    media_dir: Path = Path(".empireo-media")
+    media_endpoint: str | None = None
+    media_bucket: str | None = None
+    media_region: str = "us-east-1"
+    media_access_key: str | None = Field(default=None, repr=False)
+    media_secret_key: str | None = Field(default=None, repr=False)
+
+    billing_enabled: bool = False
+
     # Brain reader
     cache_dir: Path = Field(default=Path(".empireo-cache"), description="Where installed brains live")
     max_brain_bytes: int = 2 * 1024**3
@@ -83,6 +94,9 @@ class Settings(BaseSettings):
     registry_hook_secret: str = DEV_HOOK_SECRET
 
     # Clerk. The web app's keys are accepted under their own names so one env file can feed both processes.
+    cli_client_id: str | None = None
+    cli_allow_missing_audience: bool = False
+    public_api_url: str = "http://localhost:3000/api"
     clerk_publishable_key: str | None = Field(
         default=None,
         validation_alias=AliasChoices("EMPIREO_CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"),

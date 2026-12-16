@@ -4,6 +4,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from boltzmann.identity.digest import OciDigest
+from boltzmann.store.oci_layout import OciLayoutStore
 from empireo_api.brains.indexer import apply_index
 from empireo_api.brains.reader import cache
 from empireo_api.brains.reader import router as reader_router
@@ -15,7 +17,8 @@ from tests.test_index import HEAD, result
 from tests.test_projects import onboard
 
 BLOCK = "sha256:" + "ab" * 32
-BLOB = "sha256:" + "cd" * 32
+BLOB = str(OciDigest.of(b"%PDF-1.4 fake"))
+LARGE = str(OciDigest.of(b"x" * (600 * 1024)))
 
 
 class FakeService:
@@ -134,8 +137,11 @@ class FakeService:
 
 
 @pytest.fixture
-async def installed(client, auth, session_factory, monkeypatch):
+async def installed(client, auth, session_factory, monkeypatch, tmp_path):
     """alice's public brain, indexed, with a ready install whose service is a fake."""
+    store = OciLayoutStore(tmp_path / "brain")
+    store.put_bytes(b"%PDF-1.4 fake")
+    store.put_bytes(b"x" * (600 * 1024))
     alice = await onboard(client, auth, "alice")
     await client.post("/api/projects", json={"slug": "facultad"}, headers=alice)
     await client.post(
@@ -150,7 +156,7 @@ async def installed(client, auth, session_factory, monkeypatch):
                 manifest_digest=res.heads["latest"].manifest_digest,
                 repository=brain.repository,
                 tag="latest",
-                path="/tmp/x",
+                path=str(tmp_path),
                 state="ready",
                 snapshot_digest=HEAD,
                 integrity=True,
@@ -197,7 +203,7 @@ async def test_install_state_and_deep_routes(client, installed):
         and r.headers["content-security-policy"] == "default-src 'none'"
         and "sandbox" not in r.headers["content-security-policy"]
     )
-    r = await client.get(f"{base}/content/{'sha256:' + 'ef' * 32}?media_type=application/octet-stream")
+    r = await client.get(f"{base}/content/{LARGE}?media_type=application/octet-stream")
     assert r.headers["content-disposition"].startswith("attachment")
     r = await client.get(f"{base}/content/{BLOB}?media_type=text/html;x")
     assert r.headers["content-disposition"].startswith("attachment") and "text/html" not in r.headers["content-type"]
@@ -479,3 +485,52 @@ async def test_startup_sweeps_the_cache(monkeypatch):
     monkeypatch.setattr("empireo_api.jobs.evict_if_needed", sweep)
     await startup({})
     assert calls == ["recover", "sweep"]
+
+
+async def test_seeking(client, installed, session_factory, auth, tmp_path):
+    url = f"/api/b/alice/facultad/simulacion/content/{BLOB}"
+    for spec, expected in [("0-3", b"%PDF"), ("9-", b"fake"), ("-4", b"fake"), ("9-999", b"fake")]:
+        r = await client.get(url, headers={"Range": "bytes=" + spec})
+        assert r.status_code == 206 and r.content == expected
+        assert r.headers["etag"] == f'"{BLOB}"'
+        assert r.headers["content-range"].endswith("/13")
+    for spec in ("0-1,3-4", "13-", "-0", "2-1"):
+        r = await client.get(url, headers={"Range": "bytes=" + spec})
+        assert r.status_code == 416 and r.headers["content-range"] == "bytes */13"
+    assert (await client.get(url, headers={"Range": "bytes=0-1", "If-Range": "old"})).status_code == 200
+    async with session_factory() as session:
+        brain = (await session.execute(select(Brain).where(Brain.slug == "simulacion"))).scalar_one()
+        brain.visibility = "private"
+        await session.commit()
+    _, alice = installed
+    bob = await onboard(client, auth, "bob")
+    assert (await client.get(url, headers=bob)).status_code == 404
+    assert (await client.get(url, headers=alice)).status_code == 200
+    (tmp_path / "brain" / "blobs" / "sha256" / BLOB[7:]).write_bytes(b"corrupt")
+    assert (await client.get(url, headers=alice)).status_code == 502
+
+
+async def test_media_search_is_opt_in(client, installed, monkeypatch):
+    fake, _ = installed
+    path = "/api/b/alice/facultad/simulacion/search"
+    row = {"memory_type": "semantic", "block_id": BLOCK, "sources": [{"block_id": BLOB, "locator": "page=4"}]}
+    monkeypatch.setattr(fake, "search", lambda *a, **kw: {"matches": [row]})
+    monkeypatch.setattr(
+        fake,
+        "resolve",
+        lambda _: {"memory_type": "canonical", "payload": {"blob": BLOB, "media_type": "application/pdf"}},
+    )
+    original = await client.post(path, json={"text": "example"})
+    assert "media" not in original.json()["matches"][0]
+    response = await client.post(path, json={"text": "example", "include": ["media"]})
+    import sys
+    from importlib.util import find_spec
+
+    if find_spec("vitruvio.runtime.media_results") is not None:
+        assert response.json()["matches"][0]["media"][0]["fragment"] == "#page=4"
+    else:
+        assert response.json() == {**original.json(), "media_unavailable": True}
+
+    monkeypatch.setitem(sys.modules, "vitruvio.runtime.media_results", None)
+    legacy = await client.post(path, json={"text": "example", "include": ["media"]})
+    assert legacy.json() == {**original.json(), "media_unavailable": True}

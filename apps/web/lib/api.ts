@@ -257,7 +257,17 @@ export type CatalogClass = { reference: string; class_id: string; scheme: string
 export type CatalogOut = { schema: number; schemes: { name: string; classes: CatalogClass[] }[]; unclassified?: (string | { block_id?: string; title?: string })[]; source_count?: number };
 export type CatalogClassOut = { classes: string[]; sources: string[]; source_rows: BlockRow[] };
 
+export type SearchMedia = {
+  block_id: string;
+  blob: string;
+  media_type: string;
+  fragment: string;
+  locator: string | null;
+};
+
 export type SearchMatch = {
+  span?: { start: number; end: number; excerpt: string };
+  media?: SearchMedia[];
   block_id: string;
   memory_type: string;
   content?: Record<string, unknown>;

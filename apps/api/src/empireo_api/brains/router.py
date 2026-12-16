@@ -10,7 +10,9 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
+from empireo_api.auth.deps import ApiUser as CurrentUser
+from empireo_api.auth.deps import DbSession
+from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import get_install, run, service_for

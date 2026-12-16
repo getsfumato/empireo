@@ -74,7 +74,7 @@ def _remote_ops(session: Any, client: Any) -> Any:
             self._injected = client
 
         def _client(self, reference: str, **_: Any) -> tuple[Any, str, list[str]]:
-            _, effective = normalize_reference(reference)
+            effective = normalize_reference(reference)[1]
             return self._injected, effective, []
 
     return EmpireoRemoteOps(session, client)
@@ -134,6 +134,11 @@ def install(access: RegistryAccess, tag: str, manifest_digest: str) -> InstallOu
     verification = service.verify()
     authenticity = service.auth_status()
     attribution = service.auth_attribution() if authenticity.get("trust_root") else None
+    if access.hosted and verification.get("verified"):
+        from empireo_api.brains.reader.media import copy_media
+        from empireo_api.storage import media_storage
+
+        copy_media(service, root, media_storage())
     # warm the browse index so the first blocks page does not pay for it
     with contextlib.suppress(Exception):
         service.blocks("canonical", limit=1)

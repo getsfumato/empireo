@@ -319,18 +319,18 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
         s.digest: s
         for s in (await session.execute(select(IndexedSnapshot).where(IndexedSnapshot.brain_id == brain.id))).scalars()
     }
-    for digest, data in result.snapshots.items():
-        row = existing_snapshots.get(digest)
-        if row is None:
-            row = IndexedSnapshot(brain_id=brain.id, digest=digest, source="history_layer")
-            session.add(row)
-            existing_snapshots[digest] = row
-        row.parents = data.parents
-        row.created_at = data.created_at
-        row.labels = data.labels
-        row.trust_root_digest = data.trust_root_digest
-        row.block_count = data.block_count
-        row.modules = data.modules
+    for digest, snapshot_data in result.snapshots.items():
+        snapshot = existing_snapshots.get(digest)
+        if snapshot is None:
+            snapshot = IndexedSnapshot(brain_id=brain.id, digest=digest, source="history_layer")
+            session.add(snapshot)
+            existing_snapshots[digest] = snapshot
+        snapshot.parents = snapshot_data.parents
+        snapshot.created_at = snapshot_data.created_at
+        snapshot.labels = snapshot_data.labels
+        snapshot.trust_root_digest = snapshot_data.trust_root_digest
+        snapshot.block_count = snapshot_data.block_count
+        snapshot.modules = snapshot_data.modules
 
     heads: list[BrainHead] = []
     existing_heads = {
@@ -377,21 +377,23 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
             row.outcome = s.outcome
             row.user_id = owners.get(s.fingerprint)
         for k in data.trust_root_keys:
-            row = await session.get(
+            key_row = await session.get(
                 TrustRootKey,
                 {"brain_id": brain.id, "snapshot_digest": data.snapshot_digest, "fingerprint": k.fingerprint},
             )
-            if row is None:
-                row = TrustRootKey(brain_id=brain.id, snapshot_digest=data.snapshot_digest, fingerprint=k.fingerprint)
-                session.add(row)
-            row.public_key = k.public_key
-            row.subject = k.subject
-            row.scopes = k.scopes
-            row.since = k.since
-            row.retired_from = k.retired_from
-            row.compromised_from = k.compromised_from
-            row.active = k.active
-            row.user_id = owners.get(k.fingerprint)
+            if key_row is None:
+                key_row = TrustRootKey(
+                    brain_id=brain.id, snapshot_digest=data.snapshot_digest, fingerprint=k.fingerprint
+                )
+                session.add(key_row)
+            key_row.public_key = k.public_key
+            key_row.subject = k.subject
+            key_row.scopes = k.scopes
+            key_row.since = k.since
+            key_row.retired_from = k.retired_from
+            key_row.compromised_from = k.compromised_from
+            key_row.active = k.active
+            key_row.user_id = owners.get(k.fingerprint)
     await session.commit()
     # a push that contains an offered snapshot merges its proposal
     from empireo_api.proposals.planner import mark_merged

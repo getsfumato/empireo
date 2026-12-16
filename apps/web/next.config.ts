@@ -9,7 +9,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     // Same-origin API: the browser talks to /api/*, Next forwards to the FastAPI service. Cookies and the
     // registry token endpoint never cross an origin boundary.
-    return [{ source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` }];
+    return [
+      { source: "/.well-known/empireo.json", destination: `${API_ORIGIN}/.well-known/empireo.json` },
+      { source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` },
+    ];
   },
 };
 

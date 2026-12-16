@@ -1,0 +1,13 @@
+# Opt-in local SDK integration until the next pyboltzmann release.
+services:
+  api: &sdk
+    environment:
+      PYTHONPATH: /workspace/pyboltzmann/src
+    volumes:
+      - type: bind
+        source: ${PYBOLTZMANN_SRC:-../../../gaussia/pyboltzmann/src}
+        target: /workspace/pyboltzmann/src
+        read_only: true
+        bind:
+          create_host_path: false
+  jobs: *sdk

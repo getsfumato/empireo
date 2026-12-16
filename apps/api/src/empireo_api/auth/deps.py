@@ -80,3 +80,23 @@ async def optional_user(
 
 
 OptionalUser = Annotated[User | None, Depends(optional_user)]
+
+
+async def api_user(request: Request, session: DbSession) -> User:
+    from empireo_api.tokens.service import MARKER, verify_api
+
+    header = request.headers.get("authorization", "")
+    if header[:7].lower() == "bearer " and header[7:].startswith(MARKER):
+        pair = await verify_api(session, header[7:])
+        if pair is None:
+            raise HTTPException(401, "invalid API token")
+        return pair[0]
+    return await current_user(request, await get_claims(request), session)
+
+
+async def optional_api_user(request: Request, session: DbSession) -> User | None:
+    return await api_user(request, session) if bearer_or_cookie(request) else None
+
+
+ApiUser = Annotated[User, Depends(api_user)]
+OptionalApiUser = Annotated[User | None, Depends(optional_api_user)]

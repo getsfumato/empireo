@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager, suppress
+from typing import cast
 
 from redis.asyncio import Redis
 
@@ -67,14 +68,14 @@ class JobLock:
     async def extend(self) -> bool:
         """Push the expiry out. False when this token no longer owns the key."""
         client = await redis_client()
-        ok = bool(await client.eval(_EXTEND, 1, self.key, self.token, str(self.ttl_ms)))
+        ok = bool(await cast(Awaitable[int], client.eval(_EXTEND, 1, self.key, self.token, str(self.ttl_ms))))
         if not ok:
             self.lost = True
         return ok
 
     async def release(self) -> None:
         client = await redis_client()
-        await client.eval(_RELEASE, 1, self.key, self.token)
+        await cast(Awaitable[int], client.eval(_RELEASE, 1, self.key, self.token))
 
     async def _heartbeat(self, stop: asyncio.Event) -> None:
         interval = max(self.ttl_ms / 3, 50) / 1000

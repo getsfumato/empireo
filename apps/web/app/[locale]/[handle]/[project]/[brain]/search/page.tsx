@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BrainSearch } from "@/components/BrainSearch";
@@ -58,7 +59,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
                 {result.matches.map((m) => {
                   const content = (m.content ?? {}) as Record<string, unknown>;
                   const title = payloadTitle(content, short(m.block_id, 16) + "…");
-                  const statement = typeof content.statement === "string" ? content.statement : typeof content.text === "string" ? content.text : "";
+                  const statement = m.span?.excerpt ?? (typeof content.statement === "string" ? content.statement : typeof content.text === "string" ? content.text : "");
                   return (
                     <div className="match" key={m.block_id}>
                       <div className="line">
@@ -71,6 +72,22 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
                         {m.verified ? <Chip kind="ok" icon="check">{t("verified")}</Chip> : <Chip kind="warn">{t("unverified")}</Chip>}
                       </div>
                       {statement && statement !== title ? <p className="read">{statement.length > 300 ? statement.slice(0, 300) + "…" : statement}</p> : null}
+                      {m.media?.map((media, index) => {
+                        const href = `/api${apiPath}/content/${encodeURIComponent(media.blob)}?media_type=${encodeURIComponent(media.media_type)}${media.fragment}`;
+                        const label = media.locator ? `${t("openEvidence")} · ${media.locator}` : t("openEvidence");
+                        return (
+                          <div className="entry" key={`${media.block_id}-${index}`}>
+                            <a className="digest" href={href} target="_blank" rel="noopener">{label} ↗</a>
+                            {media.media_type.startsWith("audio/") ? (
+                              <audio controls preload="none" aria-label={label} src={href} style={{ display: "block", width: "100%", marginTop: 8 }} />
+                            ) : /^image\/(jpeg|gif|png)$/.test(media.media_type) ? (
+                              <a href={href} target="_blank" rel="noopener" style={{ position: "relative", display: "block", height: 220 }}>
+                                <Image src={href} alt={title} fill unoptimized style={{ objectFit: "contain", objectPosition: "left" }} />
+                              </a>
+                            ) : null}
+                          </div>
+                        );
+                      })}
                       {m.sources?.length ? (
                         <div className="line muted" style={{ fontSize: ".85rem" }}>
                           <span>{t("sources")}:</span>

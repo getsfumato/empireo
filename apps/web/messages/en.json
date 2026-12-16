@@ -333,6 +333,7 @@
     "pick": "Pick a class"
   },
   "Search": {
+    "openEvidence": "Open evidence",
     "title": "Search",
     "placeholder": "Search this brain",
     "lede": "Search answers with evidence: every match carries the canonical sources it rests on and whether it verified against the module roots.",
