@@ -1,0 +1,10 @@
+# Append after compose.app.yaml instead of the SDK overlay.
+services:
+  api:
+    build: !override
+      context: ..
+      dockerfile: infra/Dockerfile.released
+  jobs:
+    build: !override
+      context: ..
+      dockerfile: infra/Dockerfile.released
