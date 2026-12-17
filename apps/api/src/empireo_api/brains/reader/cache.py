@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -103,12 +104,14 @@ async def _finish(manifest_digest: str, outcome: Any = None, error: dict[str, An
 
 
 async def service_for(row: BrainInstall) -> Any:
-    """The open BrainService for a ready install, built once per process."""
+    """The open SDK reader for a ready install, built once per process."""
     lock = _service_locks.setdefault(row.manifest_digest, asyncio.Lock())
     async with lock:
         service = _services.get(row.manifest_digest)
         if service is None:
             service = await asyncio.to_thread(open_service, Path(row.path))
+            if str(service.brain.snapshot().digest) != row.snapshot_digest:
+                raise HTTPException(409, {"code": "snapshot_changed"})
             _services[row.manifest_digest] = service
     from empireo_api.locks import note_open
 
@@ -117,7 +120,7 @@ async def service_for(row: BrainInstall) -> Any:
 
 
 async def run(service: Any, method: str, *args: Any, **kwargs: Any) -> Any:
-    """Every runtime op is synchronous: call it off the loop."""
+    """Every SDK read is synchronous: call it off the loop."""
     return await asyncio.to_thread(getattr(service, method), *args, **kwargs)
 
 

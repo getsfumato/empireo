@@ -6,13 +6,12 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
+from boltzmann.exceptions import BlockNotFoundError, BoltzmannError
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from vitruvio.kernel import VitruvioError
-from vitruvio.runtime import report_for
 
 from empireo_api import __version__
 from empireo_api.auth.clerk import users_from_settings, verifier_from_settings
@@ -115,19 +114,15 @@ def create_app() -> FastAPI:
             content={"status": status, "checks": checks},
         )
 
-    @app.exception_handler(VitruvioError)
-    async def vitruvio_error(_request: Request, error: VitruvioError) -> JSONResponse:
-        """The runtime's failures keep their code, hint and retryability; the status is the runtime's mapping."""
-        report = report_for(error)
+    @app.exception_handler(BoltzmannError)
+    async def protocol_error(_request: Request, error: BoltzmannError) -> JSONResponse:
+        missing = isinstance(error, BlockNotFoundError)
         return JSONResponse(
-            status_code=report.http_status,
+            status_code=404 if missing else 422,
             content={
                 "detail": {
-                    "code": error.code,
-                    "kind": type(error).__name__,
-                    "message": error.message,
-                    "hint": error.hint,
-                    "retryable": error.retryable,
+                    "code": "block_not_found" if missing else "protocol_error",
+                    "message": "Block not found" if missing else "Cannot read this brain",
                 }
             },
         )

@@ -40,6 +40,10 @@ class SnapshotOut(BaseModel):
     integrity: bool | None = None
     authorized: bool | None = None
     head: bool | None = None
+    gaps: list[str] = []
+    retained: bool | None = None
+    reachable: bool | None = None
+    first_parent_chain: bool | None = None
 
 
 class SignatureOut(BaseModel):
@@ -197,21 +201,22 @@ async def history(
     user: OptionalUser,
     session: DbSession,
     limit: int = Query(default=100, ge=1, le=HISTORY_LIMIT),
+    tag: str | None = None,
     offset: int = Query(default=0, ge=0, le=HISTORY_OFFSET_MAX),
 ) -> list[SnapshotOut]:
     _, row = await require_brain(session, owner, project, brain, user)
-    head = next((h for h in row.heads if h.tag == row.default_tag), None)
-    # history_count is the index's length. Past it there is nothing to ask the runtime for.
+    head = next((h for h in row.heads if h.tag == (tag or row.default_tag)), None)
+    if tag and head is None:
+        raise HTTPException(404, {"code": "no_head"})
     if head is not None and head.history_count is not None and offset >= head.history_count:
         return []
     install = await get_install(session, head.manifest_digest) if head else None
     if install is not None and install.state == "ready":
-        # The runtime loads the audit and then keeps `limit` commits from the head. Ask for the window this
-        # page needs and drop the prefix here. vitruvio's history() takes no offset.
+        await session.close()
         service = await service_for(install)
-        data = await run(service, "history", limit=limit + offset)
+        data = await run(service, "history", limit=limit, offset=offset)
         out = []
-        for c in list(data.get("commits") or [])[offset : offset + limit]:
+        for c in list(data.get("commits") or []):
             out.append(
                 SnapshotOut(
                     digest=c["digest"],
@@ -224,15 +229,21 @@ async def history(
                     block_count=int(c.get("block_count") or 0),
                     modules=c.get("modules") or {},
                     authenticity=str(c.get("authenticity") or "unknown"),
-                    source="runtime",
+                    source="sdk",
                     actors=c.get("actors"),
                     assisted_by=c.get("assisted_by"),
                     integrity=c.get("integrity"),
                     authorized=c.get("authorized"),
                     head=c.get("head"),
+                    gaps=c.get("gaps", []),
+                    retained=c.get("retained"),
+                    reachable=c.get("reachable"),
+                    first_parent_chain=c.get("first_parent_chain"),
                 )
             )
         return out
+    if tag and tag != row.default_tag:
+        raise HTTPException(409, {"code": "not_installed"})
     rows = (
         await session.execute(
             select(IndexedSnapshot)

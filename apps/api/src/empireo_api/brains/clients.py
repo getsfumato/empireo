@@ -49,11 +49,12 @@ def _oras_registry(hostname: str, insecure: bool) -> Any:
 
 def _wrap(registry: Any, insecure: bool) -> Any:
     from boltzmann.distribution.oras_client import OrasRegistryClient
-    from vitruvio.runtime.registry import isolate_docker_config, quiet_oras
 
     client = OrasRegistryClient(insecure=insecure, registry=registry)
-    quiet_oras()
-    isolate_docker_config(client)
+    import logging
+
+    logging.getLogger("oras").setLevel(logging.CRITICAL)
+    registry.auth._auth_config = {"auths": {}, "credsStore": None, "credHelpers": {}}
     return client
 
 
@@ -97,9 +98,11 @@ def hosted_access(repository: str, key: SigningKey) -> RegistryAccess:
 
 def external_access(repository: str, username: str | None = None, token: str | None = None) -> RegistryAccess:
     """An external registry over TLS, with Basic credentials when the linker stored some."""
-    from vitruvio.runtime.registry import normalize_reference
 
-    display, effective = normalize_reference(repository)
+    display = repository
+    effective = (
+        "registry-1.docker.io/" + repository.split("/", 1)[1] if host_of(repository) == "docker.io" else repository
+    )
     registry = _oras_registry(host_of(effective), False)
     if username and token:
         registry.auth.set_basic_auth(username, token)
