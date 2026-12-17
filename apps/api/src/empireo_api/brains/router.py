@@ -15,10 +15,10 @@ from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused
 from empireo_api.brains.indexer import IndexLockLost, index_brain
-from empireo_api.brains.reader.cache import get_install, service_for
+from empireo_api.brains.reader.cache import detached_service, get_install
 from empireo_api.brains.reader.history import window as history_window
 from empireo_api.brains.reader.router import InstallOut, install_out
-from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User, release
+from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User
 from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
 from empireo_api.projects.service import brain_summary, head_out, require_brain
 from empireo_api.registry_token.access import role_in
@@ -207,12 +207,9 @@ async def history(
         return []
     install = await get_install(session, head.manifest_digest) if head else None
     if install is not None and install.state == "ready":
-        # The runtime's own history() audits every snapshot before it keeps `limit` of them, minutes on a long
-        # chain. The reader audits this window only and keeps the rows; the database is not needed meanwhile.
-        await release(session)
-        service = await service_for(install)
+        service = await detached_service(install, session=session)
         out = []
-        for c in await history_window(install.manifest_digest, service, offset=offset, limit=limit):
+        for c in await history_window(service, offset=offset, limit=limit):
             out.append(
                 SnapshotOut(
                     digest=c["digest"],

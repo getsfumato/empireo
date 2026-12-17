@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import threading
 from datetime import UTC, datetime, timedelta
+from functools import wraps
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,6 @@ from boltzmann.identity.digest import OciDigest
 from boltzmann.store.oci_layout import OciLayoutStore
 from empireo_api.brains.indexer import apply_index
 from empireo_api.brains.reader import cache
-from empireo_api.brains.reader import history as reader_history
 from empireo_api.brains.reader import router as reader_router
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User, get_session
 from empireo_api.settings import settings
@@ -138,19 +138,11 @@ class FakeService:
             },
         ]
 
-
-class FakeAudit:
-    """Stands in for the reader's `Audit`: the fake service's commits, and a record of which were audited."""
-
-    def __init__(self, service: FakeService) -> None:
-        self.service = service
-
-    def order(self):
-        return [c["digest"] for c in self.service.commits()]
-
-    def rows(self, digests, into):
-        self.service.calls.append(("audit", *digests))
-        into.update({c["digest"]: c for c in self.service.commits() if c["digest"] in digests})
+    def history(self, *, offset, limit, include_snapshots=True):
+        assert not include_snapshots
+        rows = self.commits()[offset : offset + limit]
+        self.calls.append(("audit", *(c["digest"] for c in rows)))
+        return {"commits": rows}
 
 
 @pytest.fixture
@@ -188,10 +180,7 @@ async def installed(client, auth, session_factory, monkeypatch, tmp_path):
     async def fake_service_for(row):
         return fake
 
-    monkeypatch.setattr(reader_router, "service_for", fake_service_for)
-    monkeypatch.setattr("empireo_api.brains.router.service_for", fake_service_for)
-    monkeypatch.setattr(reader_history, "Audit", FakeAudit)
-    monkeypatch.setattr(reader_history, "_kept", {})  # every test installs the same manifest digest
+    monkeypatch.setattr("empireo_api.brains.reader.cache.service_for", fake_service_for)
     return fake, alice
 
 
@@ -279,19 +268,20 @@ async def test_install_state_and_deep_routes(client, installed):
         and history[0]["integrity"] is True
         and history[0]["actors"] == [{"id": "a@b"}]
     )
-    assert fake.calls[-1] == ("audit", "sha256:" + "11" * 32)  # the head was audited once and kept
+    assert fake.calls[-1] == ("audit", HEAD, "sha256:" + "11" * 32)
     later = (await client.get(f"{base}/history?limit=1&offset=1")).json()
     assert len(later) == 1 and later[0]["digest"] != HEAD
     seen = len(fake.calls)
     assert (await client.get(f"{base}/history")).json() == history
     assert (await client.get(f"{base}/history?offset=2")).json() == []
-    assert len(fake.calls) == seen  # kept rows are not audited again; past history_count nothing is asked
+    assert len(fake.calls) == seen + 1  # past history_count nothing is asked
     assert (await client.get(f"{base}/history?offset=100001")).status_code == 422
 
 
 def _gated(call, entered: threading.Event, leave: threading.Event):
     """`call`, held inside the runtime until the test lets it go."""
 
+    @wraps(call)
     def slow(*args, **kwargs):
         entered.set()
         leave.wait(10)
@@ -325,7 +315,7 @@ async def test_a_slow_read_holds_no_database_connection(app, client, installed, 
     app.dependency_overrides[get_session] = the_only_connection
     entered, leave = threading.Event(), threading.Event()
     if slow == "audit":
-        monkeypatch.setattr(FakeAudit, "rows", _gated(FakeAudit.rows, entered, leave))
+        monkeypatch.setattr(FakeService, "history", _gated(FakeService.history, entered, leave))
     elif slow == "stream":
         monkeypatch.setattr(reader_router, "stream_content", _gated(reader_router.stream_content, entered, leave))
     else:

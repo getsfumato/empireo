@@ -11,7 +11,6 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from empireo_api.brains.reader import history
 from empireo_api.brains.reader.service import install_root, open_service
 from empireo_api.db import Brain, BrainHead, BrainInstall, SessionLocal
 from empireo_api.db.base import utcnow
@@ -103,6 +102,12 @@ async def _finish(manifest_digest: str, outcome: Any = None, error: dict[str, An
     await evict_if_needed()
 
 
+async def detached_service(row: BrainInstall, *, session: AsyncSession) -> Any:
+    """Close a completed read transaction before opening the runtime."""
+    await session.close()
+    return await service_for(row)
+
+
 async def service_for(row: BrainInstall) -> Any:
     """The open BrainService for a ready install, built once per process."""
     lock = _service_locks.setdefault(row.manifest_digest, asyncio.Lock())
@@ -124,7 +129,6 @@ async def run(service: Any, method: str, *args: Any, **kwargs: Any) -> Any:
 
 def forget(manifest_digest: str) -> None:
     _services.pop(manifest_digest, None)
-    history.forget(manifest_digest)
 
 
 def _known_bytes(row: BrainInstall) -> int | None:

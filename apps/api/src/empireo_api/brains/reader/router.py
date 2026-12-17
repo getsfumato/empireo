@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from empireo_api.auth.deps import ApiUser as CurrentUser
 from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
-from empireo_api.brains.reader.cache import ensure_install, get_install, run, service_for
+from empireo_api.brains.reader.cache import detached_service, ensure_install, get_install, run
 from empireo_api.brains.reader.media import normalize_media_type, stream_content
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User, release
 from empireo_api.projects.service import require_brain
@@ -85,8 +85,7 @@ async def ready_service(
             {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
         )
     # Everything a deep read needs from the database is loaded. What follows is the runtime's, and it can be slow.
-    await release(session)
-    return await service_for(row)
+    return await detached_service(row, session=session)
 
 
 @router.get("/install", response_model=InstallOut)
