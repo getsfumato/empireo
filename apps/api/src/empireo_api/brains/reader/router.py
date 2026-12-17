@@ -170,14 +170,15 @@ async def content(
         )
     kind = normalize_media_type(media_type)
     filename = re.sub(r"[^A-Za-z0-9._-]+", "_", name or digest.split(":")[1][:16])
-    path, hosted = Path(row.path), target.provider == "hosted"
     # The body streams after this returns, and the session would otherwise live as long as the download.
     await release(session)
     header = request.headers.get("range")
     if request.headers.get("if-range", f'"{digest}"') != f'"{digest}"':
         header = None
     try:
-        return await asyncio.to_thread(stream_content, path, digest, hosted, header, kind, filename, download)
+        return await asyncio.to_thread(
+            stream_content, Path(row.path), digest, target.provider == "hosted", header, kind, filename, download
+        )
     except FileNotFoundError as exc:
         raise HTTPException(404, "content unavailable") from exc
     except OSError as exc:
