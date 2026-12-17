@@ -3,7 +3,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BrainRow } from "@/components/BrainRow";
 import { Icon } from "@/components/Icon";
-import { Plate } from "@/components/Plate";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { apiFetch, type ProjectOut } from "@/lib/api";
@@ -43,7 +42,6 @@ export default async function ProjectsPage({ params }: PageProps<"/[locale]/proj
         </header>
         {projects.length === 0 ? (
           <section className="emptystate">
-            <Plate state="void" />
             <h2 className="title">{t("emptyTitle")}</h2>
             <p className="read">{t("emptyBody")}</p>
           </section>

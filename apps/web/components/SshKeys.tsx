@@ -8,7 +8,6 @@ import { clientApi, ClientApiError } from "@/lib/client-api";
 import { Chip } from "./Chip";
 import { useFieldError } from "./FieldError";
 import { Icon } from "./Icon";
-import { Plate } from "./Plate";
 import { SubmitButton } from "./SubmitButton";
 
 export type SshKey = {
@@ -103,7 +102,6 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
       <div aria-live="polite">
         {keys.length === 0 ? (
           <div className="emptyrow">
-            <Plate state="void" />
             <p>{t("none")}</p>
           </div>
         ) : (

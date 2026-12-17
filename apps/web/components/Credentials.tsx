@@ -7,7 +7,6 @@ import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import { useFieldError } from "./FieldError";
 import { Icon } from "./Icon";
-import { Plate } from "./Plate";
 import { SubmitButton } from "./SubmitButton";
 
 export type Credential = { id: string; host: string; username: string; label: string | null; created_at: string; last_used_at: string | null; brains: number };
@@ -67,7 +66,6 @@ export function Credentials({ initial }: { initial: Credential[] }) {
       <div aria-live="polite">
         {rows.length === 0 ? (
           <div className="emptyrow">
-            <Plate state="void" />
             <p>{t("none")}</p>
           </div>
         ) : (

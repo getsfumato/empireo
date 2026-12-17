@@ -8,7 +8,6 @@ import { clientApi, ClientApiError } from "@/lib/client-api";
 import { Chip } from "./Chip";
 import { CopyCommand } from "./CopyCommand";
 import { useFieldError } from "./FieldError";
-import { Plate } from "./Plate";
 import { SubmitButton } from "./SubmitButton";
 
 export type Token = {
@@ -97,7 +96,6 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
       <div aria-live="polite">
         {tokens.length === 0 ? (
           <div className="emptyrow">
-            <Plate state="void" />
             <p>{t("none")}</p>
           </div>
         ) : (

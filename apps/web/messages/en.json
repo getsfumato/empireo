@@ -173,6 +173,8 @@
     "handlePlaceholder": "handle"
   },
   "Brain": {
+    "createAccessToken": "Create an access token",
+    "loginCommand": "the login command",
     "tabs": {
       "overview": "Overview",
       "history": "History",

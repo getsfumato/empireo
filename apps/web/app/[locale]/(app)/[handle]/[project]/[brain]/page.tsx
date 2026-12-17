@@ -11,6 +11,8 @@ import { Icon } from "@/components/Icon";
 import { TrustGloss } from "@/components/TrustGloss";
 import { VerdictStamps, type VerdictCopy } from "@/components/VerdictStamps";
 import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
+import { requireOnboarded } from "@/lib/session";
 import { MODULES } from "@/lib/api";
 import { authenticityOf, canWrite, getBrain, getHistory, signerName } from "@/lib/brains";
 import { snapshotAnchor } from "@/lib/format";
@@ -32,6 +34,8 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
   const head = data.head;
   const snapshot = data.snapshot;
   const writer = canWrite(data.role);
+  const publisher = writer && !snapshot && data.brain.provider !== "external" ? await requireOnboarded(locale as Locale) : null;
+  const registry = process.env.NEXT_PUBLIC_EMPIREO_REGISTRY_HOST ?? "localhost:5050";
   const auth = authenticityOf(data);
   const authState = auth.state;
 
@@ -199,7 +203,13 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
           <EmptyBrain
             title={t("emptyTitle")}
             body={data.brain.provider === "external" ? t.rich("emptyExternal", { settings: (chunks) => <Link href={`${base}/settings`}>{chunks}</Link> }) : t("emptyBody")}
-            extra={data.brain.provider === "external" ? null : <CopyCommand command={push} what={t("pushCommand")} />}
+            extra={publisher?.handle ? (
+              <>
+                <Link href="/settings/tokens">{t("createAccessToken")}</Link>
+                <CopyCommand command={`vitruvio registry login ${registry} --username ${publisher.handle} --token-stdin`} what={t("loginCommand")} />
+                <CopyCommand command={push} what={t("pushCommand")} />
+              </>
+            ) : null}
           />
         )}
       </div>
