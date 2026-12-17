@@ -11,7 +11,7 @@ import { CopyCommand } from "./CopyCommand";
 import { useFieldError } from "./FieldError";
 import { Icon } from "./Icon";
 
-export function BrainSettings({ canPublish = false, owner, project, brain }: { canPublish?: boolean; owner: string; project: string; brain: BrainSummary }) {
+export function BrainSettings({ owner, project, brain }: { owner: string; project: string; brain: BrainSummary }) {
   const t = useTranslations("BrainSettings");
   const router = useRouter();
   const [visibility, setVisibility] = useState(brain.visibility);
@@ -68,7 +68,7 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
         </label>
         <label>
           {t("visibility")}
-          <select disabled={!canPublish} name="visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as "public" | "private")}>
+          <select name="visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as "public" | "private")}>
             <option value="private">{t("private")}</option>
             <option value="public">{t("public")}</option>
           </select>
