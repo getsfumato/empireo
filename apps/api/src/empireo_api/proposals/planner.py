@@ -12,6 +12,8 @@ import asyncio
 import logging
 import shutil
 import tempfile
+import time
+import traceback
 from pathlib import Path
 from typing import Any
 
@@ -152,12 +154,40 @@ def _summarize(plan: dict[str, Any], auth: dict[str, Any], titles: dict[str, str
     }
 
 
+def sweep_abandoned_plans() -> None:
+    """Sweep only expired, unlocked workspaces inside the worker-owned directory."""
+    import fcntl
+
+    root = settings.cache_dir / "planning"
+    if root.is_symlink():
+        return
+    for path in root.glob("empireo-plan-*"):
+        if path.is_symlink() or not path.is_dir():
+            continue
+        lease = path / ".lease"
+        if lease.is_symlink() or not lease.is_file() or time.time() - lease.stat().st_mtime < 86400:
+            continue
+        try:
+            with lease.open("rb") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                shutil.rmtree(path)
+        except (BlockingIOError, FileNotFoundError):
+            continue
+
+
 def _isolated_plan(install_path: Path, source: RegistryAccess, tag: str) -> dict[str, Any]:
-    # The thread owns cleanup even if its awaiting task is cancelled.
-    with tempfile.TemporaryDirectory(prefix="empireo-plan-") as scratch:
+    import fcntl
+
+    root = settings.cache_dir / "planning"
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if root.is_symlink():
+        raise ValueError("invalid planning directory")
+    with tempfile.TemporaryDirectory(dir=root, prefix="empireo-plan-") as scratch:
         workspace = Path(scratch) / "layout"
-        shutil.copytree(install_path, workspace)
-        return _plan_blocking(workspace, source, tag)
+        with (Path(scratch) / ".lease").open("xb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            shutil.copytree(install_path, workspace)
+            return _plan_blocking(workspace, source, tag)
 
 
 def _plan_blocking(workspace: Path, source: RegistryAccess, tag: str) -> dict[str, Any]:
@@ -239,7 +269,15 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
     try:
         outcome = await asyncio.to_thread(_isolated_plan, Path(install.path), source, proposal.source_tag)
     except Exception as exc:  # noqa: BLE001
-        log.warning("planning proposal %s failed (%s)", proposal.id, type(exc).__name__)
+        frames = [(Path(f.filename).name, f.name, f.lineno) for f in traceback.extract_tb(exc.__traceback__)]
+        log.warning("planning proposal %s failed (%s) at %s", proposal.id, type(exc).__name__, frames)
+        await session.refresh(proposal, with_for_update=True)
+        if proposal.state != "planning":
+            return proposal
+        if proposal.planning_user_id is None or not await _authorized(session, proposal):
+            return await _deny(session, proposal)
+        if proposal.planning_user_id != requester:
+            return proposal
         proposal.state = "failed"
         proposal.error = {"code": "plan_failed", "message": "planning failed"}
         await session.commit()

@@ -225,7 +225,13 @@ async def startup(ctx: dict[str, Any]) -> None:
     removed = scrub_environment()
     if removed:
         log.warning("scrubbed process-global registry variables: %s", ", ".join(removed))
+    from empireo_api.proposals.planner import sweep_abandoned_plans
+
     await recover_stranded()
+    try:
+        await asyncio.to_thread(sweep_abandoned_plans)
+    except OSError as exc:
+        log.warning("planning cleanup failed: %s", type(exc).__name__)
     try:
         await evict_if_needed()
     except Exception as exc:  # noqa: BLE001 - a sweep failure must not stop the worker

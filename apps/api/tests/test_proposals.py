@@ -13,6 +13,7 @@ from sqlalchemy import select
 from tests.test_index import HEAD, result
 from tests.test_projects import onboard
 
+real_plan = planner.plan_proposal
 OFFERED = "sha256:" + "08" * 32
 
 
@@ -168,6 +169,11 @@ async def test_private_source_controls_results_on_a_public_target(client, world,
         source.visibility = "private"
         await session.commit()
         assert not await planner._authorized(session, proposal)
+        proposal.state = "planning"
+        await session.commit()
+        denied = await real_plan(session, proposal, None)
+        assert denied.state == "failed"
+        assert denied.error["code"] == "access_revoked"
     for headers in ({}, world["alice"], world["carol"]):
         assert (await client.get(base, headers=headers)).json() == []
         assert (await client.get(f"{base}/1", headers=headers)).status_code == 404
@@ -186,3 +192,20 @@ async def test_external_source_never_borrows_a_later_link(world, session_factory
         assert await planner.readable_source(session, proposal, None)
         proposal.external_at_open = False
         assert not await planner.readable_source(session, proposal, None)
+
+
+def test_worker_sweeps_only_abandoned_plans(tmp_path, monkeypatch):
+    import fcntl
+    import os
+
+    monkeypatch.setattr(settings, "cache_dir", tmp_path)
+    old = tmp_path / "planning" / "empireo-plan-old"
+    old.mkdir(parents=True)
+    marker = old / ".lease"
+    with marker.open("xb") as lease:
+        os.utime(marker, (0, 0))
+        fcntl.flock(lease, fcntl.LOCK_EX)
+        planner.sweep_abandoned_plans()
+        assert old.is_dir()
+    planner.sweep_abandoned_plans()
+    assert not old.exists()
