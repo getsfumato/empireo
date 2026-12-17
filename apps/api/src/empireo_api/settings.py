@@ -18,6 +18,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The registry hook accepts this value only when EMPIREO_ENV is exactly "development".
 DEV_HOOK_SECRET = "dev-registry-hook-secret"
+MAX_TOKEN_TTL_SECONDS = 60
 
 SCRUBBED_ENV = (
     "VITRUVIO_REGISTRY_USERNAME",
@@ -90,7 +91,7 @@ class Settings(BaseSettings):
     token_service: str = "empireo-registry"
     token_key_path: Path = Path("infra/certs/token.key")
     token_kid: str = "empireo-dev"
-    token_ttl_seconds: int = Field(default=60, ge=1, le=60)
+    token_ttl_seconds: int = Field(default=MAX_TOKEN_TTL_SECONDS, ge=1, le=MAX_TOKEN_TTL_SECONDS)
     registry_hook_secret: str = DEV_HOOK_SECRET
 
     # Clerk. The web app's keys are accepted under their own names so one env file can feed both processes.

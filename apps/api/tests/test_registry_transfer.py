@@ -45,7 +45,8 @@ async def test_long(app, client, world, session_factory, tmp_path, monkeypatch):
         (tmp_path / "jwks.json").write_text(json.dumps(app.state.token_signing_key.jwks()))
         (tmp_path / "config.yml").write_text(Path("infra/registry/config.yml").read_text().split("notifications:")[0])
         sock = stack.enter_context(socket.socket())
-        sock.bind(("127.0.0.1", 0))
+        callback = os.getenv("EMPIREO_TEST_CALLBACK_HOST", "host.docker.internal")
+        sock.bind(("0.0.0.0" if os.getenv("GITHUB_ACTIONS") else "127.0.0.1", 0))
         port = sock.getsockname()[1]
         server = uvicorn.Server(uvicorn.Config(app, lifespan="off", access_log=False))
         task = asyncio.create_task(server.serve(sockets=[sock]))
@@ -74,7 +75,7 @@ async def test_long(app, client, world, session_factory, tmp_path, monkeypatch):
                 "-v",
                 f"{Path.cwd()}/infra/registry/proxy.conf.template:/etc/nginx/templates/default.conf.template:ro",
                 "-e",
-                f"EMPIREO_AUTH_ORIGIN=http://host.docker.internal:{port}",
+                f"EMPIREO_AUTH_ORIGIN=http://{callback}:{port}",
                 "nginx:alpine",
             )
             endpoint = docker("port", reg, "5050/tcp")
