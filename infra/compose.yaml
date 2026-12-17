@@ -34,10 +34,11 @@ services:
     environment:
       # The one scalar that differs between a laptop and a deployment. The webhook endpoint is a list item in
       # the config file and cannot be overridden from the environment; a deployment mounts its own config.
+      REGISTRY_HTTP_ADDR: "127.0.0.1:5000"
       REGISTRY_AUTH_TOKEN_REALM: ${EMPIREO_TOKEN_REALM:-http://localhost:8000/v2/token}
     command: ["serve", "/etc/distribution/config.yml"]
     ports:
-      - "${EMPIREO_REGISTRY_PORT:-5050}:5000"
+      - "127.0.0.1:${EMPIREO_REGISTRY_PORT:-5050}:5050"
     volumes:
       - ./registry/config.yml:/etc/distribution/config.yml:ro
       - ./certs/jwks.json:/etc/registry/jwks.json:ro
@@ -46,10 +47,20 @@ services:
       - "host.docker.internal:host-gateway"
     healthcheck:
       # /v2/ answers 401 to anonymous callers by design; a reachable registry is one that answers at all.
-      test: ["CMD-SHELL", "wget -q -S -O /dev/null http://localhost:5000/v2/ 2>&1 | grep -qE 'HTTP/1.1 (200|401)'"]
+      test: ["CMD-SHELL", "wget -q -S -O /dev/null http://127.0.0.1:5000/v2/ 2>&1 | grep -qE 'HTTP/1.1 (200|401)'"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+  registry-proxy:
+    image: nginx:alpine
+    network_mode: service:registry
+    environment:
+      EMPIREO_AUTH_ORIGIN: http://host.docker.internal:8000
+    volumes:
+      - ./registry/proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      registry: {condition: service_healthy}
 
   # Opt-in: `docker compose --profile worker up worker`. The usual path is the host command in apps/api/README.md.
   # The image expects this repo at /src and the sibling vitruvio checkout mounted at /vitruvio.

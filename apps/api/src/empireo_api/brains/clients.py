@@ -61,15 +61,29 @@ def hosted_access(repository: str, key: SigningKey) -> RegistryAccess:
     """The hosted registry, with a pull token for this one repository."""
     name = repository.split("/", 1)[1]
     registry = _oras_registry(settings.registry_host, settings.registry_insecure)
-    token = mint(
-        key,
-        issuer=settings.token_issuer,
-        audience=settings.token_service,
-        subject="empireo/reader",
-        access=[{"type": "repository", "name": name, "actions": ["pull"]}],
-        ttl_seconds=settings.token_ttl_seconds,
-    ).token
-    registry.auth.set_token_auth(token)
+    from oras.auth import TokenAuth  # type: ignore[import-untyped]
+
+    class HostedPullAuth(TokenAuth):
+        """One service identity per client. ORAS checks token before calling get_auth_header."""
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.token = self._issue()
+
+        def _issue(self) -> str:
+            return mint(
+                key,
+                issuer=settings.token_issuer,
+                audience=settings.token_service,
+                subject="empireo/reader",
+                access=[{"type": "repository", "name": name, "actions": ["pull"]}],
+                ttl_seconds=settings.token_ttl_seconds,
+            ).token
+
+        def get_auth_header(self) -> dict[str, str]:
+            return {"Authorization": f"Bearer {self._issue()}"}
+
+    registry.auth = HostedPullAuth()
     return RegistryAccess(
         _wrap(registry, settings.registry_insecure),
         repository,

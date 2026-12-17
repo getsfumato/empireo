@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   web:
@@ -74,3 +75,11 @@ jobs:
         run: uv run ruff check apps/api
       - name: Pytest
         run: uv run pytest apps/api
+      - name: Verify strict registry expiry over three minutes
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          EMPIREO_LONG_TRANSFER: "1"
+          EMPIREO_TEST_DATABASE_URL: postgresql+asyncpg://empireo:empireo@localhost:5432/empireo_test
+        run: |
+          export VITRUVIO_TEST_PYTHON="$PWD/.venv/bin/python"
+          uv run pytest apps/api/tests/test_registry_transfer.py
