@@ -198,9 +198,12 @@ async def history(
     session: DbSession,
     limit: int = Query(default=100, ge=1, le=HISTORY_LIMIT),
     offset: int = Query(default=0, ge=0, le=HISTORY_OFFSET_MAX),
+    tag: str | None = None,
 ) -> list[SnapshotOut]:
     _, row = await require_brain(session, owner, project, brain, user)
-    head = next((h for h in row.heads if h.tag == row.default_tag), None)
+    head = next((h for h in row.heads if h.tag == (tag or row.default_tag)), None)
+    if tag and head is None:
+        raise HTTPException(404, "unknown tag")
     # history_count is the index's length. Past it there is nothing to ask the runtime for.
     if head is not None and head.history_count is not None and offset >= head.history_count:
         return []
@@ -233,6 +236,8 @@ async def history(
                 )
             )
         return out
+    if tag and tag != row.default_tag:
+        return []
     rows = (
         await session.execute(
             select(IndexedSnapshot)
