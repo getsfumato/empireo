@@ -1,5 +1,7 @@
 # Architecture
 
+> For the proposed separation of structural reads and knowledge execution, see [ADR-0013](adr/0013-runtime-boundary.md). This page describes the current deployment.
+
 empireo is three processes and a registry.
 
 ```
