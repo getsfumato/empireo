@@ -74,9 +74,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               </Link>
             </nav>
             {linking ? (
-              <LinkBrainForm owner={p.owner} project={p.slug} credentials={credentials} />
+              <LinkBrainForm canPublish={p.role === "owner"} owner={p.owner} project={p.slug} credentials={credentials} />
             ) : (
-              <NewBrainForm owner={p.owner} project={p.slug} registryHost={REGISTRY_HOST} />
+              <NewBrainForm canPublish={p.role === "owner"} owner={p.owner} project={p.slug} registryHost={REGISTRY_HOST} />
             )}
           </section>
         ) : null}

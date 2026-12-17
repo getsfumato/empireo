@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 
 import { Icon } from "./Icon";
 import { Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "./ui/menu";
@@ -13,7 +13,16 @@ import { Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuTrigge
 export function TagSelect({ base, tags, defaultTag }: { base: string; tags: { tag: string; branch: string | null }[]; defaultTag: string }) {
   const t = useTranslations("Brain");
   const router = useRouter();
-  const current = useSearchParams().get("tag") || defaultTag;
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const current = params.get("tag") || defaultTag;
+  function select(tag: string) {
+    const query = new URLSearchParams(params.toString());
+    if (tag === defaultTag) query.delete("tag");
+    else query.set("tag", tag);
+    query.delete("offset");
+    router.push((pathname || base) + (query.size ? "?" + query.toString() : ""));
+  }
   const kind = (tg: { branch: string | null }) => tg.branch ?? t("release");
   const shown = tags.find((tg) => tg.tag === current) ?? tags[0];
   if (!shown) return null;
@@ -36,7 +45,7 @@ export function TagSelect({ base, tags, defaultTag }: { base: string; tags: { ta
       </MenuTrigger>
       <MenuContent aria-label={t("tagSelect")}>
         <MenuLabel>{t("tags")}</MenuLabel>
-        <MenuRadioGroup value={current} onValueChange={(tag) => router.push(tag === defaultTag ? base : `${base}?tag=${encodeURIComponent(tag)}`)}>
+        <MenuRadioGroup value={current} onValueChange={select}>
           {tags.map((tg) => (
             <MenuRadioItem key={tg.tag} value={tg.tag}>
               <Icon name="tag" size={14} />

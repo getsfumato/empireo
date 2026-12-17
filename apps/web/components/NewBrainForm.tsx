@@ -10,7 +10,7 @@ import { useFieldError } from "./FieldError";
 import { Icon } from "./Icon";
 import { SubmitButton } from "./SubmitButton";
 
-export function NewBrainForm({ owner, project, registryHost }: { owner: string; project: string; registryHost: string }) {
+export function NewBrainForm({ canPublish = false, owner, project, registryHost }: { canPublish?: boolean; owner: string; project: string; registryHost: string }) {
   const t = useTranslations("NewBrain");
   const router = useRouter();
   const [slug, setSlug] = useState("");
@@ -71,7 +71,7 @@ export function NewBrainForm({ owner, project, registryHost }: { owner: string; 
         <legend>{t("visibility")}</legend>
         <div className="choices">
           <label className="choice">
-            <input type="radio" name="visibility" value="private" checked={visibility === "private"} onChange={() => setVisibility("private")} />
+            <input disabled={!canPublish} type="radio" name="visibility" value="private" checked={visibility === "private"} onChange={() => setVisibility("private")} />
             <span>
               <Icon name="lock" size={16} />
               <b>{t("private")}</b>
@@ -79,7 +79,7 @@ export function NewBrainForm({ owner, project, registryHost }: { owner: string; 
             </span>
           </label>
           <label className="choice">
-            <input type="radio" name="visibility" value="public" checked={visibility === "public"} onChange={() => setVisibility("public")} />
+            <input disabled={!canPublish} type="radio" name="visibility" value="public" checked={visibility === "public"} onChange={() => setVisibility("public")} />
             <span>
               <Icon name="globe" size={16} />
               <b>{t("public")}</b>

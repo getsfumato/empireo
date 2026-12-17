@@ -21,8 +21,8 @@ const clip = (text: string, n: number) => (text.length <= n ? text : text.slice(
 const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
 
 /** Where a match's evidence opens: the blob itself, at the place the match points to. */
-const mediaHref = (apiPath: string, media: SearchMedia) =>
-  `/api${apiPath}/content/${encodeURIComponent(media.blob)}?media_type=${encodeURIComponent(media.media_type)}${media.fragment}`;
+const mediaHref = (apiPath: string, media: SearchMedia, tag?: string) =>
+  `/api${apiPath}/content/${encodeURIComponent(media.blob)}?tag=${encodeURIComponent(tag ?? "")}&media_type=${encodeURIComponent(media.media_type)}${media.fragment}`;
 
 /** Search answers with evidence: every match carries its module, its score, the canonical sources it rests on and
  * whether it verified. The rail says how the answer was reached. */
@@ -30,7 +30,8 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const { locale, handle, project, brain } = await params;
   const query = await searchParams;
   setRequestLocale(locale);
-  const data = await getBrain(handle, project, brain);
+  const tag = typeof query.tag === "string" ? query.tag : undefined;
+  const data = await getBrain(handle, project, brain, tag);
   const t = await getTranslations("Search");
   const base = `/${handle}/${project}/${brain}`;
   const apiPath = `/b/${handle}/${project}/${brain}`;
@@ -39,7 +40,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   let state: string | null = null;
   if (q && data.head) {
     try {
-      result = await search(apiPath, q, 20);
+      result = await search(apiPath, q, 20, tag);
     } catch (err) {
       if (err instanceof NotInstalled) state = err.state;
       else throw err;
@@ -71,7 +72,6 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
                   const title = payloadTitle(content, short(m.block_id, 16) + "…");
                   const body =
                     m.span?.excerpt ?? text(content.statement) ?? text(content.goal) ?? text(content.label ? content.summary : content.context) ?? text(content.text) ?? "";
-                  const firstSource = m.sources?.[0]?.block_id;
                   return (
                     <li key={m.block_id}>
                       <div className="rhead">
@@ -84,7 +84,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
                           {m.score ?? ""}
                         </span>
                       </div>
-                      <Link className="rtitle" href={`${base}/blocks/${m.block_id}`}>
+                      <Link className="rtitle" href={`${base}/blocks/${m.block_id}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`}>
                         {title}
                       </Link>
                       {body && body !== title ? <p className="excerpt">{clip(body, 230)}</p> : null}
@@ -94,18 +94,20 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
                         <Digest value={m.block_id} n={8} />
                         {m.media?.length ? (
                           m.media.map((media, index) => (
-                            <a className="more" key={`${media.block_id}-${index}`} href={mediaHref(apiPath, media)} target="_blank" rel="noopener">
+                            <a className="more" key={`${media.block_id}-${index}`} href={mediaHref(apiPath, media, tag)} target="_blank" rel="noopener">
                               {media.locator ? `${t("openEvidence")} · ${media.locator}` : t("openEvidence")} <Icon name="right" size={13} />
                             </a>
                           ))
-                        ) : firstSource ? (
-                          <Link className="more" href={`${base}/blocks/${firstSource}`}>
-                            {t("openEvidence")} <Icon name="right" size={13} />
-                          </Link>
                         ) : null}
+                        {m.sources?.slice(0, 4).map((source, index) => (
+                          <Link className="more" key={source.block_id + index}
+                            href={`${base}/blocks/${source.block_id}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`}>
+                            {t("openEvidence")} {index + 1} <Icon name="right" size={13} />
+                          </Link>
+                        ))}
                       </p>
                       {m.media?.map((media, index) => {
-                        const href = mediaHref(apiPath, media);
+                        const href = mediaHref(apiPath, media, tag);
                         const label = media.locator ? `${t("openEvidence")} · ${media.locator}` : t("openEvidence");
                         return media.media_type.startsWith("audio/") ? (
                           <audio className="preview" key={`${media.block_id}-${index}`} controls preload="none" aria-label={label} src={href} />

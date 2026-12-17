@@ -19,7 +19,7 @@ export default async function BrainSettingsPage({ params }: PageProps<"/[locale]
             <p className="read">{t("lede")}</p>
           </div>
         </header>
-        <BrainSettings owner={handle} project={project} brain={data.brain} />
+        <BrainSettings canPublish={data.role === "owner"} owner={handle} project={project} brain={data.brain} />
       </div>
     </main>
   );

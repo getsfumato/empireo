@@ -13,11 +13,12 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
   const { locale, handle, project, brain } = await params;
   const query = await searchParams;
   setRequestLocale(locale);
-  const data = await getBrain(handle, project, brain);
+  const tag = typeof query.tag === "string" ? query.tag : undefined;
+  const data = await getBrain(handle, project, brain, tag);
   const given = Array.isArray(query.offset) ? query.offset[0] : query.offset;
   const requested = historyOffset(given);
   const offset = requested === "past" ? null : requested;
-  const rows = offset === null ? [] : await getHistory(handle, project, brain, PAGE_SIZE, offset);
+  const rows = offset === null ? [] : await getHistory(handle, project, brain, PAGE_SIZE, offset, tag);
   const t = await getTranslations("Brain");
   const headDigest = data.head?.snapshot_digest ?? null;
   const historyCount = data.head?.history_count ?? null;
@@ -42,11 +43,11 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
           <>
             <p className="muted">{t("historyEmptyPage")}</p>
             <nav className="formrow" aria-label={t("historyPages")}>
-              <Link className="btn" href={historyHref(base, 0)}>
+              <Link className="btn" href={historyHref(base, 0, tag)}>
                 {t("historyNewer")}
               </Link>
               {lastOffset > 0 ? (
-                <Link className="btn ghost" href={historyHref(base, lastOffset)}>
+                <Link className="btn ghost" href={historyHref(base, lastOffset, tag)}>
                   {t("historyLast")}
                 </Link>
               ) : null}
@@ -59,7 +60,7 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
             historyCount={historyCount}
             offset={offset ?? 0}
             pageSize={PAGE_SIZE}
-            base={base}
+            base={base} tag={tag}
           />
         )}
       </div>

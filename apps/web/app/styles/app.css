@@ -132,7 +132,7 @@ body.ui { min-height: 100dvh; }
   .scrim[data-state="open"] { animation: m-fade var(--dur) var(--ease-out); }
   .scrim[data-state="open"] > :is(.dialog, .command) { animation: m-rise var(--dur-slow) var(--ease-out); }
   .tip { animation: m-fade var(--dur-fast) var(--ease-out); }
-  .toast { animation: m-toast 4200ms both; }
+  .toast { animation: m-toast both; }
 }
 
 /* entrances: a list arrives as a list, once, and stays put */

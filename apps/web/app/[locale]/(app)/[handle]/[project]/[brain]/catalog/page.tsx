@@ -13,7 +13,8 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   const { locale, handle, project, brain } = await params;
   const query = await searchParams;
   setRequestLocale(locale);
-  const data = await getBrain(handle, project, brain);
+  const tag = typeof query.tag === "string" ? query.tag : undefined;
+  const data = await getBrain(handle, project, brain, tag);
   const t = await getTranslations("Catalog");
   const tb = await getTranslations("Brain");
   const base = `/${handle}/${project}/${brain}`;
@@ -24,8 +25,8 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   let state: string | null = null;
   if (data.head) {
     try {
-      catalog = await getCatalog(apiPath);
-      if (chosen) klass = await getCatalogClass(apiPath, chosen);
+      catalog = await getCatalog(apiPath, tag);
+      if (chosen) klass = await getCatalogClass(apiPath, chosen, tag);
     } catch (err) {
       if (err instanceof NotInstalled) state = err.state;
       else throw err;

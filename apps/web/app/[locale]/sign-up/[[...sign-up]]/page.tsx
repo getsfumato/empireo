@@ -1,3 +1,4 @@
+import { LangSwitch } from "@/components/LangSwitch";
 import { SignUp } from "@clerk/nextjs";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -14,6 +15,7 @@ export default async function SignUpPage({ params }: PageProps<"/[locale]/sign-u
   return (
     <div className="ui site signin">
       <div className="side">
+        <LangSwitch />
         <Link className="wordmark" href="/" aria-label="empireo">
           <Lockup />
         </Link>

@@ -22,6 +22,7 @@ export function HistoryRail({
   offset,
   pageSize,
   base,
+  tag,
 }: {
   rows: SnapshotOut[];
   headDigest: string | null;
@@ -29,6 +30,7 @@ export function HistoryRail({
   offset: number;
   pageSize: number;
   base: string;
+  tag?: string;
 }) {
   const t = useTranslations("Brain");
   const format = useFormatter();
@@ -47,7 +49,7 @@ export function HistoryRail({
         <nav className="pager" aria-label={t("historyPages")}>
           <span>{historyCount !== null ? t("historyRange", { from, to, count: historyCount }) : t("historyWindow", { from, to })}</span>
           {hasNewer ? (
-            <Link className="btn sm sq" href={historyHref(base, Math.max(0, offset - pageSize))} aria-label={t("historyNewerWhere", { from: newerFrom, to: offset })} title={t("historyNewer")}>
+            <Link className="btn sm sq" href={historyHref(base, Math.max(0, offset - pageSize), tag)} aria-label={t("historyNewerWhere", { from: newerFrom, to: offset })} title={t("historyNewer")}>
               <Icon name="left" size={14} />
             </Link>
           ) : (
@@ -56,7 +58,7 @@ export function HistoryRail({
             </button>
           )}
           {hasOlder ? (
-            <Link className="btn sm sq" href={historyHref(base, olderOffset)} aria-label={t("historyOlderWhere", { from: olderOffset + 1, to: olderTo })} title={t("historyOlder")}>
+            <Link className="btn sm sq" href={historyHref(base, olderOffset, tag)} aria-label={t("historyOlderWhere", { from: olderOffset + 1, to: olderTo })} title={t("historyOlder")}>
               <Icon name="right" size={14} />
             </Link>
           ) : (

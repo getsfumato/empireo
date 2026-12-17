@@ -8,10 +8,12 @@ import { GLOSSARY_IDS, GlossAnchor } from "@/lib/glossary";
 
 /** Who may sign this brain and what signed its head: the authenticity seal, the keys the trust root lists, the
  * signatures over the head; beside them the root itself and, once installed, whom the signatures vouch for. */
-export default async function TrustPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/trust">) {
+export default async function TrustPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]/trust">) {
   const { locale, handle, project, brain } = await params;
   setRequestLocale(locale);
-  const data = await getBrain(handle, project, brain);
+  const query = await searchParams;
+  const tag = typeof query.tag === "string" ? query.tag : undefined;
+  const data = await getBrain(handle, project, brain, tag);
   const t = await getTranslations("Brain");
   const base = `/${handle}/${project}/${brain}`;
   const head = data.head;

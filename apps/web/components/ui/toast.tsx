@@ -31,7 +31,7 @@ export function Toaster() {
   return (
     <div className="toaster" role="status" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className={t.bad ? "toast bad" : "toast"}>
+        <div key={t.id} style={{ animationDuration: LIFE + "ms" }} className={t.bad ? "toast bad" : "toast"}>
           <Icon name={t.icon ?? (t.bad ? "x" : "check")} />
           <b>{t.title}</b>
           {t.body ? <p>{t.body}</p> : null}

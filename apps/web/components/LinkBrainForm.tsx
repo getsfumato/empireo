@@ -12,7 +12,7 @@ import { Icon } from "./Icon";
 import { SubmitButton } from "./SubmitButton";
 
 /** Register a brain that already lives in Docker Hub or GHCR: empireo reads it there; pushes keep going there. */
-export function LinkBrainForm({ owner, project, credentials }: { owner: string; project: string; credentials: Credential[] }) {
+export function LinkBrainForm({ canPublish = false, owner, project, credentials }: { canPublish?: boolean; owner: string; project: string; credentials: Credential[] }) {
   const t = useTranslations("LinkBrain");
   const router = useRouter();
   const [repository, setRepository] = useState("");
@@ -81,7 +81,7 @@ export function LinkBrainForm({ owner, project, credentials }: { owner: string; 
         <legend>{t("visibility")}</legend>
         <div className="choices">
           <label className="choice">
-            <input type="radio" name="visibility" value="private" checked={visibility === "private"} onChange={() => setVisibility("private")} />
+            <input disabled={!canPublish} type="radio" name="visibility" value="private" checked={visibility === "private"} onChange={() => setVisibility("private")} />
             <span>
               <Icon name="lock" size={16} />
               <b>{t("private")}</b>
@@ -89,7 +89,7 @@ export function LinkBrainForm({ owner, project, credentials }: { owner: string; 
             </span>
           </label>
           <label className="choice">
-            <input type="radio" name="visibility" value="public" checked={visibility === "public"} onChange={() => setVisibility("public")} />
+            <input disabled={!canPublish} type="radio" name="visibility" value="public" checked={visibility === "public"} onChange={() => setVisibility("public")} />
             <span>
               <Icon name="globe" size={16} />
               <b>{t("public")}</b>

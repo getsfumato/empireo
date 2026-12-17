@@ -3,10 +3,10 @@ import type { ComponentProps } from "react";
 
 type Appearance = NonNullable<ComponentProps<typeof ClerkProvider>["appearance"]>;
 
-const EDGE = "#373a38"; // --border, --input (ash)
-const EDGE_STRONG = "#4b4f4c"; // --border-strong (cinder)
-const HOVER = "color-mix(in srgb, #bc2925 94%, #e7ebe4)"; // --primary-hover
-const ACTIVE = "color-mix(in srgb, #bc2925 86%, #131313)"; // --primary-active
+const EDGE = "var(--border)"; // --border, --input (ash)
+const EDGE_STRONG = "var(--border-strong)"; // --border-strong (cinder)
+const HOVER = "color-mix(in srgb, var(--primary) 94%, var(--foreground))"; // --primary-hover
+const ACTIVE = "color-mix(in srgb, var(--primary) 86%, var(--background))"; // --primary-active
 
 /** Clerk's components in the house palette. Colours are the measured values of `app/styles/tokens.css`, written
  * out because Clerk derives its shades from them; the faces are the app's own variables, which resolve where
@@ -43,16 +43,16 @@ export const clerkAppearance = {
   // The controls as the design draws them (`.field input`, `.btn`, `.btn.primary`): a drawn edge and no lifted
   // shadow. Clerk sets its edge and shadows under `[data-variant]`, which outranks these classes: hence !important.
   elements: {
-    formFieldLabel: { fontSize: "0.875rem", fontWeight: 500, color: "#acb2ac" },
+    formFieldLabel: { fontSize: "0.875rem", fontWeight: 500, color: "var(--foreground-veiled)" },
     formFieldInput: {
       border: `1px solid ${EDGE} !important`, // --input
       boxShadow: "none !important",
-      caretColor: "#e52216",
+      caretColor: "var(--ring)",
       "&:hover": { borderColor: `${EDGE_STRONG} !important` },
-      "&:focus": { borderColor: "#e52216 !important", boxShadow: "0 0 0 3px rgba(229, 34, 22, 0.3) !important" }, // --ring, --ring-soft
+      "&:focus": { borderColor: "var(--ring) !important", boxShadow: "0 0 0 3px rgba(229, 34, 22, 0.3) !important" }, // --ring, --ring-soft
     },
     formButtonPrimary: {
-      border: "1px solid #bc2925 !important",
+      border: "1px solid var(--primary) !important",
       boxShadow: "none !important",
       fontWeight: 500,
       "&::after": { display: "none" },
@@ -60,13 +60,13 @@ export const clerkAppearance = {
       "&:active": { backgroundColor: `${ACTIVE} !important`, borderColor: `${ACTIVE} !important` },
     },
     socialButtonsBlockButton: {
-      backgroundColor: "#242625", // --muted
+      backgroundColor: "var(--muted)", // --muted
       border: `1px solid ${EDGE_STRONG} !important`,
       boxShadow: "none !important",
-      "&:hover": { backgroundColor: `${EDGE} !important`, borderColor: "#7f8681 !important" },
+      "&:hover": { backgroundColor: `${EDGE} !important`, borderColor: "var(--foreground-faint) !important" },
     },
     dividerLine: { backgroundColor: EDGE },
-    dividerText: { color: "#8c928d" },
+    dividerText: { color: "var(--muted-foreground)" },
   },
 } satisfies Appearance;
 
@@ -76,8 +76,8 @@ export const clerkAppearance = {
  * display voice (the page's own title steps aside: see `pages-account.css`). */
 export const doorAppearance = {
   variables: {
-    colorBackground: "#131313", // --background (pitch): the page
-    colorInput: "#191a19", // --card (soot), as the design's fields
+    colorBackground: "var(--background)", // --background (pitch): the page
+    colorInput: "var(--popover)", // --card (soot), as the design's fields
   },
   elements: {
     rootBox: { width: "100%" },
@@ -90,9 +90,9 @@ export const doorAppearance = {
       fontStretch: "68%", // --display-stretch
       lineHeight: 1,
       letterSpacing: "-0.012em", // --display-track
-      color: "#e7ebe4",
+      color: "var(--foreground)",
     },
-    headerSubtitle: { fontSize: "0.9375rem", color: "#acb2ac" },
+    headerSubtitle: { fontSize: "0.9375rem", color: "var(--foreground-veiled)" },
     // the door's controls are the large ones (`.btn.lg`, a field's full height)
     formFieldInput: { height: "2.625rem", maxHeight: "none" },
     formButtonPrimary: { height: "2.75rem", fontSize: "0.9375rem" },

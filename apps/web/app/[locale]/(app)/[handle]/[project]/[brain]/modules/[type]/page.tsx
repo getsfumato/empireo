@@ -28,7 +28,8 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   setRequestLocale(locale);
   const moduleType = MODULES.find((item) => item === type);
   if (!moduleType) notFound();
-  const data = await getBrain(handle, project, brain);
+  const tag = typeof query.tag === "string" ? query.tag : undefined;
+  const data = await getBrain(handle, project, brain, tag);
   const t = await getTranslations("Modules");
   const tb = await getTranslations("Brain");
   const base = `/${handle}/${project}/${brain}`;
@@ -39,7 +40,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   let state: string | null = null;
   if (data.head) {
     try {
-      blocks = await getBlocks(apiPath, type, offset, LIMIT, q);
+      blocks = await getBlocks(apiPath, type, offset, LIMIT, q, tag);
     } catch (err) {
       if (err instanceof NotInstalled) state = err.state;
       else throw err;
@@ -53,7 +54,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   // a column the module does not carry is not drawn empty
   const hasSubject = rows.some((r) => r.subject);
   const hasEvidence = rows.some((r) => typeof r.evidence_count === "number");
-  const pageHref = (to: number) => `${base}/modules/${type}?offset=${to}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  const pageHref = (to: number) => `${base}/modules/${type}?offset=${to}${tag ? "&tag=" + encodeURIComponent(tag) : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   const hasPrev = offset > 0;
   const hasNext = blocks ? offset + rows.length < blocks.matched : false;
 
@@ -62,7 +63,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
       <div className="content">
         <nav className="seg" aria-label={tb("tabs.modules")}>
           {MODULES.map((m) => (
-            <Link key={m} href={`${base}/modules/${m}`} aria-current={m === type ? "page" : undefined}>
+            <Link key={m} href={`${base}/modules/${m}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`} aria-current={m === type ? "page" : undefined}>
               <i className={`sw ${m}`} aria-hidden="true" />
               <span>{m}</span>
               <span className="count">{summary[m]?.block_count ?? "—"}</span>
@@ -169,7 +170,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                         return (
                           <tr key={r.block_id}>
                             <td className="t">
-                              <Link href={`${base}/blocks/${r.block_id}`}>{r.title || t("untitled")}</Link>
+                              <Link href={`${base}/blocks/${r.block_id}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`}>{r.title || t("untitled")}</Link>
                               {detail ? <span className="detail">{clip(detail, 132)}</span> : null}
                               {r.origin && r.origin !== detail ? <span className="detail origin">{clip(r.origin, 90)}</span> : null}
                               <span className="rowmeta">

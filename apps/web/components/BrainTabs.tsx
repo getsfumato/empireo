@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useSelectedLayoutSegment } from "next/navigation";
+import { useSelectedLayoutSegment, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 
 import { Link } from "@/i18n/navigation";
@@ -13,6 +13,7 @@ import { Icon } from "./Icon";
 export function BrainTabs({ base, blockCount, historyCount, openProposals, canWrite }: { base: string; blockCount: number | null; historyCount: number | null; openProposals: number | null; canWrite: boolean }) {
   const t = useTranslations("Brain.tabs");
   // null on the overview; "blocks" belongs to Modules and "search" to no tab
+  const tag = useSearchParams().get("tag");
   const raw = useSelectedLayoutSegment();
   const segment = raw === "blocks" ? "modules" : raw;
   const nav = useRef<HTMLDivElement>(null);
@@ -45,7 +46,7 @@ export function BrainTabs({ base, blockCount, historyCount, openProposals, canWr
     <nav className="tabs line" aria-label={t("label")}>
       <div className="in" ref={nav}>
         {items.map((item) => (
-          <Link key={item.href} href={item.href} aria-current={segment === item.segment ? "page" : undefined}>
+          <Link key={item.href} href={tag ? item.href + "?tag=" + encodeURIComponent(tag) : item.href} aria-current={segment === item.segment ? "page" : undefined}>
             <Icon name={item.icon} size={15} />
             {item.label}
             {/* a count of zero is no information: the tab says nothing rather than "0" */}

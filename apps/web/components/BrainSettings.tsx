@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "./ui/button";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
@@ -15,7 +16,7 @@ import { toast } from "./ui/toast";
 
 /** The brain's description, visibility and default tag, and a re-read of the registry. What finished says so in a
  * toast; what failed stays beside the control that failed. */
-export function BrainSettings({ owner, project, brain }: { owner: string; project: string; brain: BrainSummary }) {
+export function BrainSettings({ canPublish = false, owner, project, brain }: { canPublish?: boolean; owner: string; project: string; brain: BrainSummary }) {
   const t = useTranslations("BrainSettings");
   const tb = useTranslations("Brain");
   const router = useRouter();
@@ -64,7 +65,7 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
 
   const choice = (value: "public" | "private", icon: string, note: string) => (
     <label className="choice">
-      <input type="radio" name="visibility" value={value} checked={visibility === value} onChange={() => setVisibility(value)} />
+      <input disabled={!canPublish} type="radio" name="visibility" value={value} checked={visibility === value} onChange={() => setVisibility(value)} />
       <span>
         <Icon name={icon} size={16} />
         <b>{t(value)}</b>
@@ -95,14 +96,14 @@ export function BrainSettings({ owner, project, brain }: { owner: string; projec
         </label>
         {saved.alert}
         <div className="formrow">
-          <button className="btn primary" type="submit" disabled={busy === "sync"} aria-busy={busy === "save" || undefined}>
+          <Button variant="primary" type="submit" disabled={!!busy} busy={busy === "save"}>
             {busy === "save" ? <Orbit size={20} label={t("loading")} /> : null}
             <span>{busy === "save" ? t("saving") : t("save")}</span>
-          </button>
-          <button className="btn" type="button" onClick={sync} disabled={busy === "save"} aria-busy={busy === "sync" || undefined}>
+          </Button>
+          <Button type="button" onClick={sync} disabled={!!busy} busy={busy === "sync"}>
             {busy === "sync" ? <Orbit size={20} label={t("loading")} /> : <Icon name="history" size={15} />}
             <span>{busy === "sync" ? t("syncing") : t("sync")}</span>
-          </button>
+          </Button>
           {synced.alert}
         </div>
       </form>

@@ -107,7 +107,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                     "—"
                   )}
                   <Suspense fallback={null}>
-                    <DeclaredBy handle={handle} project={project} brain={brain} digest={snapshot.digest} unsigned={authState === "unsigned"} />
+                    <DeclaredBy tag={tag} handle={handle} project={project} brain={brain} digest={snapshot.digest} unsigned={authState === "unsigned"} />
                   </Suspense>
                   {" · "}
                   {t("blocksN", { n: snapshot.block_count })} ·{" "}
@@ -136,7 +136,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
             {/* an unsigned head already says no key vouches for anyone; the actor note only adds news over a signature */}
             {auth.unvouched && authState !== "unsigned" ? (
               <Suspense fallback={null}>
-                <UnvouchedNote handle={handle} project={project} brain={brain} digest={snapshot.digest} />
+                <UnvouchedNote tag={tag} handle={handle} project={project} brain={brain} digest={snapshot.digest} />
               </Suspense>
             ) : null}
             <section className="box" aria-labelledby="modules-h">
@@ -191,7 +191,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                 </Link>
               </header>
               <Suspense fallback={<LatestSkeleton />}>
-                <LatestSnapshots handle={handle} project={project} brain={brain} head={snapshot.digest} />
+                <LatestSnapshots tag={tag} handle={handle} project={project} brain={brain} head={snapshot.digest} />
               </Suspense>
             </section>
           </>
@@ -267,14 +267,14 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
 
 /** The head's actors as the snapshot declares them: declared, not vouched (attribution is the authenticity stamp's job),
  * and marked unsigned when no signature stands behind the head at all. */
-const headActors = async (handle: string, project: string, brain: string, digest: string) => {
-  const recent = await getHistory(handle, project, brain, 3).catch(() => []);
+const headActors = async (handle: string, project: string, brain: string, digest: string, tag?: string) => {
+  const recent = await getHistory(handle, project, brain, 3, 0, tag).catch(() => []);
   return (recent.find((s) => s.digest === digest)?.actors ?? []).map((a) => (typeof a === "string" ? a : a.id));
 };
 
-async function DeclaredBy({ handle, project, brain, digest, unsigned }: { handle: string; project: string; brain: string; digest: string; unsigned: boolean }) {
+async function DeclaredBy({ tag, handle, project, brain, digest, unsigned }: { tag?: string; handle: string; project: string; brain: string; digest: string; unsigned: boolean }) {
   const t = await getTranslations("Brain");
-  const actors = await headActors(handle, project, brain, digest);
+  const actors = await headActors(handle, project, brain, digest, tag);
   if (!actors.length) return null;
   return (
     <>
@@ -284,17 +284,17 @@ async function DeclaredBy({ handle, project, brain, digest, unsigned }: { handle
   );
 }
 
-async function UnvouchedNote({ handle, project, brain, digest }: { handle: string; project: string; brain: string; digest: string }) {
+async function UnvouchedNote({ tag, handle, project, brain, digest }: { tag?: string; handle: string; project: string; brain: string; digest: string }) {
   const t = await getTranslations("Brain");
-  const actors = await headActors(handle, project, brain, digest);
+  const actors = await headActors(handle, project, brain, digest, tag);
   return actors.length ? <p className="note">{t("actorsUnvouched", { actors: actors.join(", ") })}</p> : null;
 }
 
-async function LatestSnapshots({ handle, project, brain, head }: { handle: string; project: string; brain: string; head: string | null }) {
+async function LatestSnapshots({ tag, handle, project, brain, head }: { tag?: string; handle: string; project: string; brain: string; head: string | null }) {
   const t = await getTranslations("Brain");
   const format = await getFormatter();
   const base = `/${handle}/${project}/${brain}`;
-  const latest = await getHistory(handle, project, brain, 3).catch(() => []);
+  const latest = await getHistory(handle, project, brain, 3, 0, tag).catch(() => []);
   if (!latest.length) return <p className="muted">{t("noHistory")}</p>;
   return (
     <ul className="commits rail rise">

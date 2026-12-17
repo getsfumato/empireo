@@ -17,12 +17,14 @@ const BLOCK_ID = /^sha256:[0-9a-f]{64}$/;
 
 /** A block: what it states and what it cites in the content column, its provenance records and its membership in
  * the rail. A canonical block is a source, so its content is the reading of that source. */
-export default async function BlockPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/blocks/[id]">) {
+export default async function BlockPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]/blocks/[id]">) {
   const { locale, handle, project, brain, id: rawId } = await params;
   setRequestLocale(locale);
   const id = decodeURIComponent(rawId); // the segment arrives percent-encoded (sha256%3A…)
   if (!BLOCK_ID.test(id)) notFound();
-  const data = await getBrain(handle, project, brain);
+  const query = await searchParams;
+  const tag = typeof query.tag === "string" ? query.tag : undefined;
+  const data = await getBrain(handle, project, brain, tag);
   const t = await getTranslations("Block");
   const tb = await getTranslations("Brain");
   const format = await getFormatter();
@@ -31,7 +33,7 @@ export default async function BlockPage({ params }: PageProps<"/[locale]/[handle
   let out: BlockOut | null = null;
   let state: string | null = null;
   try {
-    out = await getBlock(apiPath, id);
+    out = await getBlock(apiPath, id, tag);
   } catch (err) {
     if (err instanceof NotInstalled) state = err.state;
     else throw err;
@@ -45,7 +47,7 @@ export default async function BlockPage({ params }: PageProps<"/[locale]/[handle
   const rawBlob = typeof payload.blob === "string" ? payload.blob : null;
   const blob = rawBlob !== null && isBlobDigest(rawBlob) ? rawBlob : null;
   const mediaType = contentMediaType(typeof payload.media_type === "string" ? payload.media_type : "");
-  const contentQuery = `media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(title.replace(/[^\w.-]+/g, "_").slice(0, 60))}`;
+  const contentQuery = `tag=${encodeURIComponent(tag ?? "")}&media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(title.replace(/[^\w.-]+/g, "_").slice(0, 60))}`;
   const contentHref = blob ? `/api${apiPath}/content/${blob}?${contentQuery}` : null;
   const size = typeof payload.size === "number" ? payload.size : null;
   let mode: SourceMode = sourceMode(mediaType, size);

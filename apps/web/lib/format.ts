@@ -22,8 +22,11 @@ export function historyOffset(given: string | undefined): number | "past" {
 }
 
 /** A history page URL. Offset 0 is the bare path, which is the head of the chain. */
-export function historyHref(base: string, offset: number): string {
-  return offset > 0 ? `${base}?offset=${offset}` : base;
+export function historyHref(base: string, offset: number, tag?: string): string {
+  const params = new URLSearchParams();
+  if (offset > 0) params.set("offset", String(offset));
+  if (tag) params.set("tag", tag);
+  return params.size ? base + "?" + params.toString() : base;
 }
 
 export function kb(size: number | null | undefined): string {
