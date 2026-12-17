@@ -11,7 +11,6 @@ import { apiFetch, type ProposalOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 
 /** A proposal's state as a chip: still waiting on someone is ochre, a failed plan is red, merged is verdigris. */
-const STATE_KIND: Record<ProposalOut["state"], "" | "ok" | "warn" | "bad"> = { open: "warn", planning: "warn", planned: "warn", blocked: "warn", failed: "bad", merged: "ok", closed: "" };
 
 export default async function ProposalsPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/proposals">) {
   const { locale, handle, project, brain } = await params;
@@ -30,7 +29,7 @@ export default async function ProposalsPage({ params }: PageProps<"/[locale]/[ha
   const item = (p: ProposalOut) => (
     <li key={p.id}>
       <div className="rhead">
-        <Chip kind={STATE_KIND[p.state] ?? ""}>{t(`state.${p.state}`)}</Chip>
+        <Chip kind={p.state === "failed" ? "bad" : ""}>{t(`state.${p.state}`)}</Chip>
       </div>
       <Link className="rtitle" href={`${base}/proposals/${p.number}`}>
         <span className="muted">#{p.number}</span> {p.title}

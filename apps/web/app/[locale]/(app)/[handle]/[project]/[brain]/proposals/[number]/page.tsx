@@ -11,12 +11,11 @@ import { Icon } from "@/components/Icon";
 import { ProposalActions } from "@/components/ProposalActions";
 import { Stamp } from "@/components/Stamp";
 import { Link } from "@/i18n/navigation";
-import { ApiError, apiFetch, MODULES, short, type ProposalDetail, type ProposalOut } from "@/lib/api";
+import { ApiError, apiFetch, MODULES, short, type ProposalDetail } from "@/lib/api";
 import { canWrite, getBrain } from "@/lib/brains";
 
 const VERDICT_KIND: Record<string, "" | "ok" | "warn" | "bad"> = { validated: "ok", contradicted: "bad", pending_review: "warn", rejected: "bad" };
 /** A proposal's state as a chip: still waiting on someone is ochre, a failed plan is red, merged is verdigris. */
-const STATE_KIND: Record<ProposalOut["state"], "" | "ok" | "warn" | "bad"> = { open: "warn", planning: "warn", planned: "warn", blocked: "warn", failed: "bad", merged: "ok", closed: "" };
 
 /** A snapshot offered from another brain, judged block by block: its two verdicts, what it would change, the verdict
  * on each incoming block, what each merge strategy keeps, and the commands that merge it from the maintainer's CLI. */
@@ -56,7 +55,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
             <span className="muted">#{p.number}</span> {p.title}
           </h2>
           <p className="meta">
-            <Chip kind={STATE_KIND[p.state] ?? ""}>{t(`state.${p.state}`)}</Chip>
+            <Chip kind={p.state === "failed" ? "bad" : ""}>{t(`state.${p.state}`)}</Chip>
             <span>
               {p.opened_by ? <span className="handle">@{p.opened_by}</span> : "—"} <span className="muted">{t("from")}</span> <span className="mono wrap">{p.source_repository}</span>
             </span>

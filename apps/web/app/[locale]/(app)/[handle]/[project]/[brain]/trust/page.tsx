@@ -94,11 +94,11 @@ export default async function TrustPage({ params, searchParams }: PageProps<"/[l
                       <td className="num c-ev">{k.since}</td>
                       <td>
                         {k.active ? (
-                          <Chip kind="ok" icon="check">
+                          <Chip icon="check">
                             {t("active")}
                           </Chip>
                         ) : (
-                          <Chip kind="warn">
+                          <Chip>
                             {t("retired")} {k.retired_from}
                           </Chip>
                         )}
