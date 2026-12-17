@@ -8,7 +8,7 @@ import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import { useFieldError } from "./FieldError";
 
-export function NewBrainForm({ owner, project, registryHost }: { owner: string; project: string; registryHost: string }) {
+export function NewBrainForm({ canPublish = false, owner, project, registryHost }: { canPublish?: boolean; owner: string; project: string; registryHost: string }) {
   const t = useTranslations("NewBrain");
   const router = useRouter();
   const [slug, setSlug] = useState("");
@@ -51,7 +51,7 @@ export function NewBrainForm({ owner, project, registryHost }: { owner: string; 
       </label>
       <label>
         {t("visibility")}
-        <select name="visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as "public" | "private")}>
+        <select disabled={!canPublish} name="visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as "public" | "private")}>
           <option value="private">{t("private")}</option>
           <option value="public">{t("public")}</option>
         </select>

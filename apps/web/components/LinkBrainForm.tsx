@@ -10,7 +10,7 @@ import type { Credential } from "./Credentials";
 import { useFieldError } from "./FieldError";
 
 /** Register a brain that already lives in Docker Hub or GHCR: empireo reads it there; pushes keep going there. */
-export function LinkBrainForm({ owner, project, credentials }: { owner: string; project: string; credentials: Credential[] }) {
+export function LinkBrainForm({ canPublish = false, owner, project, credentials }: { canPublish?: boolean; owner: string; project: string; credentials: Credential[] }) {
   const t = useTranslations("LinkBrain");
   const router = useRouter();
   const [repository, setRepository] = useState("");
@@ -57,7 +57,7 @@ export function LinkBrainForm({ owner, project, credentials }: { owner: string; 
       </label>
       <label>
         {t("visibility")}
-        <select name="visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as "public" | "private")}>
+        <select disabled={!canPublish} name="visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as "public" | "private")}>
           <option value="private">{t("private")}</option>
           <option value="public">{t("public")}</option>
         </select>

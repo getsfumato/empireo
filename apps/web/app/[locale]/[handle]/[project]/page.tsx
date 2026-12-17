@@ -60,8 +60,8 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/[hand
             {p.brains.length === 0 ? <div className="brainrow muted">{t("noBrains")}</div> : null}
           </div>
         </div>
-        {canWrite(p.role) ? <NewBrainForm owner={p.owner} project={p.slug} registryHost={REGISTRY_HOST} /> : null}
-        {canWrite(p.role) ? <LinkBrainForm owner={p.owner} project={p.slug} credentials={credentials} /> : null}
+        {canWrite(p.role) ? <NewBrainForm canPublish={p.role === "owner"} owner={p.owner} project={p.slug} registryHost={REGISTRY_HOST} /> : null}
+        {canWrite(p.role) ? <LinkBrainForm canPublish={p.role === "owner"} owner={p.owner} project={p.slug} credentials={credentials} /> : null}
       </div>
       <aside className="gloss">
         {p.role ? <Members owner={p.owner} project={p.slug} initial={members} isOwner={p.role === "owner"} /> : null}
