@@ -73,6 +73,9 @@ class FakeService:
             "count": 1,
         }
 
+    def has_content(self, digest):
+        return digest in (BLOB, LARGE)
+
     def content(self, digest):
         return b"%PDF-1.4 fake" if digest == BLOB else b"x" * (600 * 1024)
 
@@ -107,7 +110,7 @@ class FakeService:
             "verified_against": {},
         }
 
-    def history(self, *, limit=None):
+    def history(self, *, limit=None, offset=0):
         self.calls.append(("history", limit))
         commits = [
             {
@@ -133,7 +136,7 @@ class FakeService:
                 "head": False,
             },
         ]
-        return {"commits": commits if limit is None else commits[:limit]}
+        return {"commits": commits if limit is None else commits[offset : offset + limit]}
 
 
 @pytest.fixture
@@ -245,18 +248,13 @@ async def test_install_state_and_deep_routes(client, installed):
     r = await client.post(
         f"{base}/search", json={"text": "variables", "memory_types": ["semantic", "bogus"], "limit": 5}
     )
-    assert (
-        r.status_code == 200
-        and r.json()["all_verified"] is True
-        and fake.calls[-1] == ("search", "variables", ["semantic"], 5)
-    )
+    assert r.status_code == 503
+    assert r.json()["detail"]["code"] == "RUNTIME_UNAVAILABLE"
 
     history = (await client.get(f"{base}/history")).json()
-    assert (
-        history[0]["source"] == "runtime"
-        and history[0]["integrity"] is True
-        and history[0]["actors"] == [{"id": "a@b"}]
-    )
+    assert (await client.get(f"{base}/history?tag=unknown")).status_code == 404
+    assert (await client.get(f"{base}/history?tag=latest")).json() == history
+    assert history[0]["source"] == "sdk" and history[0]["integrity"] is True and history[0]["actors"] == [{"id": "a@b"}]
     later = (await client.get(f"{base}/history?limit=1&offset=1")).json()
     assert len(later) == 1 and later[0]["digest"] != HEAD
     seen = len(fake.calls)
@@ -514,26 +512,15 @@ async def test_media_search_is_opt_in(client, installed, monkeypatch):
     fake, _ = installed
     path = "/api/b/alice/facultad/simulacion/search"
     row = {"memory_type": "semantic", "block_id": BLOCK, "sources": [{"block_id": BLOB, "locator": "page=4"}]}
-    monkeypatch.setattr(fake, "search", lambda *a, **kw: {"matches": [row]})
-    monkeypatch.setattr(
-        fake,
-        "resolve",
-        lambda _: {"memory_type": "canonical", "payload": {"blob": BLOB, "media_type": "application/pdf"}},
-    )
+
+    async def gateway(resource, head, key, **params):
+        return {"matches": [{**row, "media": [{"fragment": "#page=4"}]} if "media" in params["include"] else row]}
+
+    monkeypatch.setattr("empireo_api.brains.reader.gateway.ranked_search", gateway)
     original = await client.post(path, json={"text": "example"})
     assert "media" not in original.json()["matches"][0]
     response = await client.post(path, json={"text": "example", "include": ["media"]})
-    import sys
-    from importlib.util import find_spec
-
-    if find_spec("vitruvio.runtime.media_results") is not None:
-        assert response.json()["matches"][0]["media"][0]["fragment"] == "#page=4"
-    else:
-        assert response.json() == {**original.json(), "media_unavailable": True}
-
-    monkeypatch.setitem(sys.modules, "vitruvio.runtime.media_results", None)
-    legacy = await client.post(path, json={"text": "example", "include": ["media"]})
-    assert legacy.json() == {**original.json(), "media_unavailable": True}
+    assert response.json()["matches"][0]["media"][0]["fragment"] == "#page=4"
 
 
 async def test_private_membership_revocation_on_shared_install(client, installed, auth, session_factory):

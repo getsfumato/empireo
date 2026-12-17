@@ -85,6 +85,7 @@ async def ready_service(
             409,
             {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
         )
+    await session.close()
     return await service_for(row)
 
 
@@ -168,6 +169,10 @@ async def content(
             409,
             {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
         )
+    await session.close()
+    service = await service_for(row)
+    if not await run(service, "has_content", digest):
+        raise HTTPException(404, "content unavailable")
     kind = normalize_media_type(media_type)
     filename = re.sub(r"[^A-Za-z0-9._-]+", "_", name or digest.split(":")[1][:16])
     header = request.headers.get("range")
@@ -225,19 +230,25 @@ class SearchIn(BaseModel):
 
 @router.post("/search")
 async def search(
-    owner: str, project: str, brain: str, body: SearchIn, user: OptionalUser, session: DbSession, tag: str | None = None
+    request: Request,
+    owner: str,
+    project: str,
+    brain: str,
+    body: SearchIn,
+    user: OptionalUser,
+    session: DbSession,
+    tag: str | None = None,
 ) -> dict[str, Any]:
-    service = await ready_service(session, owner, project, brain, user, tag)
-    kinds = [m for m in (body.memory_types or []) if m in MEMORY_TYPES] or None
-    evidence = await run(service, "search", body.text, memory_types=kinds, limit=body.limit)
-    if "media" in body.include:
-        try:
-            from vitruvio.runtime.media_results import with_media
-        except ModuleNotFoundError as exc:
-            if exc.name != "vitruvio.runtime.media_results":
-                raise
-            # Released Vitruvio 0.32.1 predates media enrichment.
-            return {**evidence, "media_unavailable": True}
+    from empireo_api.brains.reader.gateway import ranked_search
 
-        return await asyncio.to_thread(with_media, service, evidence)
-    return evidence
+    _, resource, head, _ = await locate(session, owner, project, brain, user, tag)
+    await session.close()
+    return await ranked_search(
+        resource,
+        head,
+        getattr(request.app.state, "token_signing_key", None),
+        text=body.text,
+        limit=body.limit,
+        memory_types=[k for k in body.memory_types or [] if k in MEMORY_TYPES] or None,
+        include=body.include,
+    )

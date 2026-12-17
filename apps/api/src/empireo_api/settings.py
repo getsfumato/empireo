@@ -1,11 +1,4 @@
-"""Process configuration, and the one thing the process must not inherit.
-
-The registry client vitruvio builds reads `VITRUVIO_REGISTRY_USERNAME`/`VITRUVIO_REGISTRY_TOKEN` (and the
-`DOCKER_*` spellings) from the environment and offers them to whatever host a reference names. In a service that
-reads brains on behalf of many users that is a credential leak waiting for a user-supplied repository, so the
-variables are scrubbed at import time and every registry client is built explicitly, per request, with the
-credential that request is entitled to (see `empireo_api.brains.reader`).
-"""
+"""Build clients with explicit per-request credentials. Scrub inherited registry settings."""
 
 from __future__ import annotations
 
@@ -85,6 +78,8 @@ class Settings(BaseSettings):
     credential_key: str | None = None
 
     # Hosted registry
+    pinned_search_url: str = ""
+    runtime_token: str = Field(default="", repr=False)
     registry_host: str = "localhost:5050"
     registry_insecure: bool = True
     token_issuer: str = "empireo"
