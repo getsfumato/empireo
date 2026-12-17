@@ -148,3 +148,5 @@ open → planning → planned | blocked | failed → merged | closed.
 | offered snapshot + `reconcile plan` | knowledge pull request (reviewed here, merged with the CLI) |
 
 See `docs/der.md` for the data model and `adr/` for the decisions.
+
+See ADR-0012 for per-request expiry checks, API availability and scoped hosted token refresh.
