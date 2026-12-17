@@ -10,6 +10,7 @@ import json
 import os
 import socket
 import subprocess
+import sys
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -45,11 +46,22 @@ async def test_long(app, client, world, session_factory, tmp_path, monkeypatch):
         (tmp_path / "jwks.json").write_text(json.dumps(app.state.token_signing_key.jwks()))
         (tmp_path / "config.yml").write_text(Path("infra/registry/config.yml").read_text().split("notifications:")[0])
         sock = stack.enter_context(socket.socket())
-        callback = os.getenv("EMPIREO_TEST_CALLBACK_HOST", "host.docker.internal")
-        sock.bind(("0.0.0.0" if os.getenv("GITHUB_ACTIONS") else "127.0.0.1", 0))
+        sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
         server = uvicorn.Server(uvicorn.Config(app, lifespan="off", access_log=False))
-        task = asyncio.create_task(server.serve(sockets=[sock]))
+        sockets = [sock]
+        mounts = []
+        origin = f"http://host.docker.internal:{port}"
+        if sys.platform == "linux":
+            # Share only the test callback socket, including with rootless Docker.
+            local = stack.enter_context(socket.socket(socket.AF_UNIX))
+            path = tmp_path / "api.sock"
+            local.bind(str(path))
+            path.chmod(0o666)  # parent directory is private to pytest
+            mounts = ["-v", f"{path}:/tmp/api.sock:ro"]
+            origin = "http://unix:/tmp/api.sock:"
+            sockets.append(local)
+        task = asyncio.create_task(server.serve(sockets=sockets))
         try:
             async with asyncio.timeout(10):
                 while not server.started:
@@ -75,7 +87,8 @@ async def test_long(app, client, world, session_factory, tmp_path, monkeypatch):
                 "-v",
                 f"{Path.cwd()}/infra/registry/proxy.conf.template:/etc/nginx/templates/default.conf.template:ro",
                 "-e",
-                f"EMPIREO_AUTH_ORIGIN=http://{callback}:{port}",
+                f"EMPIREO_AUTH_ORIGIN={origin}",
+                *mounts,
                 "nginx:alpine",
             )
             endpoint = docker("port", reg, "5050/tcp")
