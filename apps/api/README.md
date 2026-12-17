@@ -55,3 +55,5 @@ as `text/plain; charset=utf-8`, up to 512 KiB). `text/html` and `image/svg+xml` 
 lowercased and its parameters are stripped before that decision.
 
 Routes, the data model, and why the process is split this way are in the FastAPI docs, `docs/`, and `adr/`.
+
+Set EMPIREO_TEST_REDIS_URL to select a disposable Redis database for job tests (default redis://localhost:6379/15).

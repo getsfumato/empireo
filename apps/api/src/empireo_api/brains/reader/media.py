@@ -11,7 +11,7 @@ from typing import Any, BinaryIO
 
 from boltzmann.identity.digest import OciDigest
 from boltzmann.store.oci_layout import OciLayoutStore
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 from starlette.responses import StreamingResponse
 
 from empireo_api.storage import CHUNK, MediaStorage, ReadStream, media_storage
@@ -125,13 +125,23 @@ def chunks(stream: ReadStream, remaining: int) -> Iterator[bytes]:
 
 
 def stream_content(
-    root: Path, digest: str, hosted: bool, header: str | None, kind: str, filename: str, download: bool
-) -> StreamingResponse:
+    root: Path,
+    digest: str,
+    hosted: bool,
+    header: str | None,
+    kind: str,
+    filename: str,
+    download: bool,
+    revalidate: bool = False,
+) -> Response:
     metadata = root / "media.json"
     known = json.loads(metadata.read_text()).get(digest) if hosted and metadata.exists() else None
     source = verified_file(root, digest)
     reader: ReadStream = source
     try:
+        if revalidate:
+            source.close()
+            return Response(status_code=304, headers={"ETag": f'"{digest}"'})
         size = source.seek(0, 2)
         start, stop = window(header, size)
         source.seek(start)

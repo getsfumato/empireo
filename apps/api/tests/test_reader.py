@@ -551,6 +551,10 @@ async def test_private_membership_revocation_on_shared_install(client, installed
         await apply_index(session, copy, result())
         await session.commit()
 
+    shared = (await client.get("/api/b/other/mine/copy/install", headers=other)).json()
+    assert shared["attribution"] is None
+    assert "required_scopes" not in shared["authenticity"]
+
     async def read(path, user):
         return await client.get(path + "/content/" + BLOB, headers={**user, "Range": "bytes=0-3"})
 

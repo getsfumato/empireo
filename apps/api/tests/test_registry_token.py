@@ -121,3 +121,14 @@ async def test_no_key_configured(client, app):
     app.state.token_signing_key = None
     r = await client.get("/v2/token", params={"service": SERVICE})
     assert r.status_code == 503
+
+
+@pytest.mark.parametrize("scopes", [[], None, ["api:read"]])
+async def test_unscoped_device_cannot_pull_private_content(world, session_factory, scopes):
+    from empireo_api.db import PersonalAccessToken
+    from empireo_api.registry_token.access import Account, grant
+
+    async with session_factory() as session:
+        owner = (await session.execute(select(User).where(User.handle == "alice"))).scalar_one()
+        account = Account(owner, PersonalAccessToken(scopes=scopes))
+        assert await grant(session, account, parse_scope("repository:alice/proj-priv:pull")) == []
