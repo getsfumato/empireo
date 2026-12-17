@@ -33,18 +33,14 @@ async def main():
             u = User(clerk_user_id=h, handle=h)
             s.add(u)
             await s.flush()
-            t = mint()
-            s.add(
-                PersonalAccessToken(
-                    user_id=u.id,
-                    client="cli",
-                    name="fixture",
-                    token_hash=t.token_hash,
-                    prefix=t.prefix,
-                    scopes=["registry:read", "registry:write", "api:write"],
-                )
-            )
-            result.append((h, t.plain))
+            devices = []
+            for name, scopes in [("primary", ["registry:read", "registry:write", "api:write"]),
+                                  ("reader", ["registry:read", "api:write"])]:
+                t = mint()
+                s.add(PersonalAccessToken(user_id=u.id, client="cli", name=name, token_hash=t.token_hash,
+                                          prefix=t.prefix, scopes=scopes))
+                devices.append((h, t.plain))
+            result.append(devices)
         await s.commit()
         print(json.dumps(result))
 
@@ -71,7 +67,9 @@ key = subprocess.check_output(
 ).strip()
 if not re.fullmatch(r"[0-9a-f]{12}", key):
     raise SystemExit("missing disposable API")
-a, b = json.loads(subprocess.check_output(["docker", "exec", "-i", key, "python", "-"], input=seed, text=True))
+(a, a2), (b, b2) = json.loads(
+    subprocess.check_output(["docker", "exec", "-i", key, "python", "-"], input=seed, text=True)
+)
 
 
 def call(user, method, url, data=None, expected=(200, 201, 202, 204), extra=None):
@@ -123,7 +121,7 @@ with tempfile.TemporaryDirectory() as tmp:
             "memory_type": "episodic",
             "evidence": [source],
             "locator": "t=0.000,1.000",
-            "payload": {"summary": "diapasón", "occurred_at": "2026-01-01T12:00:00Z"},
+            "payload": {"summary": "tonefixture", "occurred_at": "2026-01-01T12:00:00Z"},
         }
         report = s.commit_candidates(
             {
@@ -138,8 +136,16 @@ with tempfile.TemporaryDirectory() as tmp:
         from vitruvio.runtime.media import commit_rendition
 
         header = {"duration": 1, "source_blob": "sha256:" + hashlib.sha256(data).hexdigest()}
-        words = {"words": [{"start": 0, "end": 1, "text": "diapasón"}]}
-        records = io.BytesIO((json.dumps(header) + "\n" + json.dumps(words)).encode())
+        words = {"source_blob": header["source_blob"], "words": [{"start": 0, "end": 1, "text": "tonefixture"}]}
+        line = json.dumps(words, sort_keys=True) + "\n"
+        footer = {
+            "end_of_stream": True,
+            "segments": 1,
+            "duration": 1,
+            "source_blob": header["source_blob"],
+            "sha256": hashlib.sha256(line.encode()).hexdigest(),
+        }
+        records = io.BytesIO((json.dumps(header) + "\n" + line + json.dumps(footer)).encode())
         commit_rendition(s, source, records, occurred_at="2026-01-01T12:00:00Z")
     interrupt = os.environ["PHASE_INTERRUPT_UPLOAD"] == "1"
     if interrupt:
@@ -211,7 +217,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert info["authenticity"]["state"] == "authorized"
     assert "test@example.org" in info["attribution"]["verified"]
     print("authorized", flush=True)
-    search = {"text": "diapasón", "include": ["media"]}
+    search = {"text": "tonefixture", "include": ["media"]}
     hits = call(a, "POST", brain + "/search", search).json()["matches"]
     assert hits[0]["media"][0]["fragment"] == "#t=0,1"
     print("fragment", hits[0]["media"][0]["fragment"])
@@ -220,10 +226,22 @@ with tempfile.TemporaryDirectory() as tmp:
     call(b, "GET", path, expected=(404, 403))
     call(b, "POST", brain + "/search", search, (404, 403))
     call(a, "POST", project + "/members", {"handle": b[0], "role": "reader"})
-    call(b, "POST", brain + "/search", search)
+    reader_hits = call(b2, "POST", brain + "/search", search).json()["matches"]
+    assert reader_hits[0]["media"][0]["blob"] == digest
+    grant = requests.get(
+        "http://127.0.0.1:18002/v2/token",
+        auth=tuple(b2),
+        params={"service": "empireo-registry", "scope": f"repository:{owner}/test-book:pull"},
+        timeout=10,
+    )
+    grant.raise_for_status()
+    bearer = {"Authorization": "Bearer " + grant.json()["token"]}
+    url = f"http://127.0.0.1:15552/v2/{owner}/test-book/tags/list"
+    assert requests.get(url, headers=bearer, timeout=10).status_code == 200
     r = call(b, "GET", path, expected=(206,), extra={"Range": "bytes=0-3"})
     assert r.content == data[:4]
-    assert r.headers["Cache-Control"] == "private, no-store"
+    if os.environ["PHASE_CANDIDATE"] == "1":
+        assert r.headers["Cache-Control"] == "private, no-store"
     call(b, "POST", project + "/brains", {"slug": "denied"}, (403,))
     call(a, "POST", project + "/members", {"handle": b[0], "role": "maintainer"})
     call(b, "POST", project + "/brains", {"slug": "allowed", "visibility": "private"})
@@ -231,7 +249,12 @@ with tempfile.TemporaryDirectory() as tmp:
     call(a, "DELETE", project + "/members/" + b[0])
     call(b, "GET", path, expected=(404, 403))
     call(b, "POST", brain + "/search", search, (404, 403))
+    if os.environ["PHASE_CANDIDATE"] == "1":
+        time.sleep(61)
+        assert requests.get(url, headers=bearer, timeout=10).status_code == 401
     call(b, "DELETE", "cli/tokens/current")
+    call(b2, "GET", "projects")
+    call(a2, "GET", "projects")
     call(b, "GET", "projects", expected=(401,))
     call(a, "POST", brain + "/search", search)
     print("OK")

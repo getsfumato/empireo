@@ -40,7 +40,7 @@ VITRUVIO_PYTHON="$client/cli/bin/python" infra/scripts/phase-one.sh --candidate 
 
 The published client check compares runtime and SDK versions with the API and rejects editable installs. The verified pair is Vitruvio 0.33.1 and pyboltzmann 0.11.0. It submits a hand-annotated candidate through the released task API. This covers the private registry, worker and reader independently of the passage importer.
 
-To additionally exercise rendition import, use a separate checkout of Vitruvio #146 and omit --released-client. The default path requires the passage importer and fails if it is unavailable.
+To additionally exercise rendition import, use a separate checkout of Vitruvio #146 and omit --released-client. With no flags, the script uses the published client and the current checkout. Candidate mode adds the strict proxy and expiry checks.
 
 ```sh
 (cd ../vitruvio && gh pr checkout 146 && uv sync --all-packages)
@@ -73,4 +73,4 @@ infra/scripts/phase-one.sh --candidate --interrupt-upload
 
 The test adds 9 MiB of synthetic random data to the signed brain. It discards the second successful PATCH response, repeats the push and checks the three byte offsets (0, 4194304 and 8388608). It then runs the same signature, search, Range and role checks as the normal suite. The script scopes the journal to the disposable registry and discards the temporary client state on exit. A missing journal must fail this test. Use the default run without the interruption flag for older clients.
 
-After the compatible releases and server integration, use a fresh packaged client and run `infra/scripts/phase-one.sh --released-client --interrupt-upload`. This uses the annotated candidate API for the time span and checks matching client and server versions.
+After the compatible releases and server integration, use a fresh packaged client and run `infra/scripts/phase-one.sh --candidate --interrupt-upload`. This uses the annotated candidate API for the time span and checks matching client and server versions.

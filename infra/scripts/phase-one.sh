@@ -14,29 +14,31 @@ compose() {
 }
 started=0
 clean() {
-    if [ "$started" = 1 ]; then compose down --volumes --remove-orphans --rmi local; fi
+    if [ "$started" = 1 ]; then compose down --volumes --remove-orphans --rmi local || echo "Compose cleanup failed: $project" >&2; fi
     rm -rf "$scratch"
 }
 trap clean EXIT
 trap 'exit 1' INT TERM HUP
-base=HEAD
-if [ "${1:-}" = --candidate ]; then base=chore/released-runtime; shift; fi
-if [ "${1:-}" = --released-client ]; then
-    export PHASE_RELEASED_CLIENT=1
+export HOME="$scratch/home" XDG_STATE_HOME="$scratch/state" XDG_CONFIG_HOME="$scratch/config"
+export XDG_CACHE_HOME="$scratch/cache" DOCKER_CONFIG="$scratch/docker"
+mkdir -p "$HOME" "$XDG_STATE_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$DOCKER_CONFIG"
+unset VITRUVIO_REGISTRY_TOKEN VITRUVIO_REGISTRY_USERNAME VITRUVIO_CONFIG VITRUVIO_BRAIN VITRUVIO_PROJECT
+unset DOCKER_TOKEN DOCKER_USERNAME DOCKER_PASSWORD VITRUVIO_RESUME_REGISTRY
+export PHASE_CANDIDATE=0 PHASE_RELEASED_CLIENT=1 PHASE_INTERRUPT_UPLOAD=0
+if [ "${1:-}" = --candidate ]; then
+    export PHASE_CANDIDATE=1 PHASE_RELEASED_CLIENT=0
     shift
-else
-    export PHASE_RELEASED_CLIENT=0
 fi
-export PHASE_INTERRUPT_UPLOAD=0
+if [ "${1:-}" = --released-client ]; then export PHASE_RELEASED_CLIENT=1; shift; fi
 if [ "${1:-}" = --interrupt-upload ]; then
-    export PHASE_INTERRUPT_UPLOAD=1
-    export VITRUVIO_RESUME_REGISTRY=127.0.0.1:15552
-    export XDG_STATE_HOME="$scratch/client-state"
+    [ "$PHASE_RELEASED_CLIENT" = 0 ] || { echo "Interrupted upload requires --candidate" >&2; exit 2; }
+    export PHASE_INTERRUPT_UPLOAD=1 VITRUVIO_RESUME_REGISTRY=127.0.0.1:15552
     shift
 fi
 [ "$#" = 0 ] || exit 2
-git archive "$base" | tar -x -C "$scratch"
-if [ "$base" != HEAD ]; then
+git archive HEAD -o "$scratch/source.tar"
+tar -xf "$scratch/source.tar" -C "$scratch"
+if [ "$PHASE_CANDIDATE" = 1 ]; then
     for ref in feat/tenant-isolation feat/oci-short-lived-auth feat/proposal-job-access; do
         git diff "origin/main...$ref" -- apps/api/src apps/api/alembic infra > "$scratch/change"
         (cd "$scratch" && git apply change)
@@ -45,7 +47,7 @@ if [ "$base" != HEAD ]; then
 fi
 cd "$scratch"
 test -f infra/compose.released.yaml
-test -f infra/registry/proxy.conf.template
+if [ "$PHASE_CANDIDATE" = 1 ]; then test -f infra/registry/proxy.conf.template; fi
 "$VITRUVIO_PYTHON" infra/scripts/gen-dev-keys.py
 "$VITRUVIO_PYTHON" - <<'PY'
 from pathlib import Path
@@ -70,8 +72,10 @@ services:
     ports: !override ["127.0.0.1:13002:3000"]
 EOF
 compose config -q
+if [ "${PHASE_CONFIG_ONLY:-0}" = 1 ]; then exit 0; fi
 started=1
 compose up -d --build --wait --wait-timeout 120
+curl --fail --retry 10 --retry-connrefused --max-time 10 --silent --show-error -o /dev/null http://127.0.0.1:13002/
 versions='from importlib.metadata import version; print(version("vitruvio-runtime"), version("pyboltzmann"))'
 server=$(compose exec -T api python -c "$versions")
 echo "Published runtime $server"
