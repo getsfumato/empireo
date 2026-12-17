@@ -1,7 +1,7 @@
 """What a proposal would do to the target, computed on a workspace copy of the target's install.
 
 The runtime's fetch writes the offered history (and its signatures) into a layout and its plan reads both
-histories; neither touches the install other readers use, because each proposal gets its own copy. The plan,
+histories; neither touches the install other readers use, because each planning attempt uses a temporary copy. The plan,
 the offered snapshot's authenticity (stance OFFERED: an unlisted key is attributable, not an impersonation) and a
 summary the page can render are stored on the proposal. Nothing here merges: that is the maintainer's CLI.
 """
@@ -37,10 +37,6 @@ from empireo_api.settings import settings
 log = logging.getLogger("empireo.proposals")
 
 
-def workspace_for(proposal_id: Any) -> Path:
-    return settings.cache_dir / "proposals" / str(proposal_id)
-
-
 async def readable_source(session: AsyncSession, proposal: Proposal, user: User | None) -> bool:
     """Resolve against current membership, including linked private registries."""
     src = await session.scalar(
@@ -48,7 +44,7 @@ async def readable_source(session: AsyncSession, proposal: Proposal, user: User 
     )
     if proposal.source_brain_id is None:
         return (
-            src is None
+            proposal.external_at_open
             and host_of(proposal.source_repository) in settings.external_registry_hosts
             and host_of(proposal.source_repository) != settings.registry_host
         )
@@ -72,19 +68,22 @@ async def _deny(session: AsyncSession, proposal: Proposal) -> Proposal:
     return proposal
 
 
-async def source_access(session: AsyncSession, repository: str, key: SigningKey | None) -> RegistryAccess:
+async def source_access(session: AsyncSession, proposal: Proposal, key: SigningKey | None) -> RegistryAccess:
     """The source may be a hosted brain (read with the API's own token) or an external one (anonymous)."""
+    repository = proposal.source_repository
     host = host_of(repository)
+    if proposal.external_at_open:
+        if host == settings.registry_host or host not in settings.external_registry_hosts:
+            raise RegistryRefused("host_not_allowed", "invalid external registry")
+        return external_access(repository)
     if host == settings.registry_host:
         if key is None:
             raise RegistryRefused("token_key_missing", "the registry token key is not configured")
         return hosted_access(repository, key)
-    brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
-    if brain is not None:
-        return await access_for(session, brain, key)
-    if host not in settings.external_registry_hosts:
-        raise RegistryRefused("host_not_allowed", f"{host} is not an allowed registry")
-    return external_access(repository)
+    brain = await session.get(Brain, proposal.source_brain_id, populate_existing=True)
+    if brain is None or brain.repository != repository:
+        raise RegistryRefused("access_revoked", "source changed")
+    return await access_for(session, brain, key)
 
 
 def _summarize(plan: dict[str, Any], auth: dict[str, Any], titles: dict[str, str]) -> dict[str, Any]:
@@ -229,7 +228,7 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
         await session.commit()
         return proposal
     try:
-        source = await source_access(session, proposal.source_repository, key)
+        source = await source_access(session, proposal, key)
     except RegistryRefused as exc:
         proposal.state = "failed"
         proposal.error = {"code": exc.code, "message": str(exc)}
@@ -246,6 +245,8 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
         await session.commit()
         return proposal
     await session.refresh(proposal, with_for_update=True)
+    if proposal.state == "planning" and proposal.planning_user_id is None:
+        return await _deny(session, proposal)
     if proposal.state != "planning" or proposal.planning_user_id != requester:
         return proposal
     if not await _authorized(session, proposal):
@@ -284,12 +285,6 @@ async def schedule_plan(proposal: Proposal) -> None:
     from empireo_api.jobs import queue_plan
 
     await queue_plan(str(proposal.id))
-
-
-def discard_workspace(proposal_id: Any) -> None:
-    ws = workspace_for(proposal_id)
-    if ws.exists():
-        shutil.rmtree(ws, ignore_errors=True)
 
 
 def merge_commands(proposal: Proposal, brain_slug: str) -> str:

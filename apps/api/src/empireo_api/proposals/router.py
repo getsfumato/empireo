@@ -9,7 +9,7 @@ from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
 from empireo_api.brains.clients import host_of
 from empireo_api.db import Brain, Proposal, User
 from empireo_api.projects.service import require_brain
-from empireo_api.proposals.planner import discard_workspace, merge_commands, readable_source, schedule_plan
+from empireo_api.proposals.planner import merge_commands, readable_source, schedule_plan
 from empireo_api.proposals.schemas import ProposalDetail, ProposalIn, ProposalOut
 from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.settings import settings
@@ -100,6 +100,7 @@ async def open_proposal(
         state="planning",
         opened_by=user.id,
         planning_user_id=user.id,
+        external_at_open=src is None,
         source_brain_id=src.id if src else None,
     )
     session.add(p)
@@ -152,5 +153,4 @@ async def close_proposal(
     p.state = "closed"
     p.closed_at = utcnow()
     await session.commit()
-    discard_workspace(p.id)
     return await _out(session, p)

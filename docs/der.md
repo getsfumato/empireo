@@ -215,3 +215,10 @@ erDiagram
 - `PROPOSAL` is the only object the protocol does not define. Its source is a snapshot in another repository (or a
   `br.*` tag of the target) whose parent lies in the target's history; everything else about it is computed by
   `reconcile plan` and cached in `plan`.
+
+### Proposal source binding
+
+planning_user_id references the initiating user and becomes null on deletion.
+source_brain_id is an immutable identity retained after deletion. external_at_open
+permits anonymous access only. Historical rows with neither binding stay hidden
+until the original source identity can be verified independently.

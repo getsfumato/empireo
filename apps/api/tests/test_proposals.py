@@ -173,3 +173,16 @@ async def test_private_source_controls_results_on_a_public_target(client, world,
         assert (await client.get(f"{base}/1", headers=headers)).status_code == 404
     assert (await client.post(f"{base}/1/plan", headers=world["alice"])).status_code == 404
     assert (await client.get(f"{base}/1", headers=world["bob"])).status_code == 200
+
+
+async def test_external_source_never_borrows_a_later_link(world, session_factory, monkeypatch):
+    monkeypatch.setattr(settings, "external_registry_hosts", ["example.org"])
+    async with session_factory() as session:
+        brain = await session.scalar(select(Brain))
+        brain.repository = "example.org/test/one"
+        brain.visibility = "private"
+        await session.commit()
+        proposal = Proposal(source_repository=brain.repository, external_at_open=True)
+        assert await planner.readable_source(session, proposal, None)
+        proposal.external_at_open = False
+        assert not await planner.readable_source(session, proposal, None)
