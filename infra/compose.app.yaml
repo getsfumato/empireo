@@ -18,8 +18,6 @@ services:
     build:
       context: ..
       dockerfile: infra/Dockerfile.api
-      additional_contexts:
-        vitruvio: ../../vitruvio
     network_mode: service:registry
     depends_on:
       registry: {condition: service_started}

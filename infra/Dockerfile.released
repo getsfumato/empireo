@@ -1,15 +1,11 @@
 FROM python:3.12-slim
 RUN pip install --no-cache-dir uv==0.11.18
 WORKDIR /workspace/empireo
-COPY infra/runtime.env infra/
-COPY infra/scripts/released-runtime.sh infra/scripts/check_runtime_pins.py infra/scripts/
-RUN mkdir wheels && sh infra/scripts/released-runtime.sh
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && apt-get clean
 COPY pyproject.toml uv.lock ./
 COPY apps/api/pyproject.toml apps/api/README.md apps/api/
 COPY apps/api/src apps/api/src
-ENV UV_NO_SOURCES=1 UV_FIND_LINKS=/workspace/empireo/wheels
-RUN python infra/scripts/check_runtime_pins.py && uv sync --all-packages --no-dev --no-sources && uv pip check && \
-    .venv/bin/python infra/scripts/check_runtime_pins.py --installed
+RUN uv sync --frozen --no-dev --all-packages
 COPY apps/api/alembic.ini apps/api/
 COPY apps/api/alembic apps/api/alembic
 ENV PATH=/workspace/empireo/.venv/bin:$PATH

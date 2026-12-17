@@ -63,7 +63,6 @@ services:
       registry: {condition: service_healthy}
 
   # Opt-in: `docker compose --profile worker up worker`. The usual path is the host command in apps/api/README.md.
-  # The image expects this repo at /src and the sibling vitruvio checkout mounted at /vitruvio.
   worker:
     image: ghcr.io/astral-sh/uv:python3.11-bookworm-slim
     profiles: ["worker"]
@@ -75,7 +74,6 @@ services:
       EMPIREO_ENV: development
     volumes:
       - ..:/src
-      - ../../vitruvio:/vitruvio
     depends_on:
       postgres:
         condition: service_healthy

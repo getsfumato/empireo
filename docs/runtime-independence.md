@@ -3,8 +3,13 @@
 [Decision](../adr/0013-runtime-boundary.md) · [Implementation tracker](https://github.com/getsfumato/empireo/issues/88)
 
 Reviewed Empíreo 46fc540, Vitruvio 5b1fa10 (0.37.0) and PyBoltzmann 891edb4 (0.12.1).
-Empíreo still pins runtime 0.33.1 and SDK 0.11.0. All SDK targets below refer to 0.12.1.
-Check migrations and compatibility before changing the platform lock.
+At review time the platform required runtime 0.33.1 and SDK 0.11.0. The inventory below describes that baseline.
+
+## Implementation status
+
+The API and worker now use the SDK revision pinned in apps/api/pyproject.toml. Replace that Git reference with a release containing audit_history once available. The standalone CI check starts the API and transfers a signed brain through a loopback OCI registry. Client compatibility runs separately.
+
+Ranked search is disabled unless a digest-aware HTTPS endpoint and service token are configured. Live query compatibility and ingestion still depend on the gateway work in #45 and Vitruvio #150. Signing stays local.
 
 ## Dependency inventory
 

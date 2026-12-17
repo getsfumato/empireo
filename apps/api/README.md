@@ -6,7 +6,6 @@ on a cached install; index, install, and proposal planning run in a separate wor
 ## Prerequisites
 
 - Python 3.11 and [uv](https://docs.astral.sh/uv/)
-- A checkout of [vitruvio](https://github.com/getsfumato/vitruvio) at `../vitruvio` (the API depends on it as a path)
 - Postgres 16 and Redis 7 (`docker compose -f infra/compose.yaml up -d`)
 
 ## Setup
@@ -14,7 +13,7 @@ on a cached install; index, install, and proposal planning run in a separate wor
 From the repository root:
 
 ```console
-uv sync
+uv sync --locked --all-packages
 infra/scripts/gen-dev-keys.sh
 uv run --project apps/api alembic -c apps/api/alembic.ini upgrade head
 ```
@@ -47,7 +46,7 @@ Postgres must be up. The job tests also need Redis on `localhost:6379` and use d
 
 `GET /b/{owner}/{project}/{brain}/history` takes `limit` (default 100, maximum 200) and `offset` (default 0,
 maximum 100000). A `limit` above 200 is 422, not a shorter page. An `offset` past the head's `history_count` is an
-empty list, and the runtime is not called. The index orders by `created_at` descending and then by digest.
+empty list, and the reader is not called. The index orders by `created_at` descending and then by digest.
 
 `GET /b/{owner}/{project}/{brain}/content/{digest}` requires `sha256:` and 64 hex digits. It inlines only
 `application/pdf`, `image/png`, `image/jpeg`, `image/gif`, `image/webp`, and `text/plain` or `text/markdown` (sent
@@ -57,3 +56,13 @@ lowercased and its parameters are stripped before that decision.
 Routes, the data model, and why the process is split this way are in the FastAPI docs, `docs/`, and `adr/`.
 
 Set EMPIREO_TEST_REDIS_URL to select a disposable Redis database for job tests (default redis://localhost:6379/15).
+
+## Optional hosted search
+
+Leave EMPIREO_PINNED_SEARCH_URL and EMPIREO_RUNTIME_TOKEN unset for standalone use.
+Only enable search with a trusted HTTPS /v1/search endpoint that enforces
+brain.expected_manifest_digest before execution. The gateway requires the registry
+signing key, sends a scoped pull token and checks the result digest. External brains
+and disabled deployments return 503 for search. See ADR 0013 for the migration gates.
+The workspace pins a Git revision of PyBoltzmann until audit_history ships on PyPI.
+Use the workspace lock for both the API and worker.
