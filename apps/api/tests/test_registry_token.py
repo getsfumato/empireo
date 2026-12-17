@@ -12,6 +12,17 @@ from sqlalchemy import select
 SERVICE = "empireo-registry"
 
 
+@pytest.mark.parametrize("scopes", [[], None, ["api:read"]])
+async def test_unscoped_device_cannot_pull_private_content(world, session_factory, scopes):
+    from empireo_api.db import PersonalAccessToken
+    from empireo_api.registry_token.access import Account, grant
+
+    async with session_factory() as session:
+        owner = (await session.execute(select(User).where(User.handle == "alice"))).scalar_one()
+        account = Account(owner, PersonalAccessToken(scopes=scopes))
+        assert await grant(session, account, parse_scope("repository:alice/proj-priv:pull")) == []
+
+
 def test_parse_scope():
     s = parse_scope("repository:alice/proj-pub:pull,push")
     assert s is not None and (s.type, s.name, s.actions) == ("repository", "alice/proj-pub", ("pull", "push"))

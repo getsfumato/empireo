@@ -7,8 +7,10 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from vitruvio.kernel import VitruvioError
 from vitruvio.runtime import report_for
 
@@ -89,6 +91,13 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="empireo", version=__version__, lifespan=lifespan)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def prevent_content_error_caching(request: Request, exc: StarletteHTTPException):
+        response = await http_exception_handler(request, exc)
+        if "/content/" in request.url.path:
+            response.headers["Cache-Control"] = "private, no-store"
+        return response
 
     @app.get("/health/live")
     async def live() -> dict[str, str]:

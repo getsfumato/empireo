@@ -19,7 +19,7 @@ from empireo_api.brains.reader.cache import get_install, run, service_for
 from empireo_api.brains.reader.router import InstallOut, install_out
 from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User
 from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
-from empireo_api.projects.service import brain_summary, head_out, require_brain
+from empireo_api.projects.service import brain_summary, head_out, require_brain, require_owner
 from empireo_api.registry_token.access import role_in
 
 router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["brains"])
@@ -93,7 +93,7 @@ async def brain_out(session, project_row, brain, owner: str, project: str, user,
     install = None
     if head is not None:
         head_row = next(h for h in brain.heads if h.tag == head.tag)
-        install = install_out(await get_install(session, head_row.manifest_digest), head_row.manifest_digest)
+        install = install_out(await get_install(session, head_row.manifest_digest), head_row, brain)
         row = await session.get(IndexedSnapshot, {"brain_id": brain.id, "digest": head.snapshot_digest})
         if row is not None:
             snapshot = SnapshotOut(
@@ -262,7 +262,9 @@ async def history(
 async def patch_brain(
     owner: str, project: str, brain: str, body: BrainPatch, user: CurrentUser, session: DbSession
 ) -> BrainSummary:
-    _, row = await require_brain(session, owner, project, brain, user, write=True)
+    parent, row = await require_brain(session, owner, project, brain, user, write=True)
+    if body.visibility is not None and body.visibility != row.visibility:
+        require_owner(parent, user)
     if body.description is not None:
         row.description = body.description
     if body.visibility is not None:

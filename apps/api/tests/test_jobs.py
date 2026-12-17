@@ -17,7 +17,7 @@ from empireo_api.proposals import planner
 from empireo_api.settings import DEV_HOOK_SECRET, settings
 from sqlalchemy import select
 
-REDIS_URL = "redis://localhost:6379/15"
+REDIS_URL = os.environ.get("EMPIREO_TEST_REDIS_URL", "redis://localhost:6379/15")
 
 
 def _digest(byte: str) -> str:

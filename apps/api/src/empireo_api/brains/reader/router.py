@@ -43,13 +43,14 @@ class InstallOut(BaseModel):
     updated_at: datetime | None = None
 
 
-def install_out(row: BrainInstall | None, manifest_digest: str) -> InstallOut:
+def install_out(row: BrainInstall | None, head: BrainHead, brain: Brain) -> InstallOut:
     if row is None:
-        return InstallOut(state="absent", manifest_digest=manifest_digest)
+        return InstallOut(state="absent", manifest_digest=head.manifest_digest)
+    same_origin = row.repository == brain.repository and row.tag == head.tag
     return InstallOut(
         state=row.state,
         manifest_digest=row.manifest_digest,
-        tag=row.tag,
+        tag=head.tag,
         snapshot_digest=row.snapshot_digest,
         fetch_bytes=row.fetch_bytes,
         disk_bytes=row.disk_bytes,
@@ -57,9 +58,9 @@ def install_out(row: BrainInstall | None, manifest_digest: str) -> InstallOut:
         integrity=row.integrity,
         roots=row.roots,
         verified_at=row.verified_at,
-        authenticity=row.authenticity,
-        attribution=row.attribution,
-        error=row.error,
+        authenticity=row.authenticity if same_origin else {"state": head.authenticity},
+        attribution=row.attribution if same_origin else None,
+        error=row.error if same_origin else None,
         updated_at=row.updated_at,
     )
 
@@ -91,8 +92,8 @@ async def ready_service(
 async def install_state(
     owner: str, project: str, brain: str, user: OptionalUser, session: DbSession, tag: str | None = None
 ) -> InstallOut:
-    _, _, head, row = await locate(session, owner, project, brain, user, tag)
-    return install_out(row, head.manifest_digest)
+    _, brain_row, head, row = await locate(session, owner, project, brain, user, tag)
+    return install_out(row, head, brain_row)
 
 
 @router.post("/install", response_model=InstallOut, status_code=202)
@@ -111,7 +112,7 @@ async def start_install(
     row = await ensure_install(session, brain_row, head.tag, head.manifest_digest, key)
     if row.state == "ready":
         response.status_code = 200
-    return install_out(row, head.manifest_digest)
+    return install_out(row, head, brain_row)
 
 
 @router.get("/modules/{memory_type}/blocks")
@@ -173,9 +174,20 @@ async def content(
     if request.headers.get("if-range", f'"{digest}"') != f'"{digest}"':
         header = None
     try:
-        return await asyncio.to_thread(
-            stream_content, Path(row.path), digest, target.provider == "hosted", header, kind, filename, download
+        result = await asyncio.to_thread(
+            stream_content,
+            Path(row.path),
+            digest,
+            target.provider == "hosted",
+            header,
+            kind,
+            filename,
+            download,
+            target.visibility == "public" and request.headers.get("if-none-match") == f'"{digest}"',
         )
+        if target.visibility == "public":
+            result.headers["Cache-Control"] = "private, no-cache"
+        return result
     except FileNotFoundError as exc:
         raise HTTPException(404, "content unavailable") from exc
     except OSError as exc:
