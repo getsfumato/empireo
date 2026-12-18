@@ -16,3 +16,5 @@ One file per decision, numbered, never edited after acceptance except to mark it
 
 - [0009 Portable registry and private object storage](0009-portable-storage.md)
 - [0010 Measuring usage before pricing](0010-metering.md)
+- [0012 Strict registry expiry](0012-strict-registry-expiry.md)
+- [0013 Structural reads and optional knowledge execution](0013-runtime-boundary.md) (proposed)

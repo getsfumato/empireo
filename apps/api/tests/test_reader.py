@@ -73,6 +73,9 @@ class FakeService:
             "count": 1,
         }
 
+    def has_content(self, digest):
+        return digest in (BLOB, LARGE)
+
     def content(self, digest):
         return b"%PDF-1.4 fake" if digest == BLOB else b"x" * (600 * 1024)
 
@@ -107,7 +110,7 @@ class FakeService:
             "verified_against": {},
         }
 
-    def history(self, *, limit=None):
+    def history(self, *, limit=None, offset=0):
         self.calls.append(("history", limit))
         commits = [
             {
@@ -133,7 +136,7 @@ class FakeService:
                 "head": False,
             },
         ]
-        return {"commits": commits if limit is None else commits[:limit]}
+        return {"commits": commits if limit is None else commits[offset : offset + limit]}
 
 
 @pytest.fixture
@@ -155,6 +158,7 @@ async def installed(client, auth, session_factory, monkeypatch, tmp_path):
             BrainInstall(
                 manifest_digest=res.heads["latest"].manifest_digest,
                 repository=brain.repository,
+                signature_refs=[s.referrer_digest for s in res.heads["latest"].signatures],
                 tag="latest",
                 path=str(tmp_path),
                 state="ready",
@@ -245,18 +249,13 @@ async def test_install_state_and_deep_routes(client, installed):
     r = await client.post(
         f"{base}/search", json={"text": "variables", "memory_types": ["semantic", "bogus"], "limit": 5}
     )
-    assert (
-        r.status_code == 200
-        and r.json()["all_verified"] is True
-        and fake.calls[-1] == ("search", "variables", ["semantic"], 5)
-    )
+    assert r.status_code == 503
+    assert r.json()["detail"]["code"] == "RUNTIME_UNAVAILABLE"
 
     history = (await client.get(f"{base}/history")).json()
-    assert (
-        history[0]["source"] == "runtime"
-        and history[0]["integrity"] is True
-        and history[0]["actors"] == [{"id": "a@b"}]
-    )
+    assert (await client.get(f"{base}/history?tag=unknown")).status_code == 404
+    assert (await client.get(f"{base}/history?tag=latest")).json() == history
+    assert history[0]["source"] == "sdk" and history[0]["integrity"] is True and history[0]["actors"] == [{"id": "a@b"}]
     later = (await client.get(f"{base}/history?limit=1&offset=1")).json()
     assert len(later) == 1 and later[0]["digest"] != HEAD
     seen = len(fake.calls)
@@ -514,26 +513,15 @@ async def test_media_search_is_opt_in(client, installed, monkeypatch):
     fake, _ = installed
     path = "/api/b/alice/facultad/simulacion/search"
     row = {"memory_type": "semantic", "block_id": BLOCK, "sources": [{"block_id": BLOB, "locator": "page=4"}]}
-    monkeypatch.setattr(fake, "search", lambda *a, **kw: {"matches": [row]})
-    monkeypatch.setattr(
-        fake,
-        "resolve",
-        lambda _: {"memory_type": "canonical", "payload": {"blob": BLOB, "media_type": "application/pdf"}},
-    )
+
+    async def gateway(resource, head, key, **params):
+        return {"matches": [{**row, "media": [{"fragment": "#page=4"}]} if "media" in params["include"] else row]}
+
+    monkeypatch.setattr("empireo_api.brains.reader.gateway.ranked_search", gateway)
     original = await client.post(path, json={"text": "example"})
     assert "media" not in original.json()["matches"][0]
     response = await client.post(path, json={"text": "example", "include": ["media"]})
-    import sys
-    from importlib.util import find_spec
-
-    if find_spec("vitruvio.runtime.media_results") is not None:
-        assert response.json()["matches"][0]["media"][0]["fragment"] == "#page=4"
-    else:
-        assert response.json() == {**original.json(), "media_unavailable": True}
-
-    monkeypatch.setitem(sys.modules, "vitruvio.runtime.media_results", None)
-    legacy = await client.post(path, json={"text": "example", "include": ["media"]})
-    assert legacy.json() == {**original.json(), "media_unavailable": True}
+    assert response.json()["matches"][0]["media"][0]["fragment"] == "#page=4"
 
 
 async def test_private_membership_revocation_on_shared_install(client, installed, auth, session_factory):
@@ -583,3 +571,161 @@ async def test_private_membership_revocation_on_shared_install(client, installed
     assert (await client.post(base + "/search", headers=other, json={"text": "synthetic"})).status_code == 404
     assert (await read(base, other)).status_code == 404
     assert (await read("/api/b/other/mine/copy", other)).status_code == 206
+
+
+async def test_runtime_drafts(client, installed, auth, monkeypatch, session_factory):
+    from uuid import uuid4
+
+    from empireo_api.brains.reader import gateway
+
+    _, owner = installed
+    other = await onboard(client, auth, "other")
+    base = "/api/runtime/v1/ingestions"
+    members = "/api/projects/alice/facultad/members"
+    target = dict(owner="alice", project="facultad", brain="simulacion", tag="latest")
+    payload = dict(**target, source_id=str(uuid4()), media_type="text/plain")
+    response = await client.post(base, headers=owner, json=payload)
+    assert response.status_code == 503
+    assert (
+        await client.post("/api/runtime/v1/search", headers=owner, json={**target, "text": "test"})
+    ).status_code == 503
+    assert (await client.post(base, headers=other, json=payload)).status_code == 403
+    for forbidden in ("uri", "config", "sign_with", "repository", "assisted_by"):
+        assert (await client.post(base, headers=owner, json={**payload, forbidden: "unexpected"})).status_code == 422
+    grant = await client.post(members, headers=owner, json={"handle": "other", "role": "maintainer"})
+    assert grant.is_success
+    monkeypatch.setattr(settings, "draft_source_bucket", "test-input")
+    monkeypatch.setattr(settings, "draft_idempotency_enabled", True)
+    monkeypatch.setattr(settings, "pinned_draft_url", "https://runtime.example/v1/ingestions")
+    monkeypatch.setattr(settings, "runtime_token", "service")
+    upstream = uuid4().hex
+    digest = result().heads["latest"].manifest_digest
+    calls = []
+
+    async def exchange(url, body=None, token=None, *, submission_id=None):
+        calls.append(url)
+        if body:
+            assert token
+            assert body["brain"]["expected_manifest_digest"] == digest
+            assert body["items"][0]["uri"].startswith("s3://test-input/drafts/")
+            assert body["sign_with"] == []
+            assert body["config"]["actor"]["id"].startswith("empireo/")
+            return dict(job_id=upstream, status="queued")
+        assert url.endswith("/" + upstream)
+        return dict(
+            job_id=upstream, status="completed", result={"input": {"manifest_digest": digest}, "secret": "hidden"}
+        )
+
+    monkeypatch.setattr(gateway, "_exchange", exchange)
+    response = await client.post(base, headers=other, json=payload)
+    assert response.status_code == 202
+    local = response.json()["job_id"]
+    assert local.replace("-", "") != upstream
+    path = f"{base}/{local}"
+    assert (await client.get(path, headers=owner)).status_code == 404
+    assert (await client.get(path, headers=other)).json() == {"job_id": local, "status": "completed"}
+    async with session_factory() as db:
+        head = (await db.execute(select(BrainHead))).scalar_one()
+        head.manifest_digest = "sha256:" + "de" * 32
+        await db.commit()
+    assert (await client.get(path, headers=other)).status_code == 409
+    assert (await client.delete(members + "/other", headers=owner)).status_code == 204
+    assert (await client.get(path, headers=other)).status_code == 404
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("change,expected", [("revoke", 404), ("move", 409)])
+async def test_search_rechecks_delayed_results(client, installed, auth, session_factory, monkeypatch, change, expected):
+    import asyncio
+
+    _, owner = installed
+    reader = await onboard(client, auth, "reader1")
+    base = "/api/b/alice/facultad/simulacion"
+    members = "/api/projects/alice/facultad/members"
+    assert (await client.patch(base, headers=owner, json={"visibility": "private"})).is_success
+    assert (await client.post(members, headers=owner, json={"handle": "reader1", "role": "reader"})).is_success
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def delayed(*args, **kwargs):
+        started.set()
+        await release.wait()
+        return {"matches": ["private evidence"]}
+
+    monkeypatch.setattr("empireo_api.brains.reader.gateway.ranked_search", delayed)
+    pending = asyncio.create_task(client.post(base + "/search", headers=reader, json={"text": "example"}))
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+        if change == "revoke":
+            assert (await client.delete(members + "/reader1", headers=owner)).is_success
+        else:
+            async with session_factory() as db:
+                head = (await db.execute(select(BrainHead))).scalar_one()
+                head.manifest_digest = "sha256:" + "cd" * 32
+                await db.commit()
+    finally:
+        release.set()
+    response = await pending
+    assert response.status_code == expected
+    assert "private evidence" not in response.text
+
+
+@pytest.mark.parametrize("failure", ["timeout", "commit"])
+async def test_draft_retry_recovers_lost_ack(client, installed, session_factory, monkeypatch, failure):
+    from uuid import UUID, uuid4
+
+    import httpx
+    from empireo_api.db.models import RuntimeJob
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    _, owner = installed
+    path = "/api/runtime/v1/ingestions"
+    payload = dict(
+        owner="alice", project="facultad", brain="simulacion", source_id=str(uuid4()), media_type="text/plain"
+    )
+    monkeypatch.setattr(settings, "draft_source_bucket", "input")
+    monkeypatch.setattr(settings, "pinned_draft_url", "https://runtime.example/v1/ingestions")
+    monkeypatch.setattr(settings, "runtime_token", "test")
+    assert (await client.post(path, headers=owner, json=payload)).status_code == 503
+    monkeypatch.setattr(settings, "draft_idempotency_enabled", True)
+    accepted = {}
+    keys = []
+
+    async def send(self, request):
+        if request.method == "GET":
+            return httpx.Response(
+                200, json={"ok": True, "data": {"job_id": request.url.path.split("/")[-1], "status": "running"}}
+            )
+        key = request.headers["Idempotency-Key"]
+        keys.append(key)
+        async with session_factory() as db:
+            reservation = await db.get(RuntimeJob, UUID(key))
+            assert reservation is not None and reservation.upstream_id is None
+        remote = accepted.setdefault(key, uuid4().hex)
+        if len(keys) == 1 and failure == "timeout":
+            raise httpx.ReadTimeout("accepted but disconnected")
+        return httpx.Response(202, json={"ok": True, "data": {"job_id": remote, "status": "queued"}})
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", send)
+    if failure == "commit":
+        commit = AsyncSession.commit
+
+        async def lose_commit(self):
+            if len(keys) == 1:
+                monkeypatch.setattr(AsyncSession, "commit", commit)
+                raise OperationalError("simulated", {}, Exception("lost database connection"))
+            await commit(self)
+
+        monkeypatch.setattr(AsyncSession, "commit", lose_commit)
+    initial = await client.post(path, headers=owner, json=payload)
+    assert initial.status_code == (504 if failure == "timeout" else 503)
+    assert initial.json()["detail"]["job_id"] == keys[0]
+    assert (await client.get(path + "/" + keys[0], headers=owner)).json()["status"] == "pending"
+    retry = await client.post(path, headers=owner, json=payload)
+    assert retry.status_code == 202
+    assert retry.json()["job_id"] == keys[0] == keys[1]
+    assert (await client.post(path, headers=owner, json=payload)).json()["status"] == "running"
+    assert len(keys) == 2 and len(accepted) == 1
+    changed = {**payload, "media_type": "application/pdf"}
+    assert (await client.post(path, headers=owner, json=changed)).status_code == 409
