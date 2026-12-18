@@ -1,4 +1,4 @@
-"""empireo design v2, phase 2: the brain overview drawn two ways, desktop and phone, from the real fixtures.
+"""Empireo design v2, phase 2: the brain overview drawn two ways, desktop and phone, from the real fixtures.
 
 Run `python3 design/v2/build.py`; it writes `design/v2/overview.html`. Every screen is a fixed-width `.screen`
 element so the four of them can be imported into Figma as four frames in one pass (selector `.screen`).
@@ -32,7 +32,7 @@ BRAIN = next(b for b in PROJECT["brains"] if b["selected"])
 KEY = TRUST["keys"][0]
 SIG = AUTH["signatures"][0]
 HANDLE = "afiorenza"
-PULL = f"vitruvio dist pull empireo.sh/{HANDLE}/{PROJECT['name']}-{BRAIN['name']} --tag {TAGS['entries'][0]['tag']}"
+PULL = f"vitruvio dist pull empireo.studio/{HANDLE}/{PROJECT['name']}-{BRAIN['name']} --tag {TAGS['entries'][0]['tag']}"
 
 MODULES = [
     ("canonical", "Lo observado: las fuentes, byte a byte."),
@@ -150,7 +150,7 @@ def topbar(crumbs: bool, mobile: bool, query: str = "", scope: str | None = None
     )
     lang = "" if mobile else '<a class="lang" href="#" lang="en">English</a>'
     return (
-        f'<header class="top"><a class="wordmark" href="#" aria-label="empireo">{LOCKUP}</a>{trail}'
+        f'<header class="top"><a class="wordmark" href="#" aria-label="Empireo">{LOCKUP}</a>{trail}'
         f'<span class="spacer"></span>{search}{lang}<a class="avatar" href="#" aria-label="Cuenta">A</a></header>'
     )
 
@@ -373,7 +373,7 @@ def page() -> str:
     names = "".join(f"<li><s>{old}</s><span>{new}</span></li>" for old, new in NAMES)
     return f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>empireo · v2 · overview en dos direcciones</title>
+<title>Empireo · v2 · overview en dos direcciones</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Alegreya+SC:wght@400;500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Chivo+Mono:wght@400;500&display=swap">
 <style>{CSS}</style></head>
@@ -385,8 +385,8 @@ def page() -> str:
     <div><h2>A · Folio</h2><p>Margen, texto, glosa. El margen deja de nombrar esferas y pasa a decir qué edición estás leyendo: el snapshot head. Los veredictos y los módulos quedan en el centro; trust root, historia y tags, en letra más chica al costado.</p><p class="muted">A favor: identidad propia, lectura tranquila. En contra: hay que aprender dónde está cada cosa; las acciones no tienen un lugar obvio.</p></div>
     <div><h2>B · Forge</h2><p>Cabecera de brain con sus acciones, tabs con íconos y contadores, columna de contenido y riel de metadatos. Quien usó GitHub ya sabe moverse. Los dos veredictos viven dentro de la barra del head, donde un forge pondría el último commit.</p><p class="muted">A favor: se entiende en segundos, escala a más acciones. En contra: se parece más a lo conocido; la identidad queda en color, tipografía y sellos.</p></div>
   </div>
-  <h2 class="sec">De GitHub a empireo</h2>
-  <table class="map"><thead><tr><th>En un forge de código</th><th>En empireo</th><th>Qué cambia</th></tr></thead><tbody>{rows}</tbody></table>
+  <h2 class="sec">De GitHub a Empireo</h2>
+  <table class="map"><thead><tr><th>En un forge de código</th><th>En Empireo</th><th>Qué cambia</th></tr></thead><tbody>{rows}</tbody></table>
   <h2 class="sec">Nombres de superficie, sin la Comedia</h2>
   <ul class="names">{names}</ul>
 </div>

@@ -1,4 +1,4 @@
-"""empireo design v2, phase 5: the surfaces and states the first pass left out.
+"""Empireo design v2, phase 5: the surfaces and states the first pass left out.
 
 `screens.sets()` pulls these in. Copy comes from `apps/web/messages/es.json`; data from the fixtures. Whatever no
 fixture backs (a second member, a stored credential, a fresh token, an open proposal) carries the `ejemplo` chip.
@@ -12,7 +12,7 @@ import plate
 import screens as s
 from build import HANDLE, HEAD, PROJECT, chip, e, icon
 
-REGISTRY = "empireo.sh"
+REGISTRY = "empireo.studio"
 NS = f"{REGISTRY}/{HANDLE}"
 EXAMPLE = chip("ejemplo")
 
@@ -115,7 +115,7 @@ def project(mobile: bool, mode: str) -> str:
     )
     if linking:
         form = (
-            '<form class="form" onsubmit="return false"><p class="muted">Un brain ya publicado en Docker Hub o GHCR. empireo lo lee ahí; tus pushes siguen yendo ahí.</p>'
+            '<form class="form" onsubmit="return false"><p class="muted">Un brain ya publicado en Docker Hub o GHCR. Empireo lo lee ahí; tus pushes siguen yendo ahí.</p>'
             + field("Repositorio", text("docker.io/alexfiorenza/facultad-simulacion", cls="mono"))
             + field("Slug", text("", "simulacion-hub", cls="mono"), cls="short")
             + choices("lv", ("lock", "privado", "miembros del proyecto"), ("globe", "público", "cualquiera lo ve"))
@@ -179,7 +179,7 @@ def proposals() -> tuple[str, str]:
     content = (
         s.pagehead(
             "Proposals",
-            "Un proposal ofrece un snapshot publicado en otro lado: empireo lo trae junto a la historia de este brain, planifica la reconciliación y juzga cada "
+            "Un proposal ofrece un snapshot publicado en otro lado: Empireo lo trae junto a la historia de este brain, planifica la reconciliación y juzga cada "
             "bloque entrante. El merge se hace en la CLI del maintainer; el proposal se cierra solo cuando el head contiene el snapshot ofrecido.",
         )
         + '<p class="notice">Datos de ejemplo: este brain no tiene proposals; el que se lista es inventado para este diseño.</p>'
@@ -275,7 +275,7 @@ def registries(mobile: bool) -> str:
 def brain_error() -> tuple[str, str]:
     content = (
         f'<div class="lone inbrain">{plate.plate("off")}<h1>No se pudo leer este brain</h1>'
-        '<p class="read">El registry o la API de empireo fallaron al leerlo. No se cambió nada; el brain sigue como se publicó. Probá de nuevo en un momento.</p>'
+        '<p class="read">El registry o la API de Empireo fallaron al leerlo. No se cambió nada; el brain sigue como se publicó. Probá de nuevo en un momento.</p>'
         f'<div class="formrow"><a class="btn" href="#">{icon("history", 15)}<span>Reintentar</span></a><a class="btn ghost" href="#">Tus proyectos</a></div>'
         f'<p class="muted small"><span class="mono">Referencia 3120648817</span> {EXAMPLE}</p></div>'
     )
@@ -285,7 +285,7 @@ def brain_error() -> tuple[str, str]:
 def app_error(mobile: bool) -> str:
     body = (
         f'<main class="lone">{plate.plate("off")}<h1>No se pudo leer esta página</h1>'
-        '<p class="read">empireo no pudo terminar de leer esta página. No se cambió nada. Probá de nuevo en un momento.</p>'
+        '<p class="read">Empireo no pudo terminar de leer esta página. No se cambió nada. Probá de nuevo en un momento.</p>'
         f'<div class="formrow"><a class="btn" href="#">{icon("history", 15)}<span>Reintentar</span></a><a class="btn ghost" href="#">Tus proyectos</a></div></main>'
     )
     return s.plain_shell(mobile, "Error de la app", body)

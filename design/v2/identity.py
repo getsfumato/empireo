@@ -1,4 +1,4 @@
-"""empireo design v2, phase 3: identity. Three type systems on the real screens, a mono comparison, and marks.
+"""Empireo design v2, phase 3: identity. Three type systems on the real screens, a mono comparison, and marks.
 
 Run `python3 design/v2/identity.py`; it writes `design/v2/identity.html`. Every family is OFL and served from
 Google Fonts, so each can ship as a webfont and be embedded in a desktop app.
@@ -172,9 +172,9 @@ def mark_card(mid: str, name: str, concept: str, fn, verdict: str) -> str:
         f'<span class="rung">{draw(mid, fn, px, px <= 24)}<small>{px}</small></span>' for px in (96, 48, 32, 24, 16)
     )
     words = "".join(
-        f'<span class="lockup">{draw(mid, fn, 30)}<span class="word {t["id"]}">empireo</span></span>' for t in TYPE
+        f'<span class="lockup">{draw(mid, fn, 30)}<span class="word {t["id"]}">Empireo</span></span>' for t in TYPE
     )
-    tab = f'<span class="tab">{draw(mid, fn, 16, True)}<span>simulacion · empireo</span></span>'
+    tab = f'<span class="tab">{draw(mid, fn, 16, True)}<span>simulacion · Empireo</span></span>'
     return (
         f'<article class="markcard" id="mark-{mid}"><div class="hero">{draw(mid, fn, 220)}</div>'
         f'<div class="about"><h3>{e(name)}</h3><p class="concept">{e(concept)}</p><p class="muted">{e(verdict)}</p></div>'
@@ -198,7 +198,7 @@ def page() -> str:
     nav = "".join(f'<a href="#{t["id"]}">{e(t["name"])}</a>' for t in TYPE) + '<a href="#mono">Monoespaciada</a><a href="#marcas">Marca</a>'
     return f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>empireo · v2 · identidad</title>
+<title>Empireo · v2 · identidad</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{FONTS}">
 <style>{css}</style></head>

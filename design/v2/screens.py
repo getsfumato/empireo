@@ -1,4 +1,4 @@
-"""empireo design v2, phase 2: every surface in the chosen direction (B, the forge), desktop and phone.
+"""Empireo design v2, phase 2: every surface in the chosen direction (B, the forge), desktop and phone.
 
 Run `python3 design/v2/screens.py`; it writes `design/v2/screens.html`. Each screen is a fixed-width `.screen`
 (1440 or 390), so the page imports into Figma as one frame per screen. Data comes from the `simulacion`
@@ -406,14 +406,14 @@ def proposal() -> tuple[str, str]:
         for s, p, keep in (("merge", 2, True), ("rebase", 1, False), ("squash", 1, False))
     )
     merge = (
-        f"vitruvio {PROJECT_FLAGS} simulacion \\\n  dist fetch empireo.sh/lucia/facultad-simulacion --tag latest --no-reconcile\n"
+        f"vitruvio {PROJECT_FLAGS} simulacion \\\n  dist fetch empireo.studio/lucia/facultad-simulacion --tag latest --no-reconcile\n"
         f"vitruvio {PROJECT_FLAGS} simulacion reconcile plan {b.bare(offered)[:12]}\n"
         f"vitruvio {PROJECT_FLAGS} simulacion reconcile merge\nvitruvio {PROJECT_FLAGS} simulacion dist push"
     )
     content = (
         f'<a class="back" href="#">{icon("left", 14)}Proposals</a>'
         '<header class="blockhead"><h2 class="title"><span class="muted">#1</span> Episodios y procedimientos de la clase del 8 de septiembre</h2>'
-        f'<p class="meta">{chip("abierto", "warn")}{chip("ejemplo")}<span><span class="handle">@lucia</span> <span class="muted">desde</span> <span class="mono">empireo.sh/lucia/facultad-simulacion</span></span>'
+        f'<p class="meta">{chip("abierto", "warn")}{chip("ejemplo")}<span><span class="handle">@lucia</span> <span class="muted">desde</span> <span class="mono">empireo.studio/lucia/facultad-simulacion</span></span>'
         f'<span class="mono">latest {icon("arrow", 13)} main</span></p></header>'
         '<p class="notice">Datos de ejemplo: el snapshot ofrecido y sus veredictos son inventados para este diseño; todo lo demás en la página es real.</p>'
         '<section class="headbar"><div class="stamps">'
@@ -435,7 +435,7 @@ def proposal() -> tuple[str, str]:
             '<table class="tbl"><thead><tr><th>strategy</th><th class="num">parents</th><th>conserva snapshots</th><th>conserva su firma</th></tr></thead>'
             f"<tbody>{strategies}</tbody></table>",
         )
-        + '<section class="plain"><h2>Merge desde la CLI</h2><p class="muted">empireo nunca firma por vos. Fetch, reconcile y push desde tu máquina; esta página se cierra sola cuando el head contiene el snapshot ofrecido.</p>'
+        + '<section class="plain"><h2>Merge desde la CLI</h2><p class="muted">Empireo nunca firma por vos. Fetch, reconcile y push desde tu máquina; esta página se cierra sola cuando el head contiene el snapshot ofrecido.</p>'
         + cmd(merge)
         + "</section>"
     )
@@ -451,7 +451,7 @@ def proposal() -> tuple[str, str]:
 
 # ——— Brain settings ———
 def brain_settings() -> tuple[str, str]:
-    login = f"vitruvio registry login empireo.sh --username {HANDLE} --token-stdin"
+    login = f"vitruvio registry login empireo.studio --username {HANDLE} --token-stdin"
     push = f"vitruvio {PROJECT_FLAGS} simulacion dist push"
     content = (
         pagehead("Configuración", "La visibilidad decide a quién deja hacer pull el registry; los miembros del proyecto siempre pueden, y solo su owner y maintainers pueden hacer push.")
@@ -471,7 +471,7 @@ def brain_settings() -> tuple[str, str]:
 
 # ——— States ———
 def empty_brain() -> tuple[str, str]:
-    login = f"vitruvio registry login empireo.sh --username {HANDLE} --token-stdin"
+    login = f"vitruvio registry login empireo.studio --username {HANDLE} --token-stdin"
     push = f"vitruvio {PROJECT_FLAGS} analisis-numerico dist push"
     content = (
         f'<section class="emptystate">{plate.plate("void")}<h2 class="title">Todavía no hay nada publicado</h2>'
@@ -480,7 +480,7 @@ def empty_brain() -> tuple[str, str]:
     )
     rail = (
         '<section><h2>Acerca de</h2><p class="read">Analisis numerico: metodos, error, estabilidad</p>'
-        f'<dl><dt>proyecto</dt><dd><a href="#">{HANDLE}/{e(PROJECT["name"])}</a></dd><dt>repositorio</dt><dd class="mono wrap">empireo.sh/{HANDLE}/facultad-analisis-numerico</dd></dl></section>'
+        f'<dl><dt>proyecto</dt><dd><a href="#">{HANDLE}/{e(PROJECT["name"])}</a></dd><dt>repositorio</dt><dd class="mono wrap">empireo.studio/{HANDLE}/facultad-analisis-numerico</dd></dl></section>'
     )
     return content, rail
 
@@ -501,7 +501,7 @@ def loading() -> tuple[str, str]:
     return content, rail
 
 
-def plain_shell(mobile: bool, name: str, body: str, scope: str = "empireo") -> str:
+def plain_shell(mobile: bool, name: str, body: str, scope: str = "Empireo") -> str:
     side = "m" if mobile else "d"
     return (
         f'<article class="screen B {side}" data-name="{e(name)} · {"390" if mobile else "1440"}">'
@@ -514,7 +514,7 @@ def not_found(mobile: bool) -> str:
         f'<main class="lone">{plate.plate("lost")}<h1>Esta página no está</h1>'
         '<p class="read">Esa dirección no corresponde a un proyecto ni a un brain. Puede haber cambiado de nombre, o nunca se publicó.</p>'
         f'<div class="formrow"><a class="btn" href="#">Tus proyectos</a><a class="btn ghost" href="#">{icon("history", 15)}<span>Reintentar</span></a></div>'
-        '<p class="muted mono small">empireo.sh/afiorenza/facultad/simulasion</p></main>'
+        '<p class="muted mono small">empireo.studio/afiorenza/facultad/simulasion</p></main>'
     )
     return plain_shell(mobile, "No encontrada", body)
 
@@ -546,7 +546,7 @@ def projects(mobile: bool) -> str:
         f'<span class="push muted">{len(PROJECT["brains"])} brains</span></header><ul class="brains">{"".join(rows)}</ul>'
         f'<footer><a class="more" href="#">{icon("plus", 13)}Registrar un brain</a><a class="more" href="#">Linkear un brain externo</a></footer></section></div>'
         '<aside class="rail"><section><h2>Cuenta</h2>'
-        f'<dl><dt>handle</dt><dd><span class="handle">@{HANDLE}</span></dd><dt>namespace</dt><dd class="mono">empireo.sh/{HANDLE}</dd></dl></section>'
+        f'<dl><dt>handle</dt><dd><span class="handle">@{HANDLE}</span></dd><dt>namespace</dt><dd class="mono">empireo.studio/{HANDLE}</dd></dl></section>'
         f'<section><h2>Claves SSH</h2><p><span class="digest" title="{e(key["fingerprint"])}"><b>{e(key["fingerprint"][:23])}</b>…</span><br>'
         f'<span class="muted small">{e(key["key_type"])} · {e(key["subject"])}</span></p><a class="more" href="#">Claves SSH {icon("right", 13)}</a></section>'
         f'<section><h2>Tokens de acceso</h2><p class="muted small">Lo que la CLI de vitruvio presenta al registry como contraseña.</p><a class="more" href="#">Tokens de acceso {icon("right", 13)}</a></section>'
@@ -687,13 +687,13 @@ def page() -> str:
     css = b.CSS + "".join((b.HERE / name).read_text() for name in ("screens.css", "type.css", "brand.css", "ui.css")) + brand.ORBIT_CSS + plate.css()
     return f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>empireo · v2 · pantallas</title>
+<title>Empireo · v2 · pantallas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Chivo+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400;500&display=swap">
 <style>{css}</style></head>
 <body>
 <div class="doc">
-  <h1>empireo, pantalla por pantalla</h1>
+  <h1>Empireo, pantalla por pantalla</h1>
   <p class="lede">La estructura elegida (B, forge) llevada a {len(all_sets)} superficies y sus estados, a 1440 y 390, con los datos reales del brain <code>simulacion</code>. Lo que ningún fixture respalda lleva la marca <span class="chip">ejemplo</span>. Las pestañas, el logo, los nombres de brain y los enlaces llevan a su pantalla.</p>
 </div>
 <nav class="jump" aria-label="Pantallas">{nav}</nav>

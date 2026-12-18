@@ -1,4 +1,4 @@
-"""Phase 7: how empireo moves. Tokens, the moments that move, loaders, and the shader of the landing.
+"""Phase 7: how Empireo moves. Tokens, the moments that move, loaders, and the shader of the landing.
 
 Every specimen is the real component from the screens, played by the styles in motion.css; "Repetir" plays it
 again. Run `python3 motion.py` (after `python3 -I art.py`). In code the timings are the same custom properties.
@@ -231,14 +231,14 @@ def page() -> str:
     body = tokens() + moments() + loaders() + shader() + inventory()
     return f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>empireo · v2 · movimiento</title>
+<title>Empireo · v2 · movimiento</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Chivo+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400;500&display=swap">
 <style>{css}</style></head>
 <body class="sheet">
 <div class="doc">
   <h1>Movimiento</h1>
-  <p class="lede">Cómo se mueve empireo: los tiempos, cada momento que se anima, los loaders y el shader de la landing. Todo está armado con los componentes reales y se puede volver a reproducir.</p>
+  <p class="lede">Cómo se mueve Empireo: los tiempos, cada momento que se anima, los loaders y el shader de la landing. Todo está armado con los componentes reales y se puede volver a reproducir.</p>
 </div>
 <nav class="jump" aria-label="Grupos">{nav}</nav>
 {body}

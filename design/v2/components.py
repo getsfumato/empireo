@@ -1,4 +1,4 @@
-"""empireo design v2, phase 4: the component sheet.
+"""Empireo design v2, phase 4: the component sheet.
 
 Run `python3 design/v2/components.py`; it writes `design/v2/components.html`. Every specimen uses the classes the
 screens use (overview.css, screens.css, type.css, brand.css, ui.css), so the sheet cannot drift from them. Where a
@@ -98,7 +98,7 @@ def actions() -> str:
         comp("Button", "shadcn <code>Button</code> · variant", "Seis variantes por seis estados. Presionado encoge al 98 %; cargando reemplaza el ícono por la marca en órbita y bloquea el botón.",
              matrix(STATES + ("cargando",), rows), "wide")
         + comp("Tamaños", "shadcn <code>Button</code> · size", "28 para filas densas, 36 por defecto, 44 para la acción de la página. En mobile todo control mide 44 de alto.", sizes)
-        + comp("Copiar", "empireo <code>CopyStatus</code>", "El botón confirma en su propio lugar: cambia a un tilde y vuelve solo. No dispara un toast.", copy),
+        + comp("Copiar", "Empireo <code>CopyStatus</code>", "El botón confirma en su propio lugar: cambia a un tilde y vuelve solo. No dispara un toast.", copy),
     )
 
 
@@ -253,8 +253,8 @@ def overlays() -> str:
     )
     alerts = (
         spec("nota", f'<div class="notice alert">{icon("download", 16)}<b>Todavía no instalado</b><p>Bloques, catálogo y búsqueda leen de una copia instalada. La página se actualiza cuando está lista.</p></div>', "w2")
-        + spec("en duda", f'<div class="notice alert warn">{icon("key", 16)}<b>claimed</b><p>Una clave se lee claimed cuando está en el trust root y ningún usuario de empireo la registró.</p></div>', "w2")
-        + spec("falla", f'<div class="notice alert bad">{icon("x", 16)}<b>No se pudo leer este brain</b><p>El registry o la API de empireo fallaron al leerlo. No se cambió nada; el brain sigue como se publicó.</p></div>', "w2")
+        + spec("en duda", f'<div class="notice alert warn">{icon("key", 16)}<b>claimed</b><p>Una clave se lee claimed cuando está en el trust root y ningún usuario de Empireo la registró.</p></div>', "w2")
+        + spec("falla", f'<div class="notice alert bad">{icon("x", 16)}<b>No se pudo leer este brain</b><p>El registry o la API de Empireo fallaron al leerlo. No se cambió nada; el brain sigue como se publicó.</p></div>', "w2")
     )
     brains = "".join(
         f'<a role="option" href="#" class="{"is-hover" if i == 0 else ""}">{icon("layers", 15)}<span>{e(x["name"])}</span><span class="end">{b.HANDLE}/{e(b.PROJECT["name"])}</span></a>'
@@ -279,12 +279,12 @@ def overlays() -> str:
         + comp("Alert", "shadcn <code>Alert</code>", "Queda en la página mientras la condición dure. Ocre para lo que está en duda, rojo para lo que falló.", alerts, "two")
         + comp("Command", "shadcn <code>Command</code> · propuesto", f'Se abre con <kbd>/</kbd> o <kbd>⌘K</kbd>. Hoy la app no lo tiene: es una propuesta para llegar a un brain o a una acción sin navegar. {b.chip("propuesto")}', spec("paleta", command, "w2") + spec("390", cls="mob", html=mobile(command, "padded")), "three")
         + comp("Estado vacío", "shadcn <code>Empty</code>", "Dice qué falta y da el comando para que deje de faltar.", spec("brain sin publicar", f'<div class="w100">{empty}</div>', "w3"), "three")
-        + comp("Loader", "empireo <code>brand.orbit</code>", "La marca en órbita. Una sola por vista; lo demás espera con esqueletos.",
+        + comp("Loader", "Empireo <code>brand.orbit</code>", "La marca en órbita. Una sola por vista; lo demás espera con esqueletos.",
                spec("página, 72", brand.orbit(72)) + spec("en línea, 26", f'<p class="installing">{brand.orbit(26)}Instalando el head para leerlo en profundidad…</p>', "w2") + spec("en botón, 20", button("Guardando…", "primary", busy=True))),
     )
 
 
-# ——— empireo's own ———
+# ——— Empireo's own ———
 def own() -> str:
     why_ok = "cada bloque hashea a su id y cada módulo recalcula a su root"
     stamps = (
@@ -327,17 +327,17 @@ def own() -> str:
         + spec("390", cls="mob", html=mobile(b.topbar(False, True) + b.brainhead(True, "Overview"), "flush"))
     )
     return group(
-        "propios", "Propios de empireo", "Lo que un forge de brains necesita y ningún kit trae. Parten de los componentes que ya existen en la app.",
-        comp("Stamp", "empireo <code>Stamp</code>", "Un veredicto: qué se juzga, la palabra en un recuadro y el motivo. La palabra de protocolo va en inglés.", stamps, "three")
-        + comp("VerdictStamps", "empireo <code>VerdictStamps</code>", "Integrity y Authenticity van siempre juntos y nunca se funden en un solo tilde.", spec("en la cabecera del head", pair, "w3"), "three")
-        + comp("Digest", "empireo <code>Digest</code>", "Doce caracteres y puntos suspensivos; el valor entero va en el título. Copiable donde alguien lo va a pegar.", digests, "six")
-        + comp("CopyCommand", "empireo <code>CopyCommand</code>", "El comando entero, seleccionable, con su botón. Aparece solo donde una tarea lo necesita.", cmds, "two")
-        + comp("HistoryRail", "empireo <code>HistoryRail</code>", "El punto rojo es el head. Cada snapshot lleva su veredicto de firma.", rails, "three")
-        + comp("BrainRow", "empireo <code>BrainRow</code>", "Nombre y visibilidad, el head si lo hay, y los dos veredictos. La última fila está en hover.", spec("en un proyecto", f'<div class="B w100"><section class="box project">{brains}</section></div>', "w3"), "three")
-        + comp("Módulo", "empireo · color de módulo", "Cinco tonos de la misma escala: solo canonical lleva rojo.", spec("muestras", '<div class="chips">' + "".join(f'<span class="chip">{s.sw(m)}{m}</span>' for m in ("canonical", "episodic", "semantic", "procedural", "provenance")) + "</div>", "w2") + spec("composición", f'<div class="stack w100">{comp_bar}</div>'))
-        + comp("Cita y provenance", "empireo <code>CanonicalSource</code>", "La cita abre la evidencia. Cada registro de provenance dice qué pasó, quién y cuándo.", spec("cita", f'<div class="w100">{cite}</div>', "w2") + spec("registros", recs))
-        + comp("InstallStatus", "empireo <code>InstallStatus</code>", "Una fila discreta bajo las pestañas mientras el head se instala.", install, "two")
-        + comp("TopBar y cabecera", "empireo <code>TopBar</code> · <code>BrainTabs</code> · <code>TagSelect</code>", "La barra global, la cabecera del brain y sus pestañas, tal como arman cada pantalla.", shell, "three"),
+        "propios", "Propios de Empireo", "Lo que un forge de brains necesita y ningún kit trae. Parten de los componentes que ya existen en la app.",
+        comp("Stamp", "Empireo <code>Stamp</code>", "Un veredicto: qué se juzga, la palabra en un recuadro y el motivo. La palabra de protocolo va en inglés.", stamps, "three")
+        + comp("VerdictStamps", "Empireo <code>VerdictStamps</code>", "Integrity y Authenticity van siempre juntos y nunca se funden en un solo tilde.", spec("en la cabecera del head", pair, "w3"), "three")
+        + comp("Digest", "Empireo <code>Digest</code>", "Doce caracteres y puntos suspensivos; el valor entero va en el título. Copiable donde alguien lo va a pegar.", digests, "six")
+        + comp("CopyCommand", "Empireo <code>CopyCommand</code>", "El comando entero, seleccionable, con su botón. Aparece solo donde una tarea lo necesita.", cmds, "two")
+        + comp("HistoryRail", "Empireo <code>HistoryRail</code>", "El punto rojo es el head. Cada snapshot lleva su veredicto de firma.", rails, "three")
+        + comp("BrainRow", "Empireo <code>BrainRow</code>", "Nombre y visibilidad, el head si lo hay, y los dos veredictos. La última fila está en hover.", spec("en un proyecto", f'<div class="B w100"><section class="box project">{brains}</section></div>', "w3"), "three")
+        + comp("Módulo", "Empireo · color de módulo", "Cinco tonos de la misma escala: solo canonical lleva rojo.", spec("muestras", '<div class="chips">' + "".join(f'<span class="chip">{s.sw(m)}{m}</span>' for m in ("canonical", "episodic", "semantic", "procedural", "provenance")) + "</div>", "w2") + spec("composición", f'<div class="stack w100">{comp_bar}</div>'))
+        + comp("Cita y provenance", "Empireo <code>CanonicalSource</code>", "La cita abre la evidencia. Cada registro de provenance dice qué pasó, quién y cuándo.", spec("cita", f'<div class="w100">{cite}</div>', "w2") + spec("registros", recs))
+        + comp("InstallStatus", "Empireo <code>InstallStatus</code>", "Una fila discreta bajo las pestañas mientras el head se instala.", install, "two")
+        + comp("TopBar y cabecera", "Empireo <code>TopBar</code> · <code>BrainTabs</code> · <code>TagSelect</code>", "La barra global, la cabecera del brain y sus pestañas, tal como arman cada pantalla.", shell, "three"),
     )
 
 
@@ -351,9 +351,9 @@ def page() -> str:
     body = actions() + forms() + navigation() + data() + overlays() + own()
     return f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>empireo · v2 · componentes</title>
+<title>Empireo · v2 · componentes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Chivo+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400;500&display=swap">
 <style>{css}</style></head>
 <body class="sheet">
 <div class="doc">

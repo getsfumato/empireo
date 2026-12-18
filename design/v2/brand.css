@@ -1,9 +1,9 @@
 
 /* ——— brand.css: the Diez mark in pages, and the brand sheet ——— */
 .mk { display: block; flex: none; color: var(--foreground); }
-.lockup-d { --mk: 30px; display: inline-flex; align-items: flex-end; gap: calc(var(--mk) * .165); line-height: 1; }
+.lockup-d { --mk: 26px; display: inline-flex; align-items: center; gap: calc(var(--mk) * .3); line-height: 1; }
 .lockup-d .mk { width: var(--mk); height: var(--mk); margin-bottom: calc(var(--mk) * -.132); }
-.lockup-d .wm { font-family: var(--font-display); font-size: calc(var(--mk) * .7); font-weight: 800; font-stretch: 66%; line-height: .74; letter-spacing: .035em; text-transform: uppercase; color: var(--brand); }
+.lockup-d .wm { font-family: var(--font-display); font-size: calc(var(--mk) * .7); font-weight: 600; line-height: 1; letter-spacing: -.02em; color: var(--foreground); }
 .screen.m .lockup-d, .usebar.m .lockup-d { --mk: 27px; }
 .wordmark { align-items: center; }
 .emptystate .mark { width: 60px; height: 60px; margin: -4px 0 4px -6px; }

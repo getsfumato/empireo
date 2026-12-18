@@ -1,4 +1,4 @@
-"""empireo design v2: the mark, "Diez" (chosen 2026-12-16). A tetractys: nine paper points and one red at the apex.
+"""Empireo design v2: the mark, "Diez" (chosen 2026-12-16). A tetractys: nine paper points and one red at the apex.
 
 Run `python3 design/v2/brand.py`. It writes the canonical SVG files to `design/v2/brand/` and the brand sheet to
 `design/v2/brand.html`. `screens.py` takes its lockup and mark from here.
@@ -49,7 +49,7 @@ def inline(size: int, small: bool | None = None, cls: str = "mk", body: str = "c
 
 def lockup(cls: str = "") -> str:
     """Mark and wordmark as live text. The outlined SVG lockup waits for the font file."""
-    return f'<span class="lockup-d {cls}">{inline(30, small=False)}<span class="wm">empireo</span></span>'
+    return f'<span class="lockup-d {cls}">{inline(30, small=False)}<span class="wm">Empireo</span></span>'
 
 
 # Orbit: the red point goes to the centre and each row of the triangle becomes a ring around it (2, 3 and 4 points).
@@ -239,9 +239,9 @@ def sheet(css: str, top_d: str, top_m: str) -> str:
     files = "".join(f"<li><code>brand/{name}</code></li>" for name in sorted(FILES))
     return f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>empireo · v2 · marca</title>
+<title>Empireo · v2 · marca</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Chivo+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400;500&display=swap">
 <style>{css}</style></head>
 <body class="brandsheet">
 <div class="doc">
@@ -250,8 +250,8 @@ def sheet(css: str, top_d: str, top_m: str) -> str:
 </div>
 
 <section class="bs hero-row">
-  <div class="stage on-pitch">{inline(300, small=False, label="empireo")}</div>
-  <div class="stage on-pitch wide"><span class="lockup-d xl">{inline(124, small=False)}<span class="wm">empireo</span></span></div>
+  <div class="stage on-pitch">{inline(300, small=False, label="Empireo")}</div>
+  <div class="stage on-pitch wide"><span class="lockup-d xl">{inline(124, small=False)}<span class="wm">Empireo</span></span></div>
 </section>
 
 <section class="bs two">
@@ -270,15 +270,15 @@ def sheet(css: str, top_d: str, top_m: str) -> str:
 <section class="bs two">
   <div><h2>Con el nombre</h2>
     <p class="muted">El nombre va en Archivo, ancho 66 %, peso 800, en mayúsculas y en rojo. La base de las letras se apoya en la base de los puntos, las mayúsculas miden 0,62 del alto de la marca, y entre marca y nombre queda s.</p>
-    <div class="stage on-pitch pad"><span class="lockup-d lg">{inline(66, small=False)}<span class="wm">empireo</span></span></div>
-    <div class="stage on-paper pad"><span class="lockup-d lg paper">{inline(66, small=False, body=PITCH)}<span class="wm">empireo</span></span></div>
-    <div class="stage on-pitch pad stacked"><span class="lockup-d v">{inline(88, small=False)}<span class="wm">empireo</span></span></div></div>
+    <div class="stage on-pitch pad"><span class="lockup-d lg">{inline(66, small=False)}<span class="wm">Empireo</span></span></div>
+    <div class="stage on-paper pad"><span class="lockup-d lg paper">{inline(66, small=False, body=PITCH)}<span class="wm">Empireo</span></span></div>
+    <div class="stage on-pitch pad stacked"><span class="lockup-d v">{inline(88, small=False)}<span class="wm">Empireo</span></span></div></div>
   <div><h2>En uso</h2>
     <p class="muted">La barra de la app a 1440 y a 390, una pestaña, y el ícono de la app de Mac.</p>
     <div class="usebar B">{top_d}</div>
     <div class="usebar B m">{top_m}</div>
     <div class="uses-row">
-      <span class="tab">{inline(16)}<span>simulacion · empireo</span></span>
+      <span class="tab">{inline(16)}<span>simulacion · Empireo</span></span>
       <img class="appicon-img" src="brand/app-icon.svg" alt="Ícono de app" width="148" height="148">
       <img class="fav" src="brand/favicon.svg" alt="Favicon" width="48" height="48">
     </div>
@@ -305,6 +305,6 @@ if __name__ == "__main__":
     b.LOCKUP = lockup()
     css = b.CSS + (HERE / "screens.css").read_text() + (HERE / "type.css").read_text() + (HERE / "brand.css").read_text() + ORBIT_CSS
     out = HERE / "brand.html"
-    out.write_text(sheet(css, b.topbar(False, False, scope="empireo"), b.topbar(False, True)))
+    out.write_text(sheet(css, b.topbar(False, False, scope="Empireo"), b.topbar(False, True)))
     print(f"wrote {len(names)} files to {OUT}")
     print(f"wrote {out} ({out.stat().st_size} bytes)")

@@ -9,7 +9,7 @@ RINGS = '<i class="out"></i><i class="rd"></i><i class="rc"></i><i class="rb"></
 
 
 def plate(state: str = "", gl: bool = False) -> str:
-    """The rose: a still outer field, four bands that turn, the light, and the two figures in red.
+    """The rose: a still outer field, four bands that turn, the light, and the two figures.
 
     `state` is "" (full), "void", "lost" or "off". With `gl`, a fragment shader takes over where WebGL is
     available (see GL_JS); the masked layers stay as the fallback. The plate is decoration: the words beside it
@@ -51,7 +51,7 @@ GL_JS = r"""
     varying vec2 uv;
     const vec2 C = vec2(.4894, .5391);   // the light, in plate widths
     const float A = 1.228;               // the plate is this much taller than wide
-    const vec3 PAPER = vec3(.906, .922, .894), WARM = vec3(1., .93, .8), EMBER = vec3(.957, .329, .243);
+    const vec3 PAPER = vec3(.898, .133, .086), WARM = vec3(1., .69, .639), EMBER = vec3(.957, .329, .243);
     float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
     void main() {
       vec2 p = vec2(uv.x, uv.y * A), d = p - C;
