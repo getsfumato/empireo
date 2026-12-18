@@ -107,7 +107,7 @@ describe("glossary", () => {
   });
 
   it("keeps the overview glossary and the modules header on the shared ids", () => {
-    const overview = readFileSync(path.resolve(process.cwd(), "app/[locale]/[handle]/[project]/[brain]/page.tsx"), "utf8");
+    const overview = readFileSync(path.resolve(process.cwd(), "app/[locale]/(app)/[handle]/[project]/[brain]/page.tsx"), "utf8");
     expect(overview).toContain("<Glossary");
     expect(overview).toContain("GLOSSARY_IDS.merkleRoot");
     expect(overview).toContain("samePage");

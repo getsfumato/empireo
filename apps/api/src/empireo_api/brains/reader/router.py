@@ -1,4 +1,4 @@
-"""The deep reader: what only an installed brain can answer. Everything here needs the head installed."""
+"""Read installed snapshots and authorize optional hosted search."""
 
 from __future__ import annotations
 
@@ -15,9 +15,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from empireo_api.auth.deps import ApiUser as CurrentUser
 from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
-from empireo_api.brains.reader.cache import detached_service, ensure_install, get_install, run
+from empireo_api.brains.reader.cache import (
+    ensure_install,
+    get_install,
+    matches_evidence,
+    run,
+    scoped_reader,
+    service_for,
+)
 from empireo_api.brains.reader.media import normalize_media_type, stream_content
-from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User, release
+from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
 from empireo_api.projects.service import require_brain
 
 router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["reader"])
@@ -43,13 +50,14 @@ class InstallOut(BaseModel):
     updated_at: datetime | None = None
 
 
-def install_out(row: BrainInstall | None, manifest_digest: str) -> InstallOut:
+def install_out(row: BrainInstall | None, head: BrainHead, brain: Brain) -> InstallOut:
     if row is None:
-        return InstallOut(state="absent", manifest_digest=manifest_digest)
+        return InstallOut(state="absent", manifest_digest=head.manifest_digest)
+    same_origin = matches_evidence(row, brain, head)
     return InstallOut(
         state=row.state,
         manifest_digest=row.manifest_digest,
-        tag=row.tag,
+        tag=head.tag,
         snapshot_digest=row.snapshot_digest,
         fetch_bytes=row.fetch_bytes,
         disk_bytes=row.disk_bytes,
@@ -57,9 +65,9 @@ def install_out(row: BrainInstall | None, manifest_digest: str) -> InstallOut:
         integrity=row.integrity,
         roots=row.roots,
         verified_at=row.verified_at,
-        authenticity=row.authenticity,
-        attribution=row.attribution,
-        error=row.error,
+        authenticity=row.authenticity if same_origin else {"state": head.authenticity},
+        attribution=row.attribution if same_origin else None,
+        error=row.error if same_origin else None,
         updated_at=row.updated_at,
     )
 
@@ -78,22 +86,22 @@ async def locate(
 async def ready_service(
     session: AsyncSession, owner: str, project: str, brain: str, user: User | None, tag: str | None
 ) -> Any:
-    _, _, head, row = await locate(session, owner, project, brain, user, tag)
+    _, resource, head, row = await locate(session, owner, project, brain, user, tag)
     if row is None or row.state != "ready":
         raise HTTPException(
             409,
             {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
         )
-    # Everything a deep read needs from the database is loaded. What follows is the runtime's, and it can be slow.
-    return await detached_service(row, session=session)
+    await session.close()
+    return scoped_reader(await service_for(row), row, resource, head)
 
 
 @router.get("/install", response_model=InstallOut)
 async def install_state(
     owner: str, project: str, brain: str, user: OptionalUser, session: DbSession, tag: str | None = None
 ) -> InstallOut:
-    _, _, head, row = await locate(session, owner, project, brain, user, tag)
-    return install_out(row, head.manifest_digest)
+    _, brain_row, head, row = await locate(session, owner, project, brain, user, tag)
+    return install_out(row, head, brain_row)
 
 
 @router.post("/install", response_model=InstallOut, status_code=202)
@@ -112,7 +120,7 @@ async def start_install(
     row = await ensure_install(session, brain_row, head.tag, head.manifest_digest, key)
     if row.state == "ready":
         response.status_code = 200
-    return install_out(row, head.manifest_digest)
+    return install_out(row, head, brain_row)
 
 
 @router.get("/modules/{memory_type}/blocks")
@@ -168,17 +176,30 @@ async def content(
             409,
             {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
         )
+    await session.close()
+    service = await service_for(row)
+    if not await run(service, "has_content", digest):
+        raise HTTPException(404, "content unavailable")
     kind = normalize_media_type(media_type)
     filename = re.sub(r"[^A-Za-z0-9._-]+", "_", name or digest.split(":")[1][:16])
-    # The body streams after this returns, and the session would otherwise live as long as the download.
-    await release(session)
     header = request.headers.get("range")
     if request.headers.get("if-range", f'"{digest}"') != f'"{digest}"':
         header = None
     try:
-        return await asyncio.to_thread(
-            stream_content, Path(row.path), digest, target.provider == "hosted", header, kind, filename, download
+        result = await asyncio.to_thread(
+            stream_content,
+            Path(row.path),
+            digest,
+            target.provider == "hosted",
+            header,
+            kind,
+            filename,
+            download,
+            target.visibility == "public" and request.headers.get("if-none-match") == f'"{digest}"',
         )
+        if target.visibility == "public":
+            result.headers["Cache-Control"] = "private, no-cache"
+        return result
     except FileNotFoundError as exc:
         raise HTTPException(404, "content unavailable") from exc
     except OSError as exc:
@@ -216,19 +237,33 @@ class SearchIn(BaseModel):
 
 @router.post("/search")
 async def search(
-    owner: str, project: str, brain: str, body: SearchIn, user: OptionalUser, session: DbSession, tag: str | None = None
+    request: Request,
+    owner: str,
+    project: str,
+    brain: str,
+    body: SearchIn,
+    user: OptionalUser,
+    session: DbSession,
+    tag: str | None = None,
 ) -> dict[str, Any]:
-    service = await ready_service(session, owner, project, brain, user, tag)
-    kinds = [m for m in (body.memory_types or []) if m in MEMORY_TYPES] or None
-    evidence = await run(service, "search", body.text, memory_types=kinds, limit=body.limit)
-    if "media" in body.include:
-        try:
-            from vitruvio.runtime.media_results import with_media
-        except ModuleNotFoundError as exc:
-            if exc.name != "vitruvio.runtime.media_results":
-                raise
-            # Released Vitruvio 0.32.1 predates media enrichment.
-            return {**evidence, "media_unavailable": True}
+    from empireo_api.brains.reader.gateway import changed, ranked_search
 
-        return await asyncio.to_thread(with_media, service, evidence)
+    _, resource, head, _ = await locate(session, owner, project, brain, user, tag)
+    await session.close()
+    evidence = await ranked_search(
+        resource,
+        head,
+        getattr(request.app.state, "token_signing_key", None),
+        text=body.text,
+        limit=body.limit,
+        memory_types=[k for k in body.memory_types or [] if k in MEMORY_TYPES] or None,
+        include=body.include,
+    )
+    # The request may have spent seconds outside the transaction. Resolve the
+    # original route again, including the default tag if the caller omitted it.
+    _, current, selected, _ = await locate(session, owner, project, brain, user, tag)
+    if current.id != resource.id or current.repository != resource.repository:
+        raise HTTPException(404, {"code": "not_found"})
+    if selected.tag != head.tag or selected.manifest_digest != head.manifest_digest:
+        raise changed()
     return evidence

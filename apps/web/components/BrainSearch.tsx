@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
@@ -7,8 +8,9 @@ import { Icon } from "./Icon";
 
 /** A plain GET form: the search page reads ?q=. With `shortcut`, "/" focuses it from anywhere on the page that is
  * not already a text field, as the mocks promise with the kbd hint. */
-export function BrainSearch({ action, initial = "", shortcut = false, id }: { action: string; initial?: string; shortcut?: boolean; id?: string }) {
+export function BrainSearch({ action, initial = "", shortcut = false, id, placeholder, className = "search" }: { action: string; initial?: string; shortcut?: boolean; id?: string; placeholder?: string; className?: string }) {
   const t = useTranslations("Search");
+  const tag = useSearchParams().get("tag");
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!shortcut) return;
@@ -23,9 +25,10 @@ export function BrainSearch({ action, initial = "", shortcut = false, id }: { ac
     return () => window.removeEventListener("keydown", onKey);
   }, [shortcut]);
   return (
-    <form className="search" action={action} method="get" role="search">
-      <Icon name="search" />
-      <input ref={input} id={id} type="search" name="q" defaultValue={initial} placeholder={t("placeholder")} aria-label={t("placeholder")} aria-keyshortcuts={shortcut ? "/" : undefined} />
+    <form className={className} action={action} method="get" role="search">
+      {tag ? <input type="hidden" name="tag" value={tag} /> : null}
+      <Icon name="search" size={15} />
+      <input ref={input} id={id} type="search" name="q" defaultValue={initial} placeholder={placeholder ?? t("placeholder")} aria-label={placeholder ?? t("placeholder")} aria-keyshortcuts={shortcut ? "/" : undefined} />
       {shortcut ? <kbd aria-hidden="true">/</kbd> : null}
     </form>
   );

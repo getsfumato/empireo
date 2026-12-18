@@ -20,10 +20,10 @@ async function deep<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-export const getBlocks = (path: string, type: string, offset: number, limit: number, contains: string) =>
-  deep(() => apiFetch<BlocksOut>(`${path}/modules/${type}/blocks?limit=${limit}&offset=${offset}${contains ? `&contains=${encodeURIComponent(contains)}` : ""}`));
+export const getBlocks = (path: string, type: string, offset: number, limit: number, contains: string, tag?: string) =>
+  deep(() => apiFetch<BlocksOut>(`${path}/modules/${type}/blocks?limit=${limit}&offset=${offset}&tag=${encodeURIComponent(tag ?? "")}${contains ? `&contains=${encodeURIComponent(contains)}` : ""}`));
 
-export const getBlock = (path: string, id: string) => deep(() => apiFetch<BlockOut>(`${path}/blocks/${id}`));
+export const getBlock = (path: string, id: string, tag?: string) => deep(() => apiFetch<BlockOut>(`${path}/blocks/${id}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`));
 
 /** The blob as text, or null when it should stay a download: over the cap, or any failed fetch. */
 export async function readSourceText(path: string, size: number | null): Promise<string | null> {
@@ -35,9 +35,9 @@ export async function readSourceText(path: string, size: number | null): Promise
   }
 }
 
-export const getCatalog = (path: string) => deep(() => apiFetch<CatalogOut>(`${path}/catalog`));
+export const getCatalog = (path: string, tag?: string) => deep(() => apiFetch<CatalogOut>(`${path}/catalog${tag ? "?tag=" + encodeURIComponent(tag) : ""}`));
 
-export const getCatalogClass = (path: string, reference: string) => deep(() => apiFetch<CatalogClassOut>(`${path}/catalog/class?reference=${encodeURIComponent(reference)}`));
+export const getCatalogClass = (path: string, reference: string, tag?: string) => deep(() => apiFetch<CatalogClassOut>(`${path}/catalog/class?reference=${encodeURIComponent(reference)}${tag ? "&tag=" + encodeURIComponent(tag) : ""}`));
 
-export const search = (path: string, text: string, limit = 20) =>
-  deep(() => apiFetch<SearchOut>(`${path}/search`, { method: "POST", body: JSON.stringify({ text, limit, include: ["media"] }) }));
+export const search = (path: string, text: string, limit = 20, tag?: string) =>
+  deep(() => apiFetch<SearchOut>(`${path}/search${tag ? "?tag=" + encodeURIComponent(tag) : ""}`, { method: "POST", body: JSON.stringify({ text, limit, include: ["media"] }) }));

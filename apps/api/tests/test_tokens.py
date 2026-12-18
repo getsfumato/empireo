@@ -93,6 +93,11 @@ async def test_cli_exchange(client, auth, signer, monkeypatch):
     assert listed["client"] == "cli" and "desktop" in listed["name"]
     assert (await client.post("/api/projects", json={"slug": "biology"}, headers=cli)).status_code == 201
     assert (await client.get("/v2/token", auth=("author", pat))).status_code == 200
+    second = await client.post(path, json={"hostname": "laptop"}, headers=public)
+    other = second.json()["token"]
     assert (await client.delete("/api/cli/tokens/current", headers=cli)).status_code == 204
     assert (await client.get("/v2/token", auth=("author", pat))).status_code == 401
     assert (await client.post("/api/projects", json={"slug": "physics"}, headers=cli)).status_code == 401
+    assert (await client.get("/v2/token", auth=("author", other))).status_code == 200
+    other_cli = {"Authorization": "Bearer " + other}
+    assert (await client.post("/api/projects", json={"slug": "physics"}, headers=other_cli)).status_code == 201

@@ -1,29 +1,33 @@
-import { esES } from "@clerk/localizations/es-ES";
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Alegreya, Alegreya_SC, Alegreya_Sans, Chivo_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 
 import { CopyStatus } from "@/components/CopyStatus";
 import { IconSprite } from "@/components/Icon";
-import { TopBar } from "@/components/TopBar";
+import { Toaster } from "@/components/ui/toast";
 import { routing } from "@/i18n/routing";
 import { clerkAppearance } from "@/lib/clerk-appearance";
+import { clerkLocalization } from "@/lib/clerk-localization";
+import { SITE } from "@/lib/site";
 
 import "../globals.css";
 
-const text = Alegreya({ subsets: ["latin"], weight: ["400", "500", "700"], style: ["normal", "italic"], variable: "--font-text", display: "swap" });
-const sc = Alegreya_SC({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-sc", display: "swap" });
-const ui = Alegreya_Sans({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-ui", display: "swap" });
-const mono = Chivo_Mono({ subsets: ["latin"], weight: ["400"], variable: "--font-mono", display: "swap" });
+// One plain sans for everything and its mono for commands, digests and counts.
+const sans = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono", display: "swap" });
 
-export const metadata: Metadata = {
-  title: { default: "empireo", template: "%s · empireo" },
-  description: "A forge for Boltzmann brains.",
-  openGraph: { images: ["/brand/og-image.svg"] },
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const t = await getTranslations({ locale: (await params).locale, namespace: "Landing" });
+  return {
+    metadataBase: SITE,
+    title: { default: "Empireo", template: "%s · Empireo" },
+    description: t("lede"),
+    openGraph: { siteName: "Empireo", type: "website" },
+  };
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -35,13 +39,20 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     notFound();
   }
   setRequestLocale(locale);
+  const auth = await getTranslations("Auth");
+  const localization = clerkLocalization(locale, {
+    signIn: auth("signIn"),
+    signInLede: auth("signInLede"),
+    signUp: auth("signUp"),
+    signUpLede: auth("signUpLede"),
+  });
 
   return (
-    <html lang={locale} className={`${text.variable} ${sc.variable} ${ui.variable} ${mono.variable}`}>
-      <body>
+    <html lang={locale} className={`${sans.variable} ${mono.variable}`}>
+      <body className="ui">
         <ClerkProvider
           appearance={clerkAppearance}
-          localization={locale === "es" ? esES : undefined}
+          localization={localization}
           signInUrl={`/${locale}/sign-in`}
           signUpUrl={`/${locale}/sign-up`}
           signInFallbackRedirectUrl={`/${locale}/projects`}
@@ -54,8 +65,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             <a className="skip" href="#main">
               {(await getTranslations("TopBar"))("skip")}
             </a>
-            <TopBar />
             {children}
+            <Toaster />
           </NextIntlClientProvider>
         </ClerkProvider>
       </body>

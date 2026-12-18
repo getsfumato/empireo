@@ -49,11 +49,12 @@ def _oras_registry(hostname: str, insecure: bool) -> Any:
 
 def _wrap(registry: Any, insecure: bool) -> Any:
     from boltzmann.distribution.oras_client import OrasRegistryClient
-    from vitruvio.runtime.registry import isolate_docker_config, quiet_oras
 
     client = OrasRegistryClient(insecure=insecure, registry=registry)
-    quiet_oras()
-    isolate_docker_config(client)
+    import logging
+
+    logging.getLogger("oras").setLevel(logging.CRITICAL)
+    registry.auth._auth_config = {"auths": {}, "credsStore": None, "credHelpers": {}}
     return client
 
 
@@ -61,15 +62,29 @@ def hosted_access(repository: str, key: SigningKey) -> RegistryAccess:
     """The hosted registry, with a pull token for this one repository."""
     name = repository.split("/", 1)[1]
     registry = _oras_registry(settings.registry_host, settings.registry_insecure)
-    token = mint(
-        key,
-        issuer=settings.token_issuer,
-        audience=settings.token_service,
-        subject="empireo/reader",
-        access=[{"type": "repository", "name": name, "actions": ["pull"]}],
-        ttl_seconds=settings.token_ttl_seconds,
-    ).token
-    registry.auth.set_token_auth(token)
+    from oras.auth import TokenAuth  # type: ignore[import-untyped]
+
+    class HostedPullAuth(TokenAuth):
+        """One service identity per client. ORAS checks token before calling get_auth_header."""
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.token = self._issue()
+
+        def _issue(self) -> str:
+            return mint(
+                key,
+                issuer=settings.token_issuer,
+                audience=settings.token_service,
+                subject="empireo/reader",
+                access=[{"type": "repository", "name": name, "actions": ["pull"]}],
+                ttl_seconds=settings.token_ttl_seconds,
+            ).token
+
+        def get_auth_header(self) -> dict[str, str]:
+            return {"Authorization": f"Bearer {self._issue()}"}
+
+    registry.auth = HostedPullAuth()
     return RegistryAccess(
         _wrap(registry, settings.registry_insecure),
         repository,
@@ -83,9 +98,11 @@ def hosted_access(repository: str, key: SigningKey) -> RegistryAccess:
 
 def external_access(repository: str, username: str | None = None, token: str | None = None) -> RegistryAccess:
     """An external registry over TLS, with Basic credentials when the linker stored some."""
-    from vitruvio.runtime.registry import normalize_reference
 
-    display, effective = normalize_reference(repository)
+    display = repository
+    effective = (
+        "registry-1.docker.io/" + repository.split("/", 1)[1] if host_of(repository) == "docker.io" else repository
+    )
     registry = _oras_registry(host_of(effective), False)
     if username and token:
         registry.auth.set_basic_auth(username, token)

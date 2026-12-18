@@ -1,0 +1,35 @@
+/* Rules the read pages need and the design sheets do not carry. Keep it short: the look lives in the ported sheets. */
+
+/* a wide table scrolls inside its box instead of widening the content column over the rail */
+.app .content > .box { min-width: 0; }
+
+/* modules and catalog: a filter that matched nothing still fills its box; the verdict on an author sits under the
+   name; a long media type is cut in its cell (the whole of it is the title) instead of forcing the table to scroll */
+.box > .nomatch { padding: 16px; }
+.tbl .c-kind .media { display: block; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbl.blocks .c-who .detail { margin-top: 4px; }
+.pager a.btn:not([href]) { cursor: default; }
+
+/* block: the payload fields the statement does not cover, and a source read as the characters it is */
+.payload { gap: 10px 20px; font-size: 0.9375rem; line-height: 1.5; }
+.payload dd { min-width: 0; color: var(--foreground); overflow-wrap: anywhere; }
+.payload pre { margin: 0; font: 400 0.7812rem/1.55 var(--font-mono); color: var(--foreground-veiled); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cite .note { color: var(--foreground-veiled); }
+.cite .more { vertical-align: baseline; }
+.box.source { overflow: hidden; }
+pre.sourceview { max-width: none; max-height: 78svh; margin: 0; padding-bottom: 22px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.box.source > img { display: block; max-width: 100%; height: auto; }
+.box.source > object { display: block; width: 100%; height: min(46rem, 78svh); }
+.records li > span { min-width: 0; }
+
+/* search: several pieces of evidence sit together at the end of the line; a preview opens under the match */
+.rmeta .more ~ .more { margin-left: 0; }
+.results .preview { display: block; margin-top: 12px; }
+.results audio.preview { width: 100%; }
+.results a.preview { position: relative; height: 220px; }
+.results a.preview img { object-fit: contain; object-position: left; }
+
+@media (max-width: 767px) {
+  .ui.ui pre.sourceview { padding-bottom: 18px; }
+  .ui.ui .rmeta .more { flex-basis: 100%; margin-left: 0; }
+}

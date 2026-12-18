@@ -8,19 +8,18 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import any_, select
 
 from empireo_api.auth.deps import ApiUser as CurrentUser
 from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused
 from empireo_api.brains.indexer import IndexLockLost, index_brain
-from empireo_api.brains.reader.cache import detached_service, get_install
-from empireo_api.brains.reader.history import window as history_window
+from empireo_api.brains.reader.cache import get_install, run, scoped_reader, service_for
 from empireo_api.brains.reader.router import InstallOut, install_out
 from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User
 from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
-from empireo_api.projects.service import brain_summary, head_out, require_brain
+from empireo_api.projects.service import brain_summary, head_out, require_brain, require_owner
 from empireo_api.registry_token.access import role_in
 
 router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["brains"])
@@ -41,6 +40,10 @@ class SnapshotOut(BaseModel):
     integrity: bool | None = None
     authorized: bool | None = None
     head: bool | None = None
+    gaps: list[str] = []
+    retained: bool | None = None
+    reachable: bool | None = None
+    first_parent_chain: bool | None = None
 
 
 class SignatureOut(BaseModel):
@@ -94,7 +97,7 @@ async def brain_out(session, project_row, brain, owner: str, project: str, user,
     install = None
     if head is not None:
         head_row = next(h for h in brain.heads if h.tag == head.tag)
-        install = install_out(await get_install(session, head_row.manifest_digest), head_row.manifest_digest)
+        install = install_out(await get_install(session, head_row.manifest_digest), head_row, brain)
         row = await session.get(IndexedSnapshot, {"brain_id": brain.id, "digest": head.snapshot_digest})
         if row is not None:
             snapshot = SnapshotOut(
@@ -198,18 +201,22 @@ async def history(
     user: OptionalUser,
     session: DbSession,
     limit: int = Query(default=100, ge=1, le=HISTORY_LIMIT),
+    tag: str | None = None,
     offset: int = Query(default=0, ge=0, le=HISTORY_OFFSET_MAX),
 ) -> list[SnapshotOut]:
     _, row = await require_brain(session, owner, project, brain, user)
-    head = next((h for h in row.heads if h.tag == row.default_tag), None)
-    # history_count is the index's length. Past it there is nothing to ask the runtime for.
+    head = next((h for h in row.heads if h.tag == (tag or row.default_tag)), None)
+    if tag and head is None:
+        raise HTTPException(404, {"code": "no_head"})
     if head is not None and head.history_count is not None and offset >= head.history_count:
         return []
     install = await get_install(session, head.manifest_digest) if head else None
     if install is not None and install.state == "ready":
-        service = await detached_service(install, session=session)
+        await session.close()
+        service = scoped_reader(await service_for(install), install, row, head)
+        data = await run(service, "history", limit=limit, offset=offset)
         out = []
-        for c in await history_window(service, offset=offset, limit=limit):
+        for c in list(data.get("commits") or []):
             out.append(
                 SnapshotOut(
                     digest=c["digest"],
@@ -222,18 +229,30 @@ async def history(
                     block_count=int(c.get("block_count") or 0),
                     modules=c.get("modules") or {},
                     authenticity=str(c.get("authenticity") or "unknown"),
-                    source="runtime",
+                    source="sdk",
                     actors=c.get("actors"),
                     assisted_by=c.get("assisted_by"),
                     integrity=c.get("integrity"),
                     authorized=c.get("authorized"),
                     head=c.get("head"),
+                    gaps=c.get("gaps", []),
+                    retained=c.get("retained"),
+                    reachable=c.get("reachable"),
+                    first_parent_chain=c.get("first_parent_chain"),
                 )
             )
         return out
+    if head is None or not head.snapshot_digest:
+        return []
+    # Walk only this head's ancestors before pagination. UNION deduplicates
+    # merge parents and terminates even for cyclic index data.
+    snapshots = select(IndexedSnapshot.digest, IndexedSnapshot.parents).where(IndexedSnapshot.brain_id == row.id)
+    graph = snapshots.where(IndexedSnapshot.digest == head.snapshot_digest).cte("ancestors", recursive=True)
+    graph = graph.union(snapshots.join(graph, IndexedSnapshot.digest == any_(graph.c.parents)))
     rows = (
         await session.execute(
             select(IndexedSnapshot)
+            .join(graph, IndexedSnapshot.digest == graph.c.digest)
             .where(IndexedSnapshot.brain_id == row.id)
             .order_by(IndexedSnapshot.created_at.desc().nullslast(), IndexedSnapshot.digest.asc())
             .offset(offset)
@@ -260,7 +279,9 @@ async def history(
 async def patch_brain(
     owner: str, project: str, brain: str, body: BrainPatch, user: CurrentUser, session: DbSession
 ) -> BrainSummary:
-    _, row = await require_brain(session, owner, project, brain, user, write=True)
+    parent, row = await require_brain(session, owner, project, brain, user, write=True)
+    if body.visibility is not None and body.visibility != row.visibility:
+        require_owner(parent, user)
     if body.description is not None:
         row.description = body.description
     if body.visibility is not None:

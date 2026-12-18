@@ -23,8 +23,9 @@ export function CopyCommand({ command, pre = false, what }: { command: string; p
   return (
     <Tag className={`cmd${pre ? " stack" : ""}`}>
       <code>{breakable(command)}</code>
-      <button className="btn sm" type="button" onClick={copy} aria-label={what && !copied ? t("copyWhat", { what }) : undefined}>
-        <Icon name="copy" /> <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
+      <button className={copied ? "btn sm done" : "btn sm"} type="button" onClick={copy} aria-label={what && !copied ? t("copyWhat", { what }) : undefined}>
+        <Icon name={copied ? "check" : "copy"} size={13} />
+        <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
       </button>
     </Tag>
   );

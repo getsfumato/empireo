@@ -37,7 +37,7 @@ describe("canonical source", () => {
     expect(png).toBeTruthy();
     const text = `${markdown.slice(0, 280)}\n\n**bold**\n<script>alert(1)</script>`;
     show("text", "/api/b/alice/p/brain/content/sha256:abc", text, "tp2", "text/markdown", "Open the source");
-    const view = document.querySelector(".source-view");
+    const view = document.querySelector(".sourceview");
     expect(view?.textContent).toContain("**bold**");
     expect(view?.textContent).toContain("<script>alert(1)</script>");
     expect(view?.textContent).toContain(markdown.slice(0, 40));
@@ -59,7 +59,7 @@ describe("canonical source", () => {
   it("offers the download for a binary, an svg, or an oversized text", () => {
     const href = "/api/b/alice/p/brain/content/sha256:" + "ab".repeat(32);
     show("file", href, null, "notes", "application/octet-stream", "Download", "This file cannot be shown here.");
-    expect(document.querySelector("img, .source-view, object")).toBeNull();
+    expect(document.querySelector("img, .sourceview, object")).toBeNull();
     const link = screen.getByRole("link", { name: "Download" });
     expect(link.getAttribute("href")).toBe(href);
     expect(link.hasAttribute("download")).toBe(true);
@@ -81,7 +81,7 @@ describe("canonical source", () => {
     expect(isBlobDigest("../me/tokens")).toBe(false);
     expect(isBlobDigest("../../me/tokens")).toBe(false);
     show("file", href, null, "notes", "text/markdown", "Download");
-    expect(document.querySelector(".source-view")).toBeNull();
+    expect(document.querySelector(".sourceview")).toBeNull();
     expect(screen.getByRole("link", { name: "Download" }).getAttribute("href")).toBe(href);
   });
 

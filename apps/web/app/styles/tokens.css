@@ -1,0 +1,85 @@
+/* empireo's tokens, as drawn in design/v2. Primitives are the measured palette; the semantic layer carries the
+   shadcn names, so a component from shadcn/ui and one of ours read the same values. One theme: dark. */
+:root {
+  --pitch: #131313; --soot: #191a19; --smoke: #242625; --ash: #373a38; --cinder: #4b4f4c;
+  --lit: #e7ebe4; --veiled: #acb2ac; --muted-paper: #8c928d; --faint: #7f8681;
+  --vermilion: #e52216; --vermilion-lit: #f4543e; --vermilion-pale: #ffb0a3; --robe: #bc2925; --dried: #6f1915;
+  --verdigris: #7d9177; --verdigris-lit: #a2b69b; --verdigris-dim: #5a6d55; --sphere: #18201a;
+  --ochre: #ae8554; --ochre-lit: #c99e6c; --ochre-ground: #2a2117;
+
+  --background: var(--pitch); --foreground: var(--lit);
+  --card: var(--soot); --card-foreground: var(--lit);
+  --popover: var(--soot); --popover-foreground: var(--lit);
+  --muted: var(--smoke); --muted-foreground: var(--muted-paper);
+  --secondary: var(--smoke); --secondary-foreground: var(--lit);
+  --accent: var(--smoke); --accent-foreground: var(--lit);
+  --foreground-veiled: var(--veiled); --foreground-faint: var(--faint);
+  --border: var(--ash); --border-strong: var(--cinder); --input: var(--ash);
+  --primary: var(--robe); --primary-foreground: var(--lit);
+  --primary-hover: color-mix(in srgb, var(--robe) 94%, var(--lit));
+  --primary-active: color-mix(in srgb, var(--robe) 86%, var(--pitch));
+  --ring: var(--vermilion); --ring-soft: color-mix(in srgb, var(--ring) 30%, transparent);
+  --brand: var(--vermilion); --link: var(--lit);
+
+  /* the two verdicts, and the failure of either. Verdigris and ochre mean nothing else. */
+  --verdict-ok: var(--verdigris-lit); --verdict-ok-bg: var(--sphere); --verdict-ok-border: var(--verdigris-dim);
+  --verdict-warn: var(--ochre-lit); --verdict-warn-bg: var(--ochre-ground); --verdict-warn-border: var(--ochre);
+  --verdict-bad: var(--vermilion-pale); --verdict-bad-bg: color-mix(in srgb, var(--dried) 42%, var(--pitch)); --verdict-bad-border: var(--robe);
+  --destructive: var(--verdict-bad); --destructive-bg: var(--verdict-bad-bg); --destructive-border: var(--verdict-bad-border);
+  --chart-1: var(--lit); --chart-2: var(--veiled); --chart-3: var(--muted-paper); --chart-4: #686d69; --chart-5: var(--cinder);
+
+  --overlay: rgb(8 8 8 / .72);
+  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / .7);
+  --shadow-dialog: 0 28px 72px -16px rgb(0 0 0 / .85);
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-2xl: 12px;
+  --control-sm: 28px; --control: 36px; --control-lg: 44px;
+  --gutter: clamp(16px, 5.5vw, 80px);
+  --measure: 1280px;
+
+  /* type: one plain voice at three sizes (a title, a heading inside a page, a label), all in sentence case.
+     Nothing is condensed and nothing is set in capitals. */
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-display: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --display-stretch: 100%; --display-weight: 600; --display-track: -.022em; --display-leading: 1.15;
+  --heading-stretch: 100%; --heading-weight: 600; --heading-track: -.012em; --heading-leading: 1.25;
+  --label-stretch: 100%; --label-weight: 500; --label-track: 0; --label-size: 0.8125rem;
+
+  /* motion: enter with --ease-out, leave faster with --ease-in; only transform, opacity and clip-path move */
+  --dur-press: 80ms;   /* the answer to a press */
+  --dur-fast: 120ms;   /* hover, colour */
+  --dur: 180ms;        /* a control changes state; anything leaving */
+  --dur-slow: 280ms;   /* a layer enters: popover, menu, toast; the tab indicator */
+  --dur-page: 360ms;   /* content enters: a page, a list */
+  --dur-mark: 520ms;   /* said once: a verdict is stamped */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in: cubic-bezier(.7, 0, .84, 0);
+  --ease-move: cubic-bezier(.65, 0, .35, 1);
+  --stagger: 40ms;     /* between the items of a list, for the first eight */
+  --rise: 8px;         /* how far entering content travels */
+
+  --rose: url("/art/rose.svg"); --pair: url("/art/pair.svg");
+}
+
+/* The same tokens for Tailwind: `bg-card`, `text-muted-foreground`, `border-border`, `rounded-md`, `font-mono`. */
+@theme inline {
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-veiled: var(--foreground-veiled); --color-faint: var(--foreground-faint);
+  --color-border: var(--border); --color-border-strong: var(--border-strong); --color-input: var(--input);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-ring: var(--ring); --color-brand: var(--brand); --color-link: var(--link);
+  --color-verdict-ok: var(--verdict-ok); --color-verdict-ok-bg: var(--verdict-ok-bg); --color-verdict-ok-border: var(--verdict-ok-border);
+  --color-verdict-warn: var(--verdict-warn); --color-verdict-warn-bg: var(--verdict-warn-bg); --color-verdict-warn-border: var(--verdict-warn-border);
+  --color-verdict-bad: var(--verdict-bad); --color-verdict-bad-bg: var(--verdict-bad-bg); --color-verdict-bad-border: var(--verdict-bad-border);
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-2xl: 12px;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-display: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-in: cubic-bezier(.7, 0, .84, 0);
+}

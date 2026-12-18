@@ -1,27 +1,61 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 
-/** Which tag the overview reads: the default tag, a branch (br.*) or a release. Navigates to ?tag=. */
-export function TagSelect({ base, current, tags, defaultTag }: { base: string; current: string; tags: { tag: string; branch: string | null }[]; defaultTag: string }) {
+import { Icon } from "./Icon";
+import { Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "./ui/menu";
+
+/** Which tag the brain is read at: the default tag, a branch (br.*) or a release. Choosing one navigates to ?tag=.
+ * With a single tag there is nothing to choose, and it only says which one is being read. */
+export function TagSelect({ base, tags, defaultTag }: { base: string; tags: { tag: string; branch: string | null }[]; defaultTag: string }) {
   const t = useTranslations("Brain");
   const router = useRouter();
-  if (tags.length < 2) return null;
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const current = params.get("tag") || defaultTag;
+  function select(tag: string) {
+    const query = new URLSearchParams(params.toString());
+    if (tag === defaultTag) query.delete("tag");
+    else query.set("tag", tag);
+    query.delete("offset");
+    router.push((pathname || base) + (query.size ? "?" + query.toString() : ""));
+  }
+  const kind = (tg: { branch: string | null }) => tg.branch ?? t("release");
+  const shown = tags.find((tg) => tg.tag === current) ?? tags[0];
+  if (!shown) return null;
+  const label = (
+    <>
+      <Icon name="tag" size={13} />
+      <span>
+        {shown.tag} · {kind(shown)}
+      </span>
+    </>
+  );
+  if (tags.length < 2) return <span className="sel still">{label}</span>;
   return (
-    <select
-      className="sel"
-      aria-label={t("tagSelect")}
-      value={current}
-      onChange={(e) => router.push(e.target.value === defaultTag ? base : `${base}?tag=${encodeURIComponent(e.target.value)}`)}
-    >
-      {tags.map((tg) => (
-        <option key={tg.tag} value={tg.tag}>
-          {tg.tag}
-          {tg.branch ? ` · ${tg.branch}` : ` · ${t("release")}`}
-        </option>
-      ))}
-    </select>
+    <Menu>
+      <MenuTrigger asChild>
+        <button className="sel" type="button" aria-label={`${t("tagSelect")}: ${shown.tag}`}>
+          {label}
+          <Icon name="down" size={13} />
+        </button>
+      </MenuTrigger>
+      <MenuContent aria-label={t("tagSelect")}>
+        <MenuLabel>{t("tags")}</MenuLabel>
+        <MenuRadioGroup value={current} onValueChange={select}>
+          {tags.map((tg) => (
+            <MenuRadioItem key={tg.tag} value={tg.tag}>
+              <Icon name="tag" size={14} />
+              <code>{tg.tag}</code>
+              {tg.tag === current ? <Icon name="check" size={14} /> : null}
+              <span className="end">{kind(tg)}</span>
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
   );
 }

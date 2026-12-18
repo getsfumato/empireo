@@ -1,9 +1,11 @@
 # Architecture
 
+> For the proposed separation of structural reads and knowledge execution, see [ADR-0013](adr/0013-runtime-boundary.md). This page describes the current deployment.
+
 empireo is three processes and a registry.
 
 ```
-browser ──► apps/web (Next.js 16, i18n en/es, plain CSS tokens)
+browser ──► apps/web (Next.js 16, i18n en/es, Tailwind + shadcn/ui)
                 │  /api/* (same-origin proxy)
                 ▼
             apps/api (FastAPI, uv, Python 3.11)
@@ -45,7 +47,7 @@ path.
 The `users` row is created by Clerk's webhook (`POST /hooks/clerk`, Svix-signed: `user.created|updated|deleted`)
 or, when a session arrives first, from the Backend API on first sight. Clerk keeps email, name, avatar and the
 GitHub login; empireo keeps what the protocol needs: the **handle** (chosen once at onboarding, a valid OCI path
-component, the registry namespace and the trust-root subject `empireo.sh/<handle>`), the **SSH public keys**
+component, the registry namespace and the trust-root subject `empireo.studio/<handle>`), the **SSH public keys**
 (fingerprinted exactly as `ssh-keygen -l -E sha256`, so a trust root or a signature that names one of them can
 say `@handle`), and the **personal access tokens** the CLI presents to the registry as a password (shown once,
 stored as a SHA-256; `tokens.service.verify_basic` is what `/v2/token` calls).
@@ -148,3 +150,5 @@ open → planning → planned | blocked | failed → merged | closed.
 | offered snapshot + `reconcile plan` | knowledge pull request (reviewed here, merged with the CLI) |
 
 See `docs/der.md` for the data model and `adr/` for the decisions.
+
+See ADR-0012 for per-request expiry checks, API availability and scoped hosted token refresh.

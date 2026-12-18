@@ -2,19 +2,22 @@
 # both on the host and for the API's per-request authenticated OCI client.
 services:
   registry:
-    environment:
-      REGISTRY_HTTP_ADDR: ":5050"
     ports: !override
       - "127.0.0.1:5050:5050"
       - "127.0.0.1:8000:8000"
+  registry-proxy:
+    environment:
+      EMPIREO_AUTH_ORIGIN: http://127.0.0.1:8000
+    depends_on:
+      api: {condition: service_healthy}
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -S -O /dev/null http://localhost:5050/v2/ 2>&1 | grep -qE 'HTTP/1.1 (401|200)'"]
+      interval: 5s
+      retries: 10
+      test: ["CMD-SHELL", "wget -q -S -O /dev/null http://127.0.0.1:5050/v2/ 2>&1 | grep -qE 'HTTP/1.1 (401|200)'"]
   api: &application
     build:
       context: ..
       dockerfile: infra/Dockerfile.api
-      additional_contexts:
-        vitruvio: ../../vitruvio
     network_mode: service:registry
     depends_on:
       registry: {condition: service_started}
@@ -24,6 +27,7 @@ services:
       - path: ../apps/api/.env
         required: false
     environment:
+      EMPIREO_TOKEN_TTL_SECONDS: "60"
       EMPIREO_HOST: 0.0.0.0
       EMPIREO_DATABASE_URL: postgresql+asyncpg://empireo:empireo@postgres:5432/empireo
       EMPIREO_REDIS_URL: redis://redis:6379/0

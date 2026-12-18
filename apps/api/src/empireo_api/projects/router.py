@@ -23,7 +23,14 @@ from empireo_api.projects.schemas import (
     ProjectOut,
     ProjectPatch,
 )
-from empireo_api.projects.service import PROJECT_OPTIONS, brain_summary, project_out, require_project, validate_slug
+from empireo_api.projects.service import (
+    PROJECT_OPTIONS,
+    brain_summary,
+    project_out,
+    require_owner,
+    require_project,
+    validate_slug,
+)
 from empireo_api.settings import settings
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -90,6 +97,8 @@ async def patch_project(owner: str, slug: str, body: ProjectPatch, user: Current
 @router.post("/{owner}/{slug}/brains", response_model=BrainSummary, status_code=201)
 async def create_brain(owner: str, slug: str, body: BrainIn, user: CurrentUser, session: DbSession) -> BrainSummary:
     project = await require_project(session, owner, slug, user, write=True)
+    if body.visibility == "public":
+        require_owner(project, user)
     brain_slug = validate_slug(body.slug, "brain")
     repository = f"{settings.registry_host}/{owner}/{slug}-{brain_slug}"
     brain = Brain(
@@ -178,6 +187,8 @@ async def link_brain(
     """Register a brain that lives in a registry empireo does not operate. Read-only: pushes keep going where
     they go today; the page reads what is published there."""
     project = await require_project(session, owner, slug, user, write=True)
+    if body.visibility == "public":
+        require_owner(project, user)
     repository = body.repository.strip().lower().removeprefix("https://").removeprefix("oci://").strip("/")
     parts = repository.split("/")
     if len(parts) < 3 or any(not p for p in parts):

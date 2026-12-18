@@ -3,7 +3,7 @@ import { Icon } from "./Icon";
 export function Chip({ kind = "", icon, children }: { kind?: "" | "ok" | "warn" | "bad" | "mono"; icon?: string; children: React.ReactNode }) {
   return (
     <span className={`chip ${kind}`.trim()}>
-      {icon ? <Icon name={icon} /> : null}
+      {icon ? <Icon name={icon} size={13} /> : null}
       {children}
     </span>
   );

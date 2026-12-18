@@ -8,9 +8,11 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from empireo_api.brains.reader.sdk import Reader
 from empireo_api.brains.reader.service import install_root, open_service
 from empireo_api.db import Brain, BrainHead, BrainInstall, SessionLocal
 from empireo_api.db.base import utcnow
@@ -92,30 +94,37 @@ async def _finish(manifest_digest: str, outcome: Any = None, error: dict[str, An
                 row.verified_at = utcnow()
                 row.authenticity = outcome.authenticity
                 row.attribution = outcome.attribution
-                row.signature_refs = [
-                    ref
-                    for s in (outcome.authenticity.get("signatures") or [])
-                    if isinstance(s, dict) and isinstance(ref := s.get("record") or s.get("key"), str)
-                ]
+                row.signature_refs = outcome.signature_refs
             row.last_used_at = utcnow()
             await session.commit()
     await evict_if_needed()
 
 
-async def detached_service(row: BrainInstall, *, session: AsyncSession) -> Any:
-    """Close a completed read transaction before opening the runtime."""
-    await session.close()
-    return await service_for(row)
+def matches_evidence(row: BrainInstall, brain: Brain, head: BrainHead) -> bool:
+    return (
+        row.repository == brain.repository
+        and row.tag == head.tag
+        and set(row.signature_refs or []) == set(head.signature_refs or [])
+    )
+
+
+def scoped_reader(service, row: BrainInstall, brain: Brain, head: BrainHead):
+    """Share immutable bytes without sharing detached signature decisions."""
+    if matches_evidence(row, brain, head):
+        return service
+    return Reader(service.brain, trusted=False)
 
 
 async def service_for(row: BrainInstall) -> Any:
-    """The open BrainService for a ready install, built once per process."""
+    """The open SDK reader for a ready install, built once per process."""
     lock = _service_locks.setdefault(row.manifest_digest, asyncio.Lock())
     async with lock:
         service = _services.get(row.manifest_digest)
         if service is None:
             service = await asyncio.to_thread(open_service, Path(row.path))
-            _services[row.manifest_digest] = service
+        if str(service.brain.snapshot().digest) != row.snapshot_digest:
+            raise HTTPException(409, {"code": "snapshot_changed"})
+        _services[row.manifest_digest] = service
     from empireo_api.locks import note_open
 
     await note_open(row.manifest_digest)
@@ -123,7 +132,7 @@ async def service_for(row: BrainInstall) -> Any:
 
 
 async def run(service: Any, method: str, *args: Any, **kwargs: Any) -> Any:
-    """Every runtime op is synchronous: call it off the loop."""
+    """Every SDK read is synchronous: call it off the loop."""
     return await asyncio.to_thread(getattr(service, method), *args, **kwargs)
 
 

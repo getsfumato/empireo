@@ -1,0 +1,17 @@
+/* Rules the govern pages need and the design sheets do not carry. Keep it short: the look lives in the ported sheets. */
+
+/* trust: the page judges one thing, so its seal takes the whole bar */
+.app .stamps.one { grid-template-columns: minmax(0, 1fr); }
+/* a box whose table has no rows says so in one line */
+.app .box > .none { padding: 14px 16px; font-size: 0.875rem; color: var(--muted-foreground); }
+
+/* history: a row is a link target; the snapshot that changed the trust root is marked on the rail; parents sit in a line */
+.hist li { scroll-margin-top: 16px; }
+.hist .dot.gov { border-color: var(--verdict-warn); }
+.hist .parents, .hist .parent { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.hist .parent { gap: 2px 4px; }
+
+/* a failure under a row of buttons takes its own line */
+.formrow > .error { flex-basis: 100%; }
+/* why a proposal was opened, in its author's words */
+.plain > .read { max-width: 70ch; color: var(--foreground-veiled); overflow-wrap: anywhere; }
