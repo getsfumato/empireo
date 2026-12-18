@@ -239,11 +239,11 @@ async def search(
     session: DbSession,
     tag: str | None = None,
 ) -> dict[str, Any]:
-    from empireo_api.brains.reader.gateway import ranked_search
+    from empireo_api.brains.reader.gateway import changed, ranked_search
 
     _, resource, head, _ = await locate(session, owner, project, brain, user, tag)
     await session.close()
-    return await ranked_search(
+    evidence = await ranked_search(
         resource,
         head,
         getattr(request.app.state, "token_signing_key", None),
@@ -252,3 +252,11 @@ async def search(
         memory_types=[k for k in body.memory_types or [] if k in MEMORY_TYPES] or None,
         include=body.include,
     )
+    # The request may have spent seconds outside the transaction. Resolve the
+    # original route again, including the default tag if the caller omitted it.
+    _, current, selected, _ = await locate(session, owner, project, brain, user, tag)
+    if current.id != resource.id or current.repository != resource.repository:
+        raise HTTPException(404, {"code": "not_found"})
+    if selected.tag != head.tag or selected.manifest_digest != head.manifest_digest:
+        raise changed()
+    return evidence

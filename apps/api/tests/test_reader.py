@@ -630,3 +630,39 @@ async def test_runtime_drafts(client, installed, auth, monkeypatch, session_fact
     assert (await client.delete(members + "/other", headers=owner)).status_code == 204
     assert (await client.get(path, headers=other)).status_code == 404
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("change,expected", [("revoke", 404), ("move", 409)])
+async def test_search_rechecks_delayed_results(client, installed, auth, session_factory, monkeypatch, change, expected):
+    import asyncio
+
+    _, owner = installed
+    reader = await onboard(client, auth, "reader1")
+    base = "/api/b/alice/facultad/simulacion"
+    members = "/api/projects/alice/facultad/members"
+    assert (await client.patch(base, headers=owner, json={"visibility": "private"})).is_success
+    assert (await client.post(members, headers=owner, json={"handle": "reader1", "role": "reader"})).is_success
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def delayed(*args, **kwargs):
+        started.set()
+        await release.wait()
+        return {"matches": ["private evidence"]}
+
+    monkeypatch.setattr("empireo_api.brains.reader.gateway.ranked_search", delayed)
+    pending = asyncio.create_task(client.post(base + "/search", headers=reader, json={"text": "example"}))
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+        if change == "revoke":
+            assert (await client.delete(members + "/reader1", headers=owner)).is_success
+        else:
+            async with session_factory() as db:
+                head = (await db.execute(select(BrainHead))).scalar_one()
+                head.manifest_digest = "sha256:" + "cd" * 32
+                await db.commit()
+    finally:
+        release.set()
+    response = await pending
+    assert response.status_code == expected
+    assert "private evidence" not in response.text
