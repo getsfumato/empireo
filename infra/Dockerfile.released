@@ -1,12 +1,15 @@
 FROM python:3.12-slim
-RUN pip install --no-cache-dir uv==0.11.18
 WORKDIR /workspace/empireo
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && apt-get clean
-COPY pyproject.toml uv.lock ./
-COPY apps/api/pyproject.toml apps/api/README.md apps/api/
-COPY apps/api/src apps/api/src
-RUN uv sync --frozen --no-dev --all-packages
-COPY apps/api/alembic.ini apps/api/
-COPY apps/api/alembic apps/api/alembic
+RUN --mount=type=bind,source=.,target=/source \
+    --mount=type=secret,id=ca \
+    set -eu; \
+    if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca PIP_CERT=/run/secrets/ca; fi; \
+    pip install --no-cache-dir uv==0.11.18; \
+    mkdir -p apps/api; \
+    cp /source/pyproject.toml /source/uv.lock .; \
+    cp -R /source/apps/api/pyproject.toml /source/apps/api/README.md /source/apps/api/src \
+          /source/apps/api/alembic.ini /source/apps/api/alembic apps/api/; \
+    uv sync --locked --no-cache --no-dev --all-packages; \
+    uv pip check
 ENV PATH=/workspace/empireo/.venv/bin:$PATH
 CMD ["empireo-api"]

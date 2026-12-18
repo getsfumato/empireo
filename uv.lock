@@ -677,7 +677,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=42.0.0" },
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "httpx", specifier = ">=0.27.0" },
-    { name = "pyboltzmann", extras = ["oci", "authenticity"], git = "https://github.com/gaussia-labs/pyboltzmann.git?rev=1d961ee93512812a06805f947948e6d803f77d3c" },
+    { name = "pyboltzmann", extras = ["oci", "authenticity"], specifier = "==0.14.0" },
     { name = "pydantic", specifier = ">=2.0.0,<3.0.0" },
     { name = "pydantic-settings", specifier = ">=2.0.0" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.8.0" },
@@ -1542,11 +1542,15 @@ wheels = [
 
 [[package]]
 name = "pyboltzmann"
-version = "0.12.1"
-source = { git = "https://github.com/gaussia-labs/pyboltzmann.git?rev=1d961ee93512812a06805f947948e6d803f77d3c#1d961ee93512812a06805f947948e6d803f77d3c" }
+version = "0.14.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "rfc8785" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b1/f3/5c47f50bd516d6733672660bebf6b61c22493d339b433786d828081c6b13/pyboltzmann-0.14.0.tar.gz", hash = "sha256:c3541a26800743402fd4eb0e1f55612053c06c526269a6edbe3b6c8c61cc165f", size = 350135, upload-time = "2026-12-18T11:13:36.864Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/51/64/f3db5d99f28916ccc6af82b4c32201e018579c04857e89b1ad7f16601749/pyboltzmann-0.14.0-py3-none-any.whl", hash = "sha256:3c852f6c4bf509859dfb644de6bf13cc7324429fc66ac9fb747383ab8351f67c", size = 419796, upload-time = "2026-12-18T11:13:35.411Z" },
 ]
 
 [package.optional-dependencies]

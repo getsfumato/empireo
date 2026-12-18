@@ -64,5 +64,5 @@ Only enable search with a trusted HTTPS /v1/search endpoint that enforces
 brain.expected_manifest_digest before execution. The gateway requires the registry
 signing key, sends a scoped pull token and checks the result digest. External brains
 and disabled deployments return 503 for search. See ADR 0013 for the migration gates.
-The workspace pins a Git revision of PyBoltzmann until audit_history ships on PyPI.
+The platform uses the published PyBoltzmann 0.14.0 wheel for protocol reads.
 Use the workspace lock for both the API and worker.
