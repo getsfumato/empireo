@@ -45,7 +45,7 @@ path.
 The `users` row is created by Clerk's webhook (`POST /hooks/clerk`, Svix-signed: `user.created|updated|deleted`)
 or, when a session arrives first, from the Backend API on first sight. Clerk keeps email, name, avatar and the
 GitHub login; empireo keeps what the protocol needs: the **handle** (chosen once at onboarding, a valid OCI path
-component, the registry namespace and the trust-root subject `empireo.sh/<handle>`), the **SSH public keys**
+component, the registry namespace and the trust-root subject `empireo.studio/<handle>`), the **SSH public keys**
 (fingerprinted exactly as `ssh-keygen -l -E sha256`, so a trust root or a signature that names one of them can
 say `@handle`), and the **personal access tokens** the CLI presents to the registry as a password (shown once,
 stored as a SHA-256; `tokens.service.verify_basic` is what `/v2/token` calls).
