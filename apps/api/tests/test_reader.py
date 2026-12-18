@@ -158,6 +158,7 @@ async def installed(client, auth, session_factory, monkeypatch, tmp_path):
             BrainInstall(
                 manifest_digest=res.heads["latest"].manifest_digest,
                 repository=brain.repository,
+                signature_refs=[s.referrer_digest for s in res.heads["latest"].signatures],
                 tag="latest",
                 path=str(tmp_path),
                 state="ready",

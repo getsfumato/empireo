@@ -15,7 +15,7 @@ from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused
 from empireo_api.brains.indexer import IndexLockLost, index_brain
-from empireo_api.brains.reader.cache import get_install, run, service_for
+from empireo_api.brains.reader.cache import get_install, run, scoped_reader, service_for
 from empireo_api.brains.reader.router import InstallOut, install_out
 from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User
 from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
@@ -213,7 +213,7 @@ async def history(
     install = await get_install(session, head.manifest_digest) if head else None
     if install is not None and install.state == "ready":
         await session.close()
-        service = await service_for(install)
+        service = scoped_reader(await service_for(install), install, row, head)
         data = await run(service, "history", limit=limit, offset=offset)
         out = []
         for c in list(data.get("commits") or []):
