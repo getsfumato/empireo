@@ -131,3 +131,36 @@ async def test_tag_isolation_in_installed_routes(tmp_path, monkeypatch, client, 
     finally:
         for head in indexed.heads.values():
             forget(head.manifest_digest)
+
+
+def test_install_pins_preflight_manifest_and_cleans_partial_layout(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_dir", tmp_path / "cache")
+    registry = LocalLayoutRegistry(tmp_path / "registry")
+    actor = Actor(id="author@example.org", kind=ActorKind.HUMAN)
+    source = Brain.open(tmp_path / "source", actor=actor)
+    source.register(CONTENT, RegistrationRequest(media_type="text/plain", actor=actor))
+    asyncio.run(source.push(registry, REFERENCE, "latest"))
+    resolve = registry.resolve
+    manifest = asyncio.run(resolve(REFERENCE, "latest"))
+    digest = str(manifest.digest)
+    access = RegistryAccess(registry, REFERENCE, REFERENCE, "registry.example", False, True)
+    calls = 0
+
+    async def mutable_tag(*args):
+        nonlocal calls
+        calls += 1
+        assert calls == 1, "the tag may now point to a larger artifact"
+        return manifest
+
+    async def failed_pull(*args):
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(registry, "resolve", mutable_tag)
+    assert install(access, "latest", digest).integrity
+    calls = 0
+    monkeypatch.setattr(registry, "pull_blob", failed_pull)
+    with pytest.raises(OSError, match="interrupted"):
+        install(access, "latest", digest)
+    root = install_root(REFERENCE, digest)
+    assert list(root.parent.iterdir()) == [root]
+    assert open_service(root).brain.verify()

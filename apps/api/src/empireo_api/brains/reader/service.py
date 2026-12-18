@@ -8,10 +8,12 @@ import json
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from boltzmann.blocks.provenance import Actor
 from boltzmann.brain import Brain
+from boltzmann.distribution.registry import RegistryReferrers
 
 from empireo_api.brains.clients import RegistryAccess
 from empireo_api.settings import settings
@@ -69,14 +71,26 @@ class InstallOutcome:
     warnings: list[str] = field(default_factory=list)
 
 
+class _PinnedPull:
+    """Make SDK resolution reuse exactly the manifest that passed preflight."""
+
+    def __init__(self, client, manifest):
+        self.manifest = manifest
+        self.pull_blob = client.pull_blob
+        if isinstance(client, RegistryReferrers):
+            self.referrers = client.referrers
+            self.pull_referrer = client.pull_referrer
+            self.push_referrer = client.push_referrer
+
+    async def resolve(self, reference, tag):
+        return self.manifest
+
+
 def install(access: RegistryAccess, tag: str, manifest_digest: str) -> InstallOutcome:
     """Blocking: pull one tag into a fresh layout, confirm it is the manifest the index resolved, verify, judge."""
     repository = access.display
 
     root = install_root(repository, manifest_digest)
-    if root.exists():
-        shutil.rmtree(root)
-    brain = Brain.open(root / "brain", actor=Actor(**READER_ACTOR))
     manifest = asyncio.run(access.client.resolve(access.repository, tag))
     if str(manifest.digest) != manifest_digest:
         raise InstallRefused("tag_moved", "The tag changed before installation")
@@ -85,7 +99,20 @@ def install(access: RegistryAccess, tag: str, manifest_digest: str) -> InstallOu
         raise InstallRefused(
             "too_large", f"the brain would fetch {fetch_bytes} bytes; the limit is {settings.max_brain_bytes}"
         )
-    pulled = asyncio.run(brain.pull(access.client, access.repository, tag))
+    root.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=root.parent) as staging:
+        layout = Path(staging) / "install"
+        client = _PinnedPull(access.client, manifest)
+        outcome = _pull(layout, client, access, tag, manifest_digest, fetch_bytes)
+        if root.exists():
+            shutil.rmtree(root)
+        layout.rename(root)
+        return outcome
+
+
+def _pull(root, client, access, tag, manifest_digest, fetch_bytes):
+    brain = Brain.open(root / "brain", actor=Actor(**READER_ACTOR))
+    pulled = asyncio.run(brain.pull(client, access.repository, tag))
     observed = installed_manifest_digest(root / "brain", tag)
     if observed != manifest_digest:
         raise InstallRefused("tag_moved", f"the tag moved while installing: expected {manifest_digest}, got {observed}")
