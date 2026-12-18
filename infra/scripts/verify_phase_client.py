@@ -6,6 +6,7 @@ import sys
 import tarfile
 import zipfile
 from importlib.metadata import distributions
+from importlib.util import find_spec
 from pathlib import Path
 
 BUNDLE = "50c00ca5f0dfb4b7e4b47a429cd18f9a0e0ec20b8f6fa3ae36b2bc4d74c68991"
@@ -27,6 +28,7 @@ def verify(bundle: str, sdk: str) -> None:
                 name = Path(member.name).name.split("-")[0].replace("_", "-")
                 wheels[name] = io.BytesIO(archive.extractfile(member).read())
 
+    verified = set()
     seen = set()
     for dist in distributions():
         name = dist.name.lower().replace("_", "-")
@@ -43,8 +45,13 @@ def verify(bundle: str, sdk: str) -> None:
                 installed = Path(dist.locate_file(path))
                 if not installed.is_file() or installed.read_bytes() != wheel.read(path):
                     raise SystemExit(f"Installed release file mismatch for {path}")
+                verified.add(installed.resolve())
     if not {"vitruvio", "vitruvio-runtime", "pyboltzmann"} <= seen:
         raise SystemExit("Incomplete phase-one client")
+    for module in ("boltzmann", "vitruvio.cli", "vitruvio.kernel", "vitruvio.runtime", "vitruvio.ingest.evidence"):
+        spec = find_spec(module)
+        if not spec or not spec.origin or Path(spec.origin).resolve() not in verified:
+            raise SystemExit(f"Unexpected client import origin for {module}")
 
 
 if __name__ == "__main__":

@@ -29,6 +29,8 @@ curl -fsSL https://files.pythonhosted.org/packages/c4/cc/fc786542084a0a55ef4b492
 infra/scripts/phase-one.sh
 ```
 
+The harness uses the active local Docker Unix socket and a temporary Docker configuration. Remote engines are unsupported because the registry and API bind to loopback. The released client runs in Python isolated mode and its import paths must resolve to files from the verified wheels.
+
 Set `PHASE_CONFIG_ONLY=1` to validate Compose or `PHASE_SKIP_WEB=1` for the API and registry suite without the browser smoke check. The API and jobs images must contain PyBoltzmann and exclude Vitruvio. The script reports the client and platform versions separately. The optional `--candidate` flag selects an unpublished client without applying any branch patches.
 
 The script starts a dedicated SSH agent with one ephemeral signing key. It signs the snapshot and checks the installed digest, authorized signature and verified actor. This proves attribution under the test brain's governance policy. External trust in a production signing identity is a separate decision.
