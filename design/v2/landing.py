@@ -53,11 +53,11 @@ def nav() -> str:
     )
 
 
-def demo() -> str:
+def demo(show: str = "brain") -> str:
     d = L["demo"]
     owner, project, name, snapshots = BRAIN
     tabs = "".join(
-        f'<button type="button" role="tab" aria-selected="{"true" if key == "brain" else "false"}">{e(d["tabs"][key])}</button>'
+        f'<button type="button" role="tab" aria-selected="{"true" if key == show else "false"}">{e(d["tabs"][key])}</button>'
         for key in ("brain", "history", "block")
     )
     modules = "".join(
@@ -91,11 +91,11 @@ def demo() -> str:
     )
 
 
-def hero() -> str:
+def hero(show: str = "brain") -> str:
     cta = f'<div class="cta"><a class="btn lg primary" href="#">{e(SIGN_UP)}</a><a class="btn lg" href="#">{e(L["pricing"]["see"])}</a></div>'
     return (
         f'<section class="hero"><div class="herotop"><div class="art">{plate.plate(gl=True)}</div><div class="copy">'
-        f'<h1 class="tag">{e(L["title"])}</h1><p class="lede">{e(L["lede"])}</p>{cta}</div></div>{demo()}</section>'
+        f'<h1 class="tag">{e(L["title"])}</h1><p class="lede">{e(L["lede"])}</p>{cta}</div></div>{demo(show)}</section>'
     )
 
 
@@ -144,6 +144,12 @@ def landing(mobile: bool) -> str:
     return frame(mobile, "Landing", nav() + hero() + ways() + pricing() + close())
 
 
+def tab(mobile: bool, show: str) -> str:
+    """The first screen with the example on another tab: the tab writes `data-show` on the page in the app."""
+    label = L["demo"]["tabs"]["history" if show == "history" else "block"]
+    return frame(mobile, f"Landing · {label}", nav() + hero(show), "tabbed", show)
+
+
 def sheet() -> str:
     figs = "".join(
         f'<figure><img src="art/{name}.svg" alt=""><figcaption><b>{e(title)}</b>{e(note)}</figcaption></figure>'
@@ -169,6 +175,11 @@ def sets() -> list[tuple[str, str, str, list[str]]]:
             "landing", "Landing",
             "La rosa de Doré en rojo sobre el panel de un brain de ejemplo (inventado), las tres formas de alojar con su lámina, y los precios, que todavía son un placeholder.",
             [landing(False), landing(True)],
+        ),
+        (
+            "tabs", "Las pestañas del ejemplo",
+            "Historial y Un bloque: la misma primera pantalla con el panel en la otra pestaña. La pestaña elegida lleva la línea roja.",
+            [tab(False, "history"), tab(True, "history"), tab(False, "block"), tab(True, "block")],
         ),
         (
             "plates", "Láminas",

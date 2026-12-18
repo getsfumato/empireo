@@ -151,7 +151,7 @@
 .L.signin .side .plate { --pw: 700px; left: 50%; top: 50%; translate: -48.94% -43.9%; }
 .L.signin .door { display: grid; align-content: center; justify-items: center; padding: 48px; }
 .L .clerk { width: min(380px, 100%); }
-.L .clerk h1 { font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); font-size: 40px; line-height: 1; letter-spacing: var(--display-track); }
+.L .clerk h1 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 28px; line-height: 1.15; letter-spacing: var(--display-track); }
 .L .clerk > p { margin-top: 10px; color: var(--foreground-veiled); }
 .L .clerk .form { margin-top: 28px; }
 .L .clerk .btn { width: 100%; justify-content: center; }
@@ -163,4 +163,4 @@
 .L.signin.m .side::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 72px; background: linear-gradient(var(--background) 30%, transparent); }
 .L.signin.m .side .plate { --pw: 520px; translate: -48.94% -36%; }
 .L.signin.m .door { padding: 36px 20px 48px; }
-.L.signin.m .clerk h1 { font-size: 34px; }
+.L.signin.m .clerk h1 { font-size: 24px; }

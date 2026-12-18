@@ -69,7 +69,6 @@ The pages read a few URL parameters:
 ## Not done
 
 - English is not drawn; the pages are in Spanish with protocol terms in English.
-- The Judith and Medusa engravings come from screen captures. Redo them from Commons scans before production.
 - The wordmark is live text in Geist, not outlines.
-- `landing.html` draws the example panel on its first tab only; History and A block are in the app.
-- Sign-up, the public page of a handle and the social image are not drawn.
+- Sign-up and the public page of a handle are not drawn. The social image is drawn only as the app's
+  `app/[locale]/opengraph-image.png`.

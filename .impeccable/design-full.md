@@ -288,9 +288,6 @@ knowledge that can be shared and is never called a model. No invented numbers, q
 
 ## Not done yet
 
-- `design/v2/landing.html` draws the built landing with the example panel on its first tab only.
-- The Judith and Medusa engravings come from screen captures; before a public launch they are redone from scans
-  with a recorded source.
 - The wordmark is live text; there is no outlined SVG lockup yet.
 - The pricing tiers carry placeholders until the amounts are set.
-- A social image with the lockup, a light theme, and touch targets under 44 px on a few dense rows.
+- A light theme.
