@@ -235,6 +235,13 @@ with tempfile.TemporaryDirectory() as tmp:
     bearer = {"Authorization": "Bearer " + grant.json()["token"]}
     url = f"http://127.0.0.1:15552/v2/{owner}/test-book/tags/list"
     assert requests.get(url, headers=bearer, timeout=10).status_code == 200
+    manifest = requests.get(
+        f"http://127.0.0.1:15552/v2/{owner}/test-book/manifests/latest",
+        headers={**bearer, "Accept": "application/vnd.oci.image.manifest.v1+json"},
+        timeout=10,
+    )
+    manifest.raise_for_status()
+    assert "sha256:" + hashlib.sha256(manifest.content).hexdigest() == info["manifest_digest"]
     r = call(b, "GET", path, expected=(206,), extra={"Range": "bytes=0-3"})
     assert r.content == data[:4]
     assert r.headers["Cache-Control"] == "private, no-store"
@@ -248,6 +255,9 @@ with tempfile.TemporaryDirectory() as tmp:
     time.sleep(61)
     assert requests.get(url, headers=bearer, timeout=10).status_code == 401
     call(b, "DELETE", "cli/tokens/current")
+    for device, status in [(b, 401), (b2, 200)]:
+        response = requests.get("http://127.0.0.1:18002/v2/token", auth=tuple(device), timeout=10)
+        assert response.status_code == status
     call(b2, "GET", "projects")
     call(a2, "GET", "projects")
     call(b, "GET", "projects", expected=(401,))
