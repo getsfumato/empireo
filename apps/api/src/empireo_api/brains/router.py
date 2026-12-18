@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import any_, select
 
 from empireo_api.auth.deps import ApiUser as CurrentUser
 from empireo_api.auth.deps import DbSession
@@ -242,11 +242,17 @@ async def history(
                 )
             )
         return out
-    if tag and tag != row.default_tag:
-        raise HTTPException(409, {"code": "not_installed"})
+    if head is None or not head.snapshot_digest:
+        return []
+    # Walk only this head's ancestors before pagination. UNION deduplicates
+    # merge parents and terminates even for cyclic index data.
+    snapshots = select(IndexedSnapshot.digest, IndexedSnapshot.parents).where(IndexedSnapshot.brain_id == row.id)
+    graph = snapshots.where(IndexedSnapshot.digest == head.snapshot_digest).cte("ancestors", recursive=True)
+    graph = graph.union(snapshots.join(graph, IndexedSnapshot.digest == any_(graph.c.parents)))
     rows = (
         await session.execute(
             select(IndexedSnapshot)
+            .join(graph, IndexedSnapshot.digest == graph.c.digest)
             .where(IndexedSnapshot.brain_id == row.id)
             .order_by(IndexedSnapshot.created_at.desc().nullslast(), IndexedSnapshot.digest.asc())
             .offset(offset)
