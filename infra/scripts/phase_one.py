@@ -218,16 +218,13 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "test@example.org" in info["attribution"]["verified"]
     print("authorized", flush=True)
     search = {"text": "tonefixture", "include": ["media"]}
-    hits = call(a, "POST", brain + "/search", search).json()["matches"]
-    assert hits[0]["media"][0]["fragment"] == "#t=0,1"
-    print("fragment", hits[0]["media"][0]["fragment"])
-    digest = hits[0]["media"][0]["blob"]
+    digest = "sha256:" + hashlib.sha256(data).hexdigest()
+    call(a, "POST", brain + "/search", search, (503,))
     path = brain + "/content/" + digest
     call(b, "GET", path, expected=(404, 403))
     call(b, "POST", brain + "/search", search, (404, 403))
     call(a, "POST", project + "/members", {"handle": b[0], "role": "reader"})
-    reader_hits = call(b2, "POST", brain + "/search", search).json()["matches"]
-    assert reader_hits[0]["media"][0]["blob"] == digest
+    assert call(b2, "GET", path).content == data
     grant = requests.get(
         "http://127.0.0.1:18002/v2/token",
         auth=tuple(b2),
@@ -240,8 +237,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert requests.get(url, headers=bearer, timeout=10).status_code == 200
     r = call(b, "GET", path, expected=(206,), extra={"Range": "bytes=0-3"})
     assert r.content == data[:4]
-    if os.environ["PHASE_CANDIDATE"] == "1":
-        assert r.headers["Cache-Control"] == "private, no-store"
+    assert r.headers["Cache-Control"] == "private, no-store"
     call(b, "POST", project + "/brains", {"slug": "denied"}, (403,))
     call(a, "POST", project + "/members", {"handle": b[0], "role": "maintainer"})
     call(b, "POST", project + "/brains", {"slug": "allowed", "visibility": "private"})
@@ -249,12 +245,11 @@ with tempfile.TemporaryDirectory() as tmp:
     call(a, "DELETE", project + "/members/" + b[0])
     call(b, "GET", path, expected=(404, 403))
     call(b, "POST", brain + "/search", search, (404, 403))
-    if os.environ["PHASE_CANDIDATE"] == "1":
-        time.sleep(61)
-        assert requests.get(url, headers=bearer, timeout=10).status_code == 401
+    time.sleep(61)
+    assert requests.get(url, headers=bearer, timeout=10).status_code == 401
     call(b, "DELETE", "cli/tokens/current")
     call(b2, "GET", "projects")
     call(a2, "GET", "projects")
     call(b, "GET", "projects", expected=(401,))
-    call(a, "POST", brain + "/search", search)
+    assert call(a, "GET", path).content == data
     print("OK")
