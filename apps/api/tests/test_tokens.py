@@ -34,7 +34,7 @@ async def test_token_lifecycle(client, auth, unique_sub, session_factory):
         assert await verify_basic(session, "tokenuser", minted["token"]) is None
 
 
-async def test_cli_exchange(client, auth, signer, monkeypatch):
+async def test_cli_exchange(client, auth, signer, monkeypatch, session_factory):
     import time
 
     import jwt
@@ -101,3 +101,21 @@ async def test_cli_exchange(client, auth, signer, monkeypatch):
     assert (await client.get("/v2/token", auth=("author", other))).status_code == 200
     other_cli = {"Authorization": "Bearer " + other}
     assert (await client.post("/api/projects", json={"slug": "physics"}, headers=other_cli)).status_code == 201
+
+    # Expiry must invalidate both entry points without an explicit logout.
+    from datetime import timedelta
+
+    from empireo_api.db import PersonalAccessToken
+    from empireo_api.db.base import utcnow
+    from sqlalchemy import select
+
+    async with session_factory() as session:
+        device = await session.scalar(
+            select(PersonalAccessToken).where(PersonalAccessToken.token_hash == hash_token(other))
+        )
+        assert device.client == "cli" and device.revoked_at is None
+        assert abs(device.expires_at - device.created_at - timedelta(days=90)) < timedelta(seconds=5)
+        device.expires_at = utcnow() - timedelta(seconds=1)
+        await session.commit()
+    assert (await client.get("/v2/token", auth=("author", other))).status_code == 401
+    assert (await client.post("/api/projects", json={"slug": "expired"}, headers=other_cli)).status_code == 401
