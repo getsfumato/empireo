@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
+import { SITE } from "@/lib/site";
 
 import { Orbit } from "./brand/Orbit";
 import { useFieldError } from "./FieldError";
@@ -120,7 +121,9 @@ export function OnboardingForm({ suggested, registryHost }: { suggested: string;
         >
           <dl>
             <dt>{t("subject")}</dt>
-            <dd className="mono wrap">empireo.studio/{handle}</dd>
+            <dd className="mono wrap">
+              {SITE.host}/{handle}
+            </dd>
             <dt>{t("namespace")}</dt>
             <dd className="mono wrap">
               {registryHost}/{handle}

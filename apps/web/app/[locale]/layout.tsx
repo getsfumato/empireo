@@ -1,4 +1,3 @@
-import { esES } from "@clerk/localizations/es-ES";
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -11,6 +10,8 @@ import { IconSprite } from "@/components/Icon";
 import { Toaster } from "@/components/ui/toast";
 import { routing } from "@/i18n/routing";
 import { clerkAppearance } from "@/lib/clerk-appearance";
+import { clerkLocalization } from "@/lib/clerk-localization";
+import { SITE } from "@/lib/site";
 
 import "../globals.css";
 
@@ -21,9 +22,10 @@ const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const t = await getTranslations({ locale: (await params).locale, namespace: "Landing" });
   return {
-  title: { default: "Empireo", template: "%s · Empireo" },
-  description: t("title"),
-  openGraph: { images: ["/brand/og-image.svg"] },
+    metadataBase: SITE,
+    title: { default: "Empireo", template: "%s · Empireo" },
+    description: t("lede"),
+    openGraph: { siteName: "Empireo", type: "website" },
   };
 }
 
@@ -37,13 +39,20 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     notFound();
   }
   setRequestLocale(locale);
+  const auth = await getTranslations("Auth");
+  const localization = clerkLocalization(locale, {
+    signIn: auth("signIn"),
+    signInLede: auth("signInLede"),
+    signUp: auth("signUp"),
+    signUpLede: auth("signUpLede"),
+  });
 
   return (
     <html lang={locale} className={`${sans.variable} ${mono.variable}`}>
       <body className="ui">
         <ClerkProvider
           appearance={clerkAppearance}
-          localization={locale === "es" ? esES : undefined}
+          localization={localization}
           signInUrl={`/${locale}/sign-in`}
           signUpUrl={`/${locale}/sign-up`}
           signInFallbackRedirectUrl={`/${locale}/projects`}

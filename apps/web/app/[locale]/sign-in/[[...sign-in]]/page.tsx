@@ -26,8 +26,6 @@ export default async function SignInPage({ params }: PageProps<"/[locale]/sign-i
       </div>
       <div className="door">
         <main id="main" className="clerk">
-          <h1>{t("signIn")}</h1>
-          <p>{t("signInLede")}</p>
           <div className="form">
             <SignIn appearance={doorAppearance} path={`/${locale}/sign-in`} signUpUrl={`/${locale}/sign-up`} />
           </div>

@@ -7,6 +7,14 @@ const EDGE = "var(--border)"; // --border, --input (ash)
 const EDGE_STRONG = "var(--border-strong)"; // --border-strong (cinder)
 const HOVER = "color-mix(in srgb, var(--primary) 94%, var(--foreground))"; // --primary-hover
 const ACTIVE = "color-mix(in srgb, var(--primary) 86%, var(--background))"; // --primary-active
+const LINK = {
+  color: "var(--link)",
+  fontWeight: 500,
+  textDecoration: "underline",
+  textDecorationColor: EDGE_STRONG,
+  textUnderlineOffset: "3px",
+  "&:hover": { color: "var(--link)", textDecorationColor: "var(--link)" },
+};
 
 /** Clerk's components in the house palette. Colours are the measured values of `app/styles/tokens.css`, written
  * out because Clerk derives its shades from them; the faces are the app's own variables, which resolve where
@@ -65,15 +73,20 @@ export const clerkAppearance = {
       boxShadow: "none !important",
       "&:hover": { backgroundColor: `${EDGE} !important`, borderColor: "var(--foreground-faint) !important" },
     },
+    socialButtonsBlockButtonText: { color: "var(--foreground)" },
+    // links are paper white with an underline, as everywhere else: red is for the primary action only
+    footerActionLink: LINK,
+    formFieldAction: LINK,
+    identityPreviewEditButton: LINK,
     dividerLine: { backgroundColor: EDGE },
     dividerText: { color: "var(--muted-foreground)" },
   },
 } satisfies Appearance;
 
 /** The sign-in and sign-up forms on the door (`.site.signin`): the form stands on the page itself and fills the
- * column the page gives it. On the first step the page says the title and links the other door in its own words,
- * so Clerk's link to the other form is not drawn; on a later step Clerk's header names the step, in the page's
- * display voice (the page's own title steps aside: see `pages-account.css`). */
+ * column the page gives it. Clerk's header is the page's title, in the page's own words on the first step (see
+ * `clerk-localization.ts`) and naming the step after it; the page links the other door itself, so Clerk's link to
+ * the other form is not drawn. */
 export const doorAppearance = {
   variables: {
     colorBackground: "var(--background)", // --background (pitch): the page
@@ -85,11 +98,10 @@ export const doorAppearance = {
     header: { alignItems: "flex-start", textAlign: "start" },
     headerTitle: {
       fontFamily: "var(--font-display)",
-      fontSize: "2.5rem",
-      fontWeight: 800, // --display-weight
-      fontStretch: "68%", // --display-stretch
-      lineHeight: 1,
-      letterSpacing: "-0.012em", // --display-track
+      fontSize: "1.75rem",
+      fontWeight: 600, // --display-weight
+      lineHeight: 1.15, // --display-leading
+      letterSpacing: "-0.022em", // --display-track
       color: "var(--foreground)",
     },
     headerSubtitle: { fontSize: "0.9375rem", color: "var(--foreground-veiled)" },

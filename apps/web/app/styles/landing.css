@@ -139,9 +139,6 @@ html:has(.site) { scroll-behavior: smooth; }
 .site.signin .side .plate { --pw: 700px; left: 50%; top: 50%; translate: -48.94% -43.9%; }
 .site.signin .door { display: grid; align-content: center; justify-items: center; padding: 48px; }
 .site .clerk { width: min(380px, 100%); }
-.site .clerk h1 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 1.75rem; line-height: 1.15; letter-spacing: var(--display-track); }
-.site .clerk > p { margin-top: 10px; color: var(--foreground-veiled); }
-.site .clerk .form { margin-top: 28px; }
 .site .clerk .btn { width: 100%; justify-content: center; }
 .site .clerk .alt { margin-top: 22px; font-size: 0.9062rem; color: var(--muted-foreground); }
 .site .clerk .alt a { color: var(--link); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
@@ -153,5 +150,4 @@ html:has(.site) { scroll-behavior: smooth; }
   .site.signin.signin .side::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 72px; background: linear-gradient(var(--background) 30%, transparent); }
   .site.signin.signin .side .plate { --pw: 520px; translate: -48.94% -36%; }
   .site.signin.signin .door { padding: 36px 20px 48px; }
-  .site.signin.signin .clerk h1 { font-size: 1.5rem; }
 }

@@ -24,7 +24,3 @@
 @media (min-width: 768px) {
   .ui.site.signin { min-height: 100dvh; }
 }
-/* On the first step the page gives the title in its own words, so Clerk's header stands down; on any later step
-   Clerk's header names the step and the page's title steps aside. Clerk's own sheet is unlayered: !important. */
-.site .clerk :is(.cl-signIn-start, .cl-signUp-start) > .cl-header { display: none !important; }
-.site .clerk:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) > :is(h1, p:not(.alt)) { display: none; }
