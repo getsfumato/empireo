@@ -249,14 +249,16 @@ def rose():
     return meta
 
 
-REFS = ART / "src" / "refs"
+JUDITH = ART / "src" / "judith" / "judith-beheading-holofernes.jpg"
+MEDUSA = ART / "src" / "medusa" / "medusa-uffizi.jpg"
 PAPER, RED = "#e7ebe4", "#e52216"
 # Paintings turned into line engravings. `levels` is the tone range that carries ink (the painting's dark ground
 # carries none), `angle` the direction of the first set of lines, `red` how much redder than green or blue a
 # pixel must be to be cut in the second ink (None: one ink).
 PLATES = {
-    "judith": {"src": REFS / "judith.png", "levels": (0.07, 0.86), "angle": -34},
-    "medusa": {"src": REFS / "medusa.png", "levels": (0.2, 0.78), "gamma": 1.2, "angle": 30},
+    # Judith's head and shoulders, and the shield without its frame: crops of the Commons scans (see SOURCES.md)
+    "judith": {"src": JUDITH, "levels": (0.07, 0.86), "angle": -34, "crop": (0.65, 0.1, 0.19, 0.354)},
+    "medusa": {"src": MEDUSA, "levels": (0.2, 0.78), "gamma": 1.2, "angle": 30, "crop": (0.02, 0.012, 0.96, 0.97)},
     # the two hands at the wound: a crop of the painting, as fractions x, y, w, h
     "wound": {"src": TOMAS, "levels": (0.24, 0.97), "gamma": 1.6, "angle": -28, "crop": (0.13, 0.4, 0.27, 0.365)},
 }
