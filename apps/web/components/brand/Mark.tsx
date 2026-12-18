@@ -34,7 +34,7 @@ export function Lockup({ size, className = "" }: { size?: number; className?: st
   return (
     <span className={`lockup-d ${className}`.trim()} style={size ? ({ "--mk": `${size}px` } as React.CSSProperties) : undefined}>
       <Mark size={size ?? 30} small={false} />
-      <span className="wm">empireo</span>
+      <span className="wm">Empireo</span>
     </span>
   );
 }

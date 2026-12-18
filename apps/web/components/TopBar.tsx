@@ -14,7 +14,7 @@ export async function TopBar() {
   const t = await getTranslations("TopBar");
   return (
     <header className="top">
-      <Link className="wordmark" href="/" aria-label="empireo">
+      <Link className="wordmark" href="/" aria-label="Empireo">
         <Lockup />
       </Link>
       <span className="spacer" />

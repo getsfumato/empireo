@@ -4,7 +4,7 @@
 .wrap { overflow-wrap: anywhere; }
 .chip.bad { color: var(--verdict-bad); background: var(--verdict-bad-bg); border-color: var(--verdict-bad-border); }
 .chip .sw { margin-right: 1px; }
-.stamp.warn .seal { color: var(--verdict-warn); border-color: var(--verdict-warn-border); }
+.stamp.warn .seal { color: var(--verdict-warn); background: var(--verdict-warn-bg); border-color: var(--verdict-warn-border); }
 .btn[disabled] { opacity: .4; cursor: default; }
 .btn.sq { width: 28px; padding: 0; justify-content: center; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }

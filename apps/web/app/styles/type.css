@@ -1,26 +1,27 @@
 .ui :is(.idline h1, .title, .lone h1) { font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); letter-spacing: var(--display-track); line-height: var(--display-leading); }
-.ui .title { font-size: 2.125rem; }
-.ui .blockhead .title { max-width: 24ch; font-size: 2.75rem; }
-.ui .lone h1 { font-size: 3rem; }
+.ui .title { font-size: 1.625rem; }
+.ui .blockhead .title { max-width: 30ch; font-size: 2rem; }
+.ui .lone h1 { font-size: 2rem; }
 @media (min-width: 768px) {
-  .ui.ui .idline h1 { font-size: 2.125rem; }
+  .ui.ui .idline h1 { font-size: 1.375rem; }
 }
 @media (max-width: 767px) {
-  .ui.ui .title { font-size: 1.8125rem; }
-  .ui.ui .blockhead .title { font-size: 2.125rem; }
-  .ui.ui .lone h1 { font-size: 2.25rem; }
-  .ui.app.app .idline h1 { font-size: 2rem; }
-  .ui.app.app .brainhead.compact .idline h1 { font-size: 1.75rem; }
+  .ui.ui .title { font-size: 1.4375rem; }
+  .ui.ui .blockhead .title { font-size: 1.625rem; }
+  .ui.ui .lone h1 { font-size: 1.6875rem; }
+  .ui.app.app .idline h1 { font-size: 1.25rem; }
+  .ui.app.app .brainhead.compact .idline h1 { font-size: 1.125rem; }
 }
 .ui :is(.rtitle, .pname, .sourceview h3) { font-family: var(--font-display); font-weight: var(--heading-weight); font-stretch: var(--heading-stretch); letter-spacing: var(--heading-track); line-height: var(--heading-leading); }
-.ui .rtitle { font-size: 1.5rem; }
-.ui .pname { font-size: 1.4375rem; }
-.ui .sourceview h3 { font-size: 1.3125rem; }
+.ui .rtitle { font-size: 1.1875rem; }
+.ui .pname { font-size: 1.125rem; }
+.ui .sourceview h3 { font-size: 1.125rem; }
 @media (max-width: 767px) {
-  .ui.ui .rtitle { font-size: 1.3125rem; }
+  .ui.ui .rtitle { font-size: 1.125rem; }
 }
-.ui :is(section > h2:not(.title), .rail h2, .activity h2, .stamp .k, .tbl th, .rtype) { font-size: var(--label-size); font-weight: var(--label-weight); font-stretch: var(--label-stretch); letter-spacing: var(--label-track); text-transform: uppercase; }
-.ui .stamp .seal { font-size: 0.7812rem; font-weight: var(--label-weight); font-stretch: var(--label-stretch); letter-spacing: .08em; text-transform: uppercase; }
+.ui :is(section > h2:not(.title), .rail h2, .activity h2, .stamp .k, .tbl th, .rtype) { font-size: var(--label-size); font-weight: var(--label-weight); font-stretch: var(--label-stretch); letter-spacing: var(--label-track); color: var(--muted-foreground); }
+.ui :is(section > h2:not(.title), .rail h2, .activity h2, .tbl th, .rtype)::first-letter { text-transform: uppercase; }
+.ui .stamp .seal { font-size: 0.7812rem; font-weight: var(--label-weight); }
 .ui .read.big { font-size: 1.2188rem; }
 .ui .sourceview { font-size: 0.9688rem; line-height: 1.55; }
 .ui.app .rail .read { font-size: 0.9688rem; }

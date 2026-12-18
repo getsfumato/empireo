@@ -13,7 +13,7 @@
 .btn.danger { color: var(--destructive); background: none; border-color: var(--destructive-border); }
 .btn.danger:is(:hover) { background: var(--destructive-bg); border-color: var(--destructive-border); }
 .btn.danger:is(:active) { background: var(--dried); }
-.btn.link { height: auto; padding: 0; font-weight: 400; color: var(--link); background: none; border: 0; border-radius: var(--radius-sm); }
+.btn.link { height: auto; padding: 0; font-weight: 400; color: var(--link); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; background: none; border: 0; border-radius: var(--radius-sm); }
 .btn.link:is(:hover) { background: none; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .btn.link:is(:active) { background: none; transform: none; color: var(--vermilion-pale); }
 .btn:is([disabled], [aria-disabled="true"]) { opacity: .45; pointer-events: none; }
@@ -70,7 +70,7 @@ a.chip:is(:hover) { color: var(--foreground); text-decoration: none; border-colo
 .menu :is([role="menuitem"], [role="option"]) { white-space: nowrap; }
 .menu .end { margin-left: auto; padding-left: 16px; font: 400 0.75rem/1 var(--font-mono); color: var(--muted-foreground); }
 .menu hr { margin: 4px -5px; border: 0; border-top: 1px solid var(--border); }
-.menu .group { padding: 8px 9px 4px; font-size: 0.7188rem; font-weight: 600; font-stretch: 88%; letter-spacing: .09em; text-transform: uppercase; color: var(--muted-foreground); }
+.menu .group { padding: 8px 9px 4px; font-size: 0.7812rem; font-weight: 500; color: var(--muted-foreground); }
 .menu .danger { color: var(--destructive); }
 .menu .danger:is(:hover, [data-active]) { color: var(--destructive); background: var(--destructive-bg); }
 .menu [aria-disabled="true"] { opacity: .45; pointer-events: none; }
@@ -83,7 +83,7 @@ a.chip:is(:hover) { color: var(--foreground); text-decoration: none; border-colo
 .tip kbd { color: var(--border); border-color: var(--foreground-veiled); }
 .scrim { display: grid; place-items: center; background: var(--overlay); }
 .dialog { display: grid; gap: 14px; width: min(480px, 100%); padding: 24px; background: var(--popover); border: 1px solid var(--border-strong); border-radius: var(--radius-2xl); box-shadow: var(--shadow-dialog); }
-.dialog h3 { margin: 0; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; font-stretch: 76%; line-height: 1.12; }
+.dialog h3 { margin: 0; font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; letter-spacing: -.012em; line-height: 1.25; }
 .dialog p { font-size: 0.9375rem; color: var(--foreground-veiled); }
 .dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 @media (max-width: 767px) {
@@ -113,7 +113,7 @@ a.chip:is(:hover) { color: var(--foreground); text-decoration: none; border-colo
 @media (max-width: 767px) {
   .ui.ui .command { width: auto; }
 }
-.stamp.bad .seal { color: var(--verdict-bad); border-color: var(--verdict-bad-border); }
+.stamp.bad .seal { color: var(--verdict-bad); background: var(--verdict-bad-bg); border-color: var(--verdict-bad-border); }
 .stamp.none .seal { color: var(--muted-foreground); border-color: var(--border-strong); border-style: dashed; }
 .digest.copy { display: inline-flex; font: inherit; font-family: var(--font-mono); color: inherit; background: none; border: 0; align-items: center; gap: 6px; padding: 2px 4px 2px 6px; margin: -2px -4px -2px -6px; border-radius: var(--radius-sm); cursor: pointer; transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out); }
 .digest.copy .ic { opacity: 0; transition: opacity var(--dur) var(--ease-out); }

@@ -120,7 +120,7 @@ export function OnboardingForm({ suggested, registryHost }: { suggested: string;
         >
           <dl>
             <dt>{t("subject")}</dt>
-            <dd className="mono wrap">empireo.sh/{handle}</dd>
+            <dd className="mono wrap">empireo.studio/{handle}</dd>
             <dt>{t("namespace")}</dt>
             <dd className="mono wrap">
               {registryHost}/{handle}

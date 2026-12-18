@@ -9,29 +9,86 @@
     "skip": "Saltar al contenido"
   },
   "Landing": {
-    "lede": "Lo que sabés, listo para compartir.",
+    "title": "Alojá tu conocimiento.",
+    "lede": "Empireo es brain as a service. Alojá tus brains, el runtime que responde con ellos, o las dos cosas. Tu equipo y tus agentes reciben el mismo conocimiento: firmado, y con la evidencia detrás de cada dato.",
     "signIn": "Iniciar sesión",
     "signUp": "Crear una cuenta",
-    "title": "Brain as a service.",
-    "beats": {
-      "gather": {
-        "title": "Juntalo.",
-        "say": "Tus apuntes, tus documentos y tus fuentes, en un brain.",
+    "demo": {
+      "caption": "Un ejemplo inventado: el manual de un equipo de soporte.",
+      "public": "público",
+      "snapshots": "{count} snapshots",
+      "blocks": "{count} bloques",
+      "integrity": "Integrity",
+      "intact": "íntegro",
+      "integrityWhy": "Cada bloque coincide con el hash de su id y cada módulo recalcula su Merkle root.",
+      "authenticity": "Authenticity",
+      "authenticityWhy": "Firmado sobre el head por una clave que el trust root autoriza.",
+      "modules": {
+        "canonical": "Lo observado: las fuentes, byte a byte.",
+        "episodic": "Lo que ocurrió, en contexto.",
+        "semantic": "Lo consolidado: conceptos, hechos, relaciones.",
+        "procedural": "Cómo se hace una tarea, paso a paso.",
+        "provenance": "De dónde salió cada bloque."
+      },
+      "cites": "Cita",
+      "signedBy": "publicado por",
+      "derived": "derivado de",
+      "tabs": {
+        "label": "Brain de ejemplo",
+        "brain": "Brain",
+        "history": "Historial",
+        "block": "Un bloque"
+      },
+      "historyNote": "Cada push agrega un snapshot a la historia. Un push sin firma se acepta, y se muestra como unsigned.",
+      "blockNote": "Un agente recibe el bloque, la fuente que cita y quién lo publicó, no un resumen.",
+      "statement": "Un reembolso pedido más de 30 días después de la compra necesita la aprobación de un líder de equipo."
+    },
+    "ways": {
+      "title": "Tres formas de alojar",
+      "lede": "Un brain es el conocimiento; un runtime es lo que recibe conocimiento nuevo y responde con él. Vos elegís cuál de los dos te guarda Empireo.",
+      "brainsLabel": "Brains",
+      "runtimeLabel": "Runtime",
+      "yoursBrains": "tu bóveda",
+      "yoursRuntime": "tu máquina",
+      "all": {
+        "title": "Empireo aloja todo",
+        "say": "Tus brains viven en Empireo, y el runtime también. Enviás conocimiento y lo consultás por la red, sin correr nada vos.",
         "alt": "Una mujer mira hacia abajo con el ceño fruncido, grabada en líneas"
       },
-      "share": {
-        "title": "Compartilo.",
-        "say": "Con una persona, con tu equipo o con todos. Vos elegís.",
+      "brains": {
+        "title": "Empireo aloja tus brains",
+        "say": "Tus brains viven en Empireo y vos corrés el runtime en tu máquina. Baja los brains que necesita y responde ahí.",
         "alt": "Un rostro que grita sobre un escudo redondo, grabado en líneas"
       },
-      "check": {
-        "title": "Comprobalo.",
-        "say": "Cada dato muestra de dónde salió.",
+      "runtime": {
+        "title": "Empireo corre tu runtime",
+        "say": "Tus brains se quedan en tu propia bóveda. Le das acceso a Empireo, y Empireo corre un runtime de Boltzmann sobre ellos.",
         "alt": "Una mano guía a otra hasta tocar una herida, grabadas en líneas"
       }
     },
-    "close": "Publicá tu primer brain.",
-    "baas": "BaaS · Brain as a service",
+    "pricing": {
+      "nav": "Precios",
+      "see": "Ver precios",
+      "title": "Precios",
+      "lede": "Un precio para cada forma de alojar. Los montos todavía no están definidos.",
+      "price": "US$ —",
+      "per": "por mes",
+      "pending": "Precio a definir",
+      "all": {
+        "brains": "Empireo guarda tus brains",
+        "runtime": "Empireo corre el runtime: enviás y consultás por la red"
+      },
+      "brains": {
+        "brains": "Empireo guarda tus brains",
+        "runtime": "Vos corrés el runtime en tu máquina"
+      },
+      "runtime": {
+        "brains": "Tus brains se quedan en tu bóveda",
+        "runtime": "Empireo corre un runtime de Boltzmann sobre ellos"
+      }
+    },
+    "close": "Alojá tu primer brain.",
+    "baas": "Brain as a service",
     "credits": "Láminas: Gustave Doré, 1868, y grabados a partir de Caravaggio. Dominio público."
   },
   "Onboarding": {
@@ -282,7 +339,7 @@
     },
     "actorsUnvouched": "El head nombra a {actors} como autor, pero ninguna clave firmante respalda ese nombre.",
     "digest": "Digest",
-    "claimedHint": "Una clave figura como claimed hasta que un usuario de empireo la registra. Si es tuya, sumala en <keys>Configuración › Claves SSH</keys> y se va a leer como tu handle.",
+    "claimedHint": "Una clave figura como claimed hasta que un usuario de Empireo la registra. Si es tuya, sumala en <keys>Configuración › Claves SSH</keys> y se va a leer como tu handle.",
     "loading": "Leyendo el brain…",
     "state": {
       "authorized": "autorizado",
@@ -340,7 +397,7 @@
     "failed": "No funcionó.",
     "publish": "Publicar desde la CLI",
     "publishHint": "Iniciá sesión una vez con un token de acceso y hacé push. La página se actualiza cuando el registry reporta el push.",
-    "publishExternal": "Este brain vive en {host}. Los pushes siguen yendo ahí con tu propia CLI; empireo solo lee. Releé el registry después de un push: ese registry no le avisa a empireo.",
+    "publishExternal": "Este brain vive en {host}. Los pushes siguen yendo ahí con tu propia CLI; Empireo solo lee. Releé el registry después de un push: ese registry no le avisa a Empireo.",
     "publicNote": "cualquiera puede hacer pull",
     "privateNote": "miembros del proyecto",
     "syncedTitle": "Índice actualizado",
@@ -455,7 +512,7 @@
   },
   "LinkBrain": {
     "title": "Linkear un brain externo",
-    "lede": "Un brain ya publicado en Docker Hub o GHCR. empireo lo lee ahí; tus pushes siguen yendo ahí.",
+    "lede": "Un brain ya publicado en Docker Hub o GHCR. Empireo lo lee ahí; tus pushes siguen yendo ahí.",
     "repository": "Repositorio",
     "slug": "Slug",
     "visibility": "Visibilidad",
@@ -473,7 +530,7 @@
   },
   "Proposals": {
     "title": "Proposals",
-    "lede": "Un proposal ofrece un snapshot publicado en otro lado: empireo lo trae junto a la historia de este brain, planifica la reconciliación y juzga cada bloque entrante. El merge se hace en la CLI del maintainer; el proposal se cierra solo cuando el head contiene el snapshot ofrecido.",
+    "lede": "Un proposal ofrece un snapshot publicado en otro lado: Empireo lo trae junto a la historia de este brain, planifica la reconciliación y juzga cada bloque entrante. El merge se hace en la CLI del maintainer; el proposal se cierra solo cuando el head contiene el snapshot ofrecido.",
     "noneOpen": "No hay proposals abiertos.",
     "finished": "Terminados",
     "blocksOffered": "bloques ofrecidos",
@@ -519,7 +576,7 @@
     "yes": "sí",
     "no": "no",
     "mergeCli": "Merge desde la CLI",
-    "mergeText": "empireo nunca firma por vos. Fetch, plan, merge y push desde tu máquina; esta página se cierra sola cuando el head contiene el snapshot ofrecido.",
+    "mergeText": "Empireo nunca firma por vos. Fetch, plan, merge y push desde tu máquina; esta página se cierra sola cuando el head contiene el snapshot ofrecido.",
     "offered": "Snapshot ofrecido",
     "ancestor": "ancestro común",
     "noop": "nada que traer: el head ya lo tiene",
@@ -538,7 +595,7 @@
     "strategyCol": "strategy",
     "parentsCol": "parents",
     "branch": "branch",
-    "sourcePlaceholder": "empireo.sh/vos/proyecto-brain",
+    "sourcePlaceholder": "empireo.studio/vos/proyecto-brain",
     "loading": "Cargando",
     "opening": "Abriendo…",
     "replanning": "Planificando…",
@@ -556,12 +613,12 @@
     },
     "claimed": {
       "term": "claimed",
-      "phrase": "Una clave se lee claimed cuando está en el trust root y ningún usuario de empireo la registró. Si es tuya, registrala en Configuración › Claves SSH y pasa a leerse como tu handle."
+      "phrase": "Una clave se lee claimed cuando está en el trust root y ningún usuario de Empireo la registró. Si es tuya, registrala en Configuración › Claves SSH y pasa a leerse como tu handle."
     }
   },
   "AppError": {
     "title": "No se pudo leer esta página",
-    "body": "empireo no pudo terminar de leer esta página. No se cambió nada. Probá de nuevo en un momento.",
+    "body": "Empireo no pudo terminar de leer esta página. No se cambió nada. Probá de nuevo en un momento.",
     "retry": "Reintentar",
     "projects": "Tus proyectos"
   },
@@ -573,14 +630,14 @@
   },
   "BrainError": {
     "title": "No se pudo leer este brain",
-    "body": "El registry o la API de empireo fallaron al leerlo. No se cambió nada; el brain sigue como se publicó. Probá de nuevo en un momento.",
+    "body": "El registry o la API de Empireo fallaron al leerlo. No se cambió nada; el brain sigue como se publicó. Probá de nuevo en un momento.",
     "ref": "Referencia {digest}",
     "retry": "Reintentar",
     "projects": "Tus proyectos"
   },
   "Command": {
     "title": "Buscar",
-    "trigger": "Buscar en empireo",
+    "trigger": "Buscar en Empireo",
     "placeholder": "Buscar brains o acciones",
     "none": "Nada coincide.",
     "brains": "Brains",

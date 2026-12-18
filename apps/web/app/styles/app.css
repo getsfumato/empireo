@@ -34,7 +34,7 @@ body.ui { min-height: 100dvh; }
 .search.asbutton { cursor: pointer; text-align: left; font: inherit; }
 .search.asbutton span { flex: 1; color: var(--muted-foreground); }
 .search.asbutton:hover { border-color: var(--border-strong); }
-.command [cmdk-group-heading] { padding: 8px 9px 4px; font-size: 0.7188rem; font-weight: 600; font-stretch: 88%; letter-spacing: .09em; text-transform: uppercase; color: var(--muted-foreground); }
+.command [cmdk-group-heading] { padding: 8px 9px 4px; font-size: 0.7812rem; font-weight: 500; color: var(--muted-foreground); }
 .command [cmdk-list] { max-height: min(52vh, 420px); overflow-y: auto; }
 .command .none { padding: 18px 9px; color: var(--muted-foreground); }
 
@@ -88,10 +88,11 @@ body.ui { min-height: 100dvh; }
 .app .headbar .who { flex-wrap: wrap; row-gap: 4px; }
 .app .headbar .count { white-space: nowrap; }
 .app .headbar .facts { min-width: 0; }
-.headbar .who .facts a { color: var(--link); }
+.headbar .who .facts a { color: var(--link); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .remedy { display: grid; gap: 10px; padding: 14px 16px; font-size: 0.875rem; color: var(--foreground-veiled); background: var(--card); border: 1px solid var(--verdict-warn-border); border-radius: var(--radius-lg); }
 .note { font-size: 0.8438rem; color: var(--muted-foreground); }
-.note a, .remedy a, .read a { color: var(--link); }
+.note a, .remedy a, .read a { color: var(--link); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+:is(.note, .remedy, .read) a:hover { text-decoration-color: currentColor; }
 .box .scroll { overflow-x: auto; }
 .rail .keywho { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .rail .keywho .subject { color: var(--foreground-veiled); overflow-wrap: anywhere; }

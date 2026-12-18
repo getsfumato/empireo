@@ -92,7 +92,7 @@ export async function startShade(plate: HTMLElement, signal: AbortSignal): Promi
   canvas.height = height;
   gl.useProgram(program);
   const palette = getComputedStyle(plate);
-  for (const [name, token] of Object.entries({ PAPER: "--lit", WARM: "--vermilion-pale", EMBER: "--vermilion-lit" })) {
+  for (const [name, token] of Object.entries({ PAPER: "--ink", WARM: "--vermilion-pale", EMBER: "--vermilion-lit" })) {
     const hex = palette.getPropertyValue(token).trim();
     if (!/^#[0-9a-f]{6}$/i.test(hex)) return null;
     const rgb = Number.parseInt(hex.slice(1), 16);

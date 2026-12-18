@@ -74,7 +74,7 @@ describe("onboarding", () => {
     expect(input.value).toBe("a_b");
     fireEvent.click(screen.getByRole("button", { name: "submit" }));
     expect(api).not.toHaveBeenCalled();
-    expect(within(screen.getByRole("dialog")).getByText("empireo.sh/a_b")).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).getByText("empireo.studio/a_b")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "back" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "a..b" } });
@@ -98,7 +98,7 @@ describe("onboarding", () => {
     expect(api).not.toHaveBeenCalled();
     // the confirmation is a dialog over the form: it names what the handle becomes and takes the focus
     const dialog = screen.getByRole("dialog", { name: "confirmTitle" });
-    expect(within(dialog).getByText("empireo.sh/ada")).toBeTruthy();
+    expect(within(dialog).getByText("empireo.studio/ada")).toBeTruthy();
     expect(within(dialog).getByText("localhost:5050/ada")).toBeTruthy();
     expect(within(dialog).getByText("namespace")).toBeTruthy();
     expect(within(dialog).getByText("subject")).toBeTruthy();

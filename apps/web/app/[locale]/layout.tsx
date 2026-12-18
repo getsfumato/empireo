@@ -3,7 +3,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Archivo, Chivo_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 
 import { CopyStatus } from "@/components/CopyStatus";
@@ -14,14 +14,14 @@ import { clerkAppearance } from "@/lib/clerk-appearance";
 
 import "../globals.css";
 
-// One family in three voices (display, text, label): the width axis is what tells them apart, so it has to travel.
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], style: ["normal", "italic"], variable: "--font-archivo", display: "swap" });
-const mono = Chivo_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-chivo-mono", display: "swap" });
+// One plain sans for everything and its mono for commands, digests and counts.
+const sans = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono", display: "swap" });
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const t = await getTranslations({ locale: (await params).locale, namespace: "Landing" });
   return {
-  title: { default: "empireo", template: "%s · empireo" },
+  title: { default: "Empireo", template: "%s · Empireo" },
   description: t("title"),
   openGraph: { images: ["/brand/og-image.svg"] },
   };
@@ -39,7 +39,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} className={`${archivo.variable} ${mono.variable}`}>
+    <html lang={locale} className={`${sans.variable} ${mono.variable}`}>
       <body className="ui">
         <ClerkProvider
           appearance={clerkAppearance}

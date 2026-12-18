@@ -43,7 +43,7 @@ export function LonePage({
   return (
     <div className="ui app">
       <header className="top">
-        <Link className="wordmark" href="/" aria-label="empireo">
+        <Link className="wordmark" href="/" aria-label="Empireo">
           <Lockup />
         </Link>
         <span className="spacer" />

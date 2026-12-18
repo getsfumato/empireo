@@ -17,7 +17,7 @@ export default async function SignInPage({ params }: PageProps<"/[locale]/sign-i
     <div className="ui site signin">
       <div className="side">
         <LangSwitch />
-        <Link className="wordmark" href="/" aria-label="empireo">
+        <Link className="wordmark" href="/" aria-label="Empireo">
           <Lockup />
         </Link>
         <div className="art">
