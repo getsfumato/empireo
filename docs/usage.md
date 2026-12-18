@@ -67,6 +67,7 @@ anywhere to search.
 ## 4. Decide who reads it
 
 Under the brain's Settings (owners and maintainers only):
+Only the owner can change visibility. Private pulls require a member with registry:read or registry:write on their device token.
 
 - **Visibility.** Public brains are readable by anyone, on the web and with `vitruvio dist pull`. Private brains
   are readable by project members only; the change takes effect on the next registry token, so an anonymous pull

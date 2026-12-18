@@ -6,7 +6,6 @@ on a cached install; index, install, and proposal planning run in a separate wor
 ## Prerequisites
 
 - Python 3.11 and [uv](https://docs.astral.sh/uv/)
-- A checkout of [vitruvio](https://github.com/getsfumato/vitruvio) at `../vitruvio` (the API depends on it as a path)
 - Postgres 16 and Redis 7 (`docker compose -f infra/compose.yaml up -d`)
 
 ## Setup
@@ -14,7 +13,7 @@ on a cached install; index, install, and proposal planning run in a separate wor
 From the repository root:
 
 ```console
-uv sync
+uv sync --locked --all-packages
 infra/scripts/gen-dev-keys.sh
 uv run --project apps/api alembic -c apps/api/alembic.ini upgrade head
 ```
@@ -47,7 +46,7 @@ Postgres must be up. The job tests also need Redis on `localhost:6379` and use d
 
 `GET /b/{owner}/{project}/{brain}/history` takes `limit` (default 100, maximum 200) and `offset` (default 0,
 maximum 100000). A `limit` above 200 is 422, not a shorter page. An `offset` past the head's `history_count` is an
-empty list, and the runtime is not called. The index orders by `created_at` descending and then by digest.
+empty list, and the reader is not called. The index orders by `created_at` descending and then by digest.
 
 `GET /b/{owner}/{project}/{brain}/content/{digest}` requires `sha256:` and 64 hex digits. It inlines only
 `application/pdf`, `image/png`, `image/jpeg`, `image/gif`, `image/webp`, and `text/plain` or `text/markdown` (sent
@@ -55,3 +54,56 @@ as `text/plain; charset=utf-8`, up to 512 KiB). `text/html` and `image/svg+xml` 
 lowercased and its parameters are stripped before that decision.
 
 Routes, the data model, and why the process is split this way are in the FastAPI docs, `docs/`, and `adr/`.
+
+Set EMPIREO_TEST_REDIS_URL to select a disposable Redis database for job tests (default redis://localhost:6379/15).
+
+## Optional hosted search
+
+Leave EMPIREO_PINNED_SEARCH_URL and EMPIREO_RUNTIME_TOKEN unset for standalone use.
+Only enable search with a trusted HTTPS /v1/search endpoint that enforces
+brain.expected_manifest_digest before execution. The gateway requires the registry
+signing key, sends a scoped pull token and checks the result digest. External brains
+and disabled deployments return 503 for search. See ADR 0013 for the migration gates.
+The platform uses the published PyBoltzmann 0.14.0 wheel for protocol reads.
+Use the workspace lock for both the API and worker.
+
+## Draft ingestion and runtime access
+
+Run the Alembic migration even on standalone deployments. The runtime routes are
+under the configured API prefix. They accept a Clerk session and a platform
+reference with `owner`, `project`, `brain` and optional `tag`.
+
+- POST `/runtime/v1/search` accepts the same search parameters as the brain search route.
+- POST `/runtime/v1/ingestions` accepts `source_id` (UUID) and `media_type`
+  (text/plain, text/markdown or application/pdf). It returns 202 and a platform
+  job ID. Only owners and maintainers can submit drafts.
+- GET `/runtime/v1/ingestions/{job_id}` checks the submitter, current write access
+  and pinned tag again. It exposes job status only. A moved tag returns 409.
+
+Keep EMPIREO_PINNED_DRAFT_URL unset until the private service supports the
+manifest precondition both on submission and worker execution, and can
+produce unsigned drafts in isolation. The existing publisher that requires
+signing keys or push access is incompatible. The configured URL must be an
+HTTPS ingestion endpoint accepting the service bearer. The API grants only
+repository-scoped pull access and never delegates signing.
+
+A trusted staging process must place the input in
+`s3://<EMPIREO_DRAFT_SOURCE_BUCKET>/drafts/<user UUID hex>/<source UUID hex>`.
+Both UUIDs use lowercase hexadecimal without hyphens. The worker needs read
+access to the staging bucket. The API accepts neither arbitrary URLs nor
+runtime settings. Source upload and draft publication are separate operations.
+
+### Recovering draft submissions
+
+Keep `EMPIREO_DRAFT_IDEMPOTENCY_ENABLED=false` until the private endpoint
+atomically deduplicates `Idempotency-Key` across workers and restarts and
+returns the same job UUID on replay. It must retain keys throughout the retry
+window, reject reuse with a different payload and never enqueue a second job.
+Keep staged source bytes immutable. Each user, brain, source UUID and requested
+tag identifies one submission. Use a new source UUID for a new ingestion.
+
+The API commits a reservation before sending a request. If the response or the
+final database write is lost, the error includes the platform job ID. A pending
+job can be reconciled by repeating the original POST with identical parameters.
+A changed manifest or payload returns 409. Downgrading the reservation migration
+requires reconciling any outstanding reservations first.

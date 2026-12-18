@@ -6,13 +6,13 @@ snapshot history, trust root and signatures with the two verdicts the protocol i
 authenticity, never one badge), knowledge pull requests, public and private brains, and SSH keys tied to the
 people who sign.
 
-The engine is [vitruvio](https://vitruvio.sh); empireo adds the people, the registry and the web.
+PyBoltzmann supplies protocol reads. Hosted knowledge search uses an optional HTTP service.
 
 ## Layout
 
 ```
 apps/web    Next.js 16, i18n en/es, Tailwind v4 + shadcn/ui on the tokens from DESIGN.md
-apps/api    FastAPI: Clerk-verified sessions, registry token server, brain reader over vitruvio.runtime, jobs
+apps/api    FastAPI: Clerk-verified sessions, registry token server, brain reader over PyBoltzmann, jobs
 infra       compose stack: postgres, redis, OCI registry (CNCF distribution, token auth delegated to the API)
 design      mocks (phase 2) and fixtures captured from a real brain
 docs        usage.md (the whole loop), der.md (data model)
@@ -21,11 +21,11 @@ adr         decision records
 
 ## Develop
 
-Requirements: Node 22, `uv`, Docker, a checkout of `vitruvio` beside this repository (`../vitruvio`).
+Requirements: Node 22, `uv`, Docker and Git.
 
 ```console
 npm install                      # web workspace + husky hooks
-uv sync                          # api, with vitruvio from ../vitruvio
+uv sync --locked --all-packages
 infra/scripts/gen-dev-keys.sh    # registry token key + jwks (never committed)
 docker compose -f infra/compose.yaml up -d
 uv run --project apps/api alembic -c apps/api/alembic.ini upgrade head   # the schema
@@ -82,7 +82,7 @@ MIT.
 
 ## Local application stack
 
-From this checkout, with the sibling vitruvio checkout present and development
+From this checkout, with development
 registry keys generated as above, run
 
 ```sh
@@ -116,56 +116,3 @@ To exercise an unreleased SDK, append `-f infra/compose.sdk.yaml` before
 `up`. The API mounts the sibling pyboltzmann source read-only. Override
 `PYBOLTZMANN_SRC` with an absolute path to its src directory if needed.
 Omit the overlay and recreate the API to restore the locked release.
-
-### Resume the MVP on another machine
-
-For the unreleased integration, start in an empty working directory with GitHub CLI
-authenticated. After merging a PR, clone its default branch instead of checking it out.
-
-```sh
-gh repo clone gaussia-labs/pyboltzmann gaussia/pyboltzmann
-gh repo clone getsfumato/vitruvio sfumato/vitruvio
-gh repo clone getsfumato/empireo sfumato/empireo
-(cd gaussia/pyboltzmann && gh pr checkout 71)
-(cd sfumato/vitruvio && gh pr checkout 139 && uv sync --all-packages)
-cd sfumato/empireo
-git switch feat/mvp-foundations
-infra/scripts/gen-dev-keys.sh
-```
-
-Configure the development environment files as described above before starting.
-Use the public Clerk device client ID. Keep private keys and credentials outside Git.
-The SDK overlay below assumes this directory layout.
-
-```sh
-docker compose -f infra/compose.yaml -f infra/compose.app.yaml -f infra/compose.sdk.yaml up --build -d
-curl -f http://localhost:8000/health/live
-# Sign in at http://localhost:3000 and choose a handle before continuing.
-../vitruvio/.venv/bin/vitruvio empireo login --host localhost:3000
-../vitruvio/.venv/bin/vitruvio empireo whoami --host localhost:3000
-```
-
-Each machine has its own Postgres database, registry and private media volumes.
-A new checkout starts empty. Recreate projects and publish from a trusted local
-brain copy, or restore a consistent backup of the original volumes and keys.
-Sign in again rather than transferring a CLI credential.
-
-Release pyboltzmann first, then refresh the Vitruvio SDK pin and lockfile before
-releasing Vitruvio. Finally update the API SDK pin, lockfile and CI wheel version
-and checksum in Empireo. Recheck the private push, installation and media search
-without the SDK overlay. Vitruvio 0.32.1 returns ordinary search hits without
-media enrichment. The API signals that case with `media_unavailable`.
-
-### Run the published packages
-
-Use the following stack for a release smoke test, without any sibling source checkouts.
-The API and jobs images verify the same Vitruvio release digest as CI.
-Update `infra/runtime.env` together with the API SDK pin when a compatible bundle is published.
-
-```sh
-docker compose -f infra/compose.yaml -f infra/compose.app.yaml -f infra/compose.released.yaml up --build -d
-```
-
-Keep this overlay separate from the local SDK overlay. Supply the development keys
-and environment files described above. The lockfile tracks the editable workspace.
-The release build resolves the published wheel metadata with local sources disabled.

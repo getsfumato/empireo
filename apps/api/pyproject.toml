@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "empireo-api"
 version = "0.1.0"
-description = "empireo API: sessions verified against Clerk, the registry token server, and a brain reader over vitruvio"
+description = "empireo API: sessions verified against Clerk, the registry token server, and a brain reader over PyBoltzmann"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
@@ -23,10 +23,7 @@ dependencies = [
     "pyjwt[crypto]>=2.8.0",
     "cryptography>=42.0.0",
     "svix>=1.0.0",
-    "tomli-w>=1.0.0",
-    # The engine. vitruvio is resolved from ../vitruvio in development (see the root pyproject's [tool.uv.sources]).
-    "vitruvio-runtime",
-    "pyboltzmann[oci,authenticity]==0.11.0",
+    "pyboltzmann[oci,authenticity]==0.14.0",
     "boto3>=1.45.0",
 ]
 

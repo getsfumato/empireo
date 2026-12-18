@@ -1,5 +1,7 @@
 # Architecture
 
+> For the proposed separation of structural reads and knowledge execution, see [ADR-0013](adr/0013-runtime-boundary.md). This page describes the current deployment.
+
 empireo is three processes and a registry.
 
 ```
@@ -148,3 +150,5 @@ open → planning → planned | blocked | failed → merged | closed.
 | offered snapshot + `reconcile plan` | knowledge pull request (reviewed here, merged with the CLI) |
 
 See `docs/der.md` for the data model and `adr/` for the decisions.
+
+See ADR-0012 for per-request expiry checks, API availability and scoped hosted token refresh.

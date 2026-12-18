@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   web:
@@ -50,27 +51,52 @@ jobs:
           --health-retries 10
     env:
       EMPIREO_TEST_DATABASE_URL: postgresql+asyncpg://empireo:empireo@localhost:5432/empireo_test
-      UV_NO_SOURCES: "1"
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.11"
-      - name: Install the pinned vitruvio wheel bundle
+      - name: Sync standalone platform
         run: |
-          mkdir wheels
-          sh infra/scripts/released-runtime.sh
-          echo "UV_FIND_LINKS=${PWD}/wheels" >> "$GITHUB_ENV"
-      - name: Sync
-        run: |
-          python infra/scripts/check_runtime_pins.py
-          uv sync --all-packages --all-groups
+          uv sync --locked --all-packages --all-groups
           uv pip check
-          uv run python infra/scripts/check_runtime_pins.py --installed
-      - name: Round-trip a synthetic release artifact
-        run: uv run python infra/scripts/check_released.py
+          uv run python infra/scripts/check_runtime_pins.py
+          uv run python apps/api/spikes/structural_reader.py
+          uv run python infra/scripts/check_platform.py
       - name: Ruff
         # apps/api is clean. design/brand and design/mocks are generators and are not part of this gate.
         run: uv run ruff check apps/api
       - name: Pytest
         run: uv run pytest apps/api
+      - name: Verify strict registry expiry over three minutes
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          EMPIREO_LONG_TRANSFER: "1"
+          EMPIREO_TEST_DATABASE_URL: postgresql+asyncpg://empireo:empireo@localhost:5432/empireo_test
+        run: |
+          mkdir wheels
+          sh infra/scripts/released-runtime.sh
+          uv venv .client
+          uv pip install --python .client/bin/python --find-links wheels wheels/*.whl
+          export VITRUVIO_TEST_PYTHON="$PWD/.client/bin/python"
+          uv run pytest apps/api/tests/test_registry_transfer.py
+
+  client-compatibility:
+    runs-on: ubuntu-latest
+    services:
+      registry:
+        image: registry:3
+        ports:
+          - 15987:5000
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.11"
+      - name: Round-trip the released client in isolation
+        run: |
+          mkdir wheels
+          sh infra/scripts/released-runtime.sh
+          uv venv .client
+          uv pip install --python .client/bin/python --find-links wheels wheels/*.whl
+          .client/bin/python infra/scripts/check_released.py

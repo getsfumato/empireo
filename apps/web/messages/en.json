@@ -381,7 +381,7 @@
   },
   "BrainSettings": {
     "title": "Settings",
-    "lede": "Visibility decides who the registry lets pull; members of the project always can, and only its owner and maintainers can push.",
+    "lede": "Visibility decides who the registry lets pull; project members need registry:read or registry:write on their device token, and only its owner and maintainers can push.",
     "general": "General",
     "description": "Description",
     "visibility": "Visibility",

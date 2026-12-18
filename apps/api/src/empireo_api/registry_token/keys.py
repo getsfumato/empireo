@@ -80,5 +80,12 @@ def mint(
 
 
 def verify(token: str, key: SigningKey, *, issuer: str, audience: str) -> dict[str, Any]:
-    """What the registry does with the token, for tests."""
-    return jwt.decode(token, key.public_pem, algorithms=["EdDSA"], issuer=issuer, audience=audience)
+    """Verify a registry JWT without expiry leeway."""
+    return jwt.decode(
+        token,
+        key.public_pem,
+        algorithms=["EdDSA"],
+        issuer=issuer,
+        audience=audience,
+        options={"require": ["exp", "iat", "nbf", "access"], "strict_aud": True},
+    )

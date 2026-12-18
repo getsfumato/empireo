@@ -1,6 +1,6 @@
 """What a proposal would do to the target, computed on a workspace copy of the target's install.
 
-The runtime's fetch writes the offered history (and its signatures) into a layout and its plan reads both
+The SDK's fetch writes the offered history (and its signatures) into a layout and its plan reads both
 histories; neither touches the install other readers use, because each proposal gets its own copy. The plan,
 the offered snapshot's authenticity (stance OFFERED: an unlisted key is attributable, not an impersonation) and a
 summary the page can render are stored on the proposal. Nothing here merges: that is the maintainer's CLI.
@@ -26,7 +26,8 @@ from empireo_api.brains.clients import (
     hosted_access,
 )
 from empireo_api.brains.reader.cache import ensure_install, get_install
-from empireo_api.brains.reader.service import _remote_ops, open_service
+from empireo_api.brains.reader.sdk import Reader
+from empireo_api.brains.reader.service import open_service
 from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
 from empireo_api.db.base import utcnow
 from empireo_api.registry_token.keys import SigningKey
@@ -56,7 +57,7 @@ async def source_access(session: AsyncSession, repository: str, key: SigningKey 
 
 def _summarize(plan: dict[str, Any], auth: dict[str, Any], titles: dict[str, str]) -> dict[str, Any]:
     def count(value: Any) -> int:
-        # the runtime lists the block ids; the page wants how many
+        # the SDK lists the block ids; the page wants how many
         return len(value) if isinstance(value, list | tuple | set | dict) else int(value or 0)
 
     modules = {
@@ -128,18 +129,22 @@ def _plan_blocking(
             shutil.rmtree(workspace)
         shutil.copytree(install_path, workspace)
     service = open_service(workspace)
-    service.install_ops.remote = _remote_ops(service.session, source.client)
-    fetched = service.install_ops.fetch(source.display, tag=tag, reconcile=False)
-    theirs = str(fetched["digest"])
-    if service.reconcile_ops.contains(theirs):
+    brain = service.brain
+    fetched = asyncio.run(brain.fetch(source.client, source.repository, tag))
+    theirs = str(fetched.digest)
+    if fetched.digest in brain.reachable_history():
         return {"theirs": theirs, "contained": True}
-    plan = dict(service.reconcile_ops.plan(theirs))
-    auth = service.auth_status(snapshot=theirs, offered=True)
+    decision = brain.plan_reconcile(fetched.digest)
+    plan = decision.model_dump(mode="json")
+    plan["excluded"] = {k.value: list(map(str, v)) for k, v in decision.excluded.items()}
+    plan.update(theirs=theirs, is_clean=decision.is_clean, is_blocked=decision.is_blocked, is_noop=decision.is_noop)
+    offered = type(brain)(brain.store, actor=brain.actor, snapshot=fetched.snapshot, policy=brain.policy)
+    auth = service.auth_status(offered=fetched.digest, integrity=offered.verify())
     titles: dict[str, str] = {}
     for v in (plan.get("incoming") or {}).get("verdicts") or []:
         block = str(v.get("block"))
         try:
-            payload = service.resolve(block).get("payload") or {}
+            payload = Reader(offered).resolve(block)["payload"]
         except Exception:  # noqa: BLE001 - a title is a nicety
             continue
         for key in ("label", "title", "name", "statement", "record_type"):
@@ -203,9 +208,9 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
             _plan_blocking, workspace_for(proposal.id), Path(install.path), source, proposal.source_tag, refresh
         )
     except Exception as exc:  # noqa: BLE001 - recorded, never lost
-        log.exception("planning proposal %s failed", proposal.id)
+        log.warning("planning proposal %s failed (%s)", proposal.id, type(exc).__name__)
         proposal.state = "failed"
-        proposal.error = {"code": "plan_failed", "kind": type(exc).__name__, "message": str(exc)[:1000]}
+        proposal.error = {"code": "plan_failed", "kind": type(exc).__name__, "message": "Proposal planning failed"}
         await session.commit()
         return proposal
     proposal.source_snapshot_digest = outcome["theirs"]

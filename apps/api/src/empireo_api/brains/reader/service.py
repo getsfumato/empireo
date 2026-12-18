@@ -1,25 +1,24 @@
-"""A BrainService over a cached install, with the registry client injected per call.
-
-The runtime builds its registry client from the environment and, on first use, writes the credential into the
-Docker config: unacceptable in a process that reads brains for many users. `EmpireoRemoteOps` hands `InstallOps` a
-client this API authenticated itself (a token it minted for the hosted registry), exactly what the phase 1 spike
-proved. Everything else is the runtime's own: init, pull, verify, auth_status, blocks, resolve, catalog, search.
-"""
+"""Install immutable OCI layouts and inspect them through the protocol SDK."""
 
 from __future__ import annotations
 
-import contextlib
+import asyncio
 import hashlib
 import json
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
-import tomli_w
+from boltzmann.blocks.provenance import Actor
+from boltzmann.brain import Brain
+from boltzmann.distribution.registry import RegistryReferrers
 
 from empireo_api.brains.clients import RegistryAccess
 from empireo_api.settings import settings
+
+from .sdk import Reader
 
 READER_ACTOR = {"id": "empireo/reader", "kind": "service"}
 REF_NAME_ANNOTATION = "org.opencontainers.image.ref.name"
@@ -36,48 +35,11 @@ def install_root(repository: str, manifest_digest: str) -> Path:
     return settings.cache_dir / hashlib.sha256(repository.encode()).hexdigest()[:16] / digest_hex
 
 
-def make_service(root: Path, repository: str, tag: str, *, insecure: bool) -> Any:
-    """Port of vitruvio.server.brain.make_service: a disposable project around one install."""
-    from vitruvio.kernel import load_project, resolve
-    from vitruvio.runtime import BrainService
-
-    root.mkdir(parents=True, exist_ok=True)
+def open_service(root: Path) -> Reader:
     layout = root / "brain"
-    document = {
-        "actor": READER_ACTOR,
-        "brain": {"path": str(layout), "publish": True},
-        "registry": {"reference": repository, "tag": tag, "insecure": insecure},
-    }
-    config_path = root / "vitruvio.toml"
-    config_path.write_text(tomli_w.dumps(document), encoding="utf-8")
-    load_project(config_path)
-    selected = resolve(brain=layout, config=config_path, require_layout=False)
-    return BrainService(selected)
-
-
-def open_service(root: Path) -> Any:
-    """A service over an install that already exists."""
-    from vitruvio.kernel import resolve
-    from vitruvio.runtime import BrainService
-
-    selected = resolve(brain=root / "brain", config=root / "vitruvio.toml", require_layout=True)
-    return BrainService(selected)
-
-
-def _remote_ops(session: Any, client: Any) -> Any:
-    from vitruvio.runtime.ops.remote import RemoteOps
-    from vitruvio.runtime.registry import normalize_reference
-
-    class EmpireoRemoteOps(RemoteOps):
-        def __init__(self, session: Any, client: Any) -> None:
-            super().__init__(session)
-            self._injected = client
-
-        def _client(self, reference: str, **_: Any) -> tuple[Any, str, list[str]]:
-            effective = normalize_reference(reference)[1]
-            return self._injected, effective, []
-
-    return EmpireoRemoteOps(session, client)
+    if not (layout / "index.json").is_file():
+        raise InstallRefused("missing_layout", "The cached layout is missing")
+    return Reader(Brain.open(layout, actor=Actor(**READER_ACTOR)))
 
 
 def installed_manifest_digest(layout: Path, tag: str) -> str | None:
@@ -106,51 +68,80 @@ class InstallOutcome:
     roots: dict[str, str]
     authenticity: dict[str, Any]
     attribution: dict[str, Any] | None
+    signature_refs: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+
+
+class _PinnedPull:
+    """Make SDK resolution reuse exactly the manifest that passed preflight."""
+
+    def __init__(self, client, manifest):
+        self.manifest = manifest
+        self.signature_refs = []
+        self.pull_blob = client.pull_blob
+        if isinstance(client, RegistryReferrers):
+
+            async def referrers(*args, **kwargs):
+                listing = await client.referrers(*args, **kwargs)
+                self.signature_refs = [str(item.digest) for item in listing]
+                return listing
+
+            self.referrers = referrers
+            self.pull_referrer = client.pull_referrer
+            self.push_referrer = client.push_referrer
+
+    async def resolve(self, reference, tag):
+        return self.manifest
 
 
 def install(access: RegistryAccess, tag: str, manifest_digest: str) -> InstallOutcome:
     """Blocking: pull one tag into a fresh layout, confirm it is the manifest the index resolved, verify, judge."""
     repository = access.display
-    from vitruvio.runtime.ops.install import InstallOps
 
     root = install_root(repository, manifest_digest)
-    if root.exists():
-        shutil.rmtree(root)
-    service = make_service(root, repository, tag, insecure=access.insecure)
-    ops = InstallOps(service.session)
-    ops.remote = _remote_ops(service.session, access.client)
-    service.init(write_config=False)
-    plan = ops.plan_pull(repository, tag=tag)
-    fetch_bytes = int(plan.get("fetch_bytes") or 0)
+    manifest = asyncio.run(access.client.resolve(access.repository, tag))
+    if str(manifest.digest) != manifest_digest:
+        raise InstallRefused("tag_moved", "The tag changed before installation")
+    fetch_bytes = manifest.config.size + sum(layer.size for layer in manifest.layers)
     if fetch_bytes > settings.max_brain_bytes:
         raise InstallRefused(
             "too_large", f"the brain would fetch {fetch_bytes} bytes; the limit is {settings.max_brain_bytes}"
         )
-    pulled = ops.pull(repository, tag=tag)
+    root.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=root.parent) as staging:
+        layout = Path(staging) / "install"
+        client = _PinnedPull(access.client, manifest)
+        outcome = _pull(layout, client, access, tag, manifest_digest, fetch_bytes)
+        if root.exists():
+            shutil.rmtree(root)
+        layout.rename(root)
+        return outcome
+
+
+def _pull(root, client, access, tag, manifest_digest, fetch_bytes):
+    brain = Brain.open(root / "brain", actor=Actor(**READER_ACTOR))
+    pulled = asyncio.run(brain.pull(client, access.repository, tag))
     observed = installed_manifest_digest(root / "brain", tag)
     if observed != manifest_digest:
         raise InstallRefused("tag_moved", f"the tag moved while installing: expected {manifest_digest}, got {observed}")
-    verification = service.verify()
-    authenticity = service.auth_status()
-    attribution = service.auth_attribution() if authenticity.get("trust_root") else None
-    if access.hosted and verification.get("verified"):
+    service = Reader(brain)
+    verified = brain.verify()
+    authenticity = service.auth_status(integrity=verified)
+    attribution = authenticity.get("attribution")
+    if access.hosted and verified:
         from empireo_api.brains.reader.media import copy_media
         from empireo_api.storage import media_storage
 
         copy_media(service, root, media_storage())
-    # warm the browse index so the first blocks page does not pay for it
-    with contextlib.suppress(Exception):
-        service.blocks("canonical", limit=1)
     return InstallOutcome(
         manifest_digest=manifest_digest,
-        snapshot_digest=str(pulled["snapshot"]["digest"]),
+        snapshot_digest=str(pulled.digest),
         fetch_bytes=fetch_bytes,
         disk_bytes=disk_usage(root),
-        block_count=int(verification.get("block_count") or 0),
-        integrity=bool(verification.get("verified")),
-        roots=dict(verification.get("roots") or {}),
+        block_count=pulled.block_count,
+        integrity=verified,
+        roots={k.value: str(v.root) for k, v in pulled.modules.items()},
         authenticity=authenticity,
         attribution=attribution,
-        warnings=list(pulled.get("warnings", [])),
+        signature_refs=client.signature_refs,
     )
