@@ -742,7 +742,7 @@ def _gated(call, entered: threading.Event, leave: threading.Event):
     @wraps(call)
     def slow(*args, **kwargs):
         entered.set()
-        leave.wait(10)
+        assert leave.wait(10), "SDK gate timed out"
         return call(*args, **kwargs)
 
     return slow
@@ -786,6 +786,7 @@ async def test_a_slow_read_holds_no_database_connection(app, client, installed, 
         assert narrow.pool.checkedout() == 0
         # the brain page reads the database; with the connection held it would wait two seconds and fail
         assert (await client.get(base, headers=alice)).status_code == 200
+        assert not reading.done(), "the SDK read completed before the second request"
     finally:
         leave.set()
         assert (await reading).status_code == 200
