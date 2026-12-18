@@ -23,6 +23,9 @@ gh release download v0.37.0 -R getsfumato/vitruvio -p "$bundle.tar.gz" -D "$clie
   uv pip install --python cli/bin/python --find-links "$bundle" vitruvio==0.37.0 requests cryptography
 )
 export VITRUVIO_PYTHON="$client/cli/bin/python"
+export VITRUVIO_BUNDLE="$client/$bundle.tar.gz"
+export VITRUVIO_SDK_WHEEL="$client/pyboltzmann-0.12.1-py3-none-any.whl"
+curl -fsSL https://files.pythonhosted.org/packages/c4/cc/fc786542084a0a55ef4b4923a970ada642305973f63715447d38d6b7315a/pyboltzmann-0.12.1-py3-none-any.whl -o "$VITRUVIO_SDK_WHEEL"
 infra/scripts/phase-one.sh
 ```
 

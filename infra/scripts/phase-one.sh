@@ -36,6 +36,9 @@ if [ "${1:-}" = --interrupt-upload ]; then
     shift
 fi
 [ "$#" = 0 ] || exit 2
+if [ "$PHASE_RELEASED_CLIENT" = 1 ] && [ "${PHASE_CONFIG_ONLY:-0}" != 1 ]; then
+    "$VITRUVIO_PYTHON" infra/scripts/verify_phase_client.py "${VITRUVIO_BUNDLE:?provide release archive}" "${VITRUVIO_SDK_WHEEL:?provide client SDK wheel}"
+fi
 git archive HEAD -o "$scratch/source.tar"
 tar -xf "$scratch/source.tar" -C "$scratch"
 cd "$scratch"

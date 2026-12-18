@@ -1,0 +1,51 @@
+"""Verify installed client files against the v0.37.0 bundle and its locked SDK."""
+
+import hashlib
+import io
+import sys
+import tarfile
+import zipfile
+from importlib.metadata import distributions
+from pathlib import Path
+
+BUNDLE = "50c00ca5f0dfb4b7e4b47a429cd18f9a0e0ec20b8f6fa3ae36b2bc4d74c68991"
+SDK = "dccb8f8c25932413690ea78dd19cdaadc7688fc7a63b5b7ecc93b8bc978719cb"
+
+
+def checked(path: str, digest: str) -> io.BytesIO:
+    data = Path(path).read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise SystemExit(f"Release checksum mismatch for {path}")
+    return io.BytesIO(data)
+
+
+def verify(bundle: str, sdk: str) -> None:
+    wheels = {"pyboltzmann": checked(sdk, SDK)}
+    with tarfile.open(fileobj=checked(bundle, BUNDLE)) as archive:
+        for member in archive:
+            if member.isfile() and member.name.endswith(".whl"):
+                name = Path(member.name).name.split("-")[0].replace("_", "-")
+                wheels[name] = io.BytesIO(archive.extractfile(member).read())
+
+    seen = set()
+    for dist in distributions():
+        name = dist.name.lower().replace("_", "-")
+        if name != "pyboltzmann" and name != "vitruvio" and not name.startswith("vitruvio-"):
+            continue
+        if name in seen or name not in wheels:
+            raise SystemExit(f"Unexpected distribution {name}")
+        seen.add(name)
+        with zipfile.ZipFile(wheels[name]) as wheel:
+            for path in wheel.namelist():
+                # Installers regenerate RECORD and add their own metadata.
+                if path.endswith(("/", ".dist-info/RECORD")):
+                    continue
+                installed = Path(dist.locate_file(path))
+                if not installed.is_file() or installed.read_bytes() != wheel.read(path):
+                    raise SystemExit(f"Installed release file mismatch for {path}")
+    if not {"vitruvio", "vitruvio-runtime", "pyboltzmann"} <= seen:
+        raise SystemExit("Incomplete phase-one client")
+
+
+if __name__ == "__main__":
+    verify(*sys.argv[1:])
