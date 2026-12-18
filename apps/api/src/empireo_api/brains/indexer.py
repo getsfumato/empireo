@@ -166,11 +166,20 @@ async def _fetch(client: Any, repository: str, tags: list[str] | None) -> IndexR
                 try:
                     await client.pull_blob(repository, manifest.history.digest, store)
                     digests = unpack_history(store.get_bytes(manifest.history.digest), store)
-                    history_count = len(digests)
+                    # The SDK also reports reachable parents missing from the archive.
+                    # Only short-circuit pagination when this archive covers the whole graph.
+                    archived = {head_snapshot.digest, *digests}
+                    complete = set(head_snapshot.parents) <= archived
                     for digest in digests:
                         doc = snapshot_doc(digest)
                         if doc is not None:
                             result.snapshots[str(doc.digest)] = _snapshot_data(doc)
+                            if not set(doc.parents) <= archived:
+                                complete = False
+                        else:
+                            complete = False
+                    if complete:
+                        history_count = len(archived)
                 except Exception as exc:  # noqa: BLE001
                     result.errors[f"{tag}:history"] = str(exc)
             result.snapshots[str(head_snapshot.digest)] = _snapshot_data(head_snapshot)

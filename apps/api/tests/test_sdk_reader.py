@@ -64,3 +64,70 @@ def test_catalog_membership(tmp_path):
     assert tree["schemes"][0]["roots"][0]["direct_sources"][0]["block_id"] == str(canonical)
     assert reader.catalog_browse(["topic/example"])["source_rows"][0]["block_id"] == str(canonical)
     assert tree["unclassified"] == []
+
+
+async def test_tag_isolation_in_installed_routes(tmp_path, monkeypatch, client, auth, session_factory):
+    from empireo_api.brains.indexer import apply_index, fetch_index
+    from empireo_api.brains.reader.cache import forget
+    from empireo_api.db import Brain as Resource
+    from empireo_api.db import BrainInstall
+    from sqlalchemy import select
+
+    from tests.test_projects import onboard
+
+    monkeypatch.setattr(settings, "cache_dir", tmp_path / "cache")
+    monkeypatch.setattr(settings, "redis_url", "redis://localhost:6379/15")
+    account = await onboard(client, auth, "alice")
+    await client.post("/api/projects", json={"slug": "sample"}, headers=account)
+    await client.post("/api/projects/alice/sample/brains", json={"slug": "notes"}, headers=account)
+    base = "/api/b/alice/sample/notes"
+    registry = LocalLayoutRegistry(tmp_path / "registry")
+    actor = Actor(id="author@example.org", kind=ActorKind.HUMAN)
+    source = Brain.open(tmp_path / "source", actor=actor)
+    access = RegistryAccess(registry, REFERENCE, REFERENCE, "registry.example", False, True)
+    heads = {}
+    for tag, content in [("v1", CONTENT), ("latest", b"new source")]:
+        source.ingest(content, RegistrationRequest(media_type="text/plain", actor=actor), fixture)
+        await source.push(registry, REFERENCE, tag)
+        heads[tag] = str(source.snapshot().digest)
+    indexed = await asyncio.to_thread(fetch_index, access, list(heads))
+    assert not indexed.errors
+    async with session_factory() as db:
+        resource = (await db.execute(select(Resource))).scalar_one()
+        await apply_index(db, resource, indexed)
+        for tag, head in indexed.heads.items():
+            digest = head.manifest_digest
+            outcome = await asyncio.to_thread(install, access, tag, digest)
+            db.add(
+                BrainInstall(
+                    repository=resource.repository,
+                    manifest_digest=digest,
+                    tag=tag,
+                    state="ready",
+                    path=str(install_root(REFERENCE, digest)),
+                    snapshot_digest=outcome.snapshot_digest,
+                    integrity=True,
+                )
+            )
+        await db.commit()
+
+    async def read(path, tag):
+        return await client.get(base + path, params={"tag": tag}, headers=account)
+
+    try:
+        rows = {}
+        for tag, digest in heads.items():
+            assert (await read("/history", tag)).json()[0]["digest"] == digest
+            assert (await read("/catalog", tag)).json()["snapshot"] == digest
+            page = (await read("/modules/canonical/blocks", tag)).json()
+            rows[tag] = {r["block_id"]: r["blob"] for r in page["rows"]}
+        (block,) = rows["latest"].keys() - rows["v1"].keys()
+        blob = rows["latest"][block]
+        assert (await read("/blocks/" + block, "latest")).json()["related"]["count"]
+        assert (await read("/content/" + blob, "latest")).content == b"new source"
+        assert (await read("/blocks/" + block, "v1")).status_code == 404
+        assert (await read("/content/" + blob, "v1")).status_code == 404
+        assert (await read("/content/" + heads["latest"], "latest")).status_code == 404
+    finally:
+        for head in indexed.heads.values():
+            forget(head.manifest_digest)

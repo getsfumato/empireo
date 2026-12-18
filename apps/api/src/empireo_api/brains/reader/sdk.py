@@ -127,7 +127,16 @@ class Reader:
                     trust_root=str(doc.trust_root.digest) if doc and doc.trust_root else None,
                     labels=doc.labels if doc else None,
                     block_count=doc.block_count if doc else 0,
-                    modules={k.value: dict(root=str(v.root), block_count=v.block_count) for k, v in doc.modules.items()}
+                    modules={
+                        k.value: dict(
+                            root=str(v.root),
+                            block_count=v.block_count,
+                            composition=str(v.composition),
+                            embedding_model=v.embedding_model,
+                            tombstones=len(v.tombstones or []),
+                        )
+                        for k, v in doc.modules.items()
+                    }
                     if doc
                     else {},
                     authenticity=auth.state.value if auth else "unknown",

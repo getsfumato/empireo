@@ -110,9 +110,9 @@ async def service_for(row: BrainInstall) -> Any:
         service = _services.get(row.manifest_digest)
         if service is None:
             service = await asyncio.to_thread(open_service, Path(row.path))
-            if str(service.brain.snapshot().digest) != row.snapshot_digest:
-                raise HTTPException(409, {"code": "snapshot_changed"})
-            _services[row.manifest_digest] = service
+        if str(service.brain.snapshot().digest) != row.snapshot_digest:
+            raise HTTPException(409, {"code": "snapshot_changed"})
+        _services[row.manifest_digest] = service
     from empireo_api.locks import note_open
 
     await note_open(row.manifest_digest)
