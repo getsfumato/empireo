@@ -5,8 +5,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
+import { SITE } from "@/lib/site";
 
+import { Orbit } from "./brand/Orbit";
 import { useFieldError } from "./FieldError";
+import { Dialog, DialogContent } from "./ui/dialog";
 
 /** OCI repository name grammar, including the length the input already declares. */
 const OCI_HANDLE = "[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*";
@@ -23,15 +26,13 @@ export function OnboardingForm({ suggested, registryHost }: { suggested: string;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const moved = useRef(false);
   const field = useFieldError(error);
 
+  // back from the confirmation, by choice or because the handle was refused: the field takes the focus again
   useEffect(() => {
-    if (!moved.current) return;
-    if (confirming) headingRef.current?.focus();
-    else inputRef.current?.focus();
+    if (moved.current && !confirming) inputRef.current?.focus();
   }, [confirming]);
 
   function review(event: FormEvent) {
@@ -42,9 +43,13 @@ export function OnboardingForm({ suggested, registryHost }: { suggested: string;
     setConfirming(true);
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!confirming || !validHandle(handle)) return;
+  function back() {
+    moved.current = true;
+    setConfirming(false);
+  }
+
+  async function confirm() {
+    if (busy || !confirming || !validHandle(handle)) return;
     setBusy(true);
     setError(null);
     try {
@@ -54,80 +59,88 @@ export function OnboardingForm({ suggested, registryHost }: { suggested: string;
     } catch (err) {
       setError(err instanceof ClientApiError ? err.message : t("failed"));
       setBusy(false);
-      if (err instanceof ClientApiError && (err.status === 409 || err.status === 422)) {
-        moved.current = true;
-        setConfirming(false);
-      }
+      if (err instanceof ClientApiError && (err.status === 409 || err.status === 422)) back();
     }
   }
 
-  if (confirming) {
-    return (
-      <form className="form" onSubmit={submit}>
-        <h2 className="sc" ref={headingRef} tabIndex={-1}>
-          {t("confirmTitle")}
-        </h2>
-        <p className="read">{t("confirmBody")}</p>
-        <p className="muted" style={{ fontSize: ".9rem" }}>
-          {t("subject")} <code className="mono">empireo.sh/{handle}</code>
-        </p>
-        <p className="muted" style={{ fontSize: ".9rem" }}>
-          {t("namespace")} <code className="mono">{registryHost}/{handle}</code>
-        </p>
-        {field.alert}
-        <div className="row">
-          <button className="btn primary" type="submit" disabled={busy} aria-busy={busy || undefined}>
-            {t("confirm")}
-          </button>
-          <button
-            className="btn"
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              moved.current = true;
-              setConfirming(false);
+  return (
+    <>
+      <form className="form" onSubmit={review}>
+        <label className="field short">
+          <span>{t("handle")}</span>
+          <input
+            ref={inputRef}
+            type="text"
+            className="mono"
+            name="handle"
+            value={handle}
+            onChange={(e) => {
+              setHandle(e.target.value.toLowerCase());
+              setError(null);
             }}
-          >
-            {t("back")}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            title={t("pattern")}
+            required
+            minLength={2}
+            maxLength={39}
+            pattern={OCI_HANDLE}
+            {...(confirming ? {} : field.invalid)}
+          />
+          <span className="desc">
+            {t("rule")}{" "}
+            <code>
+              {registryHost}/{handle || "…"}
+            </code>
+          </span>
+        </label>
+        {confirming ? null : field.alert}
+        <div className="formrow">
+          <button className="btn primary" type="submit" disabled={busy || !validHandle(handle)}>
+            {t("submit")}
           </button>
         </div>
       </form>
-    );
-  }
-
-  return (
-    <form className="form" onSubmit={review}>
-      <label>
-        {t("handle")}
-        <input
-          ref={inputRef}
-          name="handle"
-          value={handle}
-          onChange={(e) => {
-            setHandle(e.target.value.toLowerCase());
-            setError(null);
+      {/* the choice is made once, so it is confirmed over the page: what the handle becomes, then the two ways out.
+          While the request is out the dialog stays; a refused handle closes it and the reason shows under the field. */}
+      <Dialog
+        open={confirming}
+        onOpenChange={(open) => {
+          if (!open && !busy) back();
+        }}
+      >
+        <DialogContent
+          title={t("confirmTitle")}
+          description={t("confirmBody")}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            inputRef.current?.focus();
           }}
-          autoComplete="username"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          title={t("pattern")}
-          required
-          minLength={2}
-          maxLength={39}
-          pattern={OCI_HANDLE}
-          {...field.invalid}
-        />
-      </label>
-      <p className="muted" style={{ fontSize: ".9rem" }}>
-        {t("rule")} <code>empireo.sh/{handle || "…"}</code>
-      </p>
-      {field.alert}
-      <div className="row">
-        <button className="btn primary" type="submit" disabled={busy || !validHandle(handle)}>
-          {t("submit")}
-        </button>
-      </div>
-    </form>
+        >
+          <dl>
+            <dt>{t("subject")}</dt>
+            <dd className="mono wrap">
+              {SITE.host}/{handle}
+            </dd>
+            <dt>{t("namespace")}</dt>
+            <dd className="mono wrap">
+              {registryHost}/{handle}
+            </dd>
+          </dl>
+          {field.alert}
+          <footer>
+            <button className="btn ghost" type="button" disabled={busy} onClick={back}>
+              {t("back")}
+            </button>
+            <button className="btn primary" type="button" onClick={confirm} aria-busy={busy || undefined}>
+              {busy ? <Orbit size={20} label={t("loading")} /> : null}
+              <span>{busy ? t("saving") : t("confirm")}</span>
+            </button>
+          </footer>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

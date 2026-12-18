@@ -42,3 +42,6 @@ fixtures/**/blobs/
 # Clerk CLI link (local)
 .clerk/
 .empireo-media/
+
+# design: the scans the engravings are cut from are large and public; design/v2/art/SOURCES.md says where they live
+design/v2/art/src/

@@ -7,6 +7,7 @@ import { GLOSSARY_IDS, GlossAnchor } from "@/lib/glossary";
 
 import { Chip } from "./Chip";
 import { Digest } from "./Digest";
+import { Icon } from "./Icon";
 
 /** The trust-root summary in the gloss: digest, the keys in force with their handles, their scopes. A key no empireo
  * user has registered reads as "claimed"; to a maintainer the gloss says how it becomes a name, unless the page says it
@@ -20,7 +21,7 @@ export async function TrustGloss({ data, hint = true, samePage = false }: { data
   const overview = `/${data.owner}/${data.project}/${data.brain.slug}`;
   return (
     <section>
-      <h2 className="sc">{t("trustRoot")}</h2>
+      <h2>{t("trustRoot")}</h2>
       {data.head?.trust_root_digest ? (
         <>
           <dl>
@@ -32,7 +33,7 @@ export async function TrustGloss({ data, hint = true, samePage = false }: { data
             <dd>
               {keys.length === 0 ? <span className="muted">—</span> : null}
               {keys.map((k) => (
-                <div key={k.fingerprint} style={{ marginBottom: ".3rem" }}>
+                <div key={k.fingerprint} className="key">
                   {/* who first, then what empireo knows of them: a handle, or a subject the key only claims */}
                   {k.handle ? (
                     <>
@@ -67,6 +68,9 @@ export async function TrustGloss({ data, hint = true, samePage = false }: { data
               {t.rich("claimedHint", { keys: (chunks) => <Link href="/settings/keys">{chunks}</Link> })}
             </p>
           ) : null}
+          <Link className="more" href={`${overview}/trust`}>
+            {t("tabs.trust")} <Icon name="right" size={13} />
+          </Link>
         </>
       ) : (
         <p className="muted">{t("noTrustRoot")}</p>

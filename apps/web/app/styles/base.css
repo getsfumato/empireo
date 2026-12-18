@@ -1,0 +1,15 @@
+/* Element defaults. Tailwind's preflight comes first; these are the design's own. */
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; scrollbar-color: var(--cinder) var(--background); }
+body { margin: 0; background: var(--background); color: var(--foreground); font: 400 0.9375rem/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--robe); color: var(--lit); }
+a { color: inherit; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+h1, h2, p, ul, dl, dd { margin: 0; }
+ul { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { display: inline; vertical-align: baseline; }
+.skip { position: absolute; left: 16px; top: -3rem; z-index: 50; padding: 7px 13px; font-weight: 500; color: var(--primary-foreground); background: var(--primary); border-radius: var(--radius-md); }
+.skip:focus { top: 8px; text-decoration: none; }
+.sr-only, .copy-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

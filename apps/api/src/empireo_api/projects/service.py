@@ -110,3 +110,8 @@ def project_out(project: Project, user: User | None) -> ProjectOut:
         role=role_in(project, user),
         brains=[brain_summary(b) for b in project.brains if can_read(b, user, project)],
     )
+
+
+def require_owner(project: Project, user: User) -> None:
+    if project.owner_user_id != user.id:
+        raise HTTPException(403, {"code": "forbidden", "message": "only the owner changes visibility"})

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "./ui/button";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
@@ -7,97 +8,113 @@ import { useRouter } from "@/i18n/navigation";
 import type { BrainSummary } from "@/lib/api";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
+import { Orbit } from "./brand/Orbit";
 import { CopyCommand } from "./CopyCommand";
 import { useFieldError } from "./FieldError";
 import { Icon } from "./Icon";
+import { toast } from "./ui/toast";
 
-export function BrainSettings({ owner, project, brain }: { owner: string; project: string; brain: BrainSummary }) {
+/** The brain's description, visibility and default tag, and a re-read of the registry. What finished says so in a
+ * toast; what failed stays beside the control that failed. */
+export function BrainSettings({ canPublish = false, owner, project, brain }: { canPublish?: boolean; owner: string; project: string; brain: BrainSummary }) {
   const t = useTranslations("BrainSettings");
+  const tb = useTranslations("Brain");
   const router = useRouter();
   const [visibility, setVisibility] = useState(brain.visibility);
   const [description, setDescription] = useState(brain.description ?? "");
   const [defaultTag, setDefaultTag] = useState(brain.default_tag);
-  const [status, setStatus] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"save" | "sync" | null>(null);
   const saved = useFieldError(formError);
   const synced = useFieldError(syncError);
   const path = `/b/${owner}/${project}/${brain.slug}`;
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
+    if (busy) return;
+    setBusy("save");
     setFormError(null);
     setSyncError(null);
-    setStatus(null);
     try {
       await clientApi(path, { method: "PATCH", body: JSON.stringify({ visibility, description, default_tag: defaultTag }) });
-      setStatus(t("saved"));
+      toast({ title: t("saved") });
       router.refresh();
     } catch (err) {
       setFormError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   async function sync() {
-    setBusy(true);
+    if (busy) return;
+    setBusy("sync");
     setFormError(null);
     setSyncError(null);
-    setStatus(null);
     try {
       const out = await clientApi<{ head: { tag: string; authenticity: string } | null }>(`${path}/sync`, { method: "POST" });
-      setStatus(out.head ? t("synced", { tag: out.head.tag, state: out.head.authenticity }) : t("syncedEmpty"));
+      toast({ icon: "history", title: t("syncedTitle"), body: out.head ? t("synced", { tag: out.head.tag, state: out.head.authenticity }) : t("syncedEmpty") });
       router.refresh();
     } catch (err) {
       setSyncError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
+
+  const choice = (value: "public" | "private", icon: string, note: string) => (
+    <label className="choice">
+      <input disabled={!canPublish} type="radio" name="visibility" value={value} checked={visibility === value} onChange={() => setVisibility(value)} />
+      <span>
+        <Icon name={icon} size={16} />
+        <b>{t(value)}</b>
+        <small>{note}</small>
+      </span>
+    </label>
+  );
 
   return (
     <>
       <form className="form" onSubmit={save}>
-        <h2 className="sc">{t("general")}</h2>
-        <label>
-          {t("description")}
-          <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} {...saved.invalid} />
+        <h3>{t("general")}</h3>
+        <label className="field">
+          <span>{t("description")}</span>
+          <textarea name="description" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} {...saved.invalid} />
         </label>
-        <label>
-          {t("visibility")}
-          <select name="visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as "public" | "private")}>
-            <option value="private">{t("private")}</option>
-            <option value="public">{t("public")}</option>
-          </select>
+        <fieldset className="field">
+          <legend>{t("visibility")}</legend>
+          <div className="choices">
+            {choice("public", "globe", t("publicNote"))}
+            {choice("private", "lock", t("privateNote"))}
+          </div>
+          <p className="hint">{t("visibilityHint")}</p>
+        </fieldset>
+        <label className="field short">
+          <span>{t("defaultTag")}</span>
+          <input type="text" className="mono" name="default_tag" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} spellCheck={false} autoCapitalize="none" maxLength={128} />
         </label>
-        <p className="muted" style={{ fontSize: ".9rem" }}>
-          {t("visibilityHint")}
-        </p>
-        <label>
-          {t("defaultTag")}
-          <input name="default_tag" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} maxLength={128} />
-        </label>
-        {status ? <p className="notice" role="status">{status}</p> : null}
         {saved.alert}
-        <div className="row">
-          <button className="btn primary" type="submit" disabled={busy} aria-busy={busy || undefined}>
-            {t("save")}
-          </button>
-          <button className="btn" type="button" onClick={sync} disabled={busy} aria-busy={busy || undefined}>
-            <Icon name="sync" /> {t("sync")}
-          </button>
+        <div className="formrow">
+          <Button variant="primary" type="submit" disabled={!!busy} busy={busy === "save"}>
+            {busy === "save" ? <Orbit size={20} label={t("loading")} /> : null}
+            <span>{busy === "save" ? t("saving") : t("save")}</span>
+          </Button>
+          <Button type="button" onClick={sync} disabled={!!busy} busy={busy === "sync"}>
+            {busy === "sync" ? <Orbit size={20} label={t("loading")} /> : <Icon name="history" size={15} />}
+            <span>{busy === "sync" ? t("syncing") : t("sync")}</span>
+          </Button>
           {synced.alert}
         </div>
       </form>
-      <section className="entry">
-        <h2 className="sc">{t("publish")}</h2>
-        <p className="muted" style={{ fontSize: ".9rem" }}>
-          {brain.provider === "external" ? t("publishExternal", { host: brain.repository.split("/")[0] }) : t("publishHint")}
-        </p>
-        {brain.provider === "external" ? <p className="mono muted">{brain.repository}</p> : <CopyCommand command={`vitruvio dist push ${brain.repository} --tag ${brain.default_tag}`} />}
+      <section className="plain">
+        <h2>{t("publish")}</h2>
+        <p className="muted">{brain.provider === "external" ? t("publishExternal", { host: brain.repository.split("/")[0] }) : t("publishHint")}</p>
+        {brain.provider === "external" ? (
+          <p className="mono muted wrap">{brain.repository}</p>
+        ) : (
+          <CopyCommand command={`vitruvio dist push ${brain.repository} --tag ${brain.default_tag}`} what={tb("pushCommand")} />
+        )}
       </section>
     </>
   );

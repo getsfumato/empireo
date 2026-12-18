@@ -1,11 +1,4 @@
-"""Process configuration, and the one thing the process must not inherit.
-
-The registry client vitruvio builds reads `VITRUVIO_REGISTRY_USERNAME`/`VITRUVIO_REGISTRY_TOKEN` (and the
-`DOCKER_*` spellings) from the environment and offers them to whatever host a reference names. In a service that
-reads brains on behalf of many users that is a credential leak waiting for a user-supplied repository, so the
-variables are scrubbed at import time and every registry client is built explicitly, per request, with the
-credential that request is entitled to (see `empireo_api.brains.reader`).
-"""
+"""Build clients with explicit per-request credentials. Scrub inherited registry settings."""
 
 from __future__ import annotations
 
@@ -18,6 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The registry hook accepts this value only when EMPIREO_ENV is exactly "development".
 DEV_HOOK_SECRET = "dev-registry-hook-secret"
+MAX_TOKEN_TTL_SECONDS = 60
 
 SCRUBBED_ENV = (
     "VITRUVIO_REGISTRY_USERNAME",
@@ -84,13 +78,18 @@ class Settings(BaseSettings):
     credential_key: str | None = None
 
     # Hosted registry
+    pinned_search_url: str = ""
+    pinned_draft_url: str = ""
+    draft_idempotency_enabled: bool = False
+    draft_source_bucket: str = ""
+    runtime_token: str = Field(default="", repr=False)
     registry_host: str = "localhost:5050"
     registry_insecure: bool = True
     token_issuer: str = "empireo"
     token_service: str = "empireo-registry"
     token_key_path: Path = Path("infra/certs/token.key")
     token_kid: str = "empireo-dev"
-    token_ttl_seconds: int = 300
+    token_ttl_seconds: int = Field(default=MAX_TOKEN_TTL_SECONDS, ge=1, le=MAX_TOKEN_TTL_SECONDS)
     registry_hook_secret: str = DEV_HOOK_SECRET
 
     # Clerk. The web app's keys are accepted under their own names so one env file can feed both processes.

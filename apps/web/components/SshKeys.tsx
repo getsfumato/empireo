@@ -5,7 +5,10 @@ import { useCallback, useState, type FormEvent } from "react";
 
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
+import { Chip } from "./Chip";
 import { useFieldError } from "./FieldError";
+import { Icon } from "./Icon";
+import { SubmitButton } from "./SubmitButton";
 
 export type SshKey = {
   id: string;
@@ -28,7 +31,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
   const [listError, setListError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<false | "add" | "import">(false);
   const form = useFieldError(formError);
   const list = useFieldError(listError);
   const row = useFieldError(rowError?.message ?? null);
@@ -43,7 +46,8 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
 
   async function add(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
+    if (busy) return;
+    setBusy("add");
     setFormError(null);
     setListError(null);
     setRowError(null);
@@ -61,7 +65,8 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
   }
 
   async function importGithub() {
-    setBusy(true);
+    if (busy) return;
+    setBusy("import");
     setFormError(null);
     setListError(null);
     setRowError(null);
@@ -94,61 +99,73 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
 
   return (
     <>
-      <div className="list" aria-live="polite">
+      <div aria-live="polite">
         {keys.length === 0 ? (
-          <p className="muted">{t("none")}</p>
+          <div className="emptyrow">
+            <p>{t("none")}</p>
+          </div>
         ) : (
-          keys.map((key) => (
-            <div className="it" key={key.id}>
-              <div>
-                <span className="lit">{key.title ?? key.key_type}</span>
-                <br />
-                <span className="digest">
-                  <b>{key.fingerprint}</b>
+          <ul className="items rise">
+            {keys.map((key) => (
+              <li key={key.id}>
+                <span className="name">
+                  <span className="digest">
+                    <b>{key.fingerprint}</b>
+                  </span>
+                  {key.verified_at ? (
+                    <Chip kind="ok" icon="check">
+                      {t("verified")}
+                    </Chip>
+                  ) : null}
+                  <span className="detail">
+                    {key.title ? `${key.title} · ` : ""}
+                    {key.key_type} · {key.source} · {format.dateTime(new Date(key.created_at), { dateStyle: "medium" })}
+                  </span>
                 </span>
-                <div className="d">
-                  {key.key_type} · {key.source} · {format.dateTime(new Date(key.created_at), { dateStyle: "medium" })}
-                </div>
+                <button className="btn sm" type="button" onClick={() => remove(key.id)}>
+                  {t("remove")}
+                </button>
                 {rowError?.id === key.id ? row.alert : null}
-              </div>
-              <button className="btn sm" type="button" onClick={() => remove(key.id)}>
-                {t("remove")}
-              </button>
-            </div>
-          ))
+              </li>
+            ))}
+          </ul>
         )}
       </div>
-      {notice ? <p className="notice" role="status">{notice}</p> : null}
+      {notice ? (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      ) : null}
       {list.alert}
       <form className="form" onSubmit={add}>
-        <h2 className="sc">{t("addTitle")}</h2>
-        <label>
-          {t("publicKey")}
+        <h3>{t("addTitle")}</h3>
+        <label className="field short">
+          <span>{t("title")}</span>
+          <input type="text" name="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("titlePlaceholder")} maxLength={200} />
+        </label>
+        <label className="field">
+          <span>{t("publicKey")}</span>
           <textarea
             name="public_key"
+            rows={3}
             value={publicKey}
             onChange={(e) => setPublicKey(e.target.value)}
-            placeholder="ssh-ed25519 AAAA… you@machine"
+            placeholder={t("publicKeyPlaceholder")}
             spellCheck={false}
             required
             {...form.invalid}
           />
         </label>
-        <label>
-          {t("title")}
-          <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
-        </label>
-        <div className="row">
-          <button className="btn primary" type="submit" disabled={busy || !publicKey.trim()} aria-busy={busy || undefined}>
-            {t("add")}
-          </button>
+        {form.alert}
+        <div className="formrow">
+          <SubmitButton label={t("add")} busyLabel={t("adding")} loading={t("loading")} busy={busy === "add"} disabled={!publicKey.trim() || busy === "import"} />
           {githubLogin ? (
-            <button className="btn" type="button" onClick={importGithub} disabled={busy} aria-busy={busy || undefined}>
-              {t("importGithub", { login: githubLogin })}
+            <button className="btn" type="button" onClick={importGithub} disabled={Boolean(busy)} aria-busy={busy === "import" || undefined}>
+              <Icon name="github" size={15} />
+              <span>{t("importGithub", { login: githubLogin })}</span>
             </button>
           ) : null}
         </div>
-        {form.alert}
       </form>
     </>
   );

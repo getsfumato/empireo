@@ -8,9 +8,11 @@ import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import type { Credential } from "./Credentials";
 import { useFieldError } from "./FieldError";
+import { Icon } from "./Icon";
+import { SubmitButton } from "./SubmitButton";
 
 /** Register a brain that already lives in Docker Hub or GHCR: empireo reads it there; pushes keep going there. */
-export function LinkBrainForm({ owner, project, credentials }: { owner: string; project: string; credentials: Credential[] }) {
+export function LinkBrainForm({ canPublish = false, owner, project, credentials }: { canPublish?: boolean; owner: string; project: string; credentials: Credential[] }) {
   const t = useTranslations("LinkBrain");
   const router = useRouter();
   const [repository, setRepository] = useState("");
@@ -26,6 +28,7 @@ export function LinkBrainForm({ owner, project, credentials }: { owner: string; 
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -43,44 +46,75 @@ export function LinkBrainForm({ owner, project, credentials }: { owner: string; 
 
   return (
     <form className="form" onSubmit={submit}>
-      <h2 className="sc">{t("title")}</h2>
-      <p className="muted" style={{ fontSize: ".9rem" }}>
-        {t("lede")}
-      </p>
-      <label>
-        {t("repository")}
-        <input name="repository" value={repository} onChange={(e) => setRepository(e.target.value)} placeholder="docker.io/alexfiorenza/facultad-simulacion" spellCheck={false} required maxLength={300} {...field.invalid} />
+      <p className="muted">{t("lede")}</p>
+      <label className="field">
+        <span>{t("repository")}</span>
+        <input
+          type="text"
+          className="mono"
+          name="repository"
+          value={repository}
+          onChange={(e) => setRepository(e.target.value)}
+          placeholder="docker.io/alexfiorenza/facultad-simulacion"
+          spellCheck={false}
+          required
+          maxLength={300}
+          {...field.invalid}
+        />
       </label>
-      <label>
-        {t("slug")}
-        <input name="slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} placeholder={derived} maxLength={100} pattern="[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*" spellCheck={false} />
-      </label>
-      <label>
-        {t("visibility")}
-        <select name="visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as "public" | "private")}>
-          <option value="private">{t("private")}</option>
-          <option value="public">{t("public")}</option>
-        </select>
-      </label>
-      <label>
-        {t("credential")}
-        <select name="credential" value={credentialId} onChange={(e) => setCredentialId(e.target.value)}>
-          <option value="">{t("anonymous")}</option>
-          {usable.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label ?? c.host} · {c.username}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="muted" style={{ fontSize: ".9rem" }}>
-        {t("credentialHint")}
-      </p>
       {field.alert}
-      <div className="row">
-        <button className="btn primary" type="submit" disabled={busy || !repository.trim()} aria-busy={busy || undefined}>
-          {t("link")}
-        </button>
+      <label className="field short">
+        <span>{t("slug")}</span>
+        <input
+          type="text"
+          className="mono"
+          name="slug"
+          value={slug}
+          onChange={(e) => setSlug(e.target.value.toLowerCase())}
+          placeholder={derived}
+          maxLength={100}
+          pattern="[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
+          spellCheck={false}
+        />
+      </label>
+      <fieldset className="field">
+        <legend>{t("visibility")}</legend>
+        <div className="choices">
+          <label className="choice">
+            <input disabled={!canPublish} type="radio" name="visibility" value="private" checked={visibility === "private"} onChange={() => setVisibility("private")} />
+            <span>
+              <Icon name="lock" size={16} />
+              <b>{t("private")}</b>
+              <small>{t("privateNote")}</small>
+            </span>
+          </label>
+          <label className="choice">
+            <input disabled={!canPublish} type="radio" name="visibility" value="public" checked={visibility === "public"} onChange={() => setVisibility("public")} />
+            <span>
+              <Icon name="globe" size={16} />
+              <b>{t("public")}</b>
+              <small>{t("publicNote")}</small>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+      <label className="field short">
+        <span>{t("credential")}</span>
+        <span className="sel wide">
+          <select name="credential" value={credentialId} onChange={(e) => setCredentialId(e.target.value)}>
+            <option value="">{t("anonymous")}</option>
+            {usable.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label ?? c.host} · {c.username}
+              </option>
+            ))}
+          </select>
+          <Icon name="down" size={13} />
+        </span>
+        <span className="desc">{t("credentialHint")}</span>
+      </label>
+      <div className="formrow">
+        <SubmitButton label={t("link")} busyLabel={t("linking")} loading={t("loading")} busy={busy} disabled={!repository.trim()} />
       </div>
     </form>
   );

@@ -144,3 +144,24 @@ async def test_apply_index_and_read_back(client, auth, session_factory):
     assert page == [tied[1]] and page[0] != tied[0]
     summary = (await client.get("/api/projects/alice/facultad")).json()["brains"][0]
     assert summary["head"]["authenticity"] == "authorized"
+
+    # A newer, unrelated release must not displace the selected head.
+    from dataclasses import replace
+
+    other = "sha256:" + "99" * 32
+    res.tags.append("release")
+    res.heads["release"] = replace(
+        res.heads["latest"],
+        tag="release",
+        snapshot_digest=other,
+        manifest_digest="sha256:" + "77" * 32,
+        history_count=1,
+        signatures=[],
+    )
+    res.snapshots[other] = SnapshotData(other, [], datetime(2026, 11, 1, tzinfo=UTC), None, None, 1, {})
+    async with session_factory() as session:
+        brain = (await session.execute(select(Brain).where(Brain.slug == "simulacion"))).scalar_one()
+        await apply_index(session, brain, res)
+    for suffix, expected in [("", HEAD), ("&tag=latest", HEAD), ("&tag=release", other)]:
+        response = await client.get("/api/b/alice/facultad/simulacion/history?limit=1" + suffix)
+        assert [item["digest"] for item in response.json()] == [expected]
