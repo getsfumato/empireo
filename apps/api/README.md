@@ -66,3 +66,29 @@ signing key, sends a scoped pull token and checks the result digest. External br
 and disabled deployments return 503 for search. See ADR 0013 for the migration gates.
 The platform uses the published PyBoltzmann 0.14.0 wheel for protocol reads.
 Use the workspace lock for both the API and worker.
+
+## Draft ingestion and runtime access
+
+Run the Alembic migration even on standalone deployments. The runtime routes are
+under the configured API prefix. They accept a Clerk session and a platform
+reference with `owner`, `project`, `brain` and optional `tag`.
+
+- POST `/runtime/v1/search` accepts the same search parameters as the brain search route.
+- POST `/runtime/v1/ingestions` accepts `source_id` (UUID) and `media_type`
+  (text/plain, text/markdown or application/pdf). It returns 202 and a platform
+  job ID. Only owners and maintainers can submit drafts.
+- GET `/runtime/v1/ingestions/{job_id}` checks the submitter, current write access
+  and pinned tag again. It exposes job status only. A moved tag returns 409.
+
+Keep EMPIREO_PINNED_DRAFT_URL unset until the private service supports the
+manifest precondition both on submission and worker execution, and can
+produce unsigned drafts in isolation. The existing publisher that requires
+signing keys or push access is incompatible. The configured URL must be an
+HTTPS ingestion endpoint accepting the service bearer. The API grants only
+repository-scoped pull access and never delegates signing.
+
+A trusted staging process must place the input in
+`s3://<EMPIREO_DRAFT_SOURCE_BUCKET>/drafts/<user UUID hex>/<source UUID hex>`.
+Both UUIDs use lowercase hexadecimal without hyphens. The worker needs read
+access to the staging bucket. The API accepts neither arbitrary URLs nor
+runtime settings. Source upload and draft publication are separate operations.

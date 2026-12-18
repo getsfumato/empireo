@@ -570,3 +570,63 @@ async def test_private_membership_revocation_on_shared_install(client, installed
     assert (await client.post(base + "/search", headers=other, json={"text": "synthetic"})).status_code == 404
     assert (await read(base, other)).status_code == 404
     assert (await read("/api/b/other/mine/copy", other)).status_code == 206
+
+
+async def test_runtime_drafts(client, installed, auth, monkeypatch, session_factory):
+    from uuid import uuid4
+
+    from empireo_api.brains.reader import gateway
+
+    _, owner = installed
+    other = await onboard(client, auth, "other")
+    base = "/api/runtime/v1/ingestions"
+    members = "/api/projects/alice/facultad/members"
+    target = dict(owner="alice", project="facultad", brain="simulacion", tag="latest")
+    payload = dict(**target, source_id=str(uuid4()), media_type="text/plain")
+    response = await client.post(base, headers=owner, json=payload)
+    assert response.status_code == 503
+    assert (
+        await client.post("/api/runtime/v1/search", headers=owner, json={**target, "text": "test"})
+    ).status_code == 503
+    assert (await client.post(base, headers=other, json=payload)).status_code == 403
+    for forbidden in ("uri", "config", "sign_with", "repository", "assisted_by"):
+        assert (await client.post(base, headers=owner, json={**payload, forbidden: "unexpected"})).status_code == 422
+    grant = await client.post(members, headers=owner, json={"handle": "other", "role": "maintainer"})
+    assert grant.is_success
+    monkeypatch.setattr(settings, "draft_source_bucket", "test-input")
+    monkeypatch.setattr(settings, "pinned_draft_url", "https://runtime.example/v1/ingestions")
+    monkeypatch.setattr(settings, "runtime_token", "service")
+    upstream = uuid4().hex
+    digest = result().heads["latest"].manifest_digest
+    calls = []
+
+    async def exchange(url, body=None, token=None):
+        calls.append(url)
+        if body:
+            assert token
+            assert body["brain"]["expected_manifest_digest"] == digest
+            assert body["items"][0]["uri"].startswith("s3://test-input/drafts/")
+            assert body["sign_with"] == []
+            assert body["config"]["actor"]["id"].startswith("empireo/")
+            return dict(job_id=upstream, status="queued")
+        assert url.endswith("/" + upstream)
+        return dict(
+            job_id=upstream, status="completed", result={"input": {"manifest_digest": digest}, "secret": "hidden"}
+        )
+
+    monkeypatch.setattr(gateway, "_exchange", exchange)
+    response = await client.post(base, headers=other, json=payload)
+    assert response.status_code == 202
+    local = response.json()["job_id"]
+    assert local.replace("-", "") != upstream
+    path = f"{base}/{local}"
+    assert (await client.get(path, headers=owner)).status_code == 404
+    assert (await client.get(path, headers=other)).json() == {"job_id": local, "status": "completed"}
+    async with session_factory() as db:
+        head = (await db.execute(select(BrainHead))).scalar_one()
+        head.manifest_digest = "sha256:" + "de" * 32
+        await db.commit()
+    assert (await client.get(path, headers=other)).status_code == 409
+    assert (await client.delete(members + "/other", headers=owner)).status_code == 204
+    assert (await client.get(path, headers=other)).status_code == 404
+    assert len(calls) == 2

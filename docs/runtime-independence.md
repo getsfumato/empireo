@@ -9,7 +9,7 @@ At review time the platform required runtime 0.33.1 and SDK 0.11.0. The inventor
 
 The API and worker use the PyBoltzmann 0.14.0 release from PyPI. The standalone CI check starts the API and transfers a signed brain through a loopback OCI registry. Client compatibility runs separately.
 
-Ranked search is disabled unless a digest-aware HTTPS endpoint and service token are configured. Live query compatibility and ingestion still depend on the gateway work in #45 and Vitruvio #150. Signing stays local.
+Ranked search is disabled unless a digest-aware HTTPS endpoint and service token are configured. The platform gateway handles hosted search and draft job ownership. Live operation requires Vitruvio #150 and an isolated draft worker. Keep both endpoints disabled until their corresponding server capabilities are available. Signing stays local.
 
 ## Dependency inventory
 

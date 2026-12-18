@@ -338,3 +338,17 @@ class Entitlement(Base):
     plan: Mapped[str] = mapped_column(String(32))
     source: Mapped[str] = mapped_column(String(16))
     capabilities: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+
+
+class RuntimeJob(Base):
+    """Private mapping from a platform job to its pinned ingestion request."""
+
+    __tablename__ = "runtime_jobs"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"))
+    upstream_id: Mapped[uuid.UUID] = mapped_column(unique=True)
+    tag: Mapped[str] = mapped_column(String(128))
+    manifest_digest: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

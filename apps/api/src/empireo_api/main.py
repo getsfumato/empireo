@@ -17,6 +17,7 @@ from empireo_api import __version__
 from empireo_api.auth.clerk import users_from_settings, verifier_from_settings
 from empireo_api.auth.webhook import router as webhook_router
 from empireo_api.brains.reader.router import router as reader_router
+from empireo_api.brains.reader.runtime import router as runtime_router
 from empireo_api.brains.router import router as brains_router
 from empireo_api.projects.router import router as projects_router
 from empireo_api.proposals.router import router as proposals_router
@@ -137,6 +138,7 @@ def create_app() -> FastAPI:
     api.include_router(projects_router)
     api.include_router(brains_router)
     api.include_router(reader_router)
+    api.include_router(runtime_router)
     api.include_router(proposals_router)
     app.include_router(api)
     app.include_router(webhook_router)

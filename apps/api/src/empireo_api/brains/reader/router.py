@@ -1,4 +1,4 @@
-"""The deep reader: what only an installed brain can answer. Everything here needs the head installed."""
+"""Read installed snapshots and authorize optional hosted search."""
 
 from __future__ import annotations
 
