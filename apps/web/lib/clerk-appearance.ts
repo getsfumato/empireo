@@ -1,7 +1,9 @@
 import type { ClerkProvider } from "@clerk/nextjs";
 import type { ComponentProps } from "react";
 
-type Appearance = NonNullable<ComponentProps<typeof ClerkProvider>["appearance"]>;
+type Appearance = NonNullable<
+  ComponentProps<typeof ClerkProvider>["appearance"]
+>;
 
 const EDGE = "var(--border)"; // --border, --input (ash)
 const EDGE_STRONG = "var(--border-strong)"; // --border-strong (cinder)
@@ -51,33 +53,68 @@ export const clerkAppearance = {
   // The controls as the design draws them (`.field input`, `.btn`, `.btn.primary`): a drawn edge and no lifted
   // shadow. Clerk sets its edge and shadows under `[data-variant]`, which outranks these classes: hence !important.
   elements: {
-    formFieldLabel: { fontSize: "0.875rem", fontWeight: 500, color: "var(--foreground-veiled)" },
+    formFieldLabel: {
+      fontSize: "0.875rem",
+      fontWeight: 500,
+      color: "var(--foreground-veiled)",
+    },
     formFieldInput: {
       border: `1px solid ${EDGE} !important`, // --input
       boxShadow: "none !important",
       caretColor: "var(--ring)",
       "&:hover": { borderColor: `${EDGE_STRONG} !important` },
-      "&:focus": { borderColor: "var(--ring) !important", boxShadow: "0 0 0 3px rgba(229, 34, 22, 0.3) !important" }, // --ring, --ring-soft
+      "&:focus": {
+        borderColor: "var(--ring) !important",
+        boxShadow: "0 0 0 3px rgba(229, 34, 22, 0.3) !important",
+      }, // --ring, --ring-soft
     },
     formButtonPrimary: {
       border: "1px solid var(--primary) !important",
       boxShadow: "none !important",
       fontWeight: 500,
       "&::after": { display: "none" },
-      "&:hover": { backgroundColor: `${HOVER} !important`, borderColor: `${HOVER} !important` },
-      "&:active": { backgroundColor: `${ACTIVE} !important`, borderColor: `${ACTIVE} !important` },
+      "&:hover": {
+        backgroundColor: `${HOVER} !important`,
+        borderColor: `${HOVER} !important`,
+      },
+      "&:active": {
+        backgroundColor: `${ACTIVE} !important`,
+        borderColor: `${ACTIVE} !important`,
+      },
     },
     socialButtonsBlockButton: {
       backgroundColor: "var(--muted)", // --muted
       border: `1px solid ${EDGE_STRONG} !important`,
       boxShadow: "none !important",
-      "&:hover": { backgroundColor: `${EDGE} !important`, borderColor: "var(--foreground-faint) !important" },
+      "&:hover": {
+        backgroundColor: `${EDGE} !important`,
+        borderColor: "var(--foreground-faint) !important",
+      },
     },
     socialButtonsBlockButtonText: { color: "var(--foreground)" },
+    // the code steps (sign-up's email code, a new device's code): each digit is a field like any other, so an empty
+    // one is still drawn; Clerk's own edge for them is ash on soot and all but disappears
+    otpCodeFieldInput: {
+      border: `1px solid ${EDGE_STRONG} !important`,
+      boxShadow: "none !important",
+      caretColor: "var(--ring)",
+      "&:focus": {
+        borderColor: "var(--ring) !important",
+        boxShadow: "0 0 0 3px rgba(229, 34, 22, 0.3) !important",
+      }, // --ring, --ring-soft
+    },
     // links are paper white with an underline, as everywhere else: red is for the primary action only
     footerActionLink: LINK,
     formFieldAction: LINK,
     identityPreviewEditButton: LINK,
+    formResendCodeLink: {
+      ...LINK,
+      fontWeight: 400,
+      "&:disabled": {
+        color: "var(--muted-foreground)",
+        textDecoration: "none",
+      },
+    },
     dividerLine: { backgroundColor: EDGE },
     dividerText: { color: "var(--muted-foreground)" },
   },
@@ -104,7 +141,10 @@ export const doorAppearance = {
       letterSpacing: "-0.022em", // --display-track
       color: "var(--foreground)",
     },
-    headerSubtitle: { fontSize: "0.9375rem", color: "var(--foreground-veiled)" },
+    headerSubtitle: {
+      fontSize: "0.9375rem",
+      color: "var(--foreground-veiled)",
+    },
     // the door's controls are the large ones (`.btn.lg`, a field's full height)
     formFieldInput: { height: "2.625rem", maxHeight: "none" },
     formButtonPrimary: { height: "2.75rem", fontSize: "0.9375rem" },
