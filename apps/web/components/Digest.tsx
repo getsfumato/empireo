@@ -26,23 +26,22 @@ export function Digest({ value, n = 12, bold = false, href }: { value: string; n
     }
   }
   const text = bold ? <b>{shown}</b> : shown;
-  const status = <span className="copied">{copied ? t("copied") : ""}</span>;
   if (href) {
     return (
       <span className="digest linked">
         <Link href={href} title={value}>
           {text}…
         </Link>
-        <button type="button" className="digcopy" title={value} aria-label={t("copyWhat", { what: `${shown}…` })} onClick={copy}>
-          <Icon name="copy" />
+        <button type="button" className={copied ? "digcopy done" : "digcopy"} title={value} aria-label={t("copyWhat", { what: `${shown}…` })} onClick={copy}>
+          <Icon name={copied ? "check" : "copy"} size={12} />
         </button>
-        {status}
       </span>
     );
   }
   return (
-    <button type="button" className="digest copyable" title={value} aria-label={t("copyWhat", { what: `${shown}…` })} onClick={copy}>
-      {text}…{status}
+    <button type="button" className={copied ? "digest copy done" : "digest copy"} title={value} aria-label={t("copyWhat", { what: `${shown}…` })} onClick={copy}>
+      <span>{text}…</span>
+      <Icon name={copied ? "check" : "copy"} size={12} />
     </button>
   );
 }

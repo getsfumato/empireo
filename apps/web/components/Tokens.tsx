@@ -5,7 +5,10 @@ import { useCallback, useState, type FormEvent } from "react";
 
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
+import { Chip } from "./Chip";
+import { CopyCommand } from "./CopyCommand";
 import { useFieldError } from "./FieldError";
+import { SubmitButton } from "./SubmitButton";
 
 export type Token = {
   id: string;
@@ -45,6 +48,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
 
   async function create(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setFormError(null);
     setListError(null);
@@ -82,62 +86,62 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
   return (
     <>
       {minted ? (
-        <div className="once" role="status">
-          <span className="sc muted" style={{ fontSize: ".76rem", letterSpacing: ".04em" }}>
-            {t("onceLabel")}
-          </span>
-          <code className="mono">{minted}</code>
-          <p className="muted" style={{ fontSize: ".88rem" }}>
-            {t("onceHint")}
-          </p>
-          <pre className="cmd">
-            <code>{`echo '${minted}' | ${loginCommand}`}</code>
-          </pre>
-        </div>
+        <section className="once" role="status">
+          <h3>{t("onceLabel")}</h3>
+          <CopyCommand command={minted} what={t("tokenWhat")} />
+          <p className="muted">{t("onceHint")}</p>
+          <CopyCommand command={loginCommand} what={t("loginWhat")} />
+        </section>
       ) : null}
-      <div className="list" aria-live="polite">
+      <div aria-live="polite">
         {tokens.length === 0 ? (
-          <p className="muted">{t("none")}</p>
+          <div className="emptyrow">
+            <p>{t("none")}</p>
+          </div>
         ) : (
-          tokens.map((token) => (
-            <div className="it" key={token.id}>
-              <div>
-                <span className="lit">{token.name}</span>{token.client && <span className="digest"> · {token.client}</span>} <span className="digest">{token.prefix}…</span>
-                <div className="d">
-                  {token.scopes.join(", ")} · {t("created")} {format.dateTime(new Date(token.created_at), { dateStyle: "medium" })}
-                  {token.expires_at ? ` · ${t("expires")} ${format.dateTime(new Date(token.expires_at), { dateStyle: "medium" })}` : ""}
-                  {token.last_used_at ? ` · ${t("lastUsed")} ${format.relativeTime(new Date(token.last_used_at))}` : ""}
-                  {token.revoked_at ? ` · ${t("revoked")}` : ""}
-                </div>
+          <ul className="items rise">
+            {tokens.map((token) => (
+              <li key={token.id}>
+                <span className="name">
+                  <b>{token.name}</b> <span className="mono muted">{token.prefix}…</span>
+                  {token.client ? <span className="muted">{token.client}</span> : null}
+                  <span className="detail">
+                    {token.scopes.join(" · ")} · {t("created")} {format.dateTime(new Date(token.created_at), { dateStyle: "medium" })}
+                    {token.expires_at ? ` · ${t("expires")} ${format.dateTime(new Date(token.expires_at), { dateStyle: "medium" })}` : ""}
+                    {token.last_used_at ? ` · ${t("lastUsed")} ${format.relativeTime(new Date(token.last_used_at))}` : ""}
+                    {token.revoked_at ? ` · ${t("revoked")}` : ""}
+                  </span>
+                </span>
+                {token.live ? (
+                  <button className="btn sm" type="button" onClick={() => revoke(token.id)}>
+                    {t("revoke")}
+                  </button>
+                ) : (
+                  <Chip>{t("dead")}</Chip>
+                )}
                 {rowError?.id === token.id ? row.alert : null}
-              </div>
-              {token.live ? (
-                <button className="btn sm" type="button" onClick={() => revoke(token.id)}>
-                  {t("revoke")}
-                </button>
-              ) : (
-                <span className="chip">{t("dead")}</span>
-              )}
-            </div>
-          ))
+              </li>
+            ))}
+          </ul>
         )}
       </div>
       {list.alert}
       <form className="form" onSubmit={create}>
-        <h2 className="sc">{t("newTitle")}</h2>
-        <label>
-          {t("name")}
-          <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} {...form.invalid} />
+        <h3>{t("newTitle")}</h3>
+        <label className="field short">
+          <span>{t("name")}</span>
+          <input type="text" name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} {...form.invalid} />
         </label>
-        <label className="row" style={{ display: "flex" }}>
-          <input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} /> {t("writeScope")}
-        </label>
-        <div className="row">
-          <button className="btn primary" type="submit" disabled={busy || !name.trim()} aria-busy={busy || undefined}>
-            {t("create")}
-          </button>
-        </div>
         {form.alert}
+        <label className="check">
+          <input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} />
+          <span>
+            {t("writeScope")} <code>registry:write</code>
+          </span>
+        </label>
+        <div className="formrow">
+          <SubmitButton label={t("create")} busyLabel={t("creating")} loading={t("loading")} busy={busy} disabled={!name.trim()} />
+        </div>
       </form>
     </>
   );

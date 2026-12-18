@@ -1,0 +1,26 @@
+.plate { --pw: 720px; --cx: 48.94%; --cy: 43.9%; --ink: var(--lit); --f: .5px; position: absolute; width: var(--pw); aspect-ratio: 1000 / 1228; }
+.plate > i { position: absolute; inset: 0; background: var(--ink); transform-origin: var(--cx) var(--cy); mask-image: var(--rose), radial-gradient(circle at var(--cx) var(--cy), transparent calc(var(--pw) * var(--r0) - var(--f)), #000 calc(var(--pw) * var(--r0) + var(--f)), #000 calc(var(--pw) * var(--r1) - var(--f)), transparent calc(var(--pw) * var(--r1) + var(--f))); mask-size: 100% 100%; mask-repeat: no-repeat; mask-composite: intersect; }
+.plate .core { --r0: -1; --r1: .1; }
+.plate .ra { --r0: .1; --r1: .19; --period: 150s; }
+.plate .rb { --r0: .19; --r1: .245; --period: 240s; }
+.plate .rc { --r0: .245; --r1: .32; --period: 400s; }
+.plate .rd { --r0: .32; --r1: .375; --period: 640s; }
+.plate .out { --r0: .375; --r1: 3; opacity: .86; }
+.plate :is(.ra, .rb, .rc, .rd) { animation: plate-turn var(--period) linear infinite; will-change: transform; }
+.plate:not(.live) > i { animation-play-state: paused; }
+@keyframes plate-turn { to { transform: rotate(360deg); } }
+.plate .pair { background: var(--brand); mask: var(--pair) 0 0 / 100% 100% no-repeat; }
+@media (prefers-reduced-motion: reduce) { .plate > i { animation: none; } }
+.plate.void > i:not(.pair) { inset: auto; left: calc(var(--pw) * (.4894 - var(--r1))); top: calc(var(--pw) * (.5391 - var(--r1))); width: calc(var(--pw) * var(--r1) * 2); height: calc(var(--pw) * var(--r1) * 2); background: none; mask: none; border: 1px dashed var(--border-strong); border-radius: 50%; transform-origin: 50% 50%; opacity: 1; }
+.plate.void .out { --r1: .455; }
+.plate.lost :is(.core, .ra, .rb, .rc) { display: none; }
+.plate.off::before { content: ""; position: absolute; inset: 0; background: var(--brand); mask: var(--rose) 0 0 / 100% 100% no-repeat; translate: calc(var(--pw) * .024) calc(var(--pw) * .016); opacity: .62; }
+.plate.off > i { animation: none; will-change: auto; }
+.lone .plate { position: relative; --pw: 330px; margin-bottom: calc(var(--pw) * -.06); }
+.lone.inbrain .plate { --pw: 250px; }
+@media (max-width: 767px) {
+  .ui.ui .lone .plate { --pw: 250px; }
+}
+.emptystate .plate { position: relative; --pw: 176px; margin: -6px 0 calc(var(--pw) * -.1) -8px; }
+.emptyrow { display: flex; align-items: center; gap: 18px; padding: 18px 20px; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--foreground-veiled); }
+.emptyrow .plate { position: relative; flex: none; --pw: 92px; margin: -4px 0 calc(var(--pw) * -.14); }

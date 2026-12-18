@@ -7,13 +7,14 @@ import { useRouter } from "@/i18n/navigation";
 import type { ProposalOut } from "@/lib/api";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
+import { Orbit } from "./brand/Orbit";
 import { useFieldError } from "./FieldError";
 
 /** Re-plan and close, and a poll while the plan runs: the page refreshes when the state settles. */
 export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: string; number: number; state: ProposalOut["state"]; canAct: boolean }) {
   const t = useTranslations("Proposals");
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"plan" | "close" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const field = useFieldError(error);
 
@@ -38,7 +39,8 @@ export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: s
   }, [apiPath, number, state, router]);
 
   async function act(action: "plan" | "close") {
-    setBusy(true);
+    if (busy) return;
+    setBusy(action);
     setError(null);
     try {
       await clientApi(`${apiPath}/proposals/${number}/${action}`, { method: "POST" });
@@ -46,18 +48,20 @@ export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: s
     } catch (err) {
       setError(err instanceof ClientApiError ? err.message : t("failed"));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   if (!canAct || state === "merged" || state === "closed") return null;
   return (
-    <div className="row" style={{ display: "flex", gap: ".6rem", alignItems: "center", flexWrap: "wrap" }}>
-      <button className="btn sm" type="button" onClick={() => act("plan")} disabled={busy || state === "planning"} aria-busy={busy || undefined}>
-        {t("replan")}
+    <div className="formrow">
+      <button className="btn sm" type="button" onClick={() => act("plan")} disabled={busy === "close" || (!busy && state === "planning")} aria-busy={busy === "plan" || undefined}>
+        {busy === "plan" ? <Orbit size={20} label={t("loading")} /> : null}
+        <span>{busy === "plan" ? t("replanning") : t("replan")}</span>
       </button>
-      <button className="btn sm" type="button" onClick={() => act("close")} disabled={busy} aria-busy={busy || undefined}>
-        {t("close")}
+      <button className="btn sm" type="button" onClick={() => act("close")} disabled={busy === "plan"} aria-busy={busy === "close" || undefined}>
+        {busy === "close" ? <Orbit size={20} label={t("loading")} /> : null}
+        <span>{busy === "close" ? t("closing") : t("close")}</span>
       </button>
       {field.alert}
     </div>

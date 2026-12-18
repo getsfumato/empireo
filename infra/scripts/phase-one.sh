@@ -1,0 +1,80 @@
+#!/bin/sh
+# Build the stack from tracked sources, isolated from developer databases and keys.
+set -eu
+umask 077
+cd "$(dirname "$0")/../.."
+VITRUVIO_PYTHON=${VITRUVIO_PYTHON:?set VITRUVIO_PYTHON to an absolute interpreter path}
+case "$VITRUVIO_PYTHON" in /*) ;; *) exit 2 ;; esac
+scratch=$(mktemp -d)
+project="empireo-phase-$(openssl rand -hex 8)"
+script="$PWD/infra/scripts/phase_one.py"
+compose() {
+    docker compose -p "$project" -f "$scratch/infra/compose.yaml" -f "$scratch/infra/compose.app.yaml" \
+      -f "$scratch/infra/compose.released.yaml" -f "$scratch/infra/isolated.yaml" "$@"
+}
+started=0
+clean() {
+    if [ "$started" = 1 ]; then compose down --volumes --remove-orphans --rmi local; fi
+    rm -rf "$scratch"
+}
+trap clean EXIT
+trap 'exit 1' INT TERM HUP
+base=HEAD
+if [ "${1:-}" = --candidate ]; then base=chore/released-runtime; shift; fi
+if [ "${1:-}" = --released-client ]; then
+    export PHASE_RELEASED_CLIENT=1
+    shift
+else
+    export PHASE_RELEASED_CLIENT=0
+fi
+[ "$#" = 0 ] || exit 2
+git archive "$base" | tar -x -C "$scratch"
+if [ "$base" != HEAD ]; then
+    for ref in feat/tenant-isolation feat/oci-short-lived-auth feat/proposal-job-access; do
+        git diff "origin/main...$ref" -- apps/api/src apps/api/alembic infra > "$scratch/change"
+        (cd "$scratch" && git apply change)
+    done
+    rm "$scratch/change"
+fi
+cd "$scratch"
+test -f infra/compose.released.yaml
+test -f infra/registry/proxy.conf.template
+"$VITRUVIO_PYTHON" infra/scripts/gen-dev-keys.py
+"$VITRUVIO_PYTHON" - <<'PY'
+from pathlib import Path
+
+path = Path("infra/registry/config.yml")
+config = path.read_text().replace("host.docker.internal:8000/hooks", "127.0.0.1:8000/hooks")
+if "url: http://127.0.0.1:8000/hooks/registry" not in config:
+    raise SystemExit("expected the isolated webhook")
+path.write_text(config)
+PY
+cat > infra/isolated.yaml <<'EOF'
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  registry:
+    ports: !override ["127.0.0.1:15552:5050","127.0.0.1:18002:8000"]
+    environment:
+      REGISTRY_AUTH_TOKEN_REALM: http://127.0.0.1:18002/v2/token
+  web:
+    ports: !override ["127.0.0.1:13002:3000"]
+EOF
+compose config -q
+started=1
+compose up -d --build --wait --wait-timeout 120
+versions='from importlib.metadata import version; print(version("vitruvio-runtime"), version("pyboltzmann"))'
+server=$(compose exec -T api python -c "$versions")
+echo "Published runtime $server"
+if [ "$PHASE_RELEASED_CLIENT" = 1 ]; then
+    client=$("$VITRUVIO_PYTHON" -c "$versions")
+    [ "$client" = "$server" ] || { echo "Release mismatch: client $client" >&2; exit 1; }
+fi
+# Start the disposable signer only after the Docker build. Never use the user's agent.
+ssh-keygen -q -t ed25519 -N '' -C phase-test -f "$scratch/signer"
+ssh-agent sh -ec '
+    ssh-add -q "$1"
+    exec "$2" "$3" "$4" "$1.pub"
+' sh "$scratch/signer" "$VITRUVIO_PYTHON" "$script" "$project"

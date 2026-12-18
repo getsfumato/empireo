@@ -58,7 +58,7 @@ HANDLE = "afiorenza"
 ACTOR = "afiorenza@frba.utn.edu.ar"
 BRAIN = "simulacion"
 PROJECT_SLUG = "facultad"
-REPO = f"empireo.sh/{HANDLE}/{PROJECT_SLUG}-{BRAIN}"
+REPO = f"empireo.studio/{HANDLE}/{PROJECT_SLUG}-{BRAIN}"
 KEY_FP = TRUST["keys"][0]["fingerprint"]
 
 
@@ -1148,14 +1148,14 @@ def page_proposal(locale: str) -> str:
     )
     merge_cmd = (
         "vitruvio --project facultad --brain simulacion \\\n"
-        "  dist fetch empireo.sh/lucia/facultad-simulacion --tag latest --no-reconcile\n"
+        "  dist fetch empireo.studio/lucia/facultad-simulacion --tag latest --no-reconcile\n"
         f"vitruvio --project facultad --brain simulacion reconcile plan {short(offered, 12)}\n"
         "vitruvio --project facultad --brain simulacion reconcile merge\n"
         "vitruvio --project facultad --brain simulacion dist push"
     )
     text = (
         f'<div class="entry"><div class="titleline"><h1>#1 · {"Episodes and procedures from the class of 8 September" if locale == "en" else "Episodios y procedimientos de la clase del 8 de septiembre"}</h1>{chip("warn", t["open"])}{chip("", t["label_example"])}</div>'
-        f'<p class="meta"><span><span class="handle">lucia</span> {t["from"]} <span class="mono">empireo.sh/lucia/facultad-simulacion</span></span><span><span class="mono">latest</span> {ic("arrow")} <span class="mono">main</span></span></p></div>'
+        f'<p class="meta"><span><span class="handle">lucia</span> {t["from"]} <span class="mono">empireo.studio/lucia/facultad-simulacion</span></span><span><span class="mono">latest</span> {ic("arrow")} <span class="mono">main</span></span></p></div>'
         f'<div class="notice">{e(t["synthetic"])}</div>'
         f'<div class="stamps">{stamp("ok", t["integrity"], t["intact"], "every offered block hashes to its id and every module recomputes to the root the offered snapshot names" if locale == "en" else "cada bloque ofrecido hashea a su id y cada módulo recalcula al root que nombra el snapshot ofrecido")}'
         f'{stamp("warn", t["authenticity"], "attributable", "signed by SHA256:Q2r8…mLk9 (lucia@frba.utn.edu.ar), a key this trust root does not list: identified, no authority" if locale == "en" else "firmado por SHA256:Q2r8…mLk9 (lucia@frba.utn.edu.ar), una clave que este trust root no lista: identificada, sin autoridad")}</div>'
@@ -1191,7 +1191,7 @@ def page_settings(locale: str) -> str:
         f'<div class="list"><div class="it"><div><span class="lit">laptop · vitruvio</span> <span class="mono muted">empi_a9f3…</span><div class="d">{t["scope_read"]} · {t["scope_write"]} · {t["last_used"]} {when("2026-10-21T13:58:00Z", locale)} · {t["expires"]} 2027-04-19</div></div><button class="btn sm" type="button">{ic("x")} revoke</button></div>'
         f'<div class="it"><div><span class="lit">ci · github actions</span> <span class="mono muted">empi_77c1…</span><div class="d">{t["scope_read"]} · {t["last_used"]} {t["never"]}</div></div><button class="btn sm" type="button">{ic("x")} revoke</button></div></div>'
         f'<p><button class="btn" type="button">{ic("plus")} {t["new_token"]}</button></p>'
-        f'<p class="muted" style="font-size:.88rem">{t["login_cli"]}: <code>vitruvio registry login empireo.sh --username {HANDLE} --token-stdin</code></p>'
+        f'<p class="muted" style="font-size:.88rem">{t["login_cli"]}: <code>vitruvio registry login empireo.studio --username {HANDLE} --token-stdin</code></p>'
     )
     gloss = (
         f'<section><h2 class="sc">{t["registries"]}</h2><p class="muted">{e(t["registries_text"])}</p><dl style="margin-top:.6rem"><dt>{t["host"]}</dt><dd class="mono">docker.io</dd><dt>{t["user"]}</dt><dd>alexfiorenza</dd></dl></section>'

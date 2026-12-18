@@ -7,6 +7,7 @@ import { useRouter } from "@/i18n/navigation";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 
 import { useFieldError } from "./FieldError";
+import { Icon } from "./Icon";
 
 export type Member = { handle: string; role: string; display_name: string | null; avatar_url: string | null };
 
@@ -71,20 +72,21 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
 
   return (
     <section>
-      <h2 className="sc">{t("title")}</h2>
-      <div className="list">
+      <h2>{t("title")}</h2>
+      <ul className="members">
         {members.map((m) => (
-          <div className="it" key={m.handle}>
-            <div>
-              <span className="handle">{m.handle}</span> <span className="muted">· {m.role}</span>
-              {rowError?.handle === m.handle ? removal.alert : null}
-            </div>
+          <li key={m.handle} className={pending === m.handle ? "confirming" : undefined}>
+            <span className="avatar sm" aria-hidden="true">
+              {m.handle.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="handle">{m.handle}</span>
+            <span className="muted">{m.role}</span>
             {isOwner && m.role !== "owner" ? (
               pending === m.handle ? (
-                <div className="row">
+                <span className="acts">
                   <button
                     ref={confirmRef}
-                    className="btn sm"
+                    className="btn sm danger"
                     type="button"
                     onClick={() => remove(m.handle)}
                     disabled={busy}
@@ -94,7 +96,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
                     {t("confirm")}
                   </button>
                   <button
-                    className="btn sm"
+                    className="btn sm quiet"
                     type="button"
                     onClick={() => {
                       restoreRemove.current = m.handle;
@@ -105,14 +107,14 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
                   >
                     {t("cancel")}
                   </button>
-                </div>
+                </span>
               ) : (
                 <button
                   ref={(node) => {
                     if (node) removeButtons.current.set(m.handle, node);
                     else removeButtons.current.delete(m.handle);
                   }}
-                  className="btn sm"
+                  className="btn sm quiet"
                   type="button"
                   onClick={() => setPending(m.handle)}
                   aria-label={t("removeNamed", { handle: m.handle })}
@@ -121,35 +123,40 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
                 </button>
               )
             ) : null}
-          </div>
+            {rowError?.handle === m.handle ? removal.alert : null}
+          </li>
         ))}
-      </div>
+      </ul>
       {isOwner ? (
-        <form className="form" onSubmit={add} style={{ marginTop: ".8rem" }}>
-          <label>
-            {t("handle")}
+        <form className="form tight" onSubmit={add}>
+          <label className="field">
+            <span>{t("handle")}</span>
             <input
+              type="text"
+              className="mono"
               name="handle"
               value={handle}
               onChange={(e) => setHandle(e.target.value.toLowerCase())}
+              placeholder={t("handlePlaceholder")}
               maxLength={39}
               required
               {...form.invalid}
             />
           </label>
-          <div className="row">
-            <label>
-              {t("role")}
+          {form.alert}
+          <label className="field">
+            <span>{t("role")}</span>
+            <span className="sel wide">
               <select name="role" value={role} onChange={(e) => setRole(e.target.value as "reader" | "maintainer")}>
                 <option value="reader">reader</option>
                 <option value="maintainer">maintainer</option>
               </select>
-            </label>
-            <button className="btn sm" type="submit" disabled={busy || !handle} aria-busy={busy || undefined}>
-              {t("add")}
-            </button>
-          </div>
-          {form.alert}
+              <Icon name="down" size={13} />
+            </span>
+          </label>
+          <button className="btn" type="submit" disabled={busy || !handle} aria-busy={busy || undefined}>
+            {t("add")}
+          </button>
         </form>
       ) : null}
     </section>

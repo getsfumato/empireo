@@ -11,7 +11,7 @@ PyBoltzmann supplies protocol reads. Hosted knowledge search uses an optional HT
 ## Layout
 
 ```
-apps/web    Next.js 16, i18n en/es, plain CSS tokens from DESIGN.md
+apps/web    Next.js 16, i18n en/es, Tailwind v4 + shadcn/ui on the tokens from DESIGN.md
 apps/api    FastAPI: Clerk-verified sessions, registry token server, brain reader over PyBoltzmann, jobs
 infra       compose stack: postgres, redis, OCI registry (CNCF distribution, token auth delegated to the API)
 design      mocks (phase 2) and fixtures captured from a real brain
