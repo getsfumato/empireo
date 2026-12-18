@@ -15,7 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from empireo_api.auth.deps import ApiUser as CurrentUser
 from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
-from empireo_api.brains.reader.cache import ensure_install, get_install, run, service_for
+from empireo_api.brains.reader.cache import (
+    ensure_install,
+    get_install,
+    matches_evidence,
+    run,
+    scoped_reader,
+    service_for,
+)
 from empireo_api.brains.reader.media import normalize_media_type, stream_content
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
 from empireo_api.projects.service import require_brain
@@ -46,7 +53,7 @@ class InstallOut(BaseModel):
 def install_out(row: BrainInstall | None, head: BrainHead, brain: Brain) -> InstallOut:
     if row is None:
         return InstallOut(state="absent", manifest_digest=head.manifest_digest)
-    same_origin = row.repository == brain.repository and row.tag == head.tag
+    same_origin = matches_evidence(row, brain, head)
     return InstallOut(
         state=row.state,
         manifest_digest=row.manifest_digest,
@@ -79,14 +86,14 @@ async def locate(
 async def ready_service(
     session: AsyncSession, owner: str, project: str, brain: str, user: User | None, tag: str | None
 ) -> Any:
-    _, _, head, row = await locate(session, owner, project, brain, user, tag)
+    _, resource, head, row = await locate(session, owner, project, brain, user, tag)
     if row is None or row.state != "ready":
         raise HTTPException(
             409,
             {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
         )
     await session.close()
-    return await service_for(row)
+    return scoped_reader(await service_for(row), row, resource, head)
 
 
 @router.get("/install", response_model=InstallOut)

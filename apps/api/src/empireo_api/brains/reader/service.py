@@ -68,6 +68,7 @@ class InstallOutcome:
     roots: dict[str, str]
     authenticity: dict[str, Any]
     attribution: dict[str, Any] | None
+    signature_refs: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
 
@@ -76,9 +77,16 @@ class _PinnedPull:
 
     def __init__(self, client, manifest):
         self.manifest = manifest
+        self.signature_refs = []
         self.pull_blob = client.pull_blob
         if isinstance(client, RegistryReferrers):
-            self.referrers = client.referrers
+
+            async def referrers(*args, **kwargs):
+                listing = await client.referrers(*args, **kwargs)
+                self.signature_refs = [str(item.digest) for item in listing]
+                return listing
+
+            self.referrers = referrers
             self.pull_referrer = client.pull_referrer
             self.push_referrer = client.push_referrer
 
@@ -135,4 +143,5 @@ def _pull(root, client, access, tag, manifest_digest, fetch_bytes):
         roots={k.value: str(v.root) for k, v in pulled.modules.items()},
         authenticity=authenticity,
         attribution=attribution,
+        signature_refs=client.signature_refs,
     )

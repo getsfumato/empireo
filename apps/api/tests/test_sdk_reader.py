@@ -198,3 +198,66 @@ def test_redacted_pdf_is_a_placeholder_and_live_pdf_remains_available(tmp_path):
     storage = Mock()
     copy_media(reader, tmp_path, storage)
     storage.put.assert_called_once()
+
+
+def signed_brain(tmp_path):
+    from boltzmann.authenticity import Scope, SshPublicKey, TrustedKey, TrustRoot, rfc4253_signature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    actor = Actor(id="author@example.org", kind=ActorKind.HUMAN)
+    private = Ed25519PrivateKey.generate()
+
+    class Signer:
+        public_key = SshPublicKey.parse(
+            private.public_key().public_bytes(Encoding.OpenSSH, PublicFormat.OpenSSH).decode()
+        )
+
+        def sign_blob(self, data):
+            return rfc4253_signature("ssh-ed25519", private.sign(data))
+
+    signer = Signer()
+    trust = TrustRoot(
+        revision=1,
+        govern_quorum=1,
+        keys=(
+            TrustedKey(
+                key=signer.public_key, subject=actor.id, scopes=(Scope.INGEST, Scope.COMMIT, Scope.GOVERN), since=1
+            ),
+        ),
+    )
+    brain = Brain.init(tmp_path / "source", actor=actor, trust_root=trust, signers=[signer])
+    brain.register(b"%PDF-test", RegistrationRequest(actor=actor, media_type="application/pdf", origin="manual.pdf"))
+    brain.sign(signer)
+    return brain
+
+
+def test_shared_install_verification_requires_current_repository_and_referrers(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from empireo_api.brains.reader.cache import scoped_reader
+
+    monkeypatch.setattr(settings, "cache_dir", tmp_path / "cache")
+    registry = LocalLayoutRegistry(tmp_path / "registry")
+    source = signed_brain(tmp_path)
+    asyncio.run(source.push(registry, REFERENCE, "latest"))
+    manifest = asyncio.run(registry.resolve(REFERENCE, "latest"))
+    digest = str(manifest.digest)
+    other = REFERENCE + "-other"
+    asyncio.run(registry.push(other, "latest", manifest, source.store))
+    for repo, alternate in [(REFERENCE, other), (other, REFERENCE)]:
+        access = RegistryAccess(registry, repo, repo, "registry.example", False, True)
+        outcome = install(access, "latest", digest)
+        assert bool(outcome.signature_refs) == (repo == REFERENCE)
+        reader = open_service(install_root(repo, digest))
+        row = SimpleNamespace(repository=repo, tag="latest", signature_refs=outcome.signature_refs)
+        head = SimpleNamespace(tag="latest", signature_refs=outcome.signature_refs)
+        assert scoped_reader(reader, row, row, head) is reader
+        for target in [SimpleNamespace(repository=alternate), row]:
+            if target is row:
+                head.signature_refs = [] if outcome.signature_refs else ["new"]
+            scoped = scoped_reader(reader, row, target, head)
+            commit = scoped.history(offset=0, limit=1)["commits"][0]
+            assert commit["authenticity"] == "unknown" and commit["authorized"] is None
+            assert commit["actors"] is None
+        assert reader.trusted

@@ -13,7 +13,8 @@ from fastapi import HTTPException
 
 
 class Reader:
-    def __init__(self, brain: Brain):
+    def __init__(self, brain: Brain, *, trusted=True):
+        self.trusted = trusted
         self.brain = brain
 
     def auth_status(self, *, integrity, offered=None):
@@ -132,8 +133,8 @@ class Reader:
         commits = []
         for entry in self.brain.audit_history(offset=offset, limit=limit):
             doc = entry.document
-            auth = entry.authentication
-            claims = entry.attribution
+            auth = entry.authentication if self.trusted else None
+            claims = entry.attribution if self.trusted else None
             commits.append(
                 dict(
                     digest=str(entry.digest),

@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from empireo_api.brains.reader.sdk import Reader
 from empireo_api.brains.reader.service import install_root, open_service
 from empireo_api.db import Brain, BrainHead, BrainInstall, SessionLocal
 from empireo_api.db.base import utcnow
@@ -93,14 +94,25 @@ async def _finish(manifest_digest: str, outcome: Any = None, error: dict[str, An
                 row.verified_at = utcnow()
                 row.authenticity = outcome.authenticity
                 row.attribution = outcome.attribution
-                row.signature_refs = [
-                    ref
-                    for s in (outcome.authenticity.get("signatures") or [])
-                    if isinstance(s, dict) and isinstance(ref := s.get("record") or s.get("key"), str)
-                ]
+                row.signature_refs = outcome.signature_refs
             row.last_used_at = utcnow()
             await session.commit()
     await evict_if_needed()
+
+
+def matches_evidence(row: BrainInstall, brain: Brain, head: BrainHead) -> bool:
+    return (
+        row.repository == brain.repository
+        and row.tag == head.tag
+        and set(row.signature_refs or []) == set(head.signature_refs or [])
+    )
+
+
+def scoped_reader(service, row: BrainInstall, brain: Brain, head: BrainHead):
+    """Share immutable bytes without sharing detached signature decisions."""
+    if matches_evidence(row, brain, head):
+        return service
+    return Reader(service.brain, trusted=False)
 
 
 async def service_for(row: BrainInstall) -> Any:
