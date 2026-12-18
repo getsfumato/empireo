@@ -21,9 +21,11 @@ are in `design/v2/` (see its README) and they are the record of what was decided
 2. **No names from the Comedy in the interface.** Every surface has a functional name (Overview, Modules,
    History …) and every error says what happened. The Comedy stays in the product's name, in the mark and in the
    art. This reverses the "literary voice" commitment of the first design.
-3. **Type: Archivo in three voices** (a condensed heavy display, a normal-width text, caps for labels), and Chivo
-   Mono for digests and code. Both are open licences and are served with `next/font`. Alegreya and Michelangelus
-   are retired.
+3. **Type: Geist and Geist Mono**, one plain sans in sentence case for everything and its mono for digests and
+   code, both open licences served with `next/font`. Alegreya and Michelangelus are retired. *Amended
+   2026-12-18:* this first said Archivo in three voices (a condensed heavy display, a normal-width text, caps for
+   labels) with Chivo Mono; in use the condensed titles and capital labels read as a poster, not a forge, and
+   were replaced (see "Amendment" below).
 4. **Mark: ten points** in a triangle, nine paper and one vermilion at the apex. As a loader the red point goes
    to the centre and each row becomes a ring around it. The palette is unchanged: it is the measured one.
 5. **Art: Doré's rose (1868) and line engravings after Caravaggio**, as SVG in two inks. The rose is a part with
@@ -52,10 +54,26 @@ are in `design/v2/` (see its README) and they are the record of what was decided
   landing scale with the window (`styles/app.css`, `styles/landing.css`).
 - One theme, dark. A light theme would be a second set of semantic values over the same primitives; nothing in
   the components names a primitive directly.
-- The engravings after Caravaggio were prepared from screen captures to judge the treatment. Before a public
-  launch they are redone from scans whose source is recorded (`design/v2/art/SOURCES.md`).
+- The engravings after Caravaggio are cut from public-domain scans on Wikimedia Commons, each recorded in
+  `design/v2/art/SOURCES.md` (the first Judith and Medusa came from screen captures and were redone on
+  2026-12-18).
 - New dependencies in `apps/web`: `tailwindcss`, `@tailwindcss/postcss`, `class-variance-authority`, `clsx`,
   `tailwind-merge`, `radix-ui`, `cmdk`.
+
+## Amendment, 2026-12-18: a simpler surface
+
+The structure above held; the surface did not. Condensed heavy titles, capital labels, red links and mixed badge
+shapes made the forge feel like a poster. Without changing the layout, the palette or the mark:
+
+- Type is Geist and Geist Mono in sentence case (decision 3, amended in place).
+- Red is kept to three places: the engravings, the primary action and the current tab (plus the mark's apex and
+  the focus ring). Links are paper white with an underline.
+- Radii are 4, 6, 8 and 12 px; chips and verdict seals are pills.
+- The name is written "Empireo", wordmark included, and the site lives at `empireo.studio`.
+- The landing speaks to teams and their agents: "Host your knowledge", an invented example brain, the three ways
+  to host and a pricing section. It shows no CLI command and links to no documentation for now.
+
+`DESIGN.md` (a map of `.impeccable/design-full.md`) records the result.
 
 ## Rejected
 
