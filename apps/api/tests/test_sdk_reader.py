@@ -164,3 +164,37 @@ def test_install_pins_preflight_manifest_and_cleans_partial_layout(tmp_path, mon
     root = install_root(REFERENCE, digest)
     assert list(root.parent.iterdir()) == [root]
     assert open_service(root).brain.verify()
+
+
+def test_redacted_pdf_is_a_placeholder_and_live_pdf_remains_available(tmp_path):
+    from unittest.mock import Mock
+
+    from boltzmann import MemoryType
+    from boltzmann.retention.policy import RetentionPolicy
+    from empireo_api.brains.reader.media import copy_media, verified_file
+    from empireo_api.brains.reader.sdk import Reader
+
+    actor = Actor(id="author@example.org", kind=ActorKind.HUMAN)
+    brain = Brain.open(
+        tmp_path / "brain", actor=actor, policy=RetentionPolicy(redactable_media_types={"application/pdf"})
+    )
+    request = RegistrationRequest(media_type="application/pdf", actor=actor)
+    brain.register(b"%PDF-removed", request)
+    removed = brain.module(MemoryType.CANONICAL).block_ids[0]
+    previous = brain.resolve(removed).payload()["blob"]
+    brain.register(b"%PDF-visible", request)
+    brain.redact(removed, MemoryType.CANONICAL, "test")
+    assert brain.verify()
+    reader = Reader(brain)
+    rows = reader.blocks("canonical")["rows"]
+    placeholder, live = sorted(rows, key=lambda row: row["resolvable"])
+    assert placeholder["block_id"] == str(removed) and "blob" not in placeholder
+    assert not reader.has_content(previous)
+    assert reader.has_content(live["blob"])
+    assert reader.blocks("canonical", contains="pdf")["matched"] == 1
+    assert reader.catalog_tree()["source_count"] == 2
+    with verified_file(tmp_path, live["blob"]) as source:
+        assert source.read() == b"%PDF-visible"
+    storage = Mock()
+    copy_media(reader, tmp_path, storage)
+    storage.put.assert_called_once()

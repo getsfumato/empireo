@@ -8,7 +8,7 @@ from boltzmann.authenticity.authenticator import SnapshotStance
 from boltzmann.blocks.memory_type import MemoryType
 from boltzmann.brain import Brain
 from boltzmann.catalog import Catalog
-from boltzmann.identity.digest import BlockId
+from boltzmann.identity.digest import BlockId, OciDigest
 from fastapi import HTTPException
 
 
@@ -29,11 +29,20 @@ class Reader:
             payload=block.payload(),
         )
 
+    def available(self, kind, identity):
+        module = self.brain.module(kind)
+        return identity in module and identity not in module.tombstones and self.brain.store.is_resolvable(identity)
+
+    def live_ids(self, kind):
+        for identity in self.brain.module(kind).block_ids:
+            if self.available(kind, identity):
+                yield identity
+
     @cached_property
     def records(self):
         index = defaultdict(list)
         if MemoryType.PROVENANCE in self.brain.snapshot().modules:
-            for identity in self.brain.module(MemoryType.PROVENANCE).block_ids:
+            for identity in self.live_ids(MemoryType.PROVENANCE):
                 record = self.brain.resolve(identity).payload()["record"]
                 targets = {
                     record.get("block"),
@@ -52,7 +61,9 @@ class Reader:
         if MemoryType.CANONICAL not in self.brain.snapshot().modules:
             return frozenset()
         return frozenset(
-            self.brain.resolve(i).payload()["blob"] for i in self.brain.module(MemoryType.CANONICAL).block_ids
+            blob
+            for i in self.live_ids(MemoryType.CANONICAL)
+            if self.brain.store.is_resolvable(OciDigest.parse(blob := self.brain.resolve(i).payload()["blob"]))
         )
 
     def has_content(self, digest):
@@ -62,9 +73,13 @@ class Reader:
         records = self.records.get(block_id, [])
         return dict(block=block_id, records=records[:limit], count=len(records), truncated=len(records) > limit)
 
-    def row(self, identity):
+    def row(self, identity, memory_type=MemoryType.CANONICAL):
+        if not self.available(memory_type, identity):
+            return dict(block_id=str(identity), memory_type=memory_type.value, title=str(identity), resolvable=False)
         item = self.resolve(str(identity))
         payload = item.pop("payload")
+        if memory_type == MemoryType.CANONICAL and payload["blob"] not in self.canonical_blobs:
+            payload.pop("blob")
         fields = payload.get("record", payload)
         title = next(
             (
@@ -98,7 +113,9 @@ class Reader:
         matches = ids
         if contains:
             matches = [
-                i for i in ids if contains.casefold() in json.dumps(self.resolve(str(i)), ensure_ascii=False).casefold()
+                i
+                for i in self.live_ids(kind)
+                if contains.casefold() in json.dumps(self.resolve(str(i)), ensure_ascii=False).casefold()
             ]
         return dict(
             memory_type=memory_type,
@@ -107,7 +124,7 @@ class Reader:
             matched=len(matches),
             offset=offset,
             limit=limit,
-            rows=[self.row(i) for i in matches[offset : offset + limit]],
+            rows=[self.row(i, kind) for i in matches[offset : offset + limit]],
             truncated=offset + limit < len(matches),
         )
 
@@ -173,8 +190,8 @@ class Reader:
         schemes = []
         exclusive = {}
         if catalog.schemes:
-            for block in self.brain.module(MemoryType.SEMANTIC).blocks():
-                payload = block.payload()
+            for identity in self.live_ids(MemoryType.SEMANTIC):
+                payload = self.brain.resolve(identity).payload()
                 if payload.get("kind") == "scheme":
                     exclusive[payload["scheme"]] = bool(payload.get("exclusive"))
         for scheme in catalog.schemes:
