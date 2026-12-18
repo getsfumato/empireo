@@ -16,7 +16,7 @@ from sqlalchemy import select
 from empireo_api.brains.clients import RegistryRefused, access_for
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import _finish, evict_if_needed
-from empireo_api.brains.reader.service import install
+from empireo_api.brains.reader.service import InstallRefused, install
 from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
 from empireo_api.locks import JobLock, lock_held
 from empireo_api.registry_token.keys import SigningKey
@@ -146,7 +146,11 @@ async def run_install(manifest_digest: str) -> bool:
             code = getattr(exc, "code", None) or "install_failed"
             await _finish(
                 manifest_digest,
-                error={"code": code, "kind": type(exc).__name__, "message": str(exc)[:1000]},
+                error={
+                    "code": code,
+                    "kind": type(exc).__name__,
+                    "message": str(exc) if isinstance(exc, InstallRefused) else "Brain installation failed",
+                },
             )
             return False
         if lock.lost or not await lock.owned():

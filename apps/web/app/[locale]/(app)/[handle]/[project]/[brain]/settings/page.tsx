@@ -1,0 +1,26 @@
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+import { BrainSettings } from "@/components/BrainSettings";
+import { canWrite, getBrain } from "@/lib/brains";
+
+export default async function BrainSettingsPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/settings">) {
+  const { locale, handle, project, brain } = await params;
+  setRequestLocale(locale);
+  const data = await getBrain(handle, project, brain);
+  if (!canWrite(data.role)) notFound();
+  const t = await getTranslations("BrainSettings");
+  return (
+    <main id="main" className="forge narrow norail">
+      <div className="content">
+        <header className="pagehead">
+          <div>
+            <h2 className="title">{t("title")}</h2>
+            <p className="read">{t("lede")}</p>
+          </div>
+        </header>
+        <BrainSettings canPublish={data.role === "owner"} owner={handle} project={project} brain={data.brain} />
+      </div>
+    </main>
+  );
+}

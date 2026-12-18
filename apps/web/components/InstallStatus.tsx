@@ -8,6 +8,9 @@ import type { InstallOut } from "@/lib/api";
 import { kb } from "@/lib/format";
 import { clientApi } from "@/lib/client-api";
 
+import { Orbit } from "./brand/Orbit";
+import { Icon } from "./Icon";
+
 /** The install of the head, as a quiet row under the tabs: starts it when a signed-in visitor arrives, polls
  * while it runs, refreshes the page when the brain is ready to be read deeply. */
 export function InstallStatus({ path, initial, canStart }: { path: string; initial: InstallOut; canStart: boolean }) {
@@ -62,25 +65,26 @@ export function InstallStatus({ path, initial, canStart }: { path: string; initi
     setState(next);
     router.refresh();
   };
+  const busy = state.state === "installing" || state.state === "planned";
+  const failed = state.state === "failed";
   return (
-    <div className="installrow" role="status">
-      {state.state === "installing" || state.state === "planned" ? (
+    <p className={failed ? "installing bad" : "installing"} role="status">
+      {busy ? <Orbit size={26} label={t("installing")} /> : failed ? <Icon name="x" /> : <Icon name="download" />}
+      {busy ? (
         <span>
           {t("installing")}
           {state.fetch_bytes ? ` · ${kb(state.fetch_bytes)}` : ""}
         </span>
-      ) : state.state === "failed" ? (
-        <span className="field-error">
-          {state.error?.message || state.error?.code ? `${t("failed")}: ${state.error?.message ?? state.error?.code}` : t("failedUnknown")}
-        </span>
+      ) : failed ? (
+        <span>{state.error?.message || state.error?.code ? `${t("failed")}: ${state.error?.message ?? state.error?.code}` : t("failedUnknown")}</span>
       ) : (
-        <span className="muted">{canStart ? t("starting") : t("absent")}</span>
+        <span>{canStart ? t("starting") : t("absent")}</span>
       )}
-      {state.state === "failed" && canStart ? (
-        <button className="btn sm" type="button" onClick={retry}>
+      {failed && canStart ? (
+        <button className="btn sm ghost" type="button" onClick={retry}>
           {t("retry")}
         </button>
       ) : null}
-    </div>
+    </p>
   );
 }

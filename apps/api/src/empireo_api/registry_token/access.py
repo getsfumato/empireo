@@ -27,6 +27,10 @@ class Account:
     token: PersonalAccessToken | None  # None for a session-backed caller (the web app)
 
     @property
+    def can_pull(self) -> bool:
+        return self.token is None or bool({"registry:read", "registry:write"}.intersection(self.token.scopes or []))
+
+    @property
     def can_write(self) -> bool:
         return self.token is None or "registry:write" in (self.token.scopes or [])
 
@@ -71,7 +75,11 @@ async def grant(session: AsyncSession, account: Account | None, scope: ScopeRequ
         return []
     user = account.user if account else None
     allowed: list[str] = []
-    if "pull" in scope.actions and can_read(brain, user):
+    if (
+        "pull" in scope.actions
+        and can_read(brain, user)
+        and (brain.visibility == "public" or (account and account.can_pull))
+    ):
         allowed.append("pull")
     if "push" in scope.actions and account is not None and account.can_write and can_write(brain.project, user):
         allowed.append("push")

@@ -149,7 +149,7 @@ describe("integrity and authenticity stay two stamps", () => {
 describe("empty states", () => {
   it("renders the overview with no head from resolved strings", () => {
     const html = renderToStaticMarkup(<EmptyBrain title={en.Brain.emptyTitle} body={en.Brain.emptyBody} />);
-    expect(html).toContain('class="empty"');
+    expect(html).toContain('class="emptystate"');
     expect(html).toContain(en.Brain.emptyTitle);
     expect(html).toContain(en.Brain.emptyBody);
     expect(html).not.toContain("stamp");

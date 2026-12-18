@@ -1,0 +1,286 @@
+"""Platform projections over a single installed SDK snapshot."""
+
+import json
+from collections import defaultdict
+from functools import cached_property
+
+from boltzmann.authenticity.authenticator import SnapshotStance
+from boltzmann.authenticity.record import read_index
+from boltzmann.blocks.memory_type import MemoryType
+from boltzmann.brain import Brain
+from boltzmann.catalog import Catalog
+from boltzmann.exceptions import BoltzmannError
+from boltzmann.identity.digest import BlockId, OciDigest
+from boltzmann.module.composition import Composition
+from boltzmann.module.snapshot import Snapshot
+from fastapi import HTTPException
+
+
+class Reader:
+    def __init__(self, brain: Brain, *, trusted=True):
+        self.trusted = trusted
+        self.brain = brain
+
+    def auth_status(self, *, integrity, offered=None):
+        report = self.brain.authenticate(offered, stance=SnapshotStance.OFFERED if offered else SnapshotStance.HEAD)
+        return {**report.model_dump(mode="json"), "state": report.state.value, "integrity": integrity}
+
+    def resolve(self, block_id):
+        block = self.brain.resolve(BlockId.parse(block_id))
+        return dict(
+            block_id=block_id,
+            memory_type=block.MEMORY_TYPE.value,
+            schema_version=block.SCHEMA_VERSION,
+            payload=block.payload(),
+        )
+
+    def available(self, kind, identity):
+        module = self.brain.module(kind)
+        return identity in module and identity not in module.tombstones and self.brain.store.is_resolvable(identity)
+
+    def live_ids(self, kind):
+        for identity in self.brain.module(kind).block_ids:
+            if self.available(kind, identity):
+                yield identity
+
+    @cached_property
+    def records(self):
+        index = defaultdict(list)
+        if MemoryType.PROVENANCE in self.brain.snapshot().modules:
+            for identity in self.live_ids(MemoryType.PROVENANCE):
+                record = self.brain.resolve(identity).payload()["record"]
+                targets = {
+                    record.get("block"),
+                    record.get("supersedes"),
+                    record.get("cascaded_from"),
+                    *record.get("blocks", []),
+                    *record.get("derived_from", []),
+                }
+                for target in targets:
+                    if target:
+                        index[target].append(dict(block_id=str(identity), record=record))
+        return dict(index)
+
+    @cached_property
+    def canonical_blobs(self):
+        if MemoryType.CANONICAL not in self.brain.snapshot().modules:
+            return frozenset()
+        return frozenset(
+            blob
+            for i in self.live_ids(MemoryType.CANONICAL)
+            if self.brain.store.is_resolvable(OciDigest.parse(blob := self.brain.resolve(i).payload()["blob"]))
+        )
+
+    def has_content(self, digest):
+        return digest in self.canonical_blobs
+
+    def related(self, block_id, *, limit):
+        records = self.records.get(block_id, [])
+        return dict(block=block_id, records=records[:limit], count=len(records), truncated=len(records) > limit)
+
+    def _provenance_ids(self, snapshot):
+        ref = snapshot.modules.get(MemoryType.PROVENANCE)
+        if not ref:
+            return set()
+        composition = Composition.from_document(self.brain.store.get_bytes(ref.composition))
+        if composition.root != ref.root or composition.memory_type != MemoryType.PROVENANCE:
+            raise ValueError("Unexpected provenance composition")
+        return set(composition)
+
+    @cached_property
+    def verified_records(self):
+        """Match SDK first-parent attribution only where both compositions are available."""
+        verified = {}
+        if not self.trusted:
+            return verified
+        store = self.brain.store
+        signed = read_index(store).entries
+        if not signed:
+            return verified
+        current = self.brain.snapshot()
+        try:
+            members = self._provenance_ids(current)
+            while members:
+                parent = Snapshot.from_document(store.get_bytes(current.first_parent)) if current.first_parent else None
+                inherited = self._provenance_ids(parent) if parent else set()
+                if str(current.digest) in signed and (added := members - inherited):
+                    report = self.brain.authenticate(current.digest)
+                    if report.attribution and report.state.value == "authorized":
+                        for identity in added:
+                            verified[str(identity)] = report.attribution.verified
+                if not parent:
+                    break
+                current, members = parent, inherited
+        except (BoltzmannError, ValueError):
+            # Pruned history cannot establish which snapshot introduced older claims.
+            pass
+        return verified
+
+    def row(self, identity, memory_type=MemoryType.CANONICAL):
+        if not self.available(memory_type, identity):
+            return dict(block_id=str(identity), memory_type=memory_type.value, title=str(identity), resolvable=False)
+        item = self.resolve(str(identity))
+        payload = item.pop("payload")
+        if memory_type == MemoryType.CANONICAL and payload["blob"] not in self.canonical_blobs:
+            payload.pop("blob")
+        fields = payload.get("record", payload)
+        claims = []
+        origin = fields.get("origin")
+        for entry in self.records.get(str(identity), []):
+            record = entry["record"]
+            if record.get("block") != str(identity):
+                continue
+            if record.get("record_type") == "registration":
+                origin = origin or record.get("origin")
+            if actor := record.get("actor"):
+                claims.append(
+                    dict(
+                        actor=actor,
+                        assisted_by=record.get("assisted_by", []),
+                        actor_verified=actor["id"] in self.verified_records.get(entry["block_id"], ()),
+                    )
+                )
+        title = next(
+            (
+                fields[key]
+                for key in ("label", "title", "name", "statement", "record_type", "media_type")
+                if isinstance(fields.get(key), str)
+            ),
+            str(identity),
+        )
+        return dict(
+            **item,
+            title=title,
+            origin=origin,
+            authorship={"claims": claims},
+            detail=fields.get("statement", ""),
+            kind=fields.get("kind", fields.get("record_type")),
+            resolvable=True,
+            **{k: payload[k] for k in ("blob", "media_type", "size", "evidence") if k in payload},
+        )
+
+    def blocks(self, memory_type, *, limit=100, offset=0, contains=None):
+        kind = MemoryType(memory_type)
+        ref = self.brain.snapshot().modules.get(kind)
+        ids = self.brain.module(kind).block_ids if ref else []
+        matches = ids
+        if contains:
+            matches = [
+                i
+                for i in self.live_ids(kind)
+                if contains.casefold() in json.dumps(self.resolve(str(i)), ensure_ascii=False).casefold()
+            ]
+        return dict(
+            memory_type=memory_type,
+            root=str(ref.root) if ref else None,
+            block_count=len(ids),
+            matched=len(matches),
+            offset=offset,
+            limit=limit,
+            rows=[self.row(i, kind) for i in matches[offset : offset + limit]],
+            truncated=offset + limit < len(matches),
+        )
+
+    def history(self, *, offset, limit):
+        commits = []
+        for entry in self.brain.audit_history(offset=offset, limit=limit):
+            doc = entry.document
+            auth = entry.authentication if self.trusted else None
+            claims = entry.attribution if self.trusted else None
+            commits.append(
+                dict(
+                    digest=str(entry.digest),
+                    head=entry.head,
+                    integrity=entry.integrity,
+                    parents=list(map(str, doc.parents)) if doc else [],
+                    created_at=doc.created_at if doc else None,
+                    trust_root=str(doc.trust_root.digest) if doc and doc.trust_root else None,
+                    labels=doc.labels if doc else None,
+                    block_count=doc.block_count if doc else 0,
+                    modules={
+                        k.value: dict(
+                            root=str(v.root),
+                            block_count=v.block_count,
+                            composition=str(v.composition),
+                            embedding_model=v.embedding_model,
+                            tombstones=len(v.tombstones or []),
+                        )
+                        for k, v in doc.modules.items()
+                    }
+                    if doc
+                    else {},
+                    authenticity=auth.state.value if auth else "unknown",
+                    gaps=entry.gaps + (claims.evidence_gaps if claims else ()),
+                    authorized=auth.state.value == "authorized" if auth else None,
+                    retained=entry.retained,
+                    reachable=entry.reachable,
+                    first_parent_chain=entry.first_parent_chain,
+                    actors=[
+                        {"id": a, "verified": a in claims.verified}
+                        for a in (*claims.verified, *claims.asserted, *claims.legacy)
+                    ]
+                    if claims
+                    else None,
+                )
+            )
+        return {"commits": commits}
+
+    def catalog_browse(self, classes):
+        catalog = Catalog(self.brain.modules())
+        ids = []
+        for reference in classes:
+            scheme, sep, label = reference.partition("/")
+            if not sep:
+                raise HTTPException(422, "Expected scheme/label")
+            ids.append(catalog.class_id(scheme, label))
+        result = catalog.browse(ids)
+        return {**result.model_dump(mode="json"), "source_rows": [self.row(i) for i in result.sources]}
+
+    def catalog_tree(self):
+        catalog = Catalog(self.brain.modules())
+        rows = {r["block_id"]: r for r in self.blocks("canonical", limit=self.brain.snapshot().block_count)["rows"]}
+        placed = set()
+        schemes = []
+        exclusive = {}
+        if catalog.schemes:
+            for identity in self.live_ids(MemoryType.SEMANTIC):
+                payload = self.brain.resolve(identity).payload()
+                if payload.get("kind") == "scheme":
+                    exclusive[payload["scheme"]] = bool(payload.get("exclusive"))
+        for scheme in catalog.schemes:
+            nodes = {}
+            for label, identity in catalog.classes_in(scheme):
+                node = catalog.browse(identity).nodes[0]
+                placed.update(map(str, node.direct_sources))
+                nodes[str(identity)] = dict(
+                    class_id=str(identity),
+                    scheme=scheme,
+                    label=label,
+                    reference=f"{scheme}/{label}",
+                    broader=list(map(str, node.broader)),
+                    narrower=list(map(str, node.narrower)),
+                    direct_sources=[rows[str(i)] for i in node.direct_sources],
+                    effective_sources=[rows[str(i)] for i in node.sources],
+                    effective_source_count=len(node.sources),
+                )
+            schemes.append(
+                dict(
+                    name=scheme,
+                    exclusive=exclusive.get(scheme, False),
+                    classes=list(nodes.values()),
+                    roots=[_branch(nodes, i, set()) for i, n in nodes.items() if not n["broader"]],
+                )
+            )
+        return dict(
+            snapshot=str(self.brain.snapshot().digest),
+            schemes=schemes,
+            source_count=len(rows),
+            unclassified=[row for i, row in rows.items() if i not in placed],
+        )
+
+
+def _branch(nodes, identity, seen):
+    node = nodes[identity]
+    if identity in seen:
+        return dict(node, cycle=True, children=[])
+    return dict(node, children=[_branch(nodes, i, seen | {identity}) for i in node["narrower"] if i in nodes])

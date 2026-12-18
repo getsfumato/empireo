@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 
-/** The overview when the repository has no head yet. The title and the body are resolved strings. */
+import { Plate } from "./Plate";
+
+/** A page with nothing to show yet: what is missing, why, and the one thing that fills it. */
 export function EmptyBrain({ title, body, extra }: { title: string; body: ReactNode; extra?: ReactNode }) {
   return (
-    <div className="empty">
-      <h2 className="sc">{title}</h2>
+    <div className="emptystate">
+      <Plate state="void" />
+      <h2 className="title">{title}</h2>
       <p className="read">{body}</p>
       {extra}
     </div>

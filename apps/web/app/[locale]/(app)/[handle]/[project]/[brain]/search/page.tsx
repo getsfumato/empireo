@@ -1,0 +1,182 @@
+import Image from "next/image";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Fragment } from "react";
+
+import { BrainSearch } from "@/components/BrainSearch";
+import { Chip } from "@/components/Chip";
+import { Digest } from "@/components/Digest";
+import { Icon } from "@/components/Icon";
+import { NotInstalledNote } from "@/components/NotInstalledNote";
+import { Link } from "@/i18n/navigation";
+import { payloadTitle, short, type SearchMedia, type SearchOut } from "@/lib/api";
+import { getBrain } from "@/lib/brains";
+import { NotInstalled, search } from "@/lib/reader";
+
+/** The plan the runtime followed, when it reports one: which indices it consulted in each module. */
+type Plan = { intent?: string; signature?: string; indices_consulted?: Record<string, string[]> };
+
+/** Cut at a word, as an excerpt reads. */
+const clip = (text: string, n: number) => (text.length <= n ? text : text.slice(0, n).replace(/\s+\S*$/, "") + "…");
+
+const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
+
+/** Where a match's evidence opens: the blob itself, at the place the match points to. */
+const mediaHref = (apiPath: string, media: SearchMedia, tag?: string) =>
+  `/api${apiPath}/content/${encodeURIComponent(media.blob)}?tag=${encodeURIComponent(tag ?? "")}&media_type=${encodeURIComponent(media.media_type)}${media.fragment}`;
+
+/** Search answers with evidence: every match carries its module, its score, the canonical sources it rests on and
+ * whether it verified. The rail says how the answer was reached. */
+export default async function SearchPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]/search">) {
+  const { locale, handle, project, brain } = await params;
+  const query = await searchParams;
+  setRequestLocale(locale);
+  const tag = typeof query.tag === "string" ? query.tag : undefined;
+  const data = await getBrain(handle, project, brain, tag);
+  const t = await getTranslations("Search");
+  const base = `/${handle}/${project}/${brain}`;
+  const apiPath = `/b/${handle}/${project}/${brain}`;
+  const q = typeof query.q === "string" ? query.q.trim() : "";
+  let result: (SearchOut & { plan?: Plan | null }) | null = null;
+  let state: string | null = null;
+  if (q && data.head) {
+    try {
+      result = await search(apiPath, q, 20, tag);
+    } catch (err) {
+      if (err instanceof NotInstalled) state = err.state;
+      else throw err;
+    }
+  }
+
+  const plan = result?.plan ?? null;
+  const consulted = Object.entries(plan?.indices_consulted ?? {});
+
+  return (
+    <main id="main" className="forge">
+      <div className="content">
+        <h2 className="sr">{q ? t("heading", { q }) : t("title")}</h2>
+        <BrainSearch action={`/${locale}${base}/search`} initial={q} className="search big" shortcut />
+        {state !== null ? (
+          <NotInstalledNote state={state} />
+        ) : result ? (
+          <>
+            <p className="resultline">
+              <b>{t("resultsCount", { n: result.matches.length })}</b>
+              {result.all_verified ? <Chip kind="ok" icon="check">{t("allVerified")}</Chip> : <Chip kind="warn">{t("notAllVerified")}</Chip>}
+            </p>
+            {result.matches.length === 0 ? (
+              <p className="muted">{t("none")}</p>
+            ) : (
+              <ol className="results rise">
+                {result.matches.map((m) => {
+                  const content = (m.content ?? {}) as Record<string, unknown>;
+                  const title = payloadTitle(content, short(m.block_id, 16) + "…");
+                  const body =
+                    m.span?.excerpt ?? text(content.statement) ?? text(content.goal) ?? text(content.label ? content.summary : content.context) ?? text(content.text) ?? "";
+                  return (
+                    <li key={m.block_id}>
+                      <div className="rhead">
+                        <Chip>
+                          <i className={`sw ${m.memory_type}`} aria-hidden="true" />
+                          {m.memory_type}
+                        </Chip>
+                        {typeof content.kind === "string" ? <Chip>{content.kind}</Chip> : null}
+                        <span className="score mono" title={t("score")}>
+                          {m.score ?? ""}
+                        </span>
+                      </div>
+                      <Link className="rtitle" href={`${base}/blocks/${m.block_id}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`}>
+                        {title}
+                      </Link>
+                      {body && body !== title ? <p className="excerpt">{clip(body, 230)}</p> : null}
+                      <p className="rmeta">
+                        {m.verified ? <Chip kind="ok" icon="check">{t("verified")}</Chip> : <Chip kind="warn">{t("unverified")}</Chip>}
+                        <span>{t("sourcesCount", { n: m.sources?.length ?? 0 })}</span>
+                        <Digest value={m.block_id} n={8} />
+                        {m.media?.length ? (
+                          m.media.map((media, index) => (
+                            <a className="more" key={`${media.block_id}-${index}`} href={mediaHref(apiPath, media, tag)} target="_blank" rel="noopener">
+                              {media.locator ? `${t("openEvidence")} · ${media.locator}` : t("openEvidence")} <Icon name="right" size={13} />
+                            </a>
+                          ))
+                        ) : null}
+                        {m.sources?.slice(0, 4).map((source, index) => (
+                          <Link className="more" key={source.block_id + index}
+                            href={`${base}/blocks/${source.block_id}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`}>
+                            {t("openEvidence")} {index + 1} <Icon name="right" size={13} />
+                          </Link>
+                        ))}
+                      </p>
+                      {m.media?.map((media, index) => {
+                        const href = mediaHref(apiPath, media, tag);
+                        const label = media.locator ? `${t("openEvidence")} · ${media.locator}` : t("openEvidence");
+                        return media.media_type.startsWith("audio/") ? (
+                          <audio className="preview" key={`${media.block_id}-${index}`} controls preload="none" aria-label={label} src={href} />
+                        ) : /^image\/(jpeg|gif|png)$/.test(media.media_type) ? (
+                          <a className="preview" key={`${media.block_id}-${index}`} href={href} target="_blank" rel="noopener">
+                            <Image src={href} alt={title} fill unoptimized />
+                          </a>
+                        ) : null;
+                      })}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </>
+        ) : null}
+      </div>
+      <aside className="rail">
+        <section>
+          <h2>{t("how")}</h2>
+          <p className="muted small">{t("lede")}</p>
+        </section>
+        {result?.verified_against ? (
+          <section>
+            <h2>{t("verifiedAgainst")}</h2>
+            <dl className="kv">
+              {Object.entries(result.verified_against).map(([k, v]) => (
+                <Fragment key={k}>
+                  <dt>
+                    <i className={`sw ${k}`} aria-hidden="true" />
+                    {k}
+                  </dt>
+                  <dd>
+                    <Digest value={v} n={10} />
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
+          </section>
+        ) : null}
+        {plan ? (
+          <section>
+            <h2>{t("plan")}</h2>
+            <dl>
+              <dt>{t("intent")}</dt>
+              <dd className="mono">{plan.intent ?? "—"}</dd>
+              <dt>{t("signature")}</dt>
+              <dd className="mono">{plan.signature ?? "—"}</dd>
+            </dl>
+            {consulted.length > 0 ? (
+              <dl className="stack">
+                {consulted.map(([k, v]) => (
+                  <Fragment key={k}>
+                    <dt>
+                      <i className={`sw ${k}`} aria-hidden="true" />
+                      {k}
+                    </dt>
+                    <dd className="chips">
+                      {v.map((index) => (
+                        <Chip key={index}>{index}</Chip>
+                      ))}
+                    </dd>
+                  </Fragment>
+                ))}
+              </dl>
+            ) : null}
+          </section>
+        ) : null}
+      </aside>
+    </main>
+  );
+}

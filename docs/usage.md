@@ -10,7 +10,7 @@ hence `--insecure`). A brain called `simulacion` in a project called `facultad` 
 
 1. **Sign in** with GitHub, Google or a passkey. Identity is Clerk's; empireo never sees a password.
 2. **Choose a handle.** It is permanent: it is the namespace of every repository you push
-   (`<registry>/alex/...`) and the subject your trust roots should name (`empireo.sh/alex`).
+   (`<registry>/alex/...`) and the subject your trust roots should name (`empireo.studio/alex`).
 3. **Register the SSH key you sign with** under Settings › SSH keys. Paste the public key, or import the ones
    GitHub publishes for your account. From then on, any trust root or signature that names that fingerprint
    reads `@alex` instead of "claimed".
@@ -67,6 +67,7 @@ anywhere to search.
 ## 4. Decide who reads it
 
 Under the brain's Settings (owners and maintainers only):
+Only the owner can change visibility. Private pulls require a member with registry:read or registry:write on their device token.
 
 - **Visibility.** Public brains are readable by anyone, on the web and with `vitruvio dist pull`. Private brains
   are readable by project members only; the change takes effect on the next registry token, so an anonymous pull
