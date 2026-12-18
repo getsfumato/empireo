@@ -174,3 +174,12 @@ section.plain.add { gap: 18px; margin-top: 40px; }
 @media (max-width: 767px) {
   .app.app .forge.page.narrow { min-height: 520px; align-content: start; }
 }
+
+/* On a phone every control answers to a 44 px finger. The compact ones keep the size they are drawn at and reach
+   past their edges with an invisible hit area; text links in a bar get the height of the bar. */
+@media (max-width: 767px) {
+  .ui.ui :is(.btn.sm, .btn.sq, .sel:not(.wide)) { position: relative; }
+  .ui.ui :is(.btn.sm, .btn.sq, .sel:not(.wide))::before { content: ""; position: absolute; inset: -4px; }
+  .ui.ui.site :is(.nav, .foot) a:not(.btn, .wordmark) { display: inline-flex; align-items: center; min-height: 44px; }
+  .ui.ui.site .demotabs button { min-height: 44px; padding-block: 0; }
+}
