@@ -594,13 +594,14 @@ async def test_runtime_drafts(client, installed, auth, monkeypatch, session_fact
     grant = await client.post(members, headers=owner, json={"handle": "other", "role": "maintainer"})
     assert grant.is_success
     monkeypatch.setattr(settings, "draft_source_bucket", "test-input")
+    monkeypatch.setattr(settings, "draft_idempotency_enabled", True)
     monkeypatch.setattr(settings, "pinned_draft_url", "https://runtime.example/v1/ingestions")
     monkeypatch.setattr(settings, "runtime_token", "service")
     upstream = uuid4().hex
     digest = result().heads["latest"].manifest_digest
     calls = []
 
-    async def exchange(url, body=None, token=None):
+    async def exchange(url, body=None, token=None, *, submission_id=None):
         calls.append(url)
         if body:
             assert token
@@ -666,3 +667,64 @@ async def test_search_rechecks_delayed_results(client, installed, auth, session_
     response = await pending
     assert response.status_code == expected
     assert "private evidence" not in response.text
+
+
+@pytest.mark.parametrize("failure", ["timeout", "commit"])
+async def test_draft_retry_recovers_lost_ack(client, installed, session_factory, monkeypatch, failure):
+    from uuid import UUID, uuid4
+
+    import httpx
+    from empireo_api.db.models import RuntimeJob
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    _, owner = installed
+    path = "/api/runtime/v1/ingestions"
+    payload = dict(
+        owner="alice", project="facultad", brain="simulacion", source_id=str(uuid4()), media_type="text/plain"
+    )
+    monkeypatch.setattr(settings, "draft_source_bucket", "input")
+    monkeypatch.setattr(settings, "pinned_draft_url", "https://runtime.example/v1/ingestions")
+    monkeypatch.setattr(settings, "runtime_token", "test")
+    assert (await client.post(path, headers=owner, json=payload)).status_code == 503
+    monkeypatch.setattr(settings, "draft_idempotency_enabled", True)
+    accepted = {}
+    keys = []
+
+    async def send(self, request):
+        if request.method == "GET":
+            return httpx.Response(
+                200, json={"ok": True, "data": {"job_id": request.url.path.split("/")[-1], "status": "running"}}
+            )
+        key = request.headers["Idempotency-Key"]
+        keys.append(key)
+        async with session_factory() as db:
+            reservation = await db.get(RuntimeJob, UUID(key))
+            assert reservation is not None and reservation.upstream_id is None
+        remote = accepted.setdefault(key, uuid4().hex)
+        if len(keys) == 1 and failure == "timeout":
+            raise httpx.ReadTimeout("accepted but disconnected")
+        return httpx.Response(202, json={"ok": True, "data": {"job_id": remote, "status": "queued"}})
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", send)
+    if failure == "commit":
+        commit = AsyncSession.commit
+
+        async def lose_commit(self):
+            if len(keys) == 1:
+                monkeypatch.setattr(AsyncSession, "commit", commit)
+                raise OperationalError("simulated", {}, Exception("lost database connection"))
+            await commit(self)
+
+        monkeypatch.setattr(AsyncSession, "commit", lose_commit)
+    initial = await client.post(path, headers=owner, json=payload)
+    assert initial.status_code == (504 if failure == "timeout" else 503)
+    assert initial.json()["detail"]["job_id"] == keys[0]
+    assert (await client.get(path + "/" + keys[0], headers=owner)).json()["status"] == "pending"
+    retry = await client.post(path, headers=owner, json=payload)
+    assert retry.status_code == 202
+    assert retry.json()["job_id"] == keys[0] == keys[1]
+    assert (await client.post(path, headers=owner, json=payload)).json()["status"] == "running"
+    assert len(keys) == 2 and len(accepted) == 1
+    changed = {**payload, "media_type": "application/pdf"}
+    assert (await client.post(path, headers=owner, json=changed)).status_code == 409

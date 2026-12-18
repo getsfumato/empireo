@@ -92,3 +92,18 @@ A trusted staging process must place the input in
 Both UUIDs use lowercase hexadecimal without hyphens. The worker needs read
 access to the staging bucket. The API accepts neither arbitrary URLs nor
 runtime settings. Source upload and draft publication are separate operations.
+
+### Recovering draft submissions
+
+Keep `EMPIREO_DRAFT_IDEMPOTENCY_ENABLED=false` until the private endpoint
+atomically deduplicates `Idempotency-Key` across workers and restarts and
+returns the same job UUID on replay. It must retain keys throughout the retry
+window, reject reuse with a different payload and never enqueue a second job.
+Keep staged source bytes immutable. Each user, brain, source UUID and requested
+tag identifies one submission. Use a new source UUID for a new ingestion.
+
+The API commits a reservation before sending a request. If the response or the
+final database write is lost, the error includes the platform job ID. A pending
+job can be reconciled by repeating the original POST with identical parameters.
+A changed manifest or payload returns 409. Downgrading the reservation migration
+requires reconciling any outstanding reservations first.

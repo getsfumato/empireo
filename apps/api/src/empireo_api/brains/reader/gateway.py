@@ -26,9 +26,11 @@ def check_endpoint(url: str) -> None:
         raise unavailable()
 
 
-async def _exchange(url: str, payload=None, token=None) -> dict[str, Any]:
+async def _exchange(url: str, payload=None, token=None, *, submission_id=None) -> dict[str, Any]:
     check_endpoint(url)
     headers = {"Authorization": f"Bearer {settings.runtime_token}"}
+    if submission_id is not None:
+        headers["Idempotency-Key"] = str(submission_id)
     if token:
         headers["X-Registry-Authorization"] = f"Bearer {token}"
     try:
@@ -52,7 +54,7 @@ async def _exchange(url: str, payload=None, token=None) -> dict[str, Any]:
         raise invalid_response() from None
 
 
-async def submit(url, resource, head, key, parameters):
+async def submit(url, resource, head, key, parameters, *, submission_id=None):
     check_endpoint(url)
     if key is None or resource.provider != "hosted" or not resource.repository.startswith(settings.registry_host + "/"):
         raise unavailable()
@@ -65,7 +67,7 @@ async def submit(url, resource, head, key, parameters):
         ttl_seconds=min(120, settings.token_ttl_seconds),
     ).token
     target = dict(repository=resource.repository, tag=head.tag, expected_manifest_digest=head.manifest_digest)
-    return await _exchange(url, {**parameters, "brain": target}, token)
+    return await _exchange(url, {**parameters, "brain": target}, token, submission_id=submission_id)
 
 
 async def ranked_search(resource, head, key, **parameters):

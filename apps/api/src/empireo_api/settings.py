@@ -80,6 +80,7 @@ class Settings(BaseSettings):
     # Hosted registry
     pinned_search_url: str = ""
     pinned_draft_url: str = ""
+    draft_idempotency_enabled: bool = False
     draft_source_bucket: str = ""
     runtime_token: str = Field(default="", repr=False)
     registry_host: str = "localhost:5050"
