@@ -33,11 +33,11 @@ def test_sdk_install(tmp_path, monkeypatch):
     assert reader.related(block, limit=10)["count"]
     assert reader.catalog_tree()["source_count"] == 1
     assert reader.history(offset=0, limit=1)["commits"][0]["digest"] == outcome.snapshot_digest
-    from empireo_api.proposals.planner import _plan_blocking
+    from empireo_api.proposals.planner import _isolated_plan
 
     source.ingest(b"another", RegistrationRequest(media_type="text/plain", actor=actor), fixture)
     asyncio.run(source.push(registry, REFERENCE, "v2"))
-    result = _plan_blocking(tmp_path / "proposal", install_root(REFERENCE, digest), access, "v2", True)
+    result = _isolated_plan(install_root(REFERENCE, digest), access, "v2")
     assert result["theirs"] == str(source.snapshot().digest)
     assert not result["contained"]
     assert reader.brain.snapshot().digest != source.snapshot().digest

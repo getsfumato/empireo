@@ -389,10 +389,16 @@ async def test_plan_defers_instead_of_failing_while_install_runs(jobs_db, sessio
                 module_summary={},
             )
         )
+        source = Brain(project_id=project.id, slug="src", repository="localhost/jobs/source")
+        session.add(source)
+        await session.flush()
         proposal = Proposal(
             number=1,
             target_brain_id=brain.id,
             target_branch="latest",
+            opened_by=user.id,
+            planning_user_id=user.id,
+            source_brain_id=source.id,
             title="wait",
             source_repository="localhost/jobs/source",
             state="planning",
