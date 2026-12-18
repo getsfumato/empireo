@@ -261,3 +261,22 @@ def test_shared_install_verification_requires_current_repository_and_referrers(t
             assert commit["authenticity"] == "unknown" and commit["authorized"] is None
             assert commit["actors"] is None
         assert reader.trusted
+
+
+def test_registration_origin_and_actor_verification(tmp_path):
+    from empireo_api.brains.reader.sdk import Reader
+
+    signed = signed_brain(tmp_path)
+    actor = Actor(id="author@example.org", kind=ActorKind.HUMAN)
+    unsigned = Brain.open(tmp_path / "unsigned", actor=actor)
+    unsigned.register(b"%PDF-test", RegistrationRequest(actor=actor, media_type="application/pdf", origin="manual.pdf"))
+    for reader, expected in [(Reader(signed), True), (Reader(unsigned), False), (Reader(signed, trusted=False), False)]:
+        row = reader.blocks("canonical")["rows"][0]
+        assert row["origin"] == "manual.pdf"
+        assert row["authorship"]["claims"][0]["actor_verified"] is expected
+    signed.register(b"%PDF-other", RegistrationRequest(actor=actor, media_type="application/pdf", origin="other.pdf"))
+    rows = Reader(signed).blocks("canonical")["rows"]
+    assert {row["origin"]: row["authorship"]["claims"][0]["actor_verified"] for row in rows} == {
+        "manual.pdf": True,
+        "other.pdf": False,
+    }

@@ -5,10 +5,14 @@ from collections import defaultdict
 from functools import cached_property
 
 from boltzmann.authenticity.authenticator import SnapshotStance
+from boltzmann.authenticity.record import read_index
 from boltzmann.blocks.memory_type import MemoryType
 from boltzmann.brain import Brain
 from boltzmann.catalog import Catalog
+from boltzmann.exceptions import BoltzmannError
 from boltzmann.identity.digest import BlockId, OciDigest
+from boltzmann.module.composition import Composition
+from boltzmann.module.snapshot import Snapshot
 from fastapi import HTTPException
 
 
@@ -74,6 +78,44 @@ class Reader:
         records = self.records.get(block_id, [])
         return dict(block=block_id, records=records[:limit], count=len(records), truncated=len(records) > limit)
 
+    def _provenance_ids(self, snapshot):
+        ref = snapshot.modules.get(MemoryType.PROVENANCE)
+        if not ref:
+            return set()
+        composition = Composition.from_document(self.brain.store.get_bytes(ref.composition))
+        if composition.root != ref.root or composition.memory_type != MemoryType.PROVENANCE:
+            raise ValueError("Unexpected provenance composition")
+        return set(composition)
+
+    @cached_property
+    def verified_records(self):
+        """Match SDK first-parent attribution only where both compositions are available."""
+        verified = {}
+        if not self.trusted:
+            return verified
+        store = self.brain.store
+        signed = read_index(store).entries
+        if not signed:
+            return verified
+        current = self.brain.snapshot()
+        try:
+            members = self._provenance_ids(current)
+            while members:
+                parent = Snapshot.from_document(store.get_bytes(current.first_parent)) if current.first_parent else None
+                inherited = self._provenance_ids(parent) if parent else set()
+                if str(current.digest) in signed and (added := members - inherited):
+                    report = self.brain.authenticate(current.digest)
+                    if report.attribution and report.state.value == "authorized":
+                        for identity in added:
+                            verified[str(identity)] = report.attribution.verified
+                if not parent:
+                    break
+                current, members = parent, inherited
+        except (BoltzmannError, ValueError):
+            # Pruned history cannot establish which snapshot introduced older claims.
+            pass
+        return verified
+
     def row(self, identity, memory_type=MemoryType.CANONICAL):
         if not self.available(memory_type, identity):
             return dict(block_id=str(identity), memory_type=memory_type.value, title=str(identity), resolvable=False)
@@ -82,6 +124,22 @@ class Reader:
         if memory_type == MemoryType.CANONICAL and payload["blob"] not in self.canonical_blobs:
             payload.pop("blob")
         fields = payload.get("record", payload)
+        claims = []
+        origin = fields.get("origin")
+        for entry in self.records.get(str(identity), []):
+            record = entry["record"]
+            if record.get("block") != str(identity):
+                continue
+            if record.get("record_type") == "registration":
+                origin = origin or record.get("origin")
+            if actor := record.get("actor"):
+                claims.append(
+                    dict(
+                        actor=actor,
+                        assisted_by=record.get("assisted_by", []),
+                        actor_verified=actor["id"] in self.verified_records.get(entry["block_id"], ()),
+                    )
+                )
         title = next(
             (
                 fields[key]
@@ -93,14 +151,8 @@ class Reader:
         return dict(
             **item,
             title=title,
-            origin=fields.get("origin"),
-            authorship={
-                "claims": [
-                    {"actor": r["record"]["actor"], "assisted_by": r["record"].get("assisted_by", [])}
-                    for r in self.records.get(str(identity), [])
-                    if r["record"].get("block") == str(identity) and r["record"].get("actor")
-                ]
-            },
+            origin=origin,
+            authorship={"claims": claims},
             detail=fields.get("statement", ""),
             kind=fields.get("kind", fields.get("record_type")),
             resolvable=True,
