@@ -13,14 +13,14 @@ Run from the PR checkout. Build the platform from the tracked application code a
 ```sh
 set -eu
 client=$(mktemp -d)
-bundle=vitruvio-v0.37.0-wheels
-gh release download v0.37.0 -R getsfumato/vitruvio -p "$bundle.tar.gz" -D "$client"
+bundle=vitruvio-v0.37.1-wheels
+gh release download v0.37.1 -R getsfumato/vitruvio -p "$bundle.tar.gz" -D "$client"
 (
   cd "$client"
-  echo "50c00ca5f0dfb4b7e4b47a429cd18f9a0e0ec20b8f6fa3ae36b2bc4d74c68991  $bundle.tar.gz" | sha256sum -c -
+  echo "31c30df9a518f1a91a5122de8fbe2275e1eed213eea53cedfb92447ba67baed2  $bundle.tar.gz" | sha256sum -c -
   tar xzf "$bundle.tar.gz"
   uv venv --python 3.12 cli
-  uv pip install --python cli/bin/python --find-links "$bundle" vitruvio==0.37.0 requests cryptography
+  uv pip install --python cli/bin/python --find-links "$bundle" vitruvio==0.37.1 requests cryptography
 )
 export VITRUVIO_PYTHON="$client/cli/bin/python"
 export VITRUVIO_BUNDLE="$client/$bundle.tar.gz"

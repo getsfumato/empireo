@@ -1,4 +1,4 @@
-"""Verify installed client files against the v0.37.0 bundle and its locked SDK."""
+"""Verify installed client files against the v0.37.1 bundle and its locked SDK."""
 
 import hashlib
 import io
@@ -9,7 +9,7 @@ from importlib.metadata import distributions
 from importlib.util import find_spec
 from pathlib import Path
 
-BUNDLE = "50c00ca5f0dfb4b7e4b47a429cd18f9a0e0ec20b8f6fa3ae36b2bc4d74c68991"
+BUNDLE = "31c30df9a518f1a91a5122de8fbe2275e1eed213eea53cedfb92447ba67baed2"
 SDK = "dccb8f8c25932413690ea78dd19cdaadc7688fc7a63b5b7ecc93b8bc978719cb"
 
 
