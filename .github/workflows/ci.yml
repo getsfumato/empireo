@@ -100,3 +100,30 @@ jobs:
           uv venv .client
           uv pip install --python .client/bin/python --find-links wheels wheels/*.whl
           .client/bin/python infra/scripts/check_released.py
+
+  private-publishing:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.12"
+      - name: Run the disposable seven-service stack with the released client
+        run: |
+          . ./infra/runtime.env
+          bundle="vitruvio-v${VITRUVIO_VERSION}-wheels.tar.gz"
+          export VITRUVIO_BUNDLE="$RUNNER_TEMP/$bundle"
+          export VITRUVIO_SDK_WHEEL="$RUNNER_TEMP/pyboltzmann-0.12.1-py3-none-any.whl"
+          curl -fsSL --retry 3 "https://github.com/getsfumato/vitruvio/releases/download/v${VITRUVIO_VERSION}/$bundle" -o "$VITRUVIO_BUNDLE"
+          curl -fsSL --retry 3 https://files.pythonhosted.org/packages/c4/cc/fc786542084a0a55ef4b4923a970ada642305973f63715447d38d6b7315a/pyboltzmann-0.12.1-py3-none-any.whl -o "$VITRUVIO_SDK_WHEEL"
+          echo "$VITRUVIO_WHEELS_SHA256  $VITRUVIO_BUNDLE" | sha256sum -c -
+          echo "dccb8f8c25932413690ea78dd19cdaadc7688fc7a63b5b7ecc93b8bc978719cb  $VITRUVIO_SDK_WHEEL" | sha256sum -c -
+          tar -xzf "$VITRUVIO_BUNDLE" -C "$RUNNER_TEMP"
+          uv venv "$RUNNER_TEMP/client"
+          export VITRUVIO_PYTHON="$RUNNER_TEMP/client/bin/python"
+          uv pip install --python "$VITRUVIO_PYTHON" --find-links "$RUNNER_TEMP/${bundle%.tar.gz}" "vitruvio==$VITRUVIO_VERSION" "$VITRUVIO_SDK_WHEEL" requests cryptography
+          infra/scripts/phase-one.sh

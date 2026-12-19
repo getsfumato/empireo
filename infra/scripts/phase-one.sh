@@ -14,6 +14,8 @@ compose() {
 }
 started=0
 clean() {
+    status=$?
+    if [ "$started" = 1 ] && [ "$status" != 0 ]; then compose ps -a || true; fi
     if [ "$started" = 1 ]; then compose down --volumes --remove-orphans --rmi local || echo "Compose cleanup failed: $project" >&2; fi
     rm -rf "$scratch"
 }
@@ -81,6 +83,12 @@ services:
     environment:
       REGISTRY_AUTH_TOKEN_REALM: http://127.0.0.1:18002/v2/token
   web:
+    # Offline fixtures for anonymous rendering only. No Clerk session is issued.
+    environment:
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuZXhhbXBsZS5pbnZhbGlkJA
+      CLERK_SECRET_KEY: sk_test_offline_fixture_only
+      CLERK_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
     ports: !override ["127.0.0.1:13002:3000"]
 EOF
 compose config -q
@@ -90,7 +98,7 @@ if [ "${PHASE_SKIP_WEB:-0}" = 1 ]; then
     compose up -d --build --wait --wait-timeout 120 api jobs registry-proxy
 else
     compose up -d --build --wait --wait-timeout 120
-    curl --fail --retry 10 --retry-connrefused --max-time 10 --silent --show-error -o /dev/null http://127.0.0.1:13002/
+    curl --fail --retry 5 --retry-connrefused --max-time 60 --silent --show-error -o /dev/null http://localhost:13002/en
 fi
 for service in api jobs; do
     compose exec -T "$service" python -c 'from importlib.metadata import version
