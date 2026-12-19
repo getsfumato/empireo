@@ -298,6 +298,9 @@ class Proposal(Base):
     target_branch: Mapped[str] = mapped_column(String(128), default="main")
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str | None] = mapped_column(Text)
+    planning_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    external_at_open: Mapped[bool] = mapped_column(Boolean, default=False)
+    source_brain_id: Mapped[uuid.UUID | None] = mapped_column()  # retain identity even after deletion
     source_repository: Mapped[str] = mapped_column(String(300))
     source_tag: Mapped[str] = mapped_column(String(128), default="latest")
     source_snapshot_digest: Mapped[str | None] = mapped_column(String(80))

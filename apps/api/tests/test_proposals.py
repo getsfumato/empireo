@@ -13,6 +13,7 @@ from sqlalchemy import select
 from tests.test_index import HEAD, result
 from tests.test_projects import onboard
 
+real_plan = planner.plan_proposal
 OFFERED = "sha256:" + "08" * 32
 
 
@@ -151,3 +152,147 @@ def test_merge_commands_name_the_brain():
         "vitruvio --brain simulacion dist fetch localhost:5050/bob/facultad-simulacion --tag latest --no-reconcile"
     )
     assert "reconcile merge sha256:" in text and "PR #3" in text
+
+
+async def test_private_source_controls_results_on_a_public_target(client, world, session_factory):
+    base = "/api/b/alice/facultad/simulacion/proposals"
+    src = f"{settings.registry_host}/bob/facultad-simulacion"
+    response = await client.post(base, json={"title": "proposal", "source_repository": src}, headers=world["carol"])
+    assert response.status_code == 201
+    await drain(world)
+    assert (await client.get(f"{base}/1")).status_code == 200
+    async with session_factory() as session:
+        proposal = await session.scalar(select(Proposal))
+        assert proposal.planning_user_id == proposal.opened_by
+        assert await planner._authorized(session, proposal)
+        source = await session.get(Brain, proposal.source_brain_id)
+        source.visibility = "private"
+        await session.commit()
+        assert not await planner._authorized(session, proposal)
+        proposal.state = "planning"
+        await session.commit()
+        denied = await real_plan(session, proposal, None)
+        assert denied.state == "failed"
+        assert denied.error["code"] == "access_revoked"
+    for headers in ({}, world["alice"], world["carol"]):
+        assert (await client.get(base, headers=headers)).json() == []
+        assert (await client.get(f"{base}/1", headers=headers)).status_code == 404
+    assert (await client.post(f"{base}/1/plan", headers=world["alice"])).status_code == 404
+    assert (await client.get(f"{base}/1", headers=world["bob"])).status_code == 200
+
+
+async def test_external_source_never_borrows_a_later_link(world, session_factory, monkeypatch):
+    monkeypatch.setattr(settings, "external_registry_hosts", ["example.org"])
+    async with session_factory() as session:
+        brain = await session.scalar(select(Brain))
+        brain.repository = "example.org/test/one"
+        brain.visibility = "private"
+        await session.commit()
+        proposal = Proposal(source_repository=brain.repository, external_at_open=True)
+        assert await planner.readable_source(session, proposal, None)
+        proposal.external_at_open = False
+        assert not await planner.readable_source(session, proposal, None)
+
+
+def test_worker_sweeps_only_abandoned_plans(tmp_path, monkeypatch):
+    import fcntl
+    import os
+
+    monkeypatch.setattr(settings, "cache_dir", tmp_path)
+    old = tmp_path / "planning" / "empireo-plan-old"
+    old.mkdir(parents=True)
+    marker = old / ".lease"
+    with marker.open("xb") as lease:
+        os.utime(marker, (0, 0))
+        fcntl.flock(lease, fcntl.LOCK_EX)
+        planner.sweep_abandoned_plans()
+        assert old.is_dir()
+    planner.sweep_abandoned_plans()
+    assert not old.exists()
+
+
+@pytest.fixture
+async def pending_proposal(client, world, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(proposals_router, "schedule_plan", AsyncMock())
+    monkeypatch.setattr(planner, "source_access", AsyncMock())
+    src = f"{settings.registry_host}/bob/facultad-simulacion"
+    response = await client.post(
+        "/api/b/alice/facultad/simulacion/proposals",
+        json={"title": "proposal", "source_repository": src},
+        headers=world["carol"],
+    )
+    assert response.status_code == 201
+
+
+@pytest.mark.parametrize("change", ["closed", "replanned"])
+async def test_revocation_during_install_preserves_newer_state(pending_proposal, session_factory, monkeypatch, change):
+    from types import SimpleNamespace
+
+    async with session_factory() as session:
+        proposal = await session.scalar(select(Proposal))
+
+        async def install(*args):
+            async with session_factory() as concurrent:
+                latest = await concurrent.get(Proposal, proposal.id)
+                source = await concurrent.get(Brain, latest.source_brain_id)
+                source.visibility = "private"
+                if change == "closed":
+                    latest.state = "closed"
+                else:
+                    latest.planning_user_id = source.project.owner_user_id
+                await concurrent.commit()
+            return SimpleNamespace(state="ready", path="/unused")
+
+        monkeypatch.setattr(planner, "ensure_install", install)
+        await real_plan(session, proposal, None)
+        await session.refresh(proposal)
+        assert proposal.error is None
+        assert proposal.state == ("closed" if change == "closed" else "planning")
+        if change == "replanned":
+            assert proposal.planning_user_id != proposal.opened_by
+
+
+@pytest.mark.parametrize("changed", ["snapshot", "manifest", "removed", None])
+async def test_planning_rechecks_target_before_marking_merged(pending_proposal, session_factory, monkeypatch, changed):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    queued = AsyncMock()
+    monkeypatch.setattr("empireo_api.jobs.queue_plan", queued)
+    monkeypatch.setattr(
+        planner, "ensure_install", AsyncMock(return_value=SimpleNamespace(state="ready", path="/unused"))
+    )
+    loop = asyncio.get_running_loop()
+    async with session_factory() as session:
+        proposal = await session.scalar(select(Proposal))
+
+        async def move_target():
+            async with session_factory() as concurrent:
+                target = await concurrent.get(Brain, proposal.target_brain_id)
+                head = target.heads[0]
+                if changed == "snapshot":
+                    head.snapshot_digest = "sha256:" + "12" * 32
+                elif changed == "manifest":
+                    head.manifest_digest = "sha256:" + "13" * 32
+                elif changed == "removed":
+                    target.heads.clear()
+                await concurrent.commit()
+
+        def compute(*args):
+            asyncio.run_coroutine_threadsafe(move_target(), loop).result(timeout=5)
+            return {"theirs": OFFERED, "contained": True}
+
+        monkeypatch.setattr(planner, "_isolated_plan", compute)
+        await real_plan(session, proposal, None)
+        await session.refresh(proposal)
+        if changed:
+            assert proposal.state == "planning"
+            assert proposal.merged_snapshot_digest is None
+            assert proposal.target_head_digest_at_plan is None
+            queued.assert_awaited_once_with(str(proposal.id), defer_by=5)
+        else:
+            assert proposal.state == "merged"
+            assert proposal.merged_snapshot_digest == proposal.target_head_digest_at_plan == HEAD
+            queued.assert_not_awaited()

@@ -11,6 +11,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import shutil
+import tempfile
+import time
+import traceback
 from pathlib import Path
 from typing import Any
 
@@ -28,31 +31,55 @@ from empireo_api.brains.clients import (
 from empireo_api.brains.reader.cache import ensure_install, get_install
 from empireo_api.brains.reader.sdk import Reader
 from empireo_api.brains.reader.service import open_service
-from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
+from empireo_api.db import Brain, BrainHead, BrainInstall, Proposal, SessionLocal, User
 from empireo_api.db.base import utcnow
+from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
 
 log = logging.getLogger("empireo.proposals")
 
 
-def workspace_for(proposal_id: Any) -> Path:
-    return settings.cache_dir / "proposals" / str(proposal_id)
+async def readable_source(session: AsyncSession, proposal: Proposal, user: User | None) -> bool:
+    """Resolve against current membership, including linked private registries."""
+    src = await session.scalar(
+        select(Brain).where(Brain.repository == proposal.source_repository).execution_options(populate_existing=True)
+    )
+    if proposal.source_brain_id is None:
+        return (
+            proposal.external_at_open
+            and host_of(proposal.source_repository) in settings.external_registry_hosts
+            and host_of(proposal.source_repository) != settings.registry_host
+        )
+    return src is not None and src.id == proposal.source_brain_id and can_read(src, user, src.project)
 
 
-async def source_access(session: AsyncSession, repository: str, key: SigningKey | None) -> RegistryAccess:
+async def _authorized(session: AsyncSession, proposal: Proposal) -> bool:
+    user = await session.get(User, proposal.planning_user_id) if proposal.planning_user_id else None
+    target = await session.get(Brain, proposal.target_brain_id, populate_existing=True)
+    if user is None or target is None or not can_read(target, user, target.project):
+        return False
+    if user.id != proposal.opened_by and not can_write(target.project, user):
+        return False
+    return await readable_source(session, proposal, user)
+
+
+async def source_access(session: AsyncSession, proposal: Proposal, key: SigningKey | None) -> RegistryAccess:
     """The source may be a hosted brain (read with the API's own token) or an external one (anonymous)."""
+    repository = proposal.source_repository
     host = host_of(repository)
+    if proposal.external_at_open:
+        if host == settings.registry_host or host not in settings.external_registry_hosts:
+            raise RegistryRefused("host_not_allowed", "invalid external registry")
+        return external_access(repository)
     if host == settings.registry_host:
         if key is None:
             raise RegistryRefused("token_key_missing", "the registry token key is not configured")
         return hosted_access(repository, key)
-    brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
-    if brain is not None:
-        return await access_for(session, brain, key)
-    if host not in settings.external_registry_hosts:
-        raise RegistryRefused("host_not_allowed", f"{host} is not an allowed registry")
-    return external_access(repository)
+    brain = await session.get(Brain, proposal.source_brain_id, populate_existing=True)
+    if brain is None or brain.repository != repository:
+        raise RegistryRefused("access_revoked", "source changed")
+    return await access_for(session, brain, key)
 
 
 def _summarize(plan: dict[str, Any], auth: dict[str, Any], titles: dict[str, str]) -> dict[str, Any]:
@@ -121,13 +148,43 @@ def _summarize(plan: dict[str, Any], auth: dict[str, Any], titles: dict[str, str
     }
 
 
-def _plan_blocking(
-    workspace: Path, install_path: Path, source: RegistryAccess, tag: str, refresh: bool
-) -> dict[str, Any]:
-    if refresh or not workspace.exists():
-        if workspace.exists():
-            shutil.rmtree(workspace)
-        shutil.copytree(install_path, workspace)
+def sweep_abandoned_plans() -> None:
+    """Sweep only expired, unlocked workspaces inside the worker-owned directory."""
+    import fcntl
+
+    root = settings.cache_dir / "planning"
+    if root.is_symlink():
+        return
+    for path in root.glob("empireo-plan-*"):
+        if path.is_symlink() or not path.is_dir():
+            continue
+        lease = path / ".lease"
+        if lease.is_symlink() or not lease.is_file() or time.time() - lease.stat().st_mtime < 86400:
+            continue
+        try:
+            with lease.open("rb") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                shutil.rmtree(path)
+        except (BlockingIOError, FileNotFoundError):
+            continue
+
+
+def _isolated_plan(install_path: Path, source: RegistryAccess, tag: str) -> dict[str, Any]:
+    import fcntl
+
+    root = settings.cache_dir / "planning"
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if root.is_symlink():
+        raise ValueError("invalid planning directory")
+    with tempfile.TemporaryDirectory(dir=root, prefix="empireo-plan-") as scratch:
+        workspace = Path(scratch) / "layout"
+        with (Path(scratch) / ".lease").open("xb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            shutil.copytree(install_path, workspace)
+            return _plan_blocking(workspace, source, tag)
+
+
+def _plan_blocking(workspace: Path, source: RegistryAccess, tag: str) -> dict[str, Any]:
     service = open_service(workspace)
     brain = service.brain
     fetched = asyncio.run(brain.fetch(source.client, source.repository, tag))
@@ -160,6 +217,25 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
     await session.refresh(proposal)
     if proposal.state != "planning":
         return proposal
+    requester = proposal.planning_user_id
+
+    async def still_current() -> bool:
+        # Close and replan can race a worker even when job execution is serialized.
+        await session.refresh(proposal, with_for_update=True)
+        return proposal.state == "planning" and proposal.planning_user_id in (requester, None)
+
+    async def fail(code: str = "access_revoked", message: str = "proposal access changed") -> Proposal:
+        if not await still_current():
+            return proposal
+        if code != "access_revoked" and not await _authorized(session, proposal):
+            code, message = "access_revoked", "proposal access changed"
+        proposal.state = "failed"
+        proposal.error = {"code": code, "message": message}
+        await session.commit()
+        return proposal
+
+    if not await _authorized(session, proposal):
+        return await fail()
     brain = await session.get(Brain, proposal.target_brain_id)
     head = (
         next((h for h in brain.heads if h.branch == proposal.target_branch or h.tag == proposal.target_branch), None)
@@ -167,17 +243,16 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
         else None
     )
     if brain is None or head is None:
-        proposal.state = "failed"
-        proposal.error = {"code": "no_target_head", "message": "the target branch has nothing published"}
-        await session.commit()
-        return proposal
-    initial = await ensure_install(session, brain, head.tag, head.manifest_digest, key)
+        return await fail("no_target_head", "the target branch has nothing published")
+    # Authorization refreshes the identity map, including the mutable BrainHead row.
+    tag, manifest, snapshot = head.tag, head.manifest_digest, head.snapshot_digest
+    initial = await ensure_install(session, brain, tag, manifest, key)
     install: BrainInstall | None = initial
     if initial.state != "ready":
         from empireo_api.jobs import run_install
 
         await run_install(initial.manifest_digest)
-        install = await get_install(session, head.manifest_digest)
+        install = await get_install(session, manifest)
         if install is not None:
             await session.refresh(install)
     if install is None or install.state != "ready":
@@ -186,40 +261,49 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
 
             await queue_plan(str(proposal.id), defer_by=5)
             return proposal
-        proposal.state = "failed"
-        proposal.error = {
-            "code": "target_not_installed",
-            "message": (install.error or {}).get("message", "the target could not be installed")
-            if install
-            else "no install",
-        }
-        await session.commit()
-        return proposal
+        message = (install.error or {}).get("message", "the target could not be installed") if install else "no install"
+        return await fail("target_not_installed", message)
     try:
-        source = await source_access(session, proposal.source_repository, key)
+        source = await source_access(session, proposal, key)
     except RegistryRefused as exc:
-        proposal.state = "failed"
-        proposal.error = {"code": exc.code, "message": str(exc)}
-        await session.commit()
-        return proposal
-    refresh = proposal.target_head_digest_at_plan != head.snapshot_digest
+        return await fail(exc.code, str(exc))
+    if not await _authorized(session, proposal):
+        return await fail()
     try:
-        outcome = await asyncio.to_thread(
-            _plan_blocking, workspace_for(proposal.id), Path(install.path), source, proposal.source_tag, refresh
+        outcome = await asyncio.to_thread(_isolated_plan, Path(install.path), source, proposal.source_tag)
+    except Exception as exc:  # noqa: BLE001
+        frames = [(Path(f.filename).name, f.name, f.lineno) for f in traceback.extract_tb(exc.__traceback__)]
+        log.warning("planning proposal %s failed (%s) at %s", proposal.id, type(exc).__name__, frames)
+        return await fail("plan_failed", "planning failed")
+    if not await still_current():
+        return proposal
+    if not await _authorized(session, proposal):
+        return await fail()
+    current = (
+        await session.execute(
+            select(BrainHead.tag, BrainHead.manifest_digest, BrainHead.snapshot_digest)
+            .where(
+                BrainHead.brain_id == proposal.target_brain_id,
+                (BrainHead.branch == proposal.target_branch) | (BrainHead.tag == proposal.target_branch),
+            )
+            .order_by(BrainHead.tag)
+            .limit(1)
+            .with_for_update()
         )
-    except Exception as exc:  # noqa: BLE001 - recorded, never lost
-        log.warning("planning proposal %s failed (%s)", proposal.id, type(exc).__name__)
-        proposal.state = "failed"
-        proposal.error = {"code": "plan_failed", "kind": type(exc).__name__, "message": "Proposal planning failed"}
+    ).first()
+    if current != (tag, manifest, snapshot):
+        from empireo_api.jobs import queue_plan
+
         await session.commit()
+        await queue_plan(str(proposal.id), defer_by=5)
         return proposal
     proposal.source_snapshot_digest = outcome["theirs"]
-    proposal.target_head_digest_at_plan = head.snapshot_digest
+    proposal.target_head_digest_at_plan = snapshot
     proposal.error = None
     proposal.planned_at = utcnow()
     if outcome["contained"]:
         proposal.state = "merged"
-        proposal.merged_snapshot_digest = head.snapshot_digest
+        proposal.merged_snapshot_digest = snapshot
         proposal.closed_at = utcnow()
     else:
         proposal.plan = outcome["plan"]
@@ -247,12 +331,6 @@ async def schedule_plan(proposal: Proposal) -> None:
     from empireo_api.jobs import queue_plan
 
     await queue_plan(str(proposal.id))
-
-
-def discard_workspace(proposal_id: Any) -> None:
-    ws = workspace_for(proposal_id)
-    if ws.exists():
-        shutil.rmtree(ws, ignore_errors=True)
 
 
 def merge_commands(proposal: Proposal, brain_slug: str) -> str:
