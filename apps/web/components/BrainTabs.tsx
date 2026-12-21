@@ -5,15 +5,21 @@ import { useSelectedLayoutSegment, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 
 import { Link } from "@/i18n/navigation";
+import { atTag } from "@/lib/format";
 
 import { Icon } from "./Icon";
 
+/** What the tabs count for one tag: its blocks and the length of its history. */
+export type TabCounts = { blocks: number | null; history: number | null };
+
 /** The tabs of a brain. The red line under the current one is a single element that travels to wherever the current
- * tab is, so changing tab reads as a move and not as two unrelated redraws. */
-export function BrainTabs({ base, blockCount, historyCount, openProposals, canWrite }: { base: string; blockCount: number | null; historyCount: number | null; openProposals: number | null; canWrite: boolean }) {
+ * tab is, so changing tab reads as a move and not as two unrelated redraws. The counts are those of the tag being read:
+ * the layout cannot see ?tag=, so it hands over every tag's counts and the tabs pick theirs. */
+export function BrainTabs({ base, counts, defaultTag, openProposals, canWrite }: { base: string; counts: Record<string, TabCounts>; defaultTag: string; openProposals: number | null; canWrite: boolean }) {
   const t = useTranslations("Brain.tabs");
-  // null on the overview; "blocks" belongs to Modules and "search" to no tab
   const tag = useSearchParams().get("tag");
+  const { blocks: blockCount, history: historyCount } = counts[tag || defaultTag] ?? { blocks: null, history: null };
+  // null on the overview; "blocks" belongs to Modules and "search" to no tab
   const raw = useSelectedLayoutSegment();
   const segment = raw === "blocks" ? "modules" : raw;
   const nav = useRef<HTMLDivElement>(null);
@@ -46,7 +52,7 @@ export function BrainTabs({ base, blockCount, historyCount, openProposals, canWr
     <nav className="tabs line" aria-label={t("label")}>
       <div className="in" ref={nav}>
         {items.map((item) => (
-          <Link key={item.href} href={tag ? item.href + "?tag=" + encodeURIComponent(tag) : item.href} aria-current={segment === item.segment ? "page" : undefined}>
+          <Link key={item.href} href={atTag(item.href, tag ?? undefined)} aria-current={segment === item.segment ? "page" : undefined}>
             <Icon name={item.icon} size={15} />
             {item.label}
             {/* a count of zero is no information: the tab says nothing rather than "0" */}
