@@ -61,6 +61,11 @@ async def test_project_and_brain_lifecycle(client, auth):
     ).status_code == 403
     bad_tag = await client.patch("/api/b/alice/facultad/secreto", json={"default_tag": "v1 && x"}, headers=alice)
     assert bad_tag.status_code == 422
+    # a blank default tag still means latest, and a padded one is trimmed, as before the pattern
+    cleared = await client.patch("/api/b/alice/facultad/secreto", json={"default_tag": " "}, headers=alice)
+    assert cleared.status_code == 200 and cleared.json()["default_tag"] == "latest"
+    padded = await client.patch("/api/b/alice/facultad/secreto", json={"default_tag": " v1 "}, headers=alice)
+    assert padded.status_code == 200 and padded.json()["default_tag"] == "v1"
     r = await client.patch("/api/b/alice/facultad/secreto", json={"visibility": "public"}, headers=alice)
     assert r.status_code == 200 and r.json()["visibility"] == "public"
     assert (await client.get("/api/b/alice/facultad/secreto")).status_code == 200

@@ -639,7 +639,7 @@ async def test_runtime_drafts(client, installed, auth, monkeypatch, session_fact
     assert len(calls) == 2
 
 
-@pytest.mark.parametrize("change,expected", [("revoke", 404), ("move", 409)])
+@pytest.mark.parametrize("change,expected", [("revoke", 404), ("move", 409), ("relink", 409)])
 async def test_search_rechecks_delayed_results(client, installed, auth, session_factory, monkeypatch, change, expected):
     import asyncio
 
@@ -663,6 +663,12 @@ async def test_search_rechecks_delayed_results(client, installed, auth, session_
         await asyncio.wait_for(started.wait(), timeout=5)
         if change == "revoke":
             assert (await client.delete(members + "/reader1", headers=owner)).is_success
+        elif change == "relink":
+            # the address now names another repository: the brain changed, it did not go away
+            async with session_factory() as db:
+                row = (await db.execute(select(Brain))).scalar_one()
+                row.repository = row.repository + "-relinked"
+                await db.commit()
         else:
             async with session_factory() as db:
                 head = (await db.execute(select(BrainHead))).scalar_one()
