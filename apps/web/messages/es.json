@@ -408,13 +408,14 @@
   "Install": {
     "installing": "Instalando el head para leerlo en profundidad…",
     "starting": "Preparando la instalación…",
-    "absent": "Todavía no instalado: iniciá sesión para instalar y leer en profundidad.",
+    "absent": "Todavía no instalado. <signin>Iniciá sesión</signin> para instalarlo y leer sus bloques, catálogo y búsqueda.",
     "failed": "La instalación falló",
     "retry": "Reintentar",
     "noteTitle": "Todavía no instalado",
     "noteBody": "Bloques, catálogo y búsqueda leen de una copia instalada. La página se actualiza cuando está lista.",
     "noteFailed": "La instalación falló. Reintentá desde el aviso de arriba.",
-    "failedUnknown": "La instalación falló y el registry no dio motivo. Reintentá, o releé el brain desde Configuración."
+    "failedUnknown": "La instalación falló y el registry no dio motivo. Reintentá, o releé el brain desde Configuración.",
+    "noteSignedOut": "Bloques, catálogo y búsqueda leen de una copia instalada, e instalarla requiere una cuenta. Iniciá sesión desde el aviso de arriba; la página se actualiza cuando esté lista."
   },
   "Modules": {
     "filter": "Filtrar por título, detalle, origen o id",

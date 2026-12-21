@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { useRouter } from "@/i18n/navigation";
@@ -16,6 +17,11 @@ import { Icon } from "./Icon";
  * default one; without it the API installs the default tag. */
 export function InstallStatus({ path, tag, initial, canStart }: { path: string; tag?: string; initial: InstallOut; canStart: boolean }) {
   const endpoint = `${path}/install${tag ? `?tag=${encodeURIComponent(tag)}` : ""}`;
+  // a reader without a session is sent to sign in and brought back to this very page, tag and all
+  const pathname = usePathname();
+  const query = useSearchParams().toString();
+  const locale = useLocale();
+  const signInHref = `/${locale}/sign-in?redirect_url=${encodeURIComponent(query ? `${pathname}?${query}` : pathname)}`;
   const t = useTranslations("Install");
   const router = useRouter();
   const [state, setState] = useState<InstallOut>(initial);
@@ -85,7 +91,7 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
       ) : failed ? (
         <span>{state.error?.message || state.error?.code ? `${t("failed")}: ${state.error?.message ?? state.error?.code}` : t("failedUnknown")}</span>
       ) : (
-        <span>{canStart ? t("starting") : t("absent")}</span>
+        <span>{canStart ? t("starting") : t.rich("absent", { signin: (chunks) => <a href={signInHref}>{chunks}</a> })}</span>
       )}
       {failed && canStart ? (
         <button className="btn sm ghost" type="button" onClick={retry}>

@@ -408,13 +408,14 @@
   "Install": {
     "installing": "Installing the head to read it deeply…",
     "starting": "Preparing the install…",
-    "absent": "Not installed yet: sign in to install and read deeply.",
+    "absent": "Not installed yet. <signin>Sign in</signin> to install it and read its blocks, catalog and search.",
     "failed": "Install failed",
     "retry": "Retry",
     "noteTitle": "Not installed yet",
     "noteBody": "Blocks, catalog and search read from an installed copy. The page updates when it is ready.",
     "noteFailed": "The install failed. Retry from the notice above.",
-    "failedUnknown": "Install failed, and the registry gave no reason. Retry, or re-read the brain from Settings."
+    "failedUnknown": "Install failed, and the registry gave no reason. Retry, or re-read the brain from Settings.",
+    "noteSignedOut": "Blocks, catalog and search read from an installed copy, and installing takes an account. Sign in from the notice above; the page updates once it is ready."
   },
   "Modules": {
     "filter": "Filter by title, detail, origin or id",
