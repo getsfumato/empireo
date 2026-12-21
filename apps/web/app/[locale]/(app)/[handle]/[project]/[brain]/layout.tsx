@@ -12,6 +12,8 @@ import { canWrite, getBrain } from "@/lib/brains";
 /** The tab title names the brain the way the crumbs do, so a row of open brains reads apart. */
 export async function generateMetadata({ params }: LayoutProps<"/[locale]/[handle]/[project]/[brain]">): Promise<Metadata> {
   const { handle, project, brain } = await params;
+  // the layout reads the same brain (cached), so a missing one is a 404 and never a tab named after the address
+  await getBrain(handle, project, brain);
   return { title: `${brain} · ${handle}/${project}` };
 }
 

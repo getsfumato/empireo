@@ -18,6 +18,8 @@ const REGISTRY_HOST = process.env.NEXT_PUBLIC_EMPIREO_REGISTRY_HOST ?? "localhos
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]">): Promise<Metadata> {
   const { handle, project } = await params;
+  // read through the cached call the page makes anyway: a missing project is a 404, not a tab named after the address
+  await getProject(handle, project);
   return { title: `${project} · ${handle}` };
 }
 

@@ -25,8 +25,14 @@ export const getProject = cache(async (owner: string, project: string): Promise<
   }
 });
 
+/** A brain's history; an unknown tag is a 404 here, like an unknown brain, rather than a read that failed. */
 export const getHistory = cache(async (owner: string, project: string, brain: string, limit = 100, offset = 0, tag?: string): Promise<SnapshotOut[]> => {
-  return apiFetch<SnapshotOut[]>(`/b/${owner}/${project}/${brain}/history?limit=${limit}&offset=${offset}${tag ? "&tag=" + encodeURIComponent(tag) : ""}`);
+  try {
+    return await apiFetch<SnapshotOut[]>(`/b/${owner}/${project}/${brain}/history?limit=${limit}&offset=${offset}${tag ? "&tag=" + encodeURIComponent(tag) : ""}`);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) notFound();
+    throw err;
+  }
 });
 
 export const canWrite = (role: ProjectOut["role"]) => role === "owner" || role === "maintainer";

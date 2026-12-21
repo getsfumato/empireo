@@ -1,4 +1,5 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
+import { hasLocale } from "next-intl";
 import createMiddleware from "next-intl/middleware";
 
 import { routing } from "./i18n/routing";
@@ -9,7 +10,16 @@ import { routing } from "./i18n/routing";
 // token on its own, so it is excluded from the matcher.
 const handleI18nRouting = createMiddleware(routing);
 
-export default clerkMiddleware((_auth, request) => handleI18nRouting(request));
+// Clerk is told where this locale's doors are, so a page that needs a session (requireUser) sends the visitor to our
+// sign-in and Clerk brings them back to the page they asked for.
+export default clerkMiddleware(
+  (_auth, request) => handleI18nRouting(request),
+  (request) => {
+    const first = request.nextUrl.pathname.split("/")[1];
+    const locale = hasLocale(routing.locales, first) ? first : routing.defaultLocale;
+    return { signInUrl: `/${locale}/sign-in`, signUpUrl: `/${locale}/sign-up` };
+  },
+);
 
 // Handles, projects and brains may contain dots and even end like a file (`ana.b`, `handbook.v2`, `next.js`), so no
 // extension can tell a page from an asset. The matcher skips what is not a page by where it lives instead: Next

@@ -6,6 +6,8 @@ const API_ORIGIN = process.env.EMPIREO_API_ORIGIN ?? "http://localhost:8000";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // app/global-not-found.tsx: the locale layout is the root, so an address no route matches has no frame without it
+  experimental: { globalNotFound: true },
   async rewrites() {
     // Same-origin API: the browser talks to /api/*, Next forwards to the FastAPI service. Cookies and the
     // registry token endpoint never cross an origin boundary.

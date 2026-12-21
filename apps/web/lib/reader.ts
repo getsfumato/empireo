@@ -1,7 +1,10 @@
 import { ApiError, apiFetch, apiFetchText, type BlockOut, type BlocksOut, type CatalogClassOut, type CatalogOut, type SearchOut } from "./api";
+import { notFound } from "next/navigation";
+
 import { INLINE_TEXT_BYTES } from "./source";
 
-/** A deep read fails with 409 until the head is installed; pages render the install row instead of crashing. */
+/** A deep read fails with 409 until the head is installed; pages render the install row instead of crashing. A 404
+ * (an unknown tag, block or class) is the 404 page, not a read that failed. */
 export class NotInstalled extends Error {
   constructor(public state: string) {
     super("not installed");
@@ -16,6 +19,7 @@ async function deep<T>(fn: () => Promise<T>): Promise<T> {
       const body = err.body as { detail?: { code?: string; state?: string } } | null;
       if (body?.detail?.code === "not_installed") throw new NotInstalled(body.detail.state ?? "absent");
     }
+    if (err instanceof ApiError && err.status === 404) notFound();
     throw err;
   }
 }
