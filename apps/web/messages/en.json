@@ -358,7 +358,7 @@
     "trustHolds": "the trust root holds {keys}",
     "claimedKey": "{who} (claimed)",
     "unsignedMark": "unsigned",
-    "install": "Install",
+    "install": "Pull",
     "installHint": "Copy the command and run it wherever you want to read this brain.",
     "activity": "Activity",
     "about": "About",

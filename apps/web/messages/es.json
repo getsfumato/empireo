@@ -358,7 +358,7 @@
     "trustHolds": "el trust root contiene {keys}",
     "claimedKey": "{who} (claimed)",
     "unsignedMark": "sin firmar",
-    "install": "Instalar",
+    "install": "Pull",
     "installHint": "Copiá el comando y corrélo donde quieras leer este brain.",
     "activity": "Actividad",
     "about": "Acerca de",

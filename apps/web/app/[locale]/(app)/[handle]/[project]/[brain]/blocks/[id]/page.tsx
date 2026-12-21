@@ -129,7 +129,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
                       <Fragment key={k}>
                         <dt>{k}</dt>
                         {typeof v === "string" ? (
-                          <dd>{k === "evidence" || BLOCK_ID.test(v) ? <Digest value={v} n={16} href={atTag(`${base}/blocks/${v}`, tag)} /> : v}</dd>
+                          <dd>{BLOCK_ID.test(v) ? <Digest value={v} n={16} href={atTag(`${base}/blocks/${v}`, tag)} /> : v}</dd>
                         ) : Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" && BLOCK_ID.test(x)) ? (
                           <dd className="chips">
                             {(v as string[]).map((x) => (

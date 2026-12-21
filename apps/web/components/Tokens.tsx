@@ -95,8 +95,9 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
   return (
     <>
       {minted ? (
-        <section className="once" role="status">
-          <h3>{t("onceLabel")}</h3>
+        // only the heading is announced: a live region around the secret would read the token itself aloud
+        <section className="once">
+          <h3 role="status">{t("onceLabel")}</h3>
           <CopyCommand command={minted} what={t("tokenWhat")} />
           <p className="muted">{t("onceHint")}</p>
           <CopyCommand command={loginCommand} what={t("loginWhat")} />

@@ -23,7 +23,11 @@ const text = (value: unknown) => (typeof value === "string" && value.trim() ? va
 
 /** Where a match's evidence opens: the blob itself, at the place the match points to. */
 const mediaHref = (apiPath: string, media: SearchMedia, tag?: string) =>
-  `/api${apiPath}/content/${encodeURIComponent(media.blob)}?tag=${encodeURIComponent(tag ?? "")}&media_type=${encodeURIComponent(media.media_type)}${media.fragment}`;
+  `/api${apiPath}/content/${encodeURIComponent(media.blob)}?tag=${encodeURIComponent(tag ?? "")}&media_type=${encodeURIComponent(media.media_type)}${fragmentOf(media.fragment)}`;
+
+/** A media fragment comes from the brain's own content: only a `#…` fragment is kept, so it cannot add query
+ * parameters to the content address. */
+const fragmentOf = (fragment: string | null | undefined) => (fragment && fragment.startsWith("#") ? fragment : "");
 
 /** Search answers with evidence: every match carries its module, its score, the canonical sources it rests on and
  * whether it verified. The rail says how the answer was reached. */

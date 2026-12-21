@@ -7,11 +7,13 @@ import { useEffect, useRef } from "react";
 import { CopyCommand } from "./CopyCommand";
 import { Icon } from "./Icon";
 
-/** "Install": the pull command for the tag being read, behind one button. A disclosure, so it works before any
- * script runs; the script only closes it on Escape or on a press outside. */
-export function InstallAction({ reference, defaultTag }: { reference: string; defaultTag: string }) {
+/** "Pull": the pull command for the tag being read, behind one button. A disclosure, so it works before any script
+ * runs; the script only closes it on Escape or on a press outside. The tag comes from the address, which anyone can
+ * write: only one of the brain's own tags is put in the command, and it is quoted for the shell besides. */
+export function InstallAction({ reference, defaultTag, tags }: { reference: string; defaultTag: string; tags: string[] }) {
   const t = useTranslations("Brain");
-  const tag = useSearchParams().get("tag") || defaultTag;
+  const asked = useSearchParams().get("tag");
+  const tag = asked && tags.includes(asked) ? asked : defaultTag;
   const details = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const el = details.current;
@@ -41,8 +43,15 @@ export function InstallAction({ reference, defaultTag }: { reference: string; de
       </summary>
       <div className="pop">
         <p>{t("installHint")}</p>
-        <CopyCommand command={`vitruvio dist pull ${reference} --tag ${tag}`} what={t("pullCommand")} />
+        <CopyCommand command={`vitruvio dist pull ${shellWord(reference)} --tag ${shellWord(tag)}`} what={t("pullCommand")} />
       </div>
     </details>
   );
+}
+
+/** A word the shell reads as itself: left bare when it holds only characters no shell treats specially, else single
+ * quoted with any single quote closed, escaped and reopened. */
+export function shellWord(word: string): string {
+  if (/^[A-Za-z0-9._:/@+=-]+$/.test(word)) return word;
+  return `'${word.replaceAll("'", `'\\''`)}'`;
 }

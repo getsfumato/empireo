@@ -1,4 +1,4 @@
-"use client";
+import { REQUEST_TIMEOUT_MS, safeApiPath } from "./api-path";
 
 /** Browser-side calls go to /api on the same origin; Next rewrites them to the API and the session cookie
  * travels along. The API verifies the token, so nothing is trusted from the client. */
@@ -13,9 +13,12 @@ export class ClientApiError extends Error {
 }
 
 export async function clientApi<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!safeApiPath(path)) throw new ClientApiError(404, "not_found", "no such address");
   const headers = new Headers(init.headers);
   if (init.body && !headers.has("content-type")) headers.set("content-type", "application/json");
-  const response = await fetch(`/api${path}`, { ...init, headers, credentials: "same-origin" });
+  // a call that hangs is given up, so a poll or a form never waits on it forever; it then reads as a network failure
+  const signal = init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const response = await fetch(`/api${path}`, { ...init, headers, credentials: "same-origin", signal });
   if (!response.ok) {
     let detail: { code?: string; message?: string } = {};
     try {

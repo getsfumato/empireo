@@ -1,6 +1,7 @@
 import { LangSwitch } from "@/components/LangSwitch";
 import { SignUp } from "@clerk/nextjs";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { headers } from "next/headers";
 
 import { Lockup } from "@/components/brand/Mark";
 import { Plate } from "@/components/Plate";
@@ -29,7 +30,7 @@ export default async function SignUpPage({ params, searchParams }: PageProps<"/[
             <SignUp appearance={doorAppearance} path={`/${locale}/sign-up`} signInUrl={`/${locale}/sign-in`} />
           </div>
           <p className="alt">
-            {t("haveAccount")} <Link href={withReturn("/sign-in", query.redirect_url)}>{t("signIn")}</Link>
+            {t("haveAccount")} <Link href={withReturn("/sign-in", query.redirect_url, (await headers()).get("host"))}>{t("signIn")}</Link>
           </p>
         </main>
       </div>
