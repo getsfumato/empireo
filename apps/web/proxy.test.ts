@@ -24,6 +24,12 @@ describe("proxy matcher", () => {
     "/en/ana.gifts/p/b",
     "/en/o/p/react.jsx",
     "/en/owner/proj/brand.icons/history",
+    "/en/o/p/next.js",
+    "/o/p/docs.html",
+    "/en/o/p/notes.txt",
+    "/en/o/next.js",
+    "/art/proj/brain",
+    "/brand/proj/rose.svg",
     "/en/owner/proj/notes.json",
     "/en/owner/proj/brain/blocks/sha256:abc",
     "/apiary",
@@ -41,6 +47,9 @@ describe("proxy matcher", () => {
     "/favicon.ico",
     "/icon.svg",
     "/en/opengraph-image.png",
+    "/en/opengraph-image",
+    "/robots.txt",
+    "/brand/og-image.svg",
   ])("skips %s", (url) => {
     expect(runs(url)).toBe(false);
   });
