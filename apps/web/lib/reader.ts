@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { INLINE_TEXT_BYTES } from "./source";
 
 /** A deep read fails with 409 until the head is installed; pages render the install row instead of crashing. A 404 that
- * names a missing address (no such tag, module, block or brain) is the 404 page. Any other 404, such as a remote
- * runtime that answers not_found, stays a read that failed. */
+ * names a missing address (no such tag, module, block or brain) is the 404 page; a bare 404 without a code (content
+ * that could not be read) stays a read that failed. A brain relinked mid-read answers 409, not not_found. */
 export class NotInstalled extends Error {
   constructor(public state: string) {
     super("not installed");
@@ -13,7 +13,7 @@ export class NotInstalled extends Error {
 }
 
 /** The API's codes for an address with nothing behind it. */
-const MISSING = new Set(["no_head", "no_module", "block_not_found"]);
+const MISSING = new Set(["no_head", "no_module", "block_not_found", "not_found"]);
 
 function detailCode(body: unknown): string | undefined {
   const detail = (body as { detail?: unknown } | null)?.detail;

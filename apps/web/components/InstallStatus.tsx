@@ -91,8 +91,9 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
       setState(next);
       if (next.state === "ready") router.refresh();
       else setRetries((n) => n + 1);
-      // the Retry button is gone now that it is installing again: the row, which says so, takes the focus
-      row.current?.focus();
+      // installing again, the Retry button is gone: the row, which says so, takes the focus. Ready, the row goes away
+      // and the page refreshes; failed again, the button stays and keeps it.
+      if (next.state === "installing" || next.state === "planned") row.current?.focus();
     } catch (err) {
       setRetryError(apiError(err));
     } finally {

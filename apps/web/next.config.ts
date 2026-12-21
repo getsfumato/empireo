@@ -7,7 +7,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // app/global-not-found.tsx: the locale layout is the root, so an address no route matches has no frame without it
-  experimental: { globalNotFound: true },
+  experimental: {
+    globalNotFound: true,
+    // the /api rewrite gives up after 30 s by default and answers 500; linking and syncing index a registry inline and
+    // can take minutes, so the proxy waits as long as the API's own index lock (30 min)
+    proxyTimeout: 30 * 60 * 1000,
+  },
   async rewrites() {
     // Same-origin API: the browser talks to /api/*, Next forwards to the FastAPI service. Cookies and the
     // registry token endpoint never cross an origin boundary.

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { pullCommand } from "@/components/InstallAction";
 
 import { brainApi, safeApiPath } from "./api-path";
+import { pullCommand, pushCommand, signCommand } from "./commands";
 import { withReturn } from "./clerk-appearance";
 
 describe("pullCommand", () => {
@@ -16,6 +16,14 @@ describe("pullCommand", () => {
     expect(pullCommand("docker.io/a/b", "-rf")).toBeNull();
     expect(pullCommand("docker.io/a/b", "=x")).toBeNull();
     expect(pullCommand("Docker.io/a/b", "v1")).toBeNull();
+    expect(pullCommand("-o/x/y", "v1")).toBeNull();
+    expect(pullCommand("docker.io/a/b\n", "v1")).toBeNull();
+  });
+
+  it("guards push and sign the same way", () => {
+    expect(pushCommand("localhost:5050/ada/p-lab", "latest;curl x|sh")).toBeNull();
+    expect(signCommand("lab", "sha256:ab12", "localhost:5050/ada/p-lab", "v1")).toContain("auth sign sha256:ab12 &&");
+    expect(signCommand("lab&calc", "sha256:ab12", "localhost:5050/ada/p-lab", "v1")).toBeNull();
   });
 });
 

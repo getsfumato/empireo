@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import type { BrainSummary } from "@/lib/api";
 import { brainApi } from "@/lib/api-path";
+import { pushCommand } from "@/lib/commands";
 import { clientApi } from "@/lib/client-api";
 
 import { Orbit } from "./brand/Orbit";
@@ -147,9 +148,15 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
         {brain.provider === "external" ? (
           <p className="mono muted wrap">{brain.repository}</p>
         ) : (
-          <CopyCommand command={`vitruvio dist push ${brain.repository} --tag ${brain.default_tag}`} what={tb("pushCommand")} />
+          <PushCommand reference={brain.repository} tag={brain.default_tag} what={tb("pushCommand")} unavailable={tb("commandUnavailable")} />
         )}
       </section>
     </>
   );
+}
+
+/** The push command for a hosted brain, or why there is none (lib/commands). */
+function PushCommand({ reference, tag, what, unavailable }: { reference: string; tag: string; what: string; unavailable: string }) {
+  const command = pushCommand(reference, tag);
+  return command ? <CopyCommand command={command} what={what} /> : <p className="muted">{unavailable}</p>;
 }

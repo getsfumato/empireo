@@ -381,7 +381,7 @@
     "blocksN": "{n, plural, one {# block} other {# blocks}}",
     "snapshotsN": "{n, plural, one {# snapshot} other {# snapshots}}",
     "pullButton": "Pull",
-    "pullUnavailable": "This brain’s reference or tag holds characters a shell would act on, so no command is offered. Pull it with the reference from the registry."
+    "commandUnavailable": "This brain’s repository or tag is not a plain OCI name, so no command is offered. A maintainer can set a plain default tag in Settings."
   },
   "BrainSettings": {
     "title": "Settings",

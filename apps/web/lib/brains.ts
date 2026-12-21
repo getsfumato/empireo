@@ -15,21 +15,10 @@ const brainCached = cache(async (owner: string, project: string, brain: string, 
 
 /** One API call per request for the brain a layout and its page both need. A 404 from the API is a 404 here. The tag
  * is normalised so `getBrain(o, p, b)` and `getBrain(o, p, b, undefined)` share the cached call. */
-export const getBrain = (owner: string, project: string, brain: string, tag?: string) => brainCached(plain(owner), plain(project), plain(brain), tag ?? "");
+export const getBrain = (owner: string, project: string, brain: string, tag?: string) => brainCached(owner, project, brain, tag ?? "");
 
 /** One project per request, keyed like getBrain. */
-export const getProject = (owner: string, project: string) => projectCached(plain(owner), plain(project));
-
-/** A segment as the reader typed it. generateMetadata can be handed a segment still percent-encoded where the layout
- * gets it decoded; keyed on one form, both share the cached call. Handles, projects and brains hold no "%" of their
- * own, so decoding a decoded segment changes nothing. */
-function plain(segment: string): string {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return segment;
-  }
-}
+export const getProject = (owner: string, project: string) => projectCached(owner, project);
 
 const projectCached = cache(async (owner: string, project: string): Promise<ProjectOut> => {
   try {
