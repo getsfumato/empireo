@@ -296,3 +296,62 @@ async def test_planning_rechecks_target_before_marking_merged(pending_proposal, 
             assert proposal.state == "merged"
             assert proposal.merged_snapshot_digest == proposal.target_head_digest_at_plan == HEAD
             queued.assert_not_awaited()
+
+
+async def test_private_link_denied_before_credentials(client, world, session_factory, monkeypatch):
+    from unittest.mock import Mock
+
+    from empireo_api.brains import clients
+    from empireo_api.db import RegistryCredential
+
+    repo = "ghcr.io/alice/private"
+    async with session_factory() as session:
+        source = await session.scalar(
+            select(Brain).where(Brain.repository.startswith(f"{settings.registry_host}/alice/"))
+        )
+        credential = RegistryCredential(
+            user_id=source.project.owner_user_id, host="ghcr.io", username="alice", token_ciphertext=b"unused"
+        )
+        session.add(credential)
+        await session.flush()
+        source.provider = "external"
+        source.repository = repo
+        source.external_credential_id = credential.id
+        source.visibility = "private"
+        await session.commit()
+
+    decrypt = Mock(side_effect=AssertionError("unexpected credential access"))
+    monkeypatch.setattr(clients, "decrypt", decrypt)
+    response = await client.post(
+        "/api/b/bob/facultad/simulacion/proposals",
+        headers=world["bob"],
+        json={"title": "proposal", "source_repository": repo},
+    )
+    assert response.status_code == 404
+    assert not world["background"]
+    decrypt.assert_not_called()
+
+
+def test_merge_reason_is_one_literal_argument():
+    import shlex
+
+    title = """a 'quoted' "title" with $(text) and `text`
+second line"""
+    proposal = Proposal(
+        number=7, title=title, source_repository="ghcr.io/a/b", source_tag="latest", source_snapshot_digest=OFFERED
+    )
+    args = shlex.split(planner.merge_commands(proposal, "brain"))
+    assert args[args.index("--reason") + 1 :] == [f"PR #7: {title}", "vitruvio", "--brain", "brain", "dist", "push"]
+
+
+@pytest.mark.parametrize(
+    ("repo", "tag"), [("ghcr.io/a/invalid name", "latest"), ("ghcr.io/a/b", "bad/tag"), ("ghcr.io/a/b", "-bad")]
+)
+async def test_invalid_source_reference(client, world, repo, tag):
+    response = await client.post(
+        "/api/b/bob/facultad/simulacion/proposals",
+        headers=world["bob"],
+        json={"title": "proposal", "source_repository": repo, "source_tag": tag},
+    )
+    assert response.status_code == 422
+    assert not world["background"]

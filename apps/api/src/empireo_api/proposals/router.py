@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import func, select
 
@@ -74,7 +76,13 @@ async def open_proposal(
 ) -> ProposalOut:
     _, row = await require_brain(session, owner, project, brain, user)
     source = body.source_repository.strip().lower().removeprefix("https://").removeprefix("oci://").strip("/")
-    if len(source.split("/")) < 3:
+    host_part, *parts = source.split("/")
+    if (
+        len(parts) < 2
+        or not re.fullmatch(r"[a-z0-9.-]+(?::[0-9]+)?", host_part)
+        or len("/".join(parts)) > 255
+        or any(not re.fullmatch(r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*", part) for part in parts)
+    ):
         raise HTTPException(422, {"code": "bad_repository", "message": "a repository is <host>/<namespace>/<name>"})
     if source == row.repository and body.source_tag == row.default_tag:
         raise HTTPException(422, {"code": "same_head", "message": "the source is the target's own head"})
