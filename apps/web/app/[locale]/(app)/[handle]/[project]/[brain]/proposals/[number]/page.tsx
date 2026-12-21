@@ -11,8 +11,6 @@ import { ProposalActions } from "@/components/ProposalActions";
 import { Stamp } from "@/components/Stamp";
 import { Link } from "@/i18n/navigation";
 import { ApiError, apiFetch, MODULES, short, type ProposalDetail } from "@/lib/api";
-import { canWrite, getBrain } from "@/lib/brains";
-import { getMe } from "@/lib/session";
 
 const VERDICT_KIND: Record<string, "" | "ok" | "warn" | "bad"> = { validated: "ok", contradicted: "bad", pending_review: "warn", rejected: "bad" };
 /** A proposal's state as a chip: still waiting on someone is ochre, a failed plan is red, merged is verdigris. */
@@ -23,7 +21,6 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
   const { locale, handle, project, brain, number } = await params;
   setRequestLocale(locale);
   if (!/^\d+$/.test(number)) notFound();
-  const [data, me] = await Promise.all([getBrain(handle, project, brain), getMe()]);
   const t = await getTranslations("Proposals");
   const tb = await getTranslations("Brain");
   const format = await getFormatter();
@@ -39,8 +36,8 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
   const s = p.plan_summary;
   const offered = s?.offered;
   const signers = (offered?.signatures ?? []).map((x) => `${x.subject ?? x.key.slice(0, 19) + "…"}${x.claimed_scopes?.length ? ` (${x.claimed_scopes.join(", ")})` : ""}`);
-  // a maintainer acts on any proposal; anyone else only on the one they opened themselves
-  const canAct = me !== null && (canWrite(data.role) || (me.handle !== null && p.opened_by === me.handle));
+  // the API decides who may re-plan or close (the opener and the target's writers), by the rule it enforces
+  const canAct = p.can_act;
   const added = s ? Object.values(s.modules).reduce((n, m) => n + m.added_by_them, 0) : 0;
 
   return (

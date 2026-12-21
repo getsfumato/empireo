@@ -319,4 +319,5 @@ export type ProposalOut = {
   closed_at: string | null;
   merged_snapshot_digest: string | null;
 };
-export type ProposalDetail = ProposalOut & { merge_commands: string };
+/** `can_act`: whether the caller may re-plan or close it, as the API decides. */
+export type ProposalDetail = ProposalOut & { merge_commands: string; can_act: boolean };
