@@ -24,6 +24,8 @@ export function InstallBar({ path, defaultTag, initial, canStart }: { path: stri
       .catch(() => !cancelled && setOther(null));
     return () => {
       cancelled = true;
+      // leaving the tag forgets its install, so coming back starts from a fresh read and never from a stale state
+      setOther(null);
     };
   }, [atDefault, path, read]);
 

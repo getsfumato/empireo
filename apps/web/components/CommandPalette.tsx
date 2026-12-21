@@ -37,8 +37,9 @@ export function CommandPalette({ brain, open, onOpenChange }: { brain: { base: s
     onOpenChange(false);
     router.push(href);
   };
-  // the pages of the brain you are in open at the tag you are reading; the palette sits above the brain's pages, so it
-  // reads the tag from the address at the moment you choose
+  // the pages of the brain you are in open at the tag you are reading. The palette sits above the brain's pages and is
+  // rendered on the server too, so it reads the tag from the address only at the moment you choose (onSelect runs in
+  // the browser), which needs no useSearchParams and so no Suspense boundary around the dialog
   const goHere = (href: string) => go(atTag(href, new URLSearchParams(window.location.search).get("tag") ?? undefined));
   const brains = (projects ?? []).flatMap((p) => p.brains.map((b) => ({ href: `/${p.owner}/${p.slug}/${b.slug}`, name: b.slug, where: `${p.owner}/${p.slug}` })));
   const here = brain

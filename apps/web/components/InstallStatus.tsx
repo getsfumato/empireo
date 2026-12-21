@@ -49,9 +49,14 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
         if (!cancelled) timer = setTimeout(poll, 5000);
       }
     }
-    if ((initial.state === "absent" || initial.state === "evicted") && canStart && !started.current) {
-      started.current = true;
-      void start();
+    if ((initial.state === "absent" || initial.state === "evicted") && canStart) {
+      // started once per mount; a second run of the effect (StrictMode, or deps that settle) polls instead, so the
+      // row follows the install that the first run's request began
+      if (started.current) timer = setTimeout(poll, 2500);
+      else {
+        started.current = true;
+        void start();
+      }
     } else if (initial.state === "installing" || initial.state === "planned") {
       timer = setTimeout(poll, 2500);
     }
