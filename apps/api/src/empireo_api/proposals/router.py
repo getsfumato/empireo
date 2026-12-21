@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
 from empireo_api.brains.clients import host_of
-from empireo_api.db import Brain, Proposal, User
+from empireo_api.db import Brain, Project, Proposal, User
 from empireo_api.projects.service import require_brain
 from empireo_api.proposals.planner import merge_commands, readable_source, schedule_plan
 from empireo_api.proposals.schemas import ProposalDetail, ProposalIn, ProposalOut
@@ -121,11 +121,15 @@ async def get_proposal(
         **base.model_dump(),
         plan=p.plan,
         merge_commands=merge_commands(p, row.slug),
-        can_act=_may_act(project_row, p, user),
+        can_act=p.state not in FINISHED and _may_act(project_row, p, user),
     )
 
 
-def _may_act(project_row, p: Proposal, user) -> bool:
+# a finished proposal takes no more actions: re-plan answers 409 on both, close on a merged one
+FINISHED = frozenset({"merged", "closed"})
+
+
+def _may_act(project_row: Project, p: Proposal, user: User | None) -> bool:
     """Re-plan and close belong to the proposal's opener and to the target's writers."""
     return user is not None and (p.opened_by == user.id or can_write(project_row, user))
 

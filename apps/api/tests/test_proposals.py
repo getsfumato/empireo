@@ -120,6 +120,8 @@ async def test_open_plan_and_close(client, world):
     assert (await client.get(f"{base}/1")).json()["state"] == "planned"
     r = await client.post(f"{base}/1/close", headers=bob)
     assert r.status_code == 200 and r.json()["state"] == "closed"
+    # a finished proposal offers no actions, even to its opener
+    assert (await client.get(f"{base}/1", headers=bob)).json()["can_act"] is False
     assert (await client.post(f"{base}/1/plan", headers=bob)).status_code == 409
 
 
@@ -141,6 +143,7 @@ async def test_push_containing_the_offer_merges(client, world, session_factory):
         p = (await session.execute(select(Proposal))).scalar_one()
         assert p.state == "merged" and p.merged_snapshot_digest == HEAD
     assert (await client.get(f"{base}/1")).json()["state"] == "merged"
+    assert (await client.get(f"{base}/1", headers=world["alice"])).json()["can_act"] is False
     assert (await client.post(f"{base}/1/close", headers=bob)).status_code == 409
 
 

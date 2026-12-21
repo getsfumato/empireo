@@ -40,5 +40,5 @@ class ProposalOut(BaseModel):
 class ProposalDetail(ProposalOut):
     plan: dict[str, Any] | None
     merge_commands: str
-    # whether the caller may re-plan or close it: the rule those endpoints enforce, so no client re-derives it
+    # whether the caller may re-plan or close it now: the opener or a writer, on a proposal not yet merged or closed
     can_act: bool = False
