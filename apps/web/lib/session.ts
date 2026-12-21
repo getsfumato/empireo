@@ -13,16 +13,20 @@ export const getMe = cache(async (): Promise<Me | null> => {
   return isAuthenticated ? apiFetch<Me>("/me") : null;
 });
 
-/** The signed-in user as the API knows them; sends the visitor to sign-in otherwise. */
-export async function requireUser(locale: Locale): Promise<Me> {
+/** The signed-in user as the API knows them; sends the visitor to sign-in otherwise, with the page they asked for
+ * as the way back (Clerk reads it from the request; the proxy tells it where this locale's sign-in is). */
+export async function requireUser(): Promise<Me> {
   const me = await getMe();
-  if (!me) redirect({ href: "/sign-in", locale });
-  return me!;
+  if (!me) {
+    const { redirectToSignIn } = await auth();
+    return redirectToSignIn();
+  }
+  return me;
 }
 
 /** A user who has chosen a handle; sends the others through onboarding first. */
 export async function requireOnboarded(locale: Locale): Promise<Me> {
-  const me = await requireUser(locale);
+  const me = await requireUser();
   if (!me.onboarded) redirect({ href: "/onboarding", locale });
   return me;
 }

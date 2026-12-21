@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { ProposalActions } from "@/components/ProposalActions";
 import { Stamp } from "@/components/Stamp";
 import { Link } from "@/i18n/navigation";
+import { brainApi } from "@/lib/api-path";
 import { ApiError, apiFetch, MODULES, short, type ProposalDetail } from "@/lib/api";
 
 const VERDICT_KIND: Record<string, "" | "ok" | "warn" | "bad"> = { validated: "ok", contradicted: "bad", pending_review: "warn", rejected: "bad" };
@@ -25,7 +26,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
   const tb = await getTranslations("Brain");
   const format = await getFormatter();
   const base = `/${handle}/${project}/${brain}`;
-  const apiPath = `/b/${handle}/${project}/${brain}`;
+  const apiPath = brainApi(handle, project, brain);
   let p: ProposalDetail;
   try {
     p = await apiFetch<ProposalDetail>(`${apiPath}/proposals/${number}`);

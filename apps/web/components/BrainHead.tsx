@@ -39,7 +39,7 @@ export async function BrainHead({ data, tabs }: { data: BrainOut; tabs: ReactNod
             <div className="actions">
               <Suspense fallback={null}>
                 <TagSelect base={base} defaultTag={data.brain.default_tag} tags={data.tags.map((h) => ({ tag: h.tag, branch: h.branch }))} />
-                <InstallAction reference={data.pull_reference} defaultTag={data.brain.default_tag} />
+                <InstallAction reference={data.pull_reference} defaultTag={data.brain.default_tag} tags={data.tags.map((h) => h.tag)} />
               </Suspense>
             </div>
           ) : null}

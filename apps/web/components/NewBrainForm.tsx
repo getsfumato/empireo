@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
+import { projectApi } from "@/lib/api-path";
 import { clientApi } from "@/lib/client-api";
 
 import { useFieldError } from "./FieldError";
@@ -28,7 +29,7 @@ export function NewBrainForm({ canPublish = false, owner, project, registryHost 
     setBusy(true);
     setError(null);
     try {
-      await clientApi(`/projects/${owner}/${project}/brains`, {
+      await clientApi(`${projectApi(owner, project)}/brains`, {
         method: "POST",
         body: JSON.stringify({ slug, description: description || null, visibility }),
       });

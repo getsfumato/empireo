@@ -13,6 +13,7 @@ from empireo_api.brains.clients import RegistryRefused, host_of
 from empireo_api.brains.indexer import index_brain
 from empireo_api.db import Brain, Project, ProjectMember, RegistryCredential, User
 from empireo_api.projects.schemas import (
+    REPOSITORY_RE,
     BrainIn,
     BrainSummary,
     LinkIn,
@@ -189,9 +190,9 @@ async def link_brain(
     project = await require_project(session, owner, slug, user, write=True)
     if body.visibility == "public":
         require_owner(project, user)
-    repository = body.repository.strip().lower().removeprefix("https://").removeprefix("oci://").strip("/")
+    repository = body.repository.strip().lower().removeprefix("https://").removeprefix("oci://").strip("/").strip()
     parts = repository.split("/")
-    if len(parts) < 3 or any(not p for p in parts):
+    if len(parts) < 3 or any(not p for p in parts) or not REPOSITORY_RE.fullmatch(repository):
         raise HTTPException(422, {"code": "bad_repository", "message": "a repository is <host>/<namespace>/<name>"})
     host = host_of(repository)
     if host == settings.registry_host:

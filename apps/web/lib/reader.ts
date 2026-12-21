@@ -1,11 +1,23 @@
 import { ApiError, apiFetch, apiFetchText, type BlockOut, type BlocksOut, type CatalogClassOut, type CatalogOut, type SearchOut } from "./api";
+import { notFound } from "next/navigation";
+
 import { INLINE_TEXT_BYTES } from "./source";
 
-/** A deep read fails with 409 until the head is installed; pages render the install row instead of crashing. */
+/** A deep read fails with 409 until the head is installed; pages render the install row instead of crashing. A 404 that
+ * names a missing address (no such tag, module, block or brain) is the 404 page; a bare 404 without a code (content
+ * that could not be read) stays a read that failed. A brain relinked mid-read answers 409, not not_found. */
 export class NotInstalled extends Error {
   constructor(public state: string) {
     super("not installed");
   }
+}
+
+/** The API's codes for an address with nothing behind it. */
+const MISSING = new Set(["no_head", "no_module", "block_not_found", "not_found"]);
+
+function detailCode(body: unknown): string | undefined {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  return detail && typeof detail === "object" && "code" in detail ? String((detail as { code: unknown }).code) : undefined;
 }
 
 async function deep<T>(fn: () => Promise<T>): Promise<T> {
@@ -16,6 +28,7 @@ async function deep<T>(fn: () => Promise<T>): Promise<T> {
       const body = err.body as { detail?: { code?: string; state?: string } } | null;
       if (body?.detail?.code === "not_installed") throw new NotInstalled(body.detail.state ?? "absent");
     }
+    if (err instanceof ApiError && err.status === 404 && MISSING.has(detailCode(err.body) ?? "")) notFound();
     throw err;
   }
 }
@@ -23,7 +36,7 @@ async function deep<T>(fn: () => Promise<T>): Promise<T> {
 export const getBlocks = (path: string, type: string, offset: number, limit: number, contains: string, tag?: string) =>
   deep(() => apiFetch<BlocksOut>(`${path}/modules/${type}/blocks?limit=${limit}&offset=${offset}&tag=${encodeURIComponent(tag ?? "")}${contains ? `&contains=${encodeURIComponent(contains)}` : ""}`));
 
-export const getBlock = (path: string, id: string, tag?: string) => deep(() => apiFetch<BlockOut>(`${path}/blocks/${id}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`));
+export const getBlock = (path: string, id: string, tag?: string) => deep(() => apiFetch<BlockOut>(`${path}/blocks/${encodeURIComponent(id)}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`));
 
 /** The blob as text, or null when it should stay a download: over the cap, or any failed fetch. */
 export async function readSourceText(path: string, size: number | null): Promise<string | null> {

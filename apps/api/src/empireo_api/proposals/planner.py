@@ -334,10 +334,19 @@ async def schedule_plan(proposal: Proposal) -> None:
     await queue_plan(str(proposal.id))
 
 
+def plain_title(title: str) -> str:
+    """A proposal title as words any shell takes literally inside the reason. Titles are chosen by whoever opens the
+    proposal, and the commands are pasted into POSIX shells, cmd.exe or PowerShell, whose quoting rules differ: only
+    letters, digits, spaces and . , : # _ - ( ) are kept (anything else becomes a space), and shlex.join still quotes
+    the reason as one argument."""
+    kept = "".join(c if c.isalnum() or c in " .,:#_-()" else " " for c in title)
+    return " ".join(kept.split())
+
+
 def merge_commands(proposal: Proposal, brain_slug: str) -> str:
     theirs = proposal.source_snapshot_digest or "<offered snapshot>"
     cli = ["vitruvio", "--brain", brain_slug]
-    reason = f"PR #{proposal.number}: {proposal.title}"
+    reason = f"PR #{proposal.number}: {plain_title(proposal.title)}"
     commands = [
         [*cli, "dist", "fetch", proposal.source_repository, "--tag", proposal.source_tag, "--no-reconcile"],
         [*cli, "reconcile", "plan", theirs],

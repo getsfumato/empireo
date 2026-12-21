@@ -358,7 +358,6 @@
     "trustHolds": "el trust root contiene {keys}",
     "claimedKey": "{who} (claimed)",
     "unsignedMark": "sin firmar",
-    "install": "Instalar",
     "installHint": "Copiá el comando y corrélo donde quieras leer este brain.",
     "activity": "Actividad",
     "about": "Acerca de",
@@ -380,7 +379,9 @@
     "trustLegacy": "legacy",
     "historyAssistedBy": "asistido por {who}",
     "blocksN": "{n, plural, one {# bloque} other {# bloques}}",
-    "snapshotsN": "{n, plural, one {# snapshot} other {# snapshots}}"
+    "snapshotsN": "{n, plural, one {# snapshot} other {# snapshots}}",
+    "pullButton": "Pull",
+    "commandUnavailable": "El repositorio o el tag de este brain no es un nombre OCI simple, así que no se ofrece el comando. Quien mantiene el brain puede poner un tag por defecto simple en Ajustes."
   },
   "BrainSettings": {
     "title": "Configuración",
@@ -706,6 +707,7 @@
     "index_failed": "No se pudo leer el registry, así que no se actualizó nada. Dijo: «{message}»",
     "token_key_missing": "Este Empireo todavía no puede emitir tokens del registry, así que no cambió nada. Avisale a quien lo administra.",
     "lock_expired": "La instalación tardó demasiado y se frenó; no quedó nada. Probá de nuevo.",
-    "reloadFailed": "Eso se hizo, pero no se pudo actualizar la lista. Recargá la página para verla."
+    "reloadFailed": "Eso se hizo, pero no se pudo actualizar la lista. Recargá la página para verla.",
+    "timeout": "Empireo tardó demasiado en responder y se dejó de esperar; puede que igual se haga. Recargá en un momento para verlo."
   }
 }

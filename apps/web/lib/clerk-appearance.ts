@@ -158,8 +158,28 @@ export const doorAppearance = {
 } satisfies Appearance;
 
 /** The other door (sign-in ↔ sign-up) keeps where the reader was going, so someone sent here from a page comes back to
- * it whichever door they take. Only a path on this site is carried. */
-export function withReturn(path: string, redirectUrl: string | string[] | undefined): string {
-  if (typeof redirectUrl !== "string" || !redirectUrl.startsWith("/") || redirectUrl.startsWith("//")) return path;
-  return `${path}?redirect_url=${encodeURIComponent(redirectUrl)}`;
+ * it whichever door they take. Only an address on this site is carried: a path, or a full URL on `host` (Clerk writes
+ * the way back as one), which is carried as its path. */
+export function withReturn(path: string, redirectUrl: string | string[] | undefined, host?: string | null): string {
+  if (typeof redirectUrl !== "string") return path;
+  let back = redirectUrl;
+  if (/^https?:\/\//i.test(back)) {
+    let url: URL;
+    try {
+      url = new URL(back);
+    } catch {
+      return path;
+    }
+    if (!host || url.host !== host) return path;
+    back = url.pathname + url.search + url.hash;
+  }
+  // "//host" and "/\\host" both leave the site in a browser
+  if (!/^\/(?![/\\])/.test(back)) return path;
+  return `${path}?redirect_url=${encodeURIComponent(back)}`;
+}
+
+/** The host the reader's browser used, as Clerk sees it: behind a proxy that is x-forwarded-host (its first value),
+ * else Host. withReturn compares Clerk's way back against it. */
+export function publicHost(headers: Headers): string | null {
+  return headers.get("x-forwarded-host")?.split(",")[0].trim() || headers.get("host");
 }

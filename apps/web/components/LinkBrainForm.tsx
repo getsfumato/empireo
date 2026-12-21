@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
+import { projectApi } from "@/lib/api-path";
 import { clientApi } from "@/lib/client-api";
 
 import type { Credential } from "./Credentials";
@@ -27,6 +28,8 @@ export function LinkBrainForm({ canPublish = false, owner, project, credentials 
   const derived = repository.trim().toLowerCase().split("/").filter(Boolean).pop() ?? "";
   const host = repository.trim().toLowerCase().split("/")[0] ?? "";
   const usable = credentials.filter((c) => c.host === host);
+  // a credential chosen for another host is no longer offered; what the select shows is what is sent
+  const chosen = usable.some((c) => c.id === credentialId) ? credentialId : "";
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -34,9 +37,11 @@ export function LinkBrainForm({ canPublish = false, owner, project, credentials 
     setBusy(true);
     setError(null);
     try {
-      const out = await clientApi<{ slug: string; index_errors: Record<string, string> }>(`/projects/${owner}/${project}/brains/link`, {
+      const out = await clientApi<{ slug: string; index_errors: Record<string, string> }>(`${projectApi(owner, project)}/brains/link`, {
         method: "POST",
-        body: JSON.stringify({ repository: repository.trim(), slug: slug || null, visibility, credential_id: credentialId || null }),
+        // linking reads the registry before it answers, which can take longer than any fixed limit
+        timeoutMs: null,
+        body: JSON.stringify({ repository: repository.trim(), slug: slug || null, visibility, credential_id: chosen || null }),
       });
       router.push(`/${owner}/${project}/${out.slug}`);
       router.refresh();
@@ -57,7 +62,7 @@ export function LinkBrainForm({ canPublish = false, owner, project, credentials 
           name="repository"
           value={repository}
           onChange={(e) => setRepository(e.target.value)}
-          placeholder="docker.io/alexfiorenza/facultad-simulacion"
+          placeholder="docker.io/ana/handbook"
           spellCheck={false}
           required
           maxLength={300}
@@ -103,7 +108,7 @@ export function LinkBrainForm({ canPublish = false, owner, project, credentials 
       <label className="field short">
         <span>{t("credential")}</span>
         <span className="sel wide">
-          <select name="credential" value={credentialId} onChange={(e) => setCredentialId(e.target.value)}>
+          <select name="credential" value={chosen} onChange={(e) => setCredentialId(e.target.value)}>
             <option value="">{t("anonymous")}</option>
             {usable.map((c) => (
               <option key={c.id} value={c.id}>

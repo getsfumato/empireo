@@ -8,6 +8,7 @@ import { Digest } from "@/components/Digest";
 import { Icon } from "@/components/Icon";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { Link } from "@/i18n/navigation";
+import { brainApi } from "@/lib/api-path";
 import { kb, payloadTitle, short, type BlockOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getBlock, NotInstalled, readSourceText } from "@/lib/reader";
@@ -30,7 +31,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
   const tb = await getTranslations("Brain");
   const format = await getFormatter();
   const base = `/${handle}/${project}/${brain}`;
-  const apiPath = `/b/${handle}/${project}/${brain}`;
+  const apiPath = brainApi(handle, project, brain);
   let out: BlockOut | null = null;
   let state: string | null = null;
   try {
@@ -129,7 +130,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
                       <Fragment key={k}>
                         <dt>{k}</dt>
                         {typeof v === "string" ? (
-                          <dd>{k === "evidence" || BLOCK_ID.test(v) ? <Digest value={v} n={16} href={atTag(`${base}/blocks/${v}`, tag)} /> : v}</dd>
+                          <dd>{BLOCK_ID.test(v) ? <Digest value={v} n={16} href={atTag(`${base}/blocks/${v}`, tag)} /> : v}</dd>
                         ) : Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" && BLOCK_ID.test(x)) ? (
                           <dd className="chips">
                             {(v as string[]).map((x) => (

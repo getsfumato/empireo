@@ -10,6 +10,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./", import.meta.url)),
+      // lib/api is server-only; tests that read its types or helpers run outside React's server graph
+      "server-only": fileURLToPath(new URL("./test/server-only.ts", import.meta.url)),
     },
   },
 });

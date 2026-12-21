@@ -1,4 +1,8 @@
+import "server-only";
+
 import { auth } from "@clerk/nextjs/server";
+
+import { REQUEST_TIMEOUT_MS, safeApiPath } from "./api-path";
 
 export { kb, MODULES, payloadTitle, short } from "./format";
 
@@ -32,7 +36,10 @@ async function apiRequest(path: string, init: RequestInit = {}): Promise<Respons
   const headers = new Headers(init.headers);
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (init.body && !headers.has("content-type")) headers.set("content-type", "application/json");
-  return fetch(`${ORIGIN}/api${path}`, { ...init, headers, cache: "no-store" });
+  // a segment that decodes to "." or ".." (or hides a slash) would reach another endpoint with this user's session
+  if (!safeApiPath(path)) throw new ApiError(404, { detail: { code: "not_found", message: "no such address" } });
+  const signal = init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  return fetch(`${ORIGIN}/api${path}`, { ...init, headers, cache: "no-store", signal });
 }
 
 async function apiError(response: Response): Promise<ApiError> {

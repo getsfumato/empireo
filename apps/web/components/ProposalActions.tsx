@@ -25,20 +25,25 @@ export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: s
   useEffect(() => {
     if (state !== "planning" && state !== "open") return;
     let cancelled = false;
-    const timer = setInterval(async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // the next read is scheduled once the last one answered, so a slow API never has two in flight
+    async function poll() {
       try {
         const next = await clientApi<ProposalOut>(`${apiPath}/proposals/${number}`);
-        if (!cancelled && next.state !== "planning" && next.state !== "open") {
-          clearInterval(timer);
+        if (cancelled) return;
+        if (next.state !== "planning" && next.state !== "open") {
           router.refresh();
+          return;
         }
       } catch {
         /* try again next tick */
       }
-    }, 2500);
+      if (!cancelled) timer = setTimeout(poll, 2500);
+    }
+    timer = setTimeout(poll, 2500);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      if (timer) clearTimeout(timer);
     };
   }, [apiPath, number, state, router]);
 

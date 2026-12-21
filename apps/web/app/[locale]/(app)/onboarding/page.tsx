@@ -12,7 +12,7 @@ const REGISTRY_HOST = process.env.NEXT_PUBLIC_EMPIREO_REGISTRY_HOST ?? "localhos
 export default async function OnboardingPage({ params }: PageProps<"/[locale]/onboarding">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const me = await requireUser(locale as Locale);
+  const me = await requireUser();
   if (me.onboarded) redirect({ href: "/projects", locale: locale as Locale });
   const t = await getTranslations("Onboarding");
   // Prefer the GitHub login, then the name Clerk knows (its username when there is no first/last name), then the mailbox.

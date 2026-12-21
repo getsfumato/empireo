@@ -13,7 +13,8 @@ matching what the terminal says.
 - **`next-intl` with a `[locale]` segment**, `en` and `es`, from the first route. Every string lives in
   `apps/web/messages/{en,es}.json`; Clerk's components use its Spanish localization.
 - **Interface language is translated** (tabs, headings, reasons, remedies, errors). **Protocol terms are not**:
-  module names, authenticity states, `snapshot`, `trust root`, `Merkle root`, `scope`, digests and commands.
+  module names, authenticity states, `snapshot`, `trust root`, `Merkle root`, `scope`, digests and commands, and
+  the CLI's verbs where a control names one (the brain's **Pull** button copies `vitruvio dist pull`).
 
 ## Consequences
 

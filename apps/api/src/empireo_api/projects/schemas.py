@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class ProjectIn(BaseModel):
@@ -36,19 +37,36 @@ class BrainIn(BaseModel):
     visibility: str = Field(default="private", pattern="^(public|private)$")
 
 
+# An OCI tag (distribution spec) and a repository reference without tag or digest: what the web writes into a pull
+# command, so nothing else may be stored there. The repository is checked once link_brain has normalised it.
+TAG_PATTERN = r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$"
+REPOSITORY_RE = re.compile(r"[a-z0-9][a-z0-9.-]*(?::[0-9]+)?(?:/[a-z0-9][a-z0-9._-]*)+")  # use fullmatch
+
+
+def _tag_or_latest(value: object) -> object:
+    """A default tag as given, trimmed; blank means latest, as it always has. The pattern is checked after this."""
+    if isinstance(value, str):
+        return value.strip() or "latest"
+    return value
+
+
 class LinkIn(BaseModel):
     repository: str = Field(min_length=5, max_length=300)
     slug: str | None = Field(default=None, max_length=100)
     description: str | None = Field(default=None, max_length=2000)
     visibility: str = Field(default="private", pattern="^(public|private)$")
-    default_tag: str | None = Field(default=None, max_length=128)
+    default_tag: str | None = Field(default=None, max_length=128, pattern=TAG_PATTERN)
     credential_id: uuid.UUID | None = None
+
+    _default_tag = field_validator("default_tag", mode="before")(_tag_or_latest)
 
 
 class BrainPatch(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     visibility: str | None = Field(default=None, pattern="^(public|private)$")
-    default_tag: str | None = Field(default=None, max_length=128)
+    default_tag: str | None = Field(default=None, max_length=128, pattern=TAG_PATTERN)
+
+    _default_tag = field_validator("default_tag", mode="before")(_tag_or_latest)
 
 
 class HeadOut(BaseModel):

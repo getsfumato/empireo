@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { brainApi, projectApi } from "./api-path";
 import { ApiError, apiFetch, type BrainOut, type ProjectOut, type SnapshotOut } from "./api";
 
 const brainCached = cache(async (owner: string, project: string, brain: string, tag: string): Promise<BrainOut> => {
   try {
-    return await apiFetch<BrainOut>(`/b/${owner}/${project}/${brain}${tag ? `?tag=${encodeURIComponent(tag)}` : ""}`);
+    return await apiFetch<BrainOut>(`${brainApi(owner, project, brain)}${tag ? `?tag=${encodeURIComponent(tag)}` : ""}`);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) notFound();
     throw err;
@@ -16,17 +17,26 @@ const brainCached = cache(async (owner: string, project: string, brain: string, 
  * is normalised so `getBrain(o, p, b)` and `getBrain(o, p, b, undefined)` share the cached call. */
 export const getBrain = (owner: string, project: string, brain: string, tag?: string) => brainCached(owner, project, brain, tag ?? "");
 
-export const getProject = cache(async (owner: string, project: string): Promise<ProjectOut> => {
+/** One project per request, keyed like getBrain. */
+export const getProject = (owner: string, project: string) => projectCached(owner, project);
+
+const projectCached = cache(async (owner: string, project: string): Promise<ProjectOut> => {
   try {
-    return await apiFetch<ProjectOut>(`/projects/${owner}/${project}`);
+    return await apiFetch<ProjectOut>(projectApi(owner, project));
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) notFound();
     throw err;
   }
 });
 
+/** A brain's history; an unknown tag is a 404 here, like an unknown brain, rather than a read that failed. */
 export const getHistory = cache(async (owner: string, project: string, brain: string, limit = 100, offset = 0, tag?: string): Promise<SnapshotOut[]> => {
-  return apiFetch<SnapshotOut[]>(`/b/${owner}/${project}/${brain}/history?limit=${limit}&offset=${offset}${tag ? "&tag=" + encodeURIComponent(tag) : ""}`);
+  try {
+    return await apiFetch<SnapshotOut[]>(`${brainApi(owner, project, brain)}/history?limit=${limit}&offset=${offset}${tag ? "&tag=" + encodeURIComponent(tag) : ""}`);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) notFound();
+    throw err;
+  }
 });
 
 export const canWrite = (role: ProjectOut["role"]) => role === "owner" || role === "maintainer";

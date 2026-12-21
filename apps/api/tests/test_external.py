@@ -96,6 +96,12 @@ async def test_link_external_brain(client, auth, session_factory, credential_key
         await client.post(link, json={"repository": f"{settings.registry_host}/alice/facultad-x"}, headers=alice)
     ).status_code == 422
     assert (await client.post(link, json={"repository": "docker.io/onlytwo"}, headers=alice)).status_code == 422
+    # the reference and the tag end up in a pull command the web offers to copy: nothing a shell would act on
+    assert (await client.post(link, json={"repository": "docker.io/a/b&calc"}, headers=alice)).status_code == 422
+    assert (await client.post(link, json={"repository": "docker.io/a/b\nc"}, headers=alice)).status_code == 422
+    assert (
+        await client.post(link, json={"repository": "docker.io/a/b", "default_tag": "x;rm -rf ~"}, headers=alice)
+    ).status_code == 422
     assert (
         await client.post(link, json={"repository": "docker.io/a/b", "credential_id": bobs["id"]}, headers=alice)
     ).status_code == 404

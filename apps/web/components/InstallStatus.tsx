@@ -11,6 +11,7 @@ import { clientApi } from "@/lib/client-api";
 
 import { Orbit } from "./brand/Orbit";
 import { Icon } from "./Icon";
+import { useApiError } from "./useApiError";
 
 /** The install of the head, as a quiet row under the tabs: starts it when a signed-in visitor arrives, polls
  * while it runs, refreshes the page when the brain is ready to be read deeply. `tag` names a tag other than the
@@ -24,8 +25,14 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
   const signInHref = `/${locale}/sign-in?redirect_url=${encodeURIComponent(query ? `${pathname}?${query}` : pathname)}`;
   const t = useTranslations("Install");
   const router = useRouter();
+  const apiError = useApiError();
   const [state, setState] = useState<InstallOut>(initial);
   const started = useRef(false);
+  // a retry restarts the polling below; its failure is said in the row instead of being swallowed
+  const [retries, setRetries] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const row = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,7 +62,9 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
         if (!cancelled) timer = setTimeout(poll, 5000);
       }
     }
-    if ((initial.state === "absent" || initial.state === "evicted") && canStart) {
+    if (retries > 0) {
+      timer = setTimeout(poll, 2500);
+    } else if ((initial.state === "absent" || initial.state === "evicted") && canStart) {
       // started once per mount; a second run of the effect (StrictMode, or deps that settle) polls instead, so the
       // row follows the install that the first run's request began
       if (started.current) timer = setTimeout(poll, 2500);
@@ -70,31 +79,52 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [initial.state, canStart, endpoint, router]);
+  }, [initial.state, canStart, endpoint, router, retries]);
 
   if (state.state === "ready") return null;
   const retry = async () => {
-    const next = await clientApi<InstallOut>(endpoint, { method: "POST" });
-    setState(next);
-    router.refresh();
+    if (retrying) return;
+    setRetrying(true);
+    setRetryError(null);
+    try {
+      const next = await clientApi<InstallOut>(endpoint, { method: "POST" });
+      setState(next);
+      if (next.state === "ready") router.refresh();
+      else setRetries((n) => n + 1);
+      // installing again, the Retry button is gone: the row, which says so, takes the focus. Ready, the row goes away
+      // and the page refreshes; failed again, the button stays and keeps it.
+      if (next.state === "installing" || next.state === "planned") row.current?.focus();
+    } catch (err) {
+      setRetryError(apiError(err));
+    } finally {
+      setRetrying(false);
+    }
   };
   const busy = state.state === "installing" || state.state === "planned";
   const failed = state.state === "failed";
   return (
-    <p className={failed ? "installing bad" : "installing"} role="status">
-      {busy ? <Orbit size={26} label={t("installing")} /> : failed ? <Icon name="x" /> : <Icon name="download" />}
+    <p className={failed ? "installing bad" : "installing"} role="status" ref={row} tabIndex={-1}>
+      {busy ? (
+        <span aria-hidden="true">
+          <Orbit size={26} label="" />
+        </span>
+      ) : failed ? (
+        <Icon name="x" />
+      ) : (
+        <Icon name="download" />
+      )}
       {busy ? (
         <span>
           {t("installing")}
           {state.fetch_bytes ? ` · ${kb(state.fetch_bytes)}` : ""}
         </span>
       ) : failed ? (
-        <span>{state.error?.message || state.error?.code ? `${t("failed")}: ${state.error?.message ?? state.error?.code}` : t("failedUnknown")}</span>
+        <span>{retryError ?? (state.error?.message || state.error?.code ? `${t("failed")}: ${state.error?.message ?? state.error?.code}` : t("failedUnknown"))}</span>
       ) : (
         <span>{canStart ? t("starting") : t.rich("absent", { signin: (chunks) => <a href={signInHref}>{chunks}</a> })}</span>
       )}
       {failed && canStart ? (
-        <button className="btn sm ghost" type="button" onClick={retry}>
+        <button className="btn sm ghost" type="button" onClick={retry} aria-disabled={retrying || undefined} aria-busy={retrying || undefined}>
           {t("retry")}
         </button>
       ) : null}

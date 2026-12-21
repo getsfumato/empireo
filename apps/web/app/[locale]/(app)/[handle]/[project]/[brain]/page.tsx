@@ -12,6 +12,7 @@ import { TrustGloss } from "@/components/TrustGloss";
 import { VerdictStamps, type VerdictCopy } from "@/components/VerdictStamps";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { pushCommand, signCommand } from "@/lib/commands";
 import { requireOnboarded } from "@/lib/session";
 import { MODULES } from "@/lib/api";
 import { authenticityOf, canWrite, getBrain, getHistory, signerName } from "@/lib/brains";
@@ -40,13 +41,12 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
   const authState = auth.state;
 
   const tagName = head?.tag ?? data.brain.default_tag;
-  const push = `vitruvio dist push ${data.pull_reference} --tag ${data.brain.default_tag}`;
+  const push = pushCommand(data.pull_reference, data.brain.default_tag);
   // the remedy is a command that runs as pasted: the one active key when the trust root holds exactly one, otherwise a
   // placeholder the shell reads as a word (never <key>, which zsh and bash read as a redirect)
   const active = data.trust_root.filter((k) => k.active);
   const signKey = active.length === 1 ? active[0].fingerprint : "KEY_FINGERPRINT";
-  // joined by && so a failed signature never pushes an unsigned head again
-  const sign = `vitruvio --brain ${brain} auth sign ${signKey} && \\\n  vitruvio --brain ${brain} dist push \\\n  ${data.pull_reference} \\\n  --tag ${tagName}`;
+  const sign = signCommand(brain, signKey, data.pull_reference, tagName);
   const needsAction = authState === "unsigned" || authState === "attributable" || authState === "unauthorized";
   const remedy = writer && needsAction;
   const stamps: VerdictCopy = {
@@ -132,7 +132,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
             {needsAction ? (
               <div className="remedy">
                 <p>{t(`remedy.${authState}`)}</p>
-                {writer && authState === "unsigned" ? <CopyCommand command={sign} pre what={t("signCommand")} /> : null}
+                {writer && authState === "unsigned" ? sign ? <CopyCommand command={sign} pre what={t("signCommand")} /> : <p className="muted">{t("commandUnavailable")}</p> : null}
                 {writer && authState === "unsigned" && active.length !== 1 ? <p className="note">{t("signKeyHint")}</p> : null}
                 {writer && claimed ? <p className="note">{t.rich("claimedHint", { keys: (chunks) => <Link href="/settings/keys">{chunks}</Link> })}</p> : null}
               </div>
@@ -207,7 +207,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
               <>
                 <Link href="/settings/tokens">{t("createAccessToken")}</Link>
                 <CopyCommand command={`vitruvio registry login ${registry} --username ${publisher.handle} --token-stdin`} what={t("loginCommand")} />
-                <CopyCommand command={push} what={t("pushCommand")} />
+                {push ? <CopyCommand command={push} what={t("pushCommand")} /> : <p className="muted">{t("commandUnavailable")}</p>}
               </>
             ) : null}
           />
