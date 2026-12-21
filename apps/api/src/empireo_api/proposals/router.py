@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from ipaddress import IPv6Address
 
 from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import func, select
@@ -18,6 +19,19 @@ from empireo_api.settings import settings
 from empireo_api.users.handles import HANDLE_RE
 
 router = APIRouter(prefix="/b/{owner}/{project}/{brain}/proposals", tags=["proposals"])
+
+
+def _valid_registry_host(host: str) -> bool:
+    if not host.startswith("["):
+        return re.fullmatch(r"[a-z0-9.-]+(?::[0-9]+)?", host) is not None
+    literal = re.fullmatch(r"\[([a-f0-9:]+)\](?::[0-9]+)?", host)
+    if literal is None:
+        return False
+    try:
+        IPv6Address(literal[1])
+    except ValueError:
+        return False
+    return True
 
 
 async def _out(session, p: Proposal) -> ProposalOut:
@@ -80,7 +94,7 @@ async def open_proposal(
     host_part, *parts = source.split("/")
     if (
         len(parts) < 2
-        or not re.fullmatch(r"[a-z0-9.-]+(?::[0-9]+)?", host_part)
+        or not _valid_registry_host(host_part)
         or len("/".join(parts)) > 255
         or any(not HANDLE_RE.fullmatch(part) for part in parts)
     ):

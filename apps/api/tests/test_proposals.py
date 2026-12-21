@@ -356,3 +356,29 @@ async def test_invalid_source_reference(client, world, repo, tag):
     )
     assert response.status_code == 422
     assert not world["background"]
+
+
+@pytest.mark.parametrize("host", ["[::1]:5050", "[2001:db8::1]"])
+async def test_configured_ipv6_registry(client, world, monkeypatch, host):
+    monkeypatch.setattr(settings, "external_registry_hosts", [host])
+    response = await client.post(
+        "/api/b/bob/facultad/simulacion/proposals",
+        headers=world["bob"],
+        json={"title": "proposal", "source_repository": f"{host}/alice/example"},
+    )
+    assert response.status_code == 201
+    assert response.json()["source_repository"] == f"{host}/alice/example"
+    await drain(world)
+    assert world["planned"]
+
+
+@pytest.mark.parametrize("host", ["[::1]:5050", "[:::]:5050", "[::1]:invalid", "[::1]extra"])
+async def test_invalid_or_unapproved_ipv6_registry(client, world, monkeypatch, host):
+    monkeypatch.setattr(settings, "external_registry_hosts", [] if host == "[::1]:5050" else [host])
+    response = await client.post(
+        "/api/b/bob/facultad/simulacion/proposals",
+        headers=world["bob"],
+        json={"title": "proposal", "source_repository": f"{host}/alice/example"},
+    )
+    assert response.status_code == 422
+    assert not world["background"]
