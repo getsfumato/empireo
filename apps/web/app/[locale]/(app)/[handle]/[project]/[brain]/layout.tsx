@@ -4,9 +4,8 @@ import { setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 
 import { BrainHead } from "@/components/BrainHead";
-import { AtTagOnly } from "@/components/AtTagOnly";
 import { BrainTabs, type TabCounts } from "@/components/BrainTabs";
-import { InstallStatus } from "@/components/InstallStatus";
+import { InstallBar } from "@/components/InstallBar";
 import { apiFetch, type BrainOut, type ProposalOut } from "@/lib/api";
 import { canWrite, getBrain } from "@/lib/brains";
 
@@ -35,13 +34,11 @@ export default async function BrainLayout({ children, params }: LayoutProps<"/[l
           </Suspense>
         }
       />
-      {/* the layout reads the default tag, so its install only speaks on pages that read that tag */}
-      {data.head && data.install && data.install.state !== "ready" ? (
-        <AtTagOnly tag={data.install.tag || defaultTag} defaultTag={defaultTag}>
-          <div className="installbar">
-            <InstallStatus path={apiPath} initial={data.install} canStart={isAuthenticated} />
-          </div>
-        </AtTagOnly>
+      {/* the layout reads the default tag; the bar swaps in the install of whichever tag the page reads */}
+      {data.head ? (
+        <Suspense fallback={null}>
+          <InstallBar path={apiPath} defaultTag={defaultTag} initial={data.install ?? null} canStart={isAuthenticated} />
+        </Suspense>
       ) : null}
       {children}
     </>
@@ -49,7 +46,8 @@ export default async function BrainLayout({ children, params }: LayoutProps<"/[l
 }
 
 /** Every tag's tab counts. The default tag's blocks come from its snapshot, as the overview counts them; another tag's
- * from the module summary of its head. A count nobody reported stays null, so a tab never shows an invented zero. */
+ * from the module summary of its head, which the indexer fills from layer annotations (a layer pushed without one
+ * counts 0 there, so such a tag can undercount). A tag with no module counts at all stays null. */
 function tabCounts(data: BrainOut): Record<string, TabCounts> {
   const counts: Record<string, TabCounts> = {};
   for (const head of data.tags) {
