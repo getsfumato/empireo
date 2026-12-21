@@ -4,11 +4,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSelectedLayoutSegments } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { Link } from "@/i18n/navigation";
-
 import { BrainSearch } from "./BrainSearch";
 import { CommandPalette } from "./CommandPalette";
 import { Icon } from "./Icon";
+import { TaggedLink } from "./TaggedLink";
 
 /** Segments under [locale] that are pages of their own, not an owner handle. */
 const STATIC = new Set(["new", "onboarding", "projects", "settings", "sign-in", "sign-up"]);
@@ -50,9 +49,9 @@ export function TopSearch() {
       {brain ? (
         <>
           <BrainSearch action={`/${locale}${brain.base}/search`} placeholder={t("placeholderIn", { brain: brain.name })} shortcut />
-          <Link className="iconbtn searchlink" href={`${brain.base}/search`} aria-label={t("title")}>
+          <TaggedLink className="iconbtn searchlink" href={`${brain.base}/search`} aria-label={t("title")}>
             <Icon name="search" size={18} />
-          </Link>
+          </TaggedLink>
         </>
       ) : (
         <>

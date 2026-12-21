@@ -314,7 +314,7 @@ async function LatestSnapshots({ tag, handle, project, brain, head }: { tag?: st
         return (
           <li key={s.digest}>
             <i className={s.digest === head ? "dot head" : "dot"} aria-hidden="true" />
-            <Digest value={s.digest} n={8} bold href={`${base}/history#${snapshotAnchor(s.digest)}`} />
+            <Digest value={s.digest} n={8} bold href={`${atTag(`${base}/history`, tag)}#${snapshotAnchor(s.digest)}`} />
             <Chip kind={authKind(s.authenticity)}>
               <span title={s.authenticity}>{t(`state.${stateKey(s.authenticity)}`)}</span>
             </Chip>

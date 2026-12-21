@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import type { ProjectOut } from "@/lib/api";
 import { clientApi } from "@/lib/client-api";
+import { atTag } from "@/lib/format";
 
 import { Icon } from "./Icon";
 import { Dialog, DialogContent } from "./ui/dialog";
@@ -36,6 +37,9 @@ export function CommandPalette({ brain, open, onOpenChange }: { brain: { base: s
     onOpenChange(false);
     router.push(href);
   };
+  // the pages of the brain you are in open at the tag you are reading; the palette sits above the brain's pages, so it
+  // reads the tag from the address at the moment you choose
+  const goHere = (href: string) => go(atTag(href, new URLSearchParams(window.location.search).get("tag") ?? undefined));
   const brains = (projects ?? []).flatMap((p) => p.brains.map((b) => ({ href: `/${p.owner}/${p.slug}/${b.slug}`, name: b.slug, where: `${p.owner}/${p.slug}` })));
   const here = brain
     ? [
@@ -72,7 +76,7 @@ export function CommandPalette({ brain, open, onOpenChange }: { brain: { base: s
             {brain ? (
               <Command.Group heading={t("inBrain", { brain: brain.name })}>
                 {here.map((item) => (
-                  <Command.Item key={item.href} value={`${brain.name} ${item.label}`} onSelect={() => go(item.href)}>
+                  <Command.Item key={item.href} value={`${brain.name} ${item.label}`} onSelect={() => goHere(item.href)}>
                     <Icon name={item.icon} size={15} />
                     <span>{item.label}</span>
                   </Command.Item>
