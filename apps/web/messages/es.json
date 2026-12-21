@@ -104,7 +104,6 @@
     "pattern": "Minúsculas, dígitos y separadores simples . _ -.",
     "confirm": "Elegir este handle",
     "back": "Volver",
-    "failed": "No funcionó. Probá de nuevo.",
     "loading": "Cargando",
     "saving": "Guardando…"
   },
@@ -143,13 +142,12 @@
     "add": "Agregar clave",
     "importGithub": "Importar desde GitHub ({login})",
     "imported": "Importadas {added} de {login}; {skipped} ya registradas.",
-    "failed": "No funcionó.",
     "verified": "verificada",
     "titlePlaceholder": "laptop",
     "publicKeyPlaceholder": "ssh-ed25519 AAAA… vos@host",
     "adding": "Agregando…",
     "removeNamed": "Quitar la clave {fingerprint}",
-    "removeWhy": "Las firmas hechas con esta clave dejan de leerse como tuyas: los trust roots y snapshots que la nombran muestran el subject que declara la clave en vez de @{handle}. Podés volver a agregarla después.",
+    "removeWhy": "Desde la próxima relectura de cada brain (un push o un Sync), las firmas hechas con esta clave dejan de leerse como tuyas: los trust roots y snapshots que la nombran muestran el subject que declara la clave en vez de tu handle. Podés volver a agregarla después.",
     "removeConfirm": "Quitar clave",
     "removing": "Quitando…"
   },
@@ -171,7 +169,6 @@
     "namePlaceholder": "laptop",
     "writeScope": "Permitir push",
     "create": "Crear token",
-    "failed": "No funcionó.",
     "creating": "Creando…",
     "tokenWhat": "el token",
     "loginWhat": "el comando de login",
@@ -195,7 +192,6 @@
     "name": "Nombre",
     "description": "Descripción",
     "create": "Crear proyecto",
-    "failed": "No funcionó.",
     "cancel": "Cancelar",
     "creating": "Creando…",
     "loading": "Cargando"
@@ -209,7 +205,6 @@
     "private": "privado",
     "public": "público",
     "create": "Registrar brain",
-    "failed": "No funcionó.",
     "privateNote": "miembros del proyecto",
     "publicNote": "cualquiera puede hacer pull",
     "slugPlaceholder": "algebra",
@@ -236,7 +231,6 @@
     "handle": "Handle",
     "role": "Rol",
     "add": "Agregar",
-    "failed": "No funcionó.",
     "handlePlaceholder": "handle"
   },
   "Brain": {
@@ -404,7 +398,6 @@
     "saved": "Guardado.",
     "synced": "{tag} está {state}.",
     "syncedEmpty": "Todavía no hay nada publicado.",
-    "failed": "No funcionó.",
     "publish": "Publicar desde la CLI",
     "publishHint": "Iniciá sesión una vez con un token de acceso y hacé push. La página se actualiza cuando el registry reporta el push.",
     "publishExternal": "Este brain vive en {host}. Los pushes siguen yendo ahí con tu propia CLI; Empireo solo lee. Releé el registry después de un push: ese registry no le avisa a Empireo.",
@@ -415,7 +408,8 @@
     "saving": "Guardando…",
     "syncing": "Releyendo…",
     "publicWhy": "Cualquiera va a poder hacer pull de {repository} y de todos los snapshots de su historia, sin cuenta, desde el próximo token del registry (en minutos). Volverlo privado frena los pulls nuevos, no las copias ya hechas.",
-    "publicConfirm": "Hacer público y guardar"
+    "publicConfirm": "Hacer público y guardar",
+    "publicWhyExternal": "Cualquiera va a poder leer acá los bloques, el catálogo y la búsqueda de este brain, sin cuenta. Empireo lee {repository} con tu credencial para mostrarlos; quién puede hacer pull del registry en sí no cambia."
   },
   "Install": {
     "installing": "Instalando el head para leerlo en profundidad…",
@@ -427,7 +421,7 @@
     "noteBody": "Bloques, catálogo y búsqueda leen de una copia instalada. La página se actualiza cuando está lista.",
     "noteFailed": "La instalación falló. Reintentá desde el aviso de arriba.",
     "failedUnknown": "La instalación falló y el registry no dio motivo. Reintentá, o releé el brain desde Configuración.",
-    "noteSignedOut": "Bloques, catálogo y búsqueda leen de una copia instalada, e instalarla requiere una cuenta. Iniciá sesión desde el aviso de arriba; la página se actualiza cuando esté lista."
+    "noteSignedOut": "Bloques, catálogo y búsqueda leen de una copia instalada, e instalarla requiere una cuenta. Iniciá sesión desde el aviso de arriba y volvés acá."
   },
   "Modules": {
     "filter": "Filtrar por título, detalle, origen o id",
@@ -518,12 +512,11 @@
     "tokenHint": "Un access token de solo lectura de ese registry, nunca tu contraseña. No se muestra en ningún lado después de guardarlo.",
     "label": "Etiqueta",
     "add": "Guardar credencial",
-    "failed": "No funcionó.",
     "labelPlaceholder": "docker hub",
     "saving": "Guardando…",
     "loading": "Cargando",
     "removeNamed": "Quitar la credencial de {host}",
-    "removeWhy": "{n, plural, =0 {Ningún brain linkeado la usa. Empireo olvida el token; el registry lo sigue teniendo hasta que lo revoques allá.} one {# brain linkeado deja de leer de {host} hasta que guardes otra credencial. Empireo olvida el token; el registry lo sigue teniendo hasta que lo revoques allá.} other {# brains linkeados dejan de leer de {host} hasta que guardes otra credencial. Empireo olvida el token; el registry lo sigue teniendo hasta que lo revoques allá.}}",
+    "removeWhy": "{n, plural, =0 {Ningún brain linkeado la usa. Empireo olvida el token; el registry lo sigue teniendo hasta que lo revoques allá.} one {# brain linkeado pasa a leer {host} sin cuenta: si el repositorio es público sigue andando, si es privado deja de andar, y una credencial que guardes después no se le asigna. Empireo olvida el token; el registry lo sigue teniendo hasta que lo revoques allá.} other {# brains linkeados pasan a leer {host} sin cuenta: los repositorios públicos siguen andando, los privados dejan de andar, y una credencial que guardes después no se les asigna. Empireo olvida el token; el registry lo sigue teniendo hasta que lo revoques allá.}}",
     "removeConfirm": "Quitar credencial",
     "removing": "Quitando…"
   },
@@ -539,7 +532,6 @@
     "anonymous": "lectura anónima",
     "credentialHint": "Solo se ofrecen credenciales guardadas para este host. Agregá una en Configuración · Registries.",
     "link": "Linkear brain",
-    "failed": "No funcionó.",
     "privateNote": "miembros del proyecto",
     "publicNote": "cualquiera lo ve",
     "linking": "Linkeando…",
@@ -558,7 +550,6 @@
     "tag": "Tag",
     "body": "Por qué",
     "open": "Abrir propuesta",
-    "failed": "No funcionó.",
     "howTitle": "Destino",
     "howBody": "Las propuestas se planifican contra el head del branch por defecto.",
     "state": {
@@ -678,18 +669,17 @@
     "haveAccount": "¿Ya tenés cuenta?"
   },
   "Errors": {
-    "network": "El pedido no llegó a Empireo, así que no cambió nada. Revisá tu conexión y probá de nuevo.",
-    "server": "Empireo falló de su lado y no cambió nada. Probá de nuevo en un momento.",
+    "network": "El pedido no llegó a Empireo, o su respuesta no volvió, así que puede que no se haya guardado. Revisá tu conexión y recargá antes de probar de nuevo.",
+    "server": "Empireo falló de su lado, así que puede que no se haya guardado. Recargá para verlo y probá de nuevo en un momento.",
     "unmapped": "No cambió nada. Empireo dijo: «{message}»",
     "validation": "Algo del formulario no es válido, así que no se guardó nada. Revisá los campos y probá de nuevo.",
     "unauthenticated": "Tu sesión terminó, así que no cambió nada. Iniciá sesión de nuevo y reintentá.",
-    "unauthorized": "Tu sesión terminó, así que no cambió nada. Iniciá sesión de nuevo y reintentá.",
     "forbidden": "No tenés permiso para eso, así que no cambió nada.",
     "not_found": "Eso ya no está, o no lo podés ver. No cambió nada.",
     "handle_taken": "Ese handle ya está en uso. Elegí otro.",
     "handle_set": "Tu handle ya está elegido y no se puede cambiar.",
-    "invalid_handle": "Ese handle no es válido: minúsculas y dígitos, con un solo . _ o - entre ellos.",
-    "invalid_slug": "Ese nombre no es válido: minúsculas y dígitos, con un solo . _ o - entre ellos.",
+    "invalid_handle": "Ese handle no es válido o está reservado para páginas de Empireo (admin, settings, docs…). Elegí otro.",
+    "invalid_slug": "Ese nombre no es válido: minúsculas y dígitos, unidos por . _ o -, que empiecen y terminen con una letra o un dígito.",
     "no_handle": "Primero elegí un handle; no se creó nada.",
     "project_exists": "Ya tenés un proyecto con ese nombre.",
     "brain_exists": "Este proyecto ya tiene un brain con ese nombre.",
@@ -713,6 +703,10 @@
     "install_failed": "La instalación falló; en el brain no cambió nada.",
     "index_busy": "El registry se está leyendo en este momento; probá de nuevo en un rato.",
     "credentials_unavailable": "Las credenciales guardadas no están disponibles ahora; no cambió nada.",
-    "snapshot_changed": "El brain cambió mientras esto corría; no se aplicó nada. Probá de nuevo."
+    "no_user": "Nadie en Empireo tiene ese handle, así que no se agregó a nadie. Revisá cómo se escribe.",
+    "index_failed": "No se pudo leer el registry, así que no se actualizó nada. Dijo: «{message}»",
+    "token_key_missing": "Este Empireo todavía no puede emitir tokens del registry, así que no cambió nada. Avisale a quien lo administra.",
+    "lock_expired": "La instalación tardó demasiado y se frenó; no quedó nada. Probá de nuevo.",
+    "reloadFailed": "Eso se hizo, pero no se pudo actualizar la lista. Recargá la página para verla."
   }
 }

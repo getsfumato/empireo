@@ -26,7 +26,7 @@ export default async function KeysPage({ params }: PageProps<"/[locale]/settings
           <p className="read">{t("lede")}</p>
         </div>
       </header>
-      <SshKeys initial={keys} githubLogin={me.github_login} handle={me.handle ?? ""} />
+      <SshKeys initial={keys} githubLogin={me.github_login} />
     </>
   );
 }

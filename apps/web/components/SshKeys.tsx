@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 
 import { clientApi } from "@/lib/client-api";
 
@@ -23,9 +23,13 @@ export type SshKey = {
   verified_at: string | null;
 };
 
-export function SshKeys({ initial, githubLogin, handle }: { initial: SshKey[]; githubLogin: string | null; handle: string }) {
+export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLogin: string | null }) {
   const t = useTranslations("Keys");
   const apiError = useApiError();
+  const te = useTranslations("Errors");
+  // where the focus goes once a confirmed removal took its row away: the list itself, which announces what changed
+  const listRef = useRef<HTMLDivElement>(null);
+  const focusList = () => listRef.current?.focus();
   const format = useFormatter();
   const [keys, setKeys] = useState<SshKey[]>(initial);
   const [publicKey, setPublicKey] = useState("");
@@ -42,10 +46,11 @@ export function SshKeys({ initial, githubLogin, handle }: { initial: SshKey[]; g
   const load = useCallback(async () => {
     try {
       setKeys(await clientApi<SshKey[]>("/me/ssh-keys"));
-    } catch (err) {
-      setListError(apiError(err));
+    } catch {
+      // the change itself went through; only the refreshed list did not arrive
+      setListError(te("reloadFailed"));
     }
-  }, [apiError]);
+  }, [te]);
 
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -103,7 +108,7 @@ export function SshKeys({ initial, githubLogin, handle }: { initial: SshKey[]; g
 
   return (
     <>
-      <div aria-live="polite">
+      <div aria-live="polite" ref={listRef} tabIndex={-1}>
         {keys.length === 0 ? (
           <div className="emptyrow">
             <p>{t("none")}</p>
@@ -129,10 +134,11 @@ export function SshKeys({ initial, githubLogin, handle }: { initial: SshKey[]; g
                 <ConfirmAction
                   label={t("remove")}
                   labelNamed={t("removeNamed", { fingerprint: key.fingerprint })}
-                  why={t("removeWhy", { handle })}
+                  why={t("removeWhy")}
                   confirmLabel={t("removeConfirm")}
                   busyLabel={t("removing")}
                   onConfirm={() => remove(key.id)}
+                  focusAfter={focusList}
                 />
                 {rowError?.id === key.id ? row.alert : null}
               </li>

@@ -121,7 +121,8 @@ describe("onboarding", () => {
     const input = await screen.findByRole("textbox");
     const alert = screen.getByRole("alert");
     // a code the catalogue knows is said in the reader's language, not in the API's
-    expect(alert.textContent).toBe("handle_taken");
+    expect(alert.textContent?.startsWith("handle_taken")).toBe(true);
+    expect(alert.textContent).not.toContain("unmapped");
     await waitFor(() => expect(document.activeElement).toBe(input));
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(input.getAttribute("aria-describedby")).toBe(alert.id);
@@ -243,7 +244,7 @@ describe("form alerts", () => {
     { name: "link", show: () => render(<LinkBrainForm owner="ada" project="p" credentials={[]} />) },
     { name: "settings", show: () => render(<BrainSettings owner="ada" project="p" brain={brain} />) },
     { name: "proposal", show: () => render(<NewProposalForm base="/ada/p/lab" apiPath="/b/ada/p/lab" defaultBranch="main" />) },
-    { name: "keys", show: () => render(<SshKeys initial={[]} githubLogin={null} handle="ada" />) },
+    { name: "keys", show: () => render(<SshKeys initial={[]} githubLogin={null} />) },
     { name: "tokens", show: () => render(<Tokens initial={[]} handle="ada" registryHost="localhost:5050" />) },
     { name: "credentials", show: () => render(<Credentials initial={[]} />) },
   ];
@@ -339,6 +340,56 @@ describe("irreversible actions ask first", () => {
     expect(screen.getByRole("group", { name: "publicConfirm" }).textContent).toContain("publicWhy ada/p-lab");
     fireEvent.click(screen.getByRole("button", { name: "publicConfirm" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/b/ada/p/lab", expect.objectContaining({ method: "PATCH" })));
+  });
+
+  it("describes the confirm with its consequence", () => {
+    render(<Tokens initial={[token]} handle="ada" registryHost="localhost:5050" />);
+    fireEvent.click(screen.getByRole("button", { name: "revokeNamed laptop" }));
+    const confirm = screen.getByRole("button", { name: "revokeConfirm" });
+    expect(document.getElementById(confirm.getAttribute("aria-describedby")!)?.textContent).toBe("revokeWhy emp");
+  });
+
+  it("keeps the focus while busy and hands it to the list once the row is gone", async () => {
+    let finish: () => void = () => {};
+    api.mockImplementation((_path, init) => (init?.method === "DELETE" ? new Promise<void>((resolve) => (finish = resolve)) : Promise.resolve([])));
+    render(<Tokens initial={[token]} handle="ada" registryHost="localhost:5050" />);
+    fireEvent.click(screen.getByRole("button", { name: "revokeNamed laptop" }));
+    fireEvent.click(screen.getByRole("button", { name: "revokeConfirm" }));
+    const busy = screen.getByRole("button", { name: /revoking/ });
+    expect(busy.hasAttribute("disabled")).toBe(false);
+    expect(document.activeElement).toBe(busy);
+    finish();
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-live")).toBe("polite"));
+  });
+
+  it("says the change went through when only the refreshed list failed", async () => {
+    api.mockImplementation((_path, init) => (init?.method === "DELETE" ? Promise.resolve() : Promise.reject(new ClientApiError(502, "error", "down"))));
+    render(<Tokens initial={[token]} handle="ada" registryHost="localhost:5050" />);
+    fireEvent.click(screen.getByRole("button", { name: "revokeNamed laptop" }));
+    fireEvent.click(screen.getByRole("button", { name: "revokeConfirm" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("reloadFailed");
+  });
+
+  it("gives the focus back to Close when closing fails, and holds Re-plan while it asks", async () => {
+    api.mockRejectedValue(new ClientApiError(409, "finished", "already closed"));
+    render(<ProposalActions apiPath="/b/ada/p/lab" number={1} state="planned" canAct />);
+    fireEvent.click(screen.getByRole("button", { name: "close" }));
+    expect((screen.getByRole("button", { name: "replan" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "closeConfirm" }));
+    await screen.findByRole("alert");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "close" })));
+  });
+
+  it("withdraws the public question when the choice goes back to private, and returns to Save", () => {
+    render(<BrainSettings canPublish owner="ada" project="p" brain={brain} />);
+    fireEvent.click(screen.getByRole("radio", { name: /public/ }));
+    fireEvent.submit(document.querySelector("form")!);
+    fireEvent.keyDown(screen.getByRole("button", { name: "publicConfirm" }), { key: "Escape" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "save" }));
+    fireEvent.submit(document.querySelector("form")!);
+    fireEvent.click(screen.getByRole("radio", { name: /private/ }));
+    expect(screen.queryByRole("group", { name: "publicConfirm" })).toBeNull();
+    expect(api).not.toHaveBeenCalled();
   });
 
   it("saves a private brain's description without asking", async () => {

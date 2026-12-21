@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 
 import { clientApi } from "@/lib/client-api";
 
@@ -28,6 +28,10 @@ export type Token = {
 export function Tokens({ initial, handle, registryHost }: { initial: Token[]; handle: string; registryHost: string }) {
   const t = useTranslations("Tokens");
   const apiError = useApiError();
+  const te = useTranslations("Errors");
+  // where the focus goes once a confirmed removal took its row away: the list itself, which announces what changed
+  const listRef = useRef<HTMLDivElement>(null);
+  const focusList = () => listRef.current?.focus();
   const format = useFormatter();
   const [tokens, setTokens] = useState<Token[]>(initial);
   const [name, setName] = useState("");
@@ -44,10 +48,11 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
   const load = useCallback(async () => {
     try {
       setTokens(await clientApi<Token[]>("/me/tokens"));
-    } catch (err) {
-      setListError(apiError(err));
+    } catch {
+      // the change itself went through; only the refreshed list did not arrive
+      setListError(te("reloadFailed"));
     }
-  }, [apiError]);
+  }, [te]);
 
   async function create(event: FormEvent) {
     event.preventDefault();
@@ -97,7 +102,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
           <CopyCommand command={loginCommand} what={t("loginWhat")} />
         </section>
       ) : null}
-      <div aria-live="polite">
+      <div aria-live="polite" ref={listRef} tabIndex={-1}>
         {tokens.length === 0 ? (
           <div className="emptyrow">
             <p>{t("none")}</p>
@@ -124,6 +129,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
                     confirmLabel={t("revokeConfirm")}
                     busyLabel={t("revoking")}
                     onConfirm={() => revoke(token.id)}
+                    focusAfter={focusList}
                   />
                 ) : (
                   <Chip>{t("dead")}</Chip>

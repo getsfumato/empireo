@@ -104,7 +104,6 @@
     "pattern": "Lowercase letters, digits, and single . _ - separators.",
     "confirm": "Choose this handle",
     "back": "Back",
-    "failed": "That did not work. Try again.",
     "loading": "Loading",
     "saving": "Saving…"
   },
@@ -143,13 +142,12 @@
     "add": "Add key",
     "importGithub": "Import from GitHub ({login})",
     "imported": "Imported {added} from {login}; {skipped} already registered.",
-    "failed": "That did not work.",
     "verified": "verified",
     "titlePlaceholder": "laptop",
     "publicKeyPlaceholder": "ssh-ed25519 AAAA… you@host",
     "adding": "Adding…",
     "removeNamed": "Remove the key {fingerprint}",
-    "removeWhy": "Signatures made with this key stop reading as yours: trust roots and snapshots that name it show the subject the key claims instead of @{handle}. You can add it again later.",
+    "removeWhy": "From each brain’s next re-read (a push or a Sync), signatures made with this key stop reading as yours: trust roots and snapshots that name it show the subject the key claims instead of your handle. You can add it again later.",
     "removeConfirm": "Remove key",
     "removing": "Removing…"
   },
@@ -171,7 +169,6 @@
     "namePlaceholder": "laptop",
     "writeScope": "Allow pushing",
     "create": "Create token",
-    "failed": "That did not work.",
     "creating": "Creating…",
     "tokenWhat": "the token",
     "loginWhat": "the login command",
@@ -195,7 +192,6 @@
     "name": "Name",
     "description": "Description",
     "create": "Create project",
-    "failed": "That did not work.",
     "cancel": "Cancel",
     "creating": "Creating…",
     "loading": "Loading"
@@ -209,7 +205,6 @@
     "private": "private",
     "public": "public",
     "create": "Register brain",
-    "failed": "That did not work.",
     "privateNote": "members of the project",
     "publicNote": "anyone can pull",
     "slugPlaceholder": "algebra",
@@ -236,7 +231,6 @@
     "handle": "Handle",
     "role": "Role",
     "add": "Add",
-    "failed": "That did not work.",
     "handlePlaceholder": "handle"
   },
   "Brain": {
@@ -404,7 +398,6 @@
     "saved": "Saved.",
     "synced": "{tag} is {state}.",
     "syncedEmpty": "Nothing published yet.",
-    "failed": "That did not work.",
     "publish": "Publish from the CLI",
     "publishHint": "Log in once with an access token, then push. The page updates when the registry reports the push.",
     "publishExternal": "This brain lives in {host}. Pushes keep going there with your own CLI; Empireo only reads. Re-read the registry after a push: that registry does not notify Empireo.",
@@ -415,7 +408,8 @@
     "saving": "Saving…",
     "syncing": "Re-reading…",
     "publicWhy": "Anyone will be able to pull {repository} and every snapshot in its history, without an account, from the next registry token (within minutes). Making it private again stops new pulls, not copies already taken.",
-    "publicConfirm": "Make public and save"
+    "publicConfirm": "Make public and save",
+    "publicWhyExternal": "Anyone will be able to read this brain’s blocks, catalog and search here, without an account. Empireo reads {repository} with your credential to show them; who can pull from the registry itself does not change."
   },
   "Install": {
     "installing": "Installing the head to read it deeply…",
@@ -427,7 +421,7 @@
     "noteBody": "Blocks, catalog and search read from an installed copy. The page updates when it is ready.",
     "noteFailed": "The install failed. Retry from the notice above.",
     "failedUnknown": "Install failed, and the registry gave no reason. Retry, or re-read the brain from Settings.",
-    "noteSignedOut": "Blocks, catalog and search read from an installed copy, and installing takes an account. Sign in from the notice above; the page updates once it is ready."
+    "noteSignedOut": "Blocks, catalog and search read from an installed copy, and installing takes an account. Sign in from the notice above, and you are brought back here."
   },
   "Modules": {
     "filter": "Filter by title, detail, origin or id",
@@ -518,12 +512,11 @@
     "tokenHint": "A read-only access token from that registry, never your password. It is shown nowhere after saving.",
     "label": "Label",
     "add": "Save credential",
-    "failed": "That did not work.",
     "labelPlaceholder": "docker hub",
     "saving": "Saving…",
     "loading": "Loading",
     "removeNamed": "Remove the credential for {host}",
-    "removeWhy": "{n, plural, =0 {No linked brain uses it. Empireo forgets the token; the registry still holds it until you revoke it there.} one {# linked brain stops reading from {host} until you save another credential. Empireo forgets the token; the registry still holds it until you revoke it there.} other {# linked brains stop reading from {host} until you save another credential. Empireo forgets the token; the registry still holds it until you revoke it there.}}",
+    "removeWhy": "{n, plural, =0 {No linked brain uses it. Empireo forgets the token; the registry still holds it until you revoke it there.} one {# linked brain falls back to reading {host} without an account: a public repository keeps working, a private one stops, and a credential saved later is not attached to it. Empireo forgets the token; the registry still holds it until you revoke it there.} other {# linked brains fall back to reading {host} without an account: public repositories keep working, private ones stop, and a credential saved later is not attached to them. Empireo forgets the token; the registry still holds it until you revoke it there.}}",
     "removeConfirm": "Remove credential",
     "removing": "Removing…"
   },
@@ -539,7 +532,6 @@
     "anonymous": "anonymous read",
     "credentialHint": "Only credentials saved for this host are offered. Add one under Settings · Registries.",
     "link": "Link brain",
-    "failed": "That did not work.",
     "privateNote": "members of the project",
     "publicNote": "anyone can see it",
     "linking": "Linking…",
@@ -558,7 +550,6 @@
     "tag": "Tag",
     "body": "Why",
     "open": "Open proposal",
-    "failed": "That did not work.",
     "howTitle": "Target",
     "howBody": "Proposals are planned against the head of the default branch.",
     "state": {
@@ -678,18 +669,17 @@
     "haveAccount": "Already have an account?"
   },
   "Errors": {
-    "network": "The request did not reach Empireo, so nothing changed. Check your connection and try again.",
-    "server": "Empireo failed on its side and nothing changed. Try again in a moment.",
+    "network": "The request did not reach Empireo, or its answer did not come back, so it may not have been saved. Check your connection and reload before trying again.",
+    "server": "Empireo failed on its side, so it may not have been saved. Reload to see, and try again in a moment.",
     "unmapped": "Nothing changed. Empireo said: “{message}”",
     "validation": "Something in the form is not valid, so nothing was saved. Check the fields and try again.",
     "unauthenticated": "Your session ended, so nothing changed. Sign in again and retry.",
-    "unauthorized": "Your session ended, so nothing changed. Sign in again and retry.",
     "forbidden": "You do not have permission for that, so nothing changed.",
     "not_found": "That is not there any more, or you cannot see it. Nothing changed.",
     "handle_taken": "That handle is taken. Choose another.",
     "handle_set": "Your handle is already chosen and cannot change.",
-    "invalid_handle": "That handle is not valid: lowercase letters and digits, with a single . _ or - between them.",
-    "invalid_slug": "That name is not valid: lowercase letters and digits, with a single . _ or - between them.",
+    "invalid_handle": "That handle is not valid or is reserved for Empireo’s own pages (admin, settings, docs…). Pick another.",
+    "invalid_slug": "That name is not valid: lowercase letters and digits, joined by . _ or -, starting and ending with a letter or digit.",
     "no_handle": "Choose a handle first; nothing was created.",
     "project_exists": "You already have a project with that name.",
     "brain_exists": "This project already has a brain with that name.",
@@ -713,6 +703,10 @@
     "install_failed": "The install failed; nothing in the brain changed.",
     "index_busy": "The registry is being read right now; try again in a moment.",
     "credentials_unavailable": "Stored credentials are unavailable right now; nothing changed.",
-    "snapshot_changed": "The brain changed while this ran; nothing was applied. Try again."
+    "no_user": "Nobody on Empireo has that handle, so nobody was added. Check the spelling.",
+    "index_failed": "The registry could not be read, so nothing was updated. It said: “{message}”",
+    "token_key_missing": "This Empireo cannot issue registry tokens yet, so nothing was changed. Tell whoever runs it.",
+    "lock_expired": "The install took too long and was stopped; nothing was kept. Try again.",
+    "reloadFailed": "That went through, but the list could not be refreshed. Reload the page to see it."
   }
 }

@@ -14,7 +14,8 @@ export function useApiError() {
     (err: unknown): string => {
       if (err instanceof ClientApiError) {
         const code = err.code as Parameters<typeof t>[0];
-        if (err.code !== "error" && t.has(code)) return t(code);
+        // a message may quote what the API said (index_failed names the registry's reasons); the others ignore it
+        if (err.code !== "error" && t.has(code)) return t(code, { message: err.message } as never);
         if (err.status === 401) return t("unauthenticated");
         if (err.status >= 500) return t("server");
         return t("unmapped", { message: err.message });

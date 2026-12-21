@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { clientApi } from "@/lib/client-api";
 
@@ -29,9 +29,21 @@ export function Credentials({ initial }: { initial: Credential[] }) {
   const [busy, setBusy] = useState(false);
   const form = useFieldError(formError);
   const row = useFieldError(rowError?.message ?? null);
+  const te = useTranslations("Errors");
+  const [listError, setListError] = useState<string | null>(null);
+  const list = useFieldError(listError);
+  // where the focus goes once a confirmed removal took its row away: the list itself, which announces what changed
+  const listRef = useRef<HTMLDivElement>(null);
+  const focusList = () => listRef.current?.focus();
 
+  /** The list again after a change. A failure here is the refresh's, not the change's: the change went through. */
   async function reload() {
-    setRows(await clientApi<Credential[]>("/me/registry-credentials"));
+    setListError(null);
+    try {
+      setRows(await clientApi<Credential[]>("/me/registry-credentials"));
+    } catch {
+      setListError(te("reloadFailed"));
+    }
   }
 
   async function add(event: FormEvent) {
@@ -67,7 +79,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
 
   return (
     <>
-      <div aria-live="polite">
+      <div aria-live="polite" ref={listRef} tabIndex={-1}>
         {rows.length === 0 ? (
           <div className="emptyrow">
             <p>{t("none")}</p>
@@ -93,6 +105,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
                   confirmLabel={t("removeConfirm")}
                   busyLabel={t("removing")}
                   onConfirm={() => remove(c.id)}
+                  focusAfter={focusList}
                 />
                 {rowError?.id === c.id ? row.alert : null}
               </li>
@@ -100,6 +113,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
           </ul>
         )}
       </div>
+      {list.alert}
       <form className="form" onSubmit={add}>
         <h3>{t("addTitle")}</h3>
         <label className="field short">

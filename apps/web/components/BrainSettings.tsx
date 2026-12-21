@@ -2,7 +2,7 @@
 
 import { Button } from "./ui/button";
 import { useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import type { BrainSummary } from "@/lib/api";
@@ -32,6 +32,15 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
   // going public is asked before it is saved: the panel replaces the buttons until the reader confirms or cancels
   const [askPublic, setAskPublic] = useState(false);
   const goingPublic = brain.visibility === "private" && visibility === "public";
+  // the question only stands while the choice is still "public": switching back to private withdraws it
+  const asking = askPublic && goingPublic;
+  // when the question closes (cancel, Escape, a save that failed or finished) the focus returns to Save
+  const form = useRef<HTMLFormElement>(null);
+  const wasAsking = useRef(false);
+  useEffect(() => {
+    if (wasAsking.current && !asking) form.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus();
+    wasAsking.current = asking;
+  }, [asking]);
   const saved = useFieldError(formError);
   const synced = useFieldError(syncError);
   const path = `/b/${owner}/${project}/${brain.slug}`;
@@ -89,7 +98,7 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
 
   return (
     <>
-      <form className="form" onSubmit={submit}>
+      <form className="form" onSubmit={submit} ref={form}>
         <h3>{t("general")}</h3>
         <label className="field">
           <span>{t("description")}</span>
@@ -108,9 +117,9 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
           <input type="text" className="mono" name="default_tag" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} spellCheck={false} autoCapitalize="none" maxLength={128} />
         </label>
         {saved.alert}
-        {askPublic ? (
+        {asking ? (
           <ConfirmPanel
-            why={t("publicWhy", { repository: brain.repository })}
+            why={brain.provider === "external" ? t("publicWhyExternal", { repository: brain.repository }) : t("publicWhy", { repository: brain.repository })}
             confirmLabel={t("publicConfirm")}
             busyLabel={t("saving")}
             busy={busy === "save"}

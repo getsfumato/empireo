@@ -156,3 +156,10 @@ export const doorAppearance = {
     footerAction__signUp: { display: "none" },
   },
 } satisfies Appearance;
+
+/** The other door (sign-in ↔ sign-up) keeps where the reader was going, so someone sent here from a page comes back to
+ * it whichever door they take. Only a path on this site is carried. */
+export function withReturn(path: string, redirectUrl: string | string[] | undefined): string {
+  if (typeof redirectUrl !== "string" || !redirectUrl.startsWith("/") || redirectUrl.startsWith("//")) return path;
+  return `${path}?redirect_url=${encodeURIComponent(redirectUrl)}`;
+}
