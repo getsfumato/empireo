@@ -114,10 +114,20 @@ async def open_proposal(
 async def get_proposal(
     owner: str, project: str, brain: str, number: int, user: OptionalUser, session: DbSession
 ) -> ProposalDetail:
-    _, row = await require_brain(session, owner, project, brain, user)
+    project_row, row = await require_brain(session, owner, project, brain, user)
     p = await _load(session, row, number, user)
     base = await _out(session, p)
-    return ProposalDetail(**base.model_dump(), plan=p.plan, merge_commands=merge_commands(p, row.slug))
+    return ProposalDetail(
+        **base.model_dump(),
+        plan=p.plan,
+        merge_commands=merge_commands(p, row.slug),
+        can_act=_may_act(project_row, p, user),
+    )
+
+
+def _may_act(project_row, p: Proposal, user) -> bool:
+    """Re-plan and close belong to the proposal's opener and to the target's writers."""
+    return user is not None and (p.opened_by == user.id or can_write(project_row, user))
 
 
 @router.post("/{number}/plan", response_model=ProposalOut, status_code=202)
@@ -126,7 +136,7 @@ async def replan(
 ) -> ProposalOut:
     project_row, row = await require_brain(session, owner, project, brain, user)
     p = await _load(session, row, number, user)
-    if p.opened_by != user.id and not can_write(project_row, user):
+    if not _may_act(project_row, p, user):
         raise HTTPException(403, {"code": "forbidden", "message": "only the opener or a maintainer re-plans"})
     if p.state in ("merged", "closed"):
         raise HTTPException(409, {"code": "finished", "message": f"the proposal is {p.state}"})
@@ -144,7 +154,7 @@ async def close_proposal(
 ) -> ProposalOut:
     project_row, row = await require_brain(session, owner, project, brain, user)
     p = await _load(session, row, number, user)
-    if p.opened_by != user.id and not can_write(project_row, user):
+    if not _may_act(project_row, p, user):
         raise HTTPException(403, {"code": "forbidden", "message": "only the opener or a maintainer closes"})
     if p.state == "merged":
         raise HTTPException(409, {"code": "finished", "message": "the proposal is merged"})

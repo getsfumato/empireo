@@ -106,6 +106,11 @@ async def test_open_plan_and_close(client, world):
     assert "reconcile merge sha256:" in detail["merge_commands"] and "--brain simulacion" in detail["merge_commands"]
     assert [p["number"] for p in (await client.get(base)).json()] == [1]
     assert (await client.get(f"{base}?state=merged,closed")).json() == []
+    # the detail says who may act, by the same rule the endpoints enforce: the opener and the target's writers
+    assert detail["can_act"] is False
+    assert (await client.get(f"{base}/1", headers=carol)).json()["can_act"] is False
+    assert (await client.get(f"{base}/1", headers=bob)).json()["can_act"] is True
+    assert (await client.get(f"{base}/1", headers=world["alice"])).json()["can_act"] is True
     # carol is nobody: cannot re-plan or close; bob (opener) can
     assert (await client.post(f"{base}/1/plan", headers=carol)).status_code == 403
     assert (await client.post(f"{base}/1/close", headers=carol)).status_code == 403
