@@ -12,6 +12,7 @@ import { kb, payloadTitle, short, type BlockOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getBlock, NotInstalled, readSourceText } from "@/lib/reader";
 import { INLINE_TEXT_BYTES, contentMediaType, isBlobDigest, sourceMode, type SourceMode } from "@/lib/source";
+import { atTag } from "@/lib/format";
 
 const BLOCK_ID = /^sha256:[0-9a-f]{64}$/;
 
@@ -78,7 +79,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
           <NotInstalledNote state={state} />
         ) : block ? (
           <>
-            <Link className="back" href={`${base}/modules/${block.memory_type}`}>
+            <Link className="back" href={atTag(`${base}/modules/${block.memory_type}`, tag)}>
               <Icon name="left" size={14} />
               {block.memory_type}
             </Link>
@@ -128,11 +129,11 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
                       <Fragment key={k}>
                         <dt>{k}</dt>
                         {typeof v === "string" ? (
-                          <dd>{k === "evidence" || BLOCK_ID.test(v) ? <Digest value={v} n={16} href={`${base}/blocks/${v}`} /> : v}</dd>
+                          <dd>{k === "evidence" || BLOCK_ID.test(v) ? <Digest value={v} n={16} href={atTag(`${base}/blocks/${v}`, tag)} /> : v}</dd>
                         ) : Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" && BLOCK_ID.test(x)) ? (
                           <dd className="chips">
                             {(v as string[]).map((x) => (
-                              <Digest key={x} value={x} n={12} href={`${base}/blocks/${x}`} />
+                              <Digest key={x} value={x} n={12} href={atTag(`${base}/blocks/${x}`, tag)} />
                             ))}
                           </dd>
                         ) : Array.isArray(v) && v.every((x) => typeof x === "string") ? (
@@ -154,7 +155,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
                   {t("cites")} · {cites.length}
                 </h2>
                 {cites.map((c) => (
-                  <Link className="cite" href={`${base}/blocks/${c}`} key={c}>
+                  <Link className="cite" href={atTag(`${base}/blocks/${c}`, tag)} key={c}>
                     <Icon name="doc" size={20} />
                     <span>
                       <span className="digest" title={c}>
@@ -192,13 +193,13 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
                       <i className="dot" aria-hidden="true" />
                       <span className="rtype">{rec.record_type}</span>
                       <span>
-                        <Digest value={r.block_id} n={8} href={`${base}/blocks/${r.block_id}`} />
+                        <Digest value={r.block_id} n={8} href={atTag(`${base}/blocks/${r.block_id}`, tag)} />
                       </span>
                       {rec.record_type === "derivation" && rec.derived_from?.length ? (
                         <span>
                           {t("derivedFrom")}{" "}
                           {rec.derived_from.map((d) => (
-                            <Digest key={d} value={d} n={8} href={`${base}/blocks/${d}`} />
+                            <Digest key={d} value={d} n={8} href={atTag(`${base}/blocks/${d}`, tag)} />
                           ))}
                         </span>
                       ) : null}
