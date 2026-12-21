@@ -19,13 +19,23 @@ export async function clientApi<T>(path: string, init: RequestInit = {}): Promis
   if (!response.ok) {
     let detail: { code?: string; message?: string } = {};
     try {
-      const body = await response.json();
-      detail = typeof body?.detail === "object" && body.detail ? body.detail : { message: String(body?.detail ?? "") };
+      detail = errorDetail((await response.json())?.detail);
     } catch {
       /* no body */
     }
-    throw new ClientApiError(response.status, detail.code ?? "error", detail.message ?? `HTTP ${response.status}`);
+    throw new ClientApiError(response.status, detail.code ?? "error", detail.message || `HTTP ${response.status}`);
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** The API's `detail`, whatever shape it came in: our own `{code, message}`, FastAPI's request validation (a list of
+ * `{loc, msg}`, read as code "validation" and the messages joined), or a bare string. */
+export function errorDetail(detail: unknown): { code?: string; message?: string } {
+  if (Array.isArray(detail)) {
+    const messages = detail.map((d) => (d && typeof d === "object" && "msg" in d ? String(d.msg) : String(d)));
+    return { code: "validation", message: messages.join("; ") };
+  }
+  if (detail && typeof detail === "object") return detail as { code?: string; message?: string };
+  return { message: detail == null ? "" : String(detail) };
 }

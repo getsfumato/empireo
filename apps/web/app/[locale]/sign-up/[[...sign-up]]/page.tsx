@@ -5,11 +5,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Lockup } from "@/components/brand/Mark";
 import { Plate } from "@/components/Plate";
 import { Link } from "@/i18n/navigation";
-import { doorAppearance } from "@/lib/clerk-appearance";
+import { doorAppearance, withReturn } from "@/lib/clerk-appearance";
 
 /** The same door as sign-in, for a new account. Identity is Clerk's; this page only frames its component. */
-export default async function SignUpPage({ params }: PageProps<"/[locale]/sign-up/[[...sign-up]]">) {
-  const { locale } = await params;
+export default async function SignUpPage({ params, searchParams }: PageProps<"/[locale]/sign-up/[[...sign-up]]">) {
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
   const t = await getTranslations("Auth");
   return (
@@ -29,7 +29,7 @@ export default async function SignUpPage({ params }: PageProps<"/[locale]/sign-u
             <SignUp appearance={doorAppearance} path={`/${locale}/sign-up`} signInUrl={`/${locale}/sign-in`} />
           </div>
           <p className="alt">
-            {t("haveAccount")} <Link href="/sign-in">{t("signIn")}</Link>
+            {t("haveAccount")} <Link href={withReturn("/sign-in", query.redirect_url)}>{t("signIn")}</Link>
           </p>
         </main>
       </div>

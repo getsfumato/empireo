@@ -4,13 +4,15 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { Orbit } from "./brand/Orbit";
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 
 export function NewProposalForm({ base, apiPath, defaultBranch }: { base: string; apiPath: string; defaultBranch: string }) {
   const t = useTranslations("Proposals");
+  const apiError = useApiError();
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -33,7 +35,7 @@ export function NewProposalForm({ base, apiPath, defaultBranch }: { base: string
       router.push(`${base}/proposals/${out.number}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setError(apiError(err));
       setBusy(false);
     }
   }

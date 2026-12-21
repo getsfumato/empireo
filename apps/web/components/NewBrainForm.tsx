@@ -4,14 +4,16 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 import { Icon } from "./Icon";
 import { SubmitButton } from "./SubmitButton";
 
 export function NewBrainForm({ canPublish = false, owner, project, registryHost }: { canPublish?: boolean; owner: string; project: string; registryHost: string }) {
   const t = useTranslations("NewBrain");
+  const apiError = useApiError();
   const router = useRouter();
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
@@ -33,7 +35,7 @@ export function NewBrainForm({ canPublish = false, owner, project, registryHost 
       router.push(`/${owner}/${project}/${slug}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setError(apiError(err));
       setBusy(false);
     }
   }

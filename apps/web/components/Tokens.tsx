@@ -1,13 +1,15 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { Chip } from "./Chip";
+import { ConfirmAction } from "./ConfirmAction";
 import { CopyCommand } from "./CopyCommand";
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 import { SubmitButton } from "./SubmitButton";
 
 export type Token = {
@@ -25,6 +27,11 @@ export type Token = {
 
 export function Tokens({ initial, handle, registryHost }: { initial: Token[]; handle: string; registryHost: string }) {
   const t = useTranslations("Tokens");
+  const apiError = useApiError();
+  const te = useTranslations("Errors");
+  // where the focus goes once a confirmed removal took its row away: the list itself, which announces what changed
+  const listRef = useRef<HTMLDivElement>(null);
+  const focusList = () => listRef.current?.focus();
   const format = useFormatter();
   const [tokens, setTokens] = useState<Token[]>(initial);
   const [name, setName] = useState("");
@@ -41,10 +48,11 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
   const load = useCallback(async () => {
     try {
       setTokens(await clientApi<Token[]>("/me/tokens"));
-    } catch (err) {
-      setListError(err instanceof ClientApiError ? err.message : t("failed"));
+    } catch {
+      // the change itself went through; only the refreshed list did not arrive
+      setListError(te("reloadFailed"));
     }
-  }, [t]);
+  }, [te]);
 
   async function create(event: FormEvent) {
     event.preventDefault();
@@ -63,7 +71,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
       setName("");
       await load();
     } catch (err) {
-      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(apiError(err));
     } finally {
       setBusy(false);
     }
@@ -77,7 +85,8 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
       await clientApi(`/me/tokens/${id}`, { method: "DELETE" });
       await load();
     } catch (err) {
-      setRowError({ id, message: err instanceof ClientApiError ? err.message : t("failed") });
+      setRowError({ id, message: apiError(err) });
+      throw err;
     }
   }
 
@@ -93,7 +102,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
           <CopyCommand command={loginCommand} what={t("loginWhat")} />
         </section>
       ) : null}
-      <div aria-live="polite">
+      <div aria-live="polite" ref={listRef} tabIndex={-1}>
         {tokens.length === 0 ? (
           <div className="emptyrow">
             <p>{t("none")}</p>
@@ -113,9 +122,15 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
                   </span>
                 </span>
                 {token.live ? (
-                  <button className="btn sm" type="button" onClick={() => revoke(token.id)}>
-                    {t("revoke")}
-                  </button>
+                  <ConfirmAction
+                    label={t("revoke")}
+                    labelNamed={t("revokeNamed", { name: token.name })}
+                    why={t("revokeWhy", { prefix: token.prefix })}
+                    confirmLabel={t("revokeConfirm")}
+                    busyLabel={t("revoking")}
+                    onConfirm={() => revoke(token.id)}
+                    focusAfter={focusList}
+                  />
                 ) : (
                   <Chip>{t("dead")}</Chip>
                 )}

@@ -1,12 +1,14 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { Chip } from "./Chip";
+import { ConfirmAction } from "./ConfirmAction";
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 import { Icon } from "./Icon";
 import { SubmitButton } from "./SubmitButton";
 
@@ -23,6 +25,11 @@ export type SshKey = {
 
 export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLogin: string | null }) {
   const t = useTranslations("Keys");
+  const apiError = useApiError();
+  const te = useTranslations("Errors");
+  // where the focus goes once a confirmed removal took its row away: the list itself, which announces what changed
+  const listRef = useRef<HTMLDivElement>(null);
+  const focusList = () => listRef.current?.focus();
   const format = useFormatter();
   const [keys, setKeys] = useState<SshKey[]>(initial);
   const [publicKey, setPublicKey] = useState("");
@@ -39,10 +46,11 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
   const load = useCallback(async () => {
     try {
       setKeys(await clientApi<SshKey[]>("/me/ssh-keys"));
-    } catch (err) {
-      setListError(err instanceof ClientApiError ? err.message : t("failed"));
+    } catch {
+      // the change itself went through; only the refreshed list did not arrive
+      setListError(te("reloadFailed"));
     }
-  }, [t]);
+  }, [te]);
 
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -58,7 +66,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
       setTitle("");
       await load();
     } catch (err) {
-      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(apiError(err));
     } finally {
       setBusy(false);
     }
@@ -79,7 +87,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
       setNotice(t("imported", { added: result.added.length, skipped: result.skipped, login: result.login }));
       await load();
     } catch (err) {
-      setListError(err instanceof ClientApiError ? err.message : t("failed"));
+      setListError(apiError(err));
     } finally {
       setBusy(false);
     }
@@ -93,13 +101,14 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
       await clientApi(`/me/ssh-keys/${id}`, { method: "DELETE" });
       await load();
     } catch (err) {
-      setRowError({ id, message: err instanceof ClientApiError ? err.message : t("failed") });
+      setRowError({ id, message: apiError(err) });
+      throw err;
     }
   }
 
   return (
     <>
-      <div aria-live="polite">
+      <div aria-live="polite" ref={listRef} tabIndex={-1}>
         {keys.length === 0 ? (
           <div className="emptyrow">
             <p>{t("none")}</p>
@@ -122,9 +131,15 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
                     {key.key_type} · {key.source} · {format.dateTime(new Date(key.created_at), { dateStyle: "medium" })}
                   </span>
                 </span>
-                <button className="btn sm" type="button" onClick={() => remove(key.id)}>
-                  {t("remove")}
-                </button>
+                <ConfirmAction
+                  label={t("remove")}
+                  labelNamed={t("removeNamed", { fingerprint: key.fingerprint })}
+                  why={t("removeWhy")}
+                  confirmLabel={t("removeConfirm")}
+                  busyLabel={t("removing")}
+                  onConfirm={() => remove(key.id)}
+                  focusAfter={focusList}
+                />
                 {rowError?.id === key.id ? row.alert : null}
               </li>
             ))}

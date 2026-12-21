@@ -73,6 +73,8 @@ export const clerkAppearance = {
       boxShadow: "none !important",
       fontWeight: 500,
       "&::after": { display: "none" },
+      // the ring every other control draws (base.css :focus-visible): Clerk's own is the shadow removed above
+      "&:focus-visible": { outline: "2px solid var(--ring)", outlineOffset: "2px" },
       "&:hover": {
         backgroundColor: `${HOVER} !important`,
         borderColor: `${HOVER} !important`,
@@ -86,6 +88,7 @@ export const clerkAppearance = {
       backgroundColor: "var(--muted)", // --muted
       border: `1px solid ${EDGE_STRONG} !important`,
       boxShadow: "none !important",
+      "&:focus-visible": { outline: "2px solid var(--ring)", outlineOffset: "2px" },
       "&:hover": {
         backgroundColor: `${EDGE} !important`,
         borderColor: "var(--foreground-faint) !important",
@@ -153,3 +156,10 @@ export const doorAppearance = {
     footerAction__signUp: { display: "none" },
   },
 } satisfies Appearance;
+
+/** The other door (sign-in ↔ sign-up) keeps where the reader was going, so someone sent here from a page comes back to
+ * it whichever door they take. Only a path on this site is carried. */
+export function withReturn(path: string, redirectUrl: string | string[] | undefined): string {
+  if (typeof redirectUrl !== "string" || !redirectUrl.startsWith("/") || redirectUrl.startsWith("//")) return path;
+  return `${path}?redirect_url=${encodeURIComponent(redirectUrl)}`;
+}

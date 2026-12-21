@@ -158,6 +158,11 @@ describe("empty states", () => {
   it("uses the failed note only when the install failed", () => {
     const failedBody = notInstalledBody("failed", en.Install.noteFailed, en.Install.noteBody);
     const waitingBody = notInstalledBody("installing", en.Install.noteFailed, en.Install.noteBody);
+    // a reader without a session cannot start the install, so they are not promised a page that updates on its own
+    expect(notInstalledBody("absent", en.Install.noteFailed, en.Install.noteBody, en.Install.noteSignedOut)).toBe(en.Install.noteSignedOut);
+    expect(notInstalledBody("failed", en.Install.noteFailed, en.Install.noteBody, en.Install.noteSignedOut)).toBe(en.Install.noteFailed);
+    // an install someone else started still updates the page, so it is not told that it needs an account
+    expect(notInstalledBody("installing", en.Install.noteFailed, en.Install.noteBody, en.Install.noteSignedOut)).toBe(en.Install.noteBody);
     const failed = renderToStaticMarkup(<NotInstalledNoteView title={en.Install.noteTitle} body={failedBody} />);
     const waiting = renderToStaticMarkup(<NotInstalledNoteView title={en.Install.noteTitle} body={waitingBody} />);
     expect(failedBody).toBe(en.Install.noteFailed);

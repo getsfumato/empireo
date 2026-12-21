@@ -5,17 +5,21 @@ import { useEffect, useState } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import type { ProposalOut } from "@/lib/api";
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { Orbit } from "./brand/Orbit";
+import { ConfirmAction } from "./ConfirmAction";
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 
 /** Re-plan and close, and a poll while the plan runs: the page refreshes when the state settles. */
 export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: string; number: number; state: ProposalOut["state"]; canAct: boolean }) {
   const t = useTranslations("Proposals");
+  const apiError = useApiError();
   const router = useRouter();
   const [busy, setBusy] = useState<"plan" | "close" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const field = useFieldError(error);
 
   useEffect(() => {
@@ -38,6 +42,8 @@ export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: s
     };
   }, [apiPath, number, state, router]);
 
+  /** Runs re-plan or close and shows a failure beside them. It also throws it, for the close confirmation to know that
+   * the proposal is still open and give the focus back to Close. */
   async function act(action: "plan" | "close") {
     if (busy) return;
     setBusy(action);
@@ -46,7 +52,8 @@ export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: s
       await clientApi(`${apiPath}/proposals/${number}/${action}`, { method: "POST" });
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setError(apiError(err));
+      throw err;
     } finally {
       setBusy(null);
     }
@@ -55,15 +62,22 @@ export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: s
   if (!canAct || state === "merged" || state === "closed") return null;
   return (
     <div className="formrow">
-      <button className="btn sm" type="button" onClick={() => act("plan")} disabled={busy === "close" || (!busy && state === "planning")} aria-busy={busy === "plan" || undefined}>
+      <button className="btn sm" type="button" onClick={() => act("plan").catch(() => {})} disabled={asking || busy === "close" || (!busy && state === "planning")} aria-busy={busy === "plan" || undefined}>
         {busy === "plan" ? <Orbit size={20} label={t("loading")} /> : null}
         <span>{busy === "plan" ? t("replanning") : t("replan")}</span>
       </button>
-      <button className="btn sm" type="button" onClick={() => act("close")} disabled={busy === "plan"} aria-busy={busy === "close" || undefined}>
-        {busy === "close" ? <Orbit size={20} label={t("loading")} /> : null}
-        <span>{busy === "close" ? t("closing") : t("close")}</span>
-      </button>
+      {/* while Close asks, Re-plan waits: one question at a time; once closed the actions are gone, so the reader
+          continues from the page's heading */}
+      <ConfirmAction label={t("close")} why={t("closeWhy")} confirmLabel={t("closeConfirm")} busyLabel={t("closing")} onConfirm={() => act("close")} onAsking={setAsking} focusAfter={focusHeading} disabled={busy === "plan"} />
       {field.alert}
     </div>
   );
+}
+
+/** The proposal's title, made focusable for the moment it receives the reader. */
+function focusHeading() {
+  const heading = document.querySelector<HTMLElement>("main h2.title");
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus();
 }
