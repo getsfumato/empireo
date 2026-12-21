@@ -3,10 +3,12 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useState, type FormEvent } from "react";
 
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { Chip } from "./Chip";
+import { ConfirmAction } from "./ConfirmAction";
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 import { Icon } from "./Icon";
 import { SubmitButton } from "./SubmitButton";
 
@@ -21,8 +23,9 @@ export type SshKey = {
   verified_at: string | null;
 };
 
-export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLogin: string | null }) {
+export function SshKeys({ initial, githubLogin, handle }: { initial: SshKey[]; githubLogin: string | null; handle: string }) {
   const t = useTranslations("Keys");
+  const apiError = useApiError();
   const format = useFormatter();
   const [keys, setKeys] = useState<SshKey[]>(initial);
   const [publicKey, setPublicKey] = useState("");
@@ -40,9 +43,9 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
     try {
       setKeys(await clientApi<SshKey[]>("/me/ssh-keys"));
     } catch (err) {
-      setListError(err instanceof ClientApiError ? err.message : t("failed"));
+      setListError(apiError(err));
     }
-  }, [t]);
+  }, [apiError]);
 
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -58,7 +61,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
       setTitle("");
       await load();
     } catch (err) {
-      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(apiError(err));
     } finally {
       setBusy(false);
     }
@@ -79,7 +82,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
       setNotice(t("imported", { added: result.added.length, skipped: result.skipped, login: result.login }));
       await load();
     } catch (err) {
-      setListError(err instanceof ClientApiError ? err.message : t("failed"));
+      setListError(apiError(err));
     } finally {
       setBusy(false);
     }
@@ -93,7 +96,8 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
       await clientApi(`/me/ssh-keys/${id}`, { method: "DELETE" });
       await load();
     } catch (err) {
-      setRowError({ id, message: err instanceof ClientApiError ? err.message : t("failed") });
+      setRowError({ id, message: apiError(err) });
+      throw err;
     }
   }
 
@@ -122,9 +126,14 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
                     {key.key_type} · {key.source} · {format.dateTime(new Date(key.created_at), { dateStyle: "medium" })}
                   </span>
                 </span>
-                <button className="btn sm" type="button" onClick={() => remove(key.id)}>
-                  {t("remove")}
-                </button>
+                <ConfirmAction
+                  label={t("remove")}
+                  labelNamed={t("removeNamed", { fingerprint: key.fingerprint })}
+                  why={t("removeWhy", { handle })}
+                  confirmLabel={t("removeConfirm")}
+                  busyLabel={t("removing")}
+                  onConfirm={() => remove(key.id)}
+                />
                 {rowError?.id === key.id ? row.alert : null}
               </li>
             ))}

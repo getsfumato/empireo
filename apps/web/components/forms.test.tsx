@@ -3,8 +3,14 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// a key renders as itself followed by its values, so a test can see both what was said and what it was said about;
+// `has` knows only the error codes a test names, as the Errors catalogue would
+const KNOWN_ERRORS = new Set(["handle_taken"]);
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string, values?: Record<string, string>) => (values?.handle ? `${key} ${values.handle}` : key),
+  useTranslations: () =>
+    Object.assign((key: string, values?: Record<string, unknown>) => (values ? [key, ...Object.values(values)].join(" ") : key), {
+      has: (key: string) => KNOWN_ERRORS.has(key),
+    }),
   useFormatter: () => ({ dateTime: () => "", relativeTime: () => "" }),
 }));
 
@@ -114,7 +120,8 @@ describe("onboarding", () => {
     rejectRequest(new ClientApiError(409, "handle_taken", "That handle is taken"));
     const input = await screen.findByRole("textbox");
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("That handle is taken");
+    // a code the catalogue knows is said in the reader's language, not in the API's
+    expect(alert.textContent).toBe("handle_taken");
     await waitFor(() => expect(document.activeElement).toBe(input));
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(input.getAttribute("aria-describedby")).toBe(alert.id);
@@ -126,7 +133,8 @@ describe("onboarding", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "ada" } });
     fireEvent.click(screen.getByRole("button", { name: "submit" }));
     fireEvent.click(screen.getByRole("button", { name: "confirm" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("The registry is down");
+    // a failure on the API's side says so in the reader's language
+    expect((await screen.findByRole("alert")).textContent).toContain("server");
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByRole("heading", { name: "confirmTitle" })).toBeTruthy();
   });
@@ -235,7 +243,7 @@ describe("form alerts", () => {
     { name: "link", show: () => render(<LinkBrainForm owner="ada" project="p" credentials={[]} />) },
     { name: "settings", show: () => render(<BrainSettings owner="ada" project="p" brain={brain} />) },
     { name: "proposal", show: () => render(<NewProposalForm base="/ada/p/lab" apiPath="/b/ada/p/lab" defaultBranch="main" />) },
-    { name: "keys", show: () => render(<SshKeys initial={[]} githubLogin={null} />) },
+    { name: "keys", show: () => render(<SshKeys initial={[]} githubLogin={null} handle="ada" />) },
     { name: "tokens", show: () => render(<Tokens initial={[]} handle="ada" registryHost="localhost:5050" />) },
     { name: "credentials", show: () => render(<Credentials initial={[]} />) },
   ];
@@ -252,7 +260,9 @@ describe("form alerts", () => {
     api.mockRejectedValue(new ClientApiError(422, "no", "no"));
     render(<ProposalActions apiPath="/b/ada/p/lab" number={1} state="planned" canAct />);
     fireEvent.click(screen.getByRole("button", { name: "close" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("no");
+    expect(api).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "closeConfirm" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("unmapped no");
     expect(document.querySelector("[aria-invalid]")).toBeNull();
   });
 
@@ -265,7 +275,9 @@ describe("form alerts", () => {
         registryHost="localhost:5050"
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "revoke" }));
+    fireEvent.click(screen.getByRole("button", { name: "revokeNamed laptop" }));
+    expect(api).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "revokeConfirm" }));
     const alert = await screen.findByRole("alert");
     expect(document.querySelector(".items")?.contains(alert)).toBe(true);
     expect(screen.getByRole("textbox").hasAttribute("aria-invalid")).toBe(false);
@@ -277,5 +289,63 @@ describe("form alerts", () => {
     fireEvent.click(screen.getByRole("button", { name: "sync" }));
     expect((await screen.findByRole("alert")).textContent).toContain("no");
     for (const input of screen.getAllByRole("textbox")) expect(input.hasAttribute("aria-invalid")).toBe(false);
+  });
+});
+
+describe("irreversible actions ask first", () => {
+  const token = { id: "t1", name: "laptop", prefix: "emp", scopes: ["registry:read"], created_at: "2026-01-01T00:00:00Z", expires_at: null, last_used_at: null, revoked_at: null, live: true };
+
+  it("says what revoking does, and cancel or Escape put the focus back", () => {
+    render(<Tokens initial={[token]} handle="ada" registryHost="localhost:5050" />);
+    fireEvent.click(screen.getByRole("button", { name: "revokeNamed laptop" }));
+    expect(screen.getByRole("group", { name: "revokeConfirm" }).textContent).toContain("revokeWhy emp");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "revokeConfirm" }));
+    fireEvent.click(screen.getByRole("button", { name: "cancelNamed revokeNamed laptop" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "revokeNamed laptop" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "revokeNamed laptop" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "revokeConfirm" }), { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "revokeConfirm" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "revokeNamed laptop" }));
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("sends one request however often the confirm is pressed", async () => {
+    let finish: () => void = () => {};
+    api.mockImplementation((_path, init) => (init?.method === "DELETE" ? new Promise<void>((resolve) => (finish = resolve)) : Promise.resolve([])));
+    render(<Tokens initial={[token]} handle="ada" registryHost="localhost:5050" />);
+    fireEvent.click(screen.getByRole("button", { name: "revokeNamed laptop" }));
+    fireEvent.click(screen.getByRole("button", { name: "revokeConfirm" }));
+    expect(screen.getByRole("button", { name: /revoking/ }).getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /revoking/ }));
+    expect(api).toHaveBeenCalledTimes(1);
+    finish();
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(2));
+  });
+
+  it("names how many linked brains lose a credential", () => {
+    const credential = { id: "c1", host: "docker.io", username: "ada", label: null, created_at: "2026-01-01T00:00:00Z", last_used_at: null, brains: 2 };
+    render(<Credentials initial={[credential]} />);
+    fireEvent.click(screen.getByRole("button", { name: "removeNamed docker.io" }));
+    expect(screen.getByRole("group", { name: "removeConfirm" }).textContent).toContain("removeWhy 2 docker.io");
+  });
+
+  it("asks before a private brain goes public, and saves only on confirm", async () => {
+    api.mockResolvedValue({});
+    render(<BrainSettings canPublish owner="ada" project="p" brain={brain} />);
+    fireEvent.click(screen.getByRole("radio", { name: /public/ }));
+    fireEvent.submit(document.querySelector("form")!);
+    expect(api).not.toHaveBeenCalled();
+    expect(screen.getByRole("group", { name: "publicConfirm" }).textContent).toContain("publicWhy ada/p-lab");
+    fireEvent.click(screen.getByRole("button", { name: "publicConfirm" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/b/ada/p/lab", expect.objectContaining({ method: "PATCH" })));
+  });
+
+  it("saves a private brain's description without asking", async () => {
+    api.mockResolvedValue({});
+    render(<BrainSettings canPublish owner="ada" project="p" brain={brain} />);
+    fireEvent.submit(document.querySelector("form")!);
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("group", { name: "publicConfirm" })).toBeNull();
   });
 });

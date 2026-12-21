@@ -9,6 +9,7 @@ import { SITE } from "@/lib/site";
 
 import { Orbit } from "./brand/Orbit";
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 import { Dialog, DialogContent } from "./ui/dialog";
 
 /** OCI repository name grammar, including the length the input already declares. */
@@ -21,6 +22,7 @@ function validHandle(value: string) {
 
 export function OnboardingForm({ suggested, registryHost }: { suggested: string; registryHost: string }) {
   const t = useTranslations("Onboarding");
+  const apiError = useApiError();
   const router = useRouter();
   const [handle, setHandle] = useState(suggested);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +59,7 @@ export function OnboardingForm({ suggested, registryHost }: { suggested: string;
       router.push("/projects");
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setError(apiError(err));
       setBusy(false);
       if (err instanceof ClientApiError && (err.status === 409 || err.status === 422)) back();
     }

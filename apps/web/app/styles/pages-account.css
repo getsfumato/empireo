@@ -24,3 +24,10 @@
 @media (min-width: 768px) {
   .ui.site.signin { min-height: 100dvh; }
 }
+
+/* An irreversible action asks in place (ConfirmPanel): what will happen, then a red confirm and a quiet cancel. It
+   takes the whole row it sits in, tinted like the members row that confirms, so the question reads as part of it. */
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-basis: 100%; padding: 10px 12px; background: var(--destructive-bg); border: 1px solid var(--destructive-border); border-radius: var(--radius-md); }
+.confirm .why { flex: 1 1 32ch; margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--foreground); }
+.confirm .acts { display: inline-flex; gap: 6px; margin-left: auto; }
+.items li:has(> .confirm) { flex-wrap: wrap; }

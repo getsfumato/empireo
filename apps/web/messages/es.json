@@ -147,7 +147,11 @@
     "verified": "verificada",
     "titlePlaceholder": "laptop",
     "publicKeyPlaceholder": "ssh-ed25519 AAAA… vos@host",
-    "adding": "Agregando…"
+    "adding": "Agregando…",
+    "removeNamed": "Quitar la clave {fingerprint}",
+    "removeWhy": "Las firmas hechas con esta clave dejan de leerse como tuyas: los trust roots y snapshots que la nombran muestran el subject que declara la clave en vez de @{handle}. Podés volver a agregarla después.",
+    "removeConfirm": "Quitar clave",
+    "removing": "Quitando…"
   },
   "Tokens": {
     "heading": "Tokens de acceso",
@@ -170,12 +174,18 @@
     "failed": "No funcionó.",
     "creating": "Creando…",
     "tokenWhat": "el token",
-    "loginWhat": "el comando de login"
+    "loginWhat": "el comando de login",
+    "revokeNamed": "Revocar el token {name}",
+    "revokeWhy": "Todo lo que inicia sesión con {prefix}… deja de funcionar en el acto: la CLI, un job de CI, otro dispositivo. Un token revocado no se recupera; habría que crear uno nuevo.",
+    "revokeConfirm": "Revocar token",
+    "revoking": "Revocando…"
   },
   "Common": {
     "copy": "Copiar",
     "copied": "Copiado",
-    "copyWhat": "Copiar {what}"
+    "copyWhat": "Copiar {what}",
+    "cancel": "Cancelar",
+    "cancelNamed": "Cancelar: {action}"
   },
   "NewProject": {
     "title": "Proyecto nuevo",
@@ -403,7 +413,9 @@
     "syncedTitle": "Índice actualizado",
     "loading": "Cargando",
     "saving": "Guardando…",
-    "syncing": "Releyendo…"
+    "syncing": "Releyendo…",
+    "publicWhy": "Cualquiera va a poder hacer pull de {repository} y de todos los snapshots de su historia, sin cuenta, desde el próximo token del registry (en minutos). Volverlo privado frena los pulls nuevos, no las copias ya hechas.",
+    "publicConfirm": "Hacer público y guardar"
   },
   "Install": {
     "installing": "Instalando el head para leerlo en profundidad…",
@@ -509,7 +521,11 @@
     "failed": "No funcionó.",
     "labelPlaceholder": "docker hub",
     "saving": "Guardando…",
-    "loading": "Cargando"
+    "loading": "Cargando",
+    "removeNamed": "Quitar la credencial de {host}",
+    "removeWhy": "{n, plural, =0 {Ningún brain linkeado la usa. Empireo olvida el token; el registry lo sigue teniendo hasta que lo revoques allá.} one {# brain linkeado deja de leer de {host} hasta que guardes otra credencial. Empireo olvida el token; el registry lo sigue teniendo hasta que lo revoques allá.} other {# brains linkeados dejan de leer de {host} hasta que guardes otra credencial. Empireo olvida el token; el registry lo sigue teniendo hasta que lo revoques allá.}}",
+    "removeConfirm": "Quitar credencial",
+    "removing": "Quitando…"
   },
   "LinkBrain": {
     "title": "Linkear un brain externo",
@@ -600,7 +616,9 @@
     "loading": "Cargando",
     "opening": "Abriendo…",
     "replanning": "Planificando…",
-    "closing": "Cerrando…"
+    "closing": "Cerrando…",
+    "closeWhy": "Una propuesta cerrada no admite más planes y no se puede reabrir desde acá. En este brain no cambia nada; para volver a ofrecer el snapshot, abrí una propuesta nueva.",
+    "closeConfirm": "Cerrar propuesta"
   },
   "Glossary": {
     "title": "Glosario",
@@ -658,5 +676,43 @@
     "signUpLede": "Elegí un handle y publicá tu primer brain.",
     "noAccount": "¿No tenés cuenta?",
     "haveAccount": "¿Ya tenés cuenta?"
+  },
+  "Errors": {
+    "network": "El pedido no llegó a Empireo, así que no cambió nada. Revisá tu conexión y probá de nuevo.",
+    "server": "Empireo falló de su lado y no cambió nada. Probá de nuevo en un momento.",
+    "unmapped": "No cambió nada. Empireo dijo: «{message}»",
+    "validation": "Algo del formulario no es válido, así que no se guardó nada. Revisá los campos y probá de nuevo.",
+    "unauthenticated": "Tu sesión terminó, así que no cambió nada. Iniciá sesión de nuevo y reintentá.",
+    "unauthorized": "Tu sesión terminó, así que no cambió nada. Iniciá sesión de nuevo y reintentá.",
+    "forbidden": "No tenés permiso para eso, así que no cambió nada.",
+    "not_found": "Eso ya no está, o no lo podés ver. No cambió nada.",
+    "handle_taken": "Ese handle ya está en uso. Elegí otro.",
+    "handle_set": "Tu handle ya está elegido y no se puede cambiar.",
+    "invalid_handle": "Ese handle no es válido: minúsculas y dígitos, con un solo . _ o - entre ellos.",
+    "invalid_slug": "Ese nombre no es válido: minúsculas y dígitos, con un solo . _ o - entre ellos.",
+    "no_handle": "Primero elegí un handle; no se creó nada.",
+    "project_exists": "Ya tenés un proyecto con ese nombre.",
+    "brain_exists": "Este proyecto ya tiene un brain con ese nombre.",
+    "is_owner": "El owner ya es miembro.",
+    "key_exists": "Esa clave ya está registrada a tu nombre.",
+    "key_claimed": "Esa clave está registrada a otra cuenta.",
+    "invalid_key": "Eso no es una clave SSH pública que Empireo pueda leer. Pegá la línea entera, que empieza con ssh-ed25519 o similar.",
+    "github_user": "GitHub no tiene un usuario con ese login, así que no se importó ninguna clave.",
+    "no_login": "Tu cuenta no tiene un login de GitHub del cual importar claves.",
+    "bad_scope": "Uno de los scopes no es uno que Empireo conozca; no se creó ningún token.",
+    "host_not_allowed": "Ese registry no es uno del que Empireo pueda leer.",
+    "hosted_host": "Ese es el registry propio de Empireo: creá un brain alojado en vez de linkearlo.",
+    "credential_host": "Esa credencial es de otro registry.",
+    "no_credential": "Esa credencial ya no está.",
+    "bad_repository": "Un repositorio se escribe host/namespace/nombre.",
+    "no_source": "No hay un brain que Empireo pueda leer en ese repositorio.",
+    "same_head": "Ese es el head de este mismo brain; una propuesta ofrece un snapshot de otro lado.",
+    "finished": "Esta propuesta ya terminó; no cambió nada.",
+    "no_head": "Todavía no hay nada publicado con ese tag.",
+    "not_installed": "Este brain todavía se está instalando; probá de nuevo cuando esté listo.",
+    "install_failed": "La instalación falló; en el brain no cambió nada.",
+    "index_busy": "El registry se está leyendo en este momento; probá de nuevo en un rato.",
+    "credentials_unavailable": "Las credenciales guardadas no están disponibles ahora; no cambió nada.",
+    "snapshot_changed": "El brain cambió mientras esto corría; no se aplicó nada. Probá de nuevo."
   }
 }

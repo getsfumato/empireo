@@ -6,11 +6,13 @@ import { useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import type { BrainSummary } from "@/lib/api";
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { Orbit } from "./brand/Orbit";
+import { ConfirmPanel } from "./ConfirmAction";
 import { CopyCommand } from "./CopyCommand";
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 import { Icon } from "./Icon";
 import { toast } from "./ui/toast";
 
@@ -18,6 +20,7 @@ import { toast } from "./ui/toast";
  * toast; what failed stays beside the control that failed. */
 export function BrainSettings({ canPublish = false, owner, project, brain }: { canPublish?: boolean; owner: string; project: string; brain: BrainSummary }) {
   const t = useTranslations("BrainSettings");
+  const apiError = useApiError();
   const tb = useTranslations("Brain");
   const router = useRouter();
   const [visibility, setVisibility] = useState(brain.visibility);
@@ -26,12 +29,21 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
   const [formError, setFormError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"save" | "sync" | null>(null);
+  // going public is asked before it is saved: the panel replaces the buttons until the reader confirms or cancels
+  const [askPublic, setAskPublic] = useState(false);
+  const goingPublic = brain.visibility === "private" && visibility === "public";
   const saved = useFieldError(formError);
   const synced = useFieldError(syncError);
   const path = `/b/${owner}/${project}/${brain.slug}`;
 
-  async function save(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
+    if (goingPublic) setAskPublic(true);
+    else void save();
+  }
+
+  async function save() {
     if (busy) return;
     setBusy("save");
     setFormError(null);
@@ -41,9 +53,10 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
       toast({ title: t("saved") });
       router.refresh();
     } catch (err) {
-      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(apiError(err));
     } finally {
       setBusy(null);
+      setAskPublic(false);
     }
   }
 
@@ -57,7 +70,7 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
       toast({ icon: "history", title: t("syncedTitle"), body: out.head ? t("synced", { tag: out.head.tag, state: out.head.authenticity }) : t("syncedEmpty") });
       router.refresh();
     } catch (err) {
-      setSyncError(err instanceof ClientApiError ? err.message : t("failed"));
+      setSyncError(apiError(err));
     } finally {
       setBusy(null);
     }
@@ -76,7 +89,7 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
 
   return (
     <>
-      <form className="form" onSubmit={save}>
+      <form className="form" onSubmit={submit}>
         <h3>{t("general")}</h3>
         <label className="field">
           <span>{t("description")}</span>
@@ -95,17 +108,28 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
           <input type="text" className="mono" name="default_tag" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} spellCheck={false} autoCapitalize="none" maxLength={128} />
         </label>
         {saved.alert}
-        <div className="formrow">
-          <Button variant="primary" type="submit" disabled={!!busy} busy={busy === "save"}>
-            {busy === "save" ? <Orbit size={20} label={t("loading")} /> : null}
-            <span>{busy === "save" ? t("saving") : t("save")}</span>
-          </Button>
-          <Button type="button" onClick={sync} disabled={!!busy} busy={busy === "sync"}>
-            {busy === "sync" ? <Orbit size={20} label={t("loading")} /> : <Icon name="history" size={15} />}
-            <span>{busy === "sync" ? t("syncing") : t("sync")}</span>
-          </Button>
-          {synced.alert}
-        </div>
+        {askPublic ? (
+          <ConfirmPanel
+            why={t("publicWhy", { repository: brain.repository })}
+            confirmLabel={t("publicConfirm")}
+            busyLabel={t("saving")}
+            busy={busy === "save"}
+            onConfirm={() => void save()}
+            onCancel={() => setAskPublic(false)}
+          />
+        ) : (
+          <div className="formrow">
+            <Button variant="primary" type="submit" disabled={!!busy} busy={busy === "save"}>
+              {busy === "save" ? <Orbit size={20} label={t("loading")} /> : null}
+              <span>{busy === "save" ? t("saving") : t("save")}</span>
+            </Button>
+            <Button type="button" onClick={sync} disabled={!!busy} busy={busy === "sync"}>
+              {busy === "sync" ? <Orbit size={20} label={t("loading")} /> : <Icon name="history" size={15} />}
+              <span>{busy === "sync" ? t("syncing") : t("sync")}</span>
+            </Button>
+            {synced.alert}
+          </div>
+        )}
       </form>
       <section className="plain">
         <h2>{t("publish")}</h2>

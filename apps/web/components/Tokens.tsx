@@ -3,11 +3,13 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useState, type FormEvent } from "react";
 
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { Chip } from "./Chip";
+import { ConfirmAction } from "./ConfirmAction";
 import { CopyCommand } from "./CopyCommand";
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 import { SubmitButton } from "./SubmitButton";
 
 export type Token = {
@@ -25,6 +27,7 @@ export type Token = {
 
 export function Tokens({ initial, handle, registryHost }: { initial: Token[]; handle: string; registryHost: string }) {
   const t = useTranslations("Tokens");
+  const apiError = useApiError();
   const format = useFormatter();
   const [tokens, setTokens] = useState<Token[]>(initial);
   const [name, setName] = useState("");
@@ -42,9 +45,9 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
     try {
       setTokens(await clientApi<Token[]>("/me/tokens"));
     } catch (err) {
-      setListError(err instanceof ClientApiError ? err.message : t("failed"));
+      setListError(apiError(err));
     }
-  }, [t]);
+  }, [apiError]);
 
   async function create(event: FormEvent) {
     event.preventDefault();
@@ -63,7 +66,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
       setName("");
       await load();
     } catch (err) {
-      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(apiError(err));
     } finally {
       setBusy(false);
     }
@@ -77,7 +80,8 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
       await clientApi(`/me/tokens/${id}`, { method: "DELETE" });
       await load();
     } catch (err) {
-      setRowError({ id, message: err instanceof ClientApiError ? err.message : t("failed") });
+      setRowError({ id, message: apiError(err) });
+      throw err;
     }
   }
 
@@ -113,9 +117,14 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
                   </span>
                 </span>
                 {token.live ? (
-                  <button className="btn sm" type="button" onClick={() => revoke(token.id)}>
-                    {t("revoke")}
-                  </button>
+                  <ConfirmAction
+                    label={t("revoke")}
+                    labelNamed={t("revokeNamed", { name: token.name })}
+                    why={t("revokeWhy", { prefix: token.prefix })}
+                    confirmLabel={t("revokeConfirm")}
+                    busyLabel={t("revoking")}
+                    onConfirm={() => revoke(token.id)}
+                  />
                 ) : (
                   <Chip>{t("dead")}</Chip>
                 )}

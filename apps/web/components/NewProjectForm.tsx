@@ -4,13 +4,15 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
 import { Link, useRouter } from "@/i18n/navigation";
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 import { SubmitButton } from "./SubmitButton";
 
 export function NewProjectForm({ handle, registryHost }: { handle: string; registryHost: string }) {
   const t = useTranslations("NewProject");
+  const apiError = useApiError();
   const router = useRouter();
   const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
@@ -32,7 +34,7 @@ export function NewProjectForm({ handle, registryHost }: { handle: string; regis
       router.push(`/${created.owner}/${created.slug}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setError(apiError(err));
       setBusy(false);
     }
   }

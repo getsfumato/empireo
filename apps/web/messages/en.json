@@ -147,7 +147,11 @@
     "verified": "verified",
     "titlePlaceholder": "laptop",
     "publicKeyPlaceholder": "ssh-ed25519 AAAA… you@host",
-    "adding": "Adding…"
+    "adding": "Adding…",
+    "removeNamed": "Remove the key {fingerprint}",
+    "removeWhy": "Signatures made with this key stop reading as yours: trust roots and snapshots that name it show the subject the key claims instead of @{handle}. You can add it again later.",
+    "removeConfirm": "Remove key",
+    "removing": "Removing…"
   },
   "Tokens": {
     "heading": "Access tokens",
@@ -170,12 +174,18 @@
     "failed": "That did not work.",
     "creating": "Creating…",
     "tokenWhat": "the token",
-    "loginWhat": "the login command"
+    "loginWhat": "the login command",
+    "revokeNamed": "Revoke the token {name}",
+    "revokeWhy": "Anything that signs in with {prefix}… stops working at once: the CLI, a CI job, another device. A revoked token cannot be brought back; you would mint a new one.",
+    "revokeConfirm": "Revoke token",
+    "revoking": "Revoking…"
   },
   "Common": {
     "copy": "Copy",
     "copied": "Copied",
-    "copyWhat": "Copy {what}"
+    "copyWhat": "Copy {what}",
+    "cancel": "Cancel",
+    "cancelNamed": "Cancel: {action}"
   },
   "NewProject": {
     "title": "New project",
@@ -403,7 +413,9 @@
     "syncedTitle": "Index refreshed",
     "loading": "Loading",
     "saving": "Saving…",
-    "syncing": "Re-reading…"
+    "syncing": "Re-reading…",
+    "publicWhy": "Anyone will be able to pull {repository} and every snapshot in its history, without an account, from the next registry token (within minutes). Making it private again stops new pulls, not copies already taken.",
+    "publicConfirm": "Make public and save"
   },
   "Install": {
     "installing": "Installing the head to read it deeply…",
@@ -509,7 +521,11 @@
     "failed": "That did not work.",
     "labelPlaceholder": "docker hub",
     "saving": "Saving…",
-    "loading": "Loading"
+    "loading": "Loading",
+    "removeNamed": "Remove the credential for {host}",
+    "removeWhy": "{n, plural, =0 {No linked brain uses it. Empireo forgets the token; the registry still holds it until you revoke it there.} one {# linked brain stops reading from {host} until you save another credential. Empireo forgets the token; the registry still holds it until you revoke it there.} other {# linked brains stop reading from {host} until you save another credential. Empireo forgets the token; the registry still holds it until you revoke it there.}}",
+    "removeConfirm": "Remove credential",
+    "removing": "Removing…"
   },
   "LinkBrain": {
     "title": "Link an external brain",
@@ -600,7 +616,9 @@
     "loading": "Loading",
     "opening": "Opening…",
     "replanning": "Planning…",
-    "closing": "Closing…"
+    "closing": "Closing…",
+    "closeWhy": "A closed proposal takes no more plans and cannot be reopened here. Nothing in this brain changes; to offer the snapshot again, open a new proposal.",
+    "closeConfirm": "Close proposal"
   },
   "Glossary": {
     "title": "Glossary",
@@ -658,5 +676,43 @@
     "signUpLede": "Pick a handle and publish your first brain.",
     "noAccount": "No account yet?",
     "haveAccount": "Already have an account?"
+  },
+  "Errors": {
+    "network": "The request did not reach Empireo, so nothing changed. Check your connection and try again.",
+    "server": "Empireo failed on its side and nothing changed. Try again in a moment.",
+    "unmapped": "Nothing changed. Empireo said: “{message}”",
+    "validation": "Something in the form is not valid, so nothing was saved. Check the fields and try again.",
+    "unauthenticated": "Your session ended, so nothing changed. Sign in again and retry.",
+    "unauthorized": "Your session ended, so nothing changed. Sign in again and retry.",
+    "forbidden": "You do not have permission for that, so nothing changed.",
+    "not_found": "That is not there any more, or you cannot see it. Nothing changed.",
+    "handle_taken": "That handle is taken. Choose another.",
+    "handle_set": "Your handle is already chosen and cannot change.",
+    "invalid_handle": "That handle is not valid: lowercase letters and digits, with a single . _ or - between them.",
+    "invalid_slug": "That name is not valid: lowercase letters and digits, with a single . _ or - between them.",
+    "no_handle": "Choose a handle first; nothing was created.",
+    "project_exists": "You already have a project with that name.",
+    "brain_exists": "This project already has a brain with that name.",
+    "is_owner": "The owner is already a member.",
+    "key_exists": "That key is already registered to you.",
+    "key_claimed": "That key is registered to another account.",
+    "invalid_key": "That is not a public SSH key Empireo can read. Paste the whole line, starting with ssh-ed25519 or similar.",
+    "github_user": "GitHub has no user by that login, so no key was imported.",
+    "no_login": "There is no GitHub login on your account to import keys from.",
+    "bad_scope": "One of the scopes is not one Empireo knows; no token was minted.",
+    "host_not_allowed": "That registry is not one Empireo can read from.",
+    "hosted_host": "That is Empireo's own registry: create a hosted brain instead of linking it.",
+    "credential_host": "That credential is for another registry.",
+    "no_credential": "That credential is not there any more.",
+    "bad_repository": "A repository is written host/namespace/name.",
+    "no_source": "There is no brain Empireo can read at that repository.",
+    "same_head": "That is this brain's own head; a proposal offers a snapshot from somewhere else.",
+    "finished": "This proposal is already finished; nothing changed.",
+    "no_head": "Nothing is published under that tag yet.",
+    "not_installed": "This brain is still being installed; try again when it is ready.",
+    "install_failed": "The install failed; nothing in the brain changed.",
+    "index_busy": "The registry is being read right now; try again in a moment.",
+    "credentials_unavailable": "Stored credentials are unavailable right now; nothing changed.",
+    "snapshot_changed": "The brain changed while this ran; nothing was applied. Try again."
   }
 }

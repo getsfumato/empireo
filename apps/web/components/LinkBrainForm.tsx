@@ -4,16 +4,18 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import type { Credential } from "./Credentials";
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 import { Icon } from "./Icon";
 import { SubmitButton } from "./SubmitButton";
 
 /** Register a brain that already lives in Docker Hub or GHCR: empireo reads it there; pushes keep going there. */
 export function LinkBrainForm({ canPublish = false, owner, project, credentials }: { canPublish?: boolean; owner: string; project: string; credentials: Credential[] }) {
   const t = useTranslations("LinkBrain");
+  const apiError = useApiError();
   const router = useRouter();
   const [repository, setRepository] = useState("");
   const [slug, setSlug] = useState("");
@@ -39,7 +41,7 @@ export function LinkBrainForm({ canPublish = false, owner, project, credentials 
       router.push(`/${owner}/${project}/${out.slug}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : t("failed"));
+      setError(apiError(err));
       setBusy(false);
     }
   }

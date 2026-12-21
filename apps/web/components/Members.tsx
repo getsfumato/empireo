@@ -4,15 +4,17 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
 import { Icon } from "./Icon";
 
 export type Member = { handle: string; role: string; display_name: string | null; avatar_url: string | null };
 
 export function Members({ owner, project, initial, isOwner }: { owner: string; project: string; initial: Member[]; isOwner: boolean }) {
   const t = useTranslations("Members");
+  const apiError = useApiError();
   const router = useRouter();
   const [members, setMembers] = useState(initial);
   const [handle, setHandle] = useState("");
@@ -49,7 +51,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
       setHandle("");
       await reload();
     } catch (err) {
-      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(apiError(err));
     } finally {
       setBusy(false);
     }
@@ -64,7 +66,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
       setPending((current) => (current === member ? null : current));
       await reload();
     } catch (err) {
-      setRowError({ handle: member, message: err instanceof ClientApiError ? err.message : t("failed") });
+      setRowError({ handle: member, message: apiError(err) });
     } finally {
       setBusy(false);
     }

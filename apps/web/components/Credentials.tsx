@@ -3,9 +3,11 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
-import { clientApi, ClientApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 
 import { useFieldError } from "./FieldError";
+import { useApiError } from "./useApiError";
+import { ConfirmAction } from "./ConfirmAction";
 import { Icon } from "./Icon";
 import { SubmitButton } from "./SubmitButton";
 
@@ -15,6 +17,7 @@ export const EXTERNAL_HOSTS = ["docker.io", "ghcr.io"] as const;
 
 export function Credentials({ initial }: { initial: Credential[] }) {
   const t = useTranslations("Registries");
+  const apiError = useApiError();
   const format = useFormatter();
   const [rows, setRows] = useState(initial);
   const [host, setHost] = useState<string>(EXTERNAL_HOSTS[0]);
@@ -44,7 +47,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
       setLabel("");
       await reload();
     } catch (err) {
-      setFormError(err instanceof ClientApiError ? err.message : t("failed"));
+      setFormError(apiError(err));
     } finally {
       setBusy(false);
     }
@@ -57,7 +60,8 @@ export function Credentials({ initial }: { initial: Credential[] }) {
       await clientApi(`/me/registry-credentials/${id}`, { method: "DELETE" });
       await reload();
     } catch (err) {
-      setRowError({ id, message: err instanceof ClientApiError ? err.message : t("failed") });
+      setRowError({ id, message: apiError(err) });
+      throw err;
     }
   }
 
@@ -82,9 +86,14 @@ export function Credentials({ initial }: { initial: Credential[] }) {
                     {c.last_used_at ? ` · ${t("lastUsed")} ${format.relativeTime(new Date(c.last_used_at))}` : ""} · {t("usedBy", { n: c.brains })}
                   </span>
                 </span>
-                <button className="btn sm" type="button" onClick={() => remove(c.id)}>
-                  {t("remove")}
-                </button>
+                <ConfirmAction
+                  label={t("remove")}
+                  labelNamed={t("removeNamed", { host: c.label ?? c.host })}
+                  why={t("removeWhy", { n: c.brains, host: c.host })}
+                  confirmLabel={t("removeConfirm")}
+                  busyLabel={t("removing")}
+                  onConfirm={() => remove(c.id)}
+                />
                 {rowError?.id === c.id ? row.alert : null}
               </li>
             ))}
