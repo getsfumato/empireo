@@ -73,6 +73,8 @@ export const clerkAppearance = {
       boxShadow: "none !important",
       fontWeight: 500,
       "&::after": { display: "none" },
+      // the ring every other control draws (base.css :focus-visible): Clerk's own is the shadow removed above
+      "&:focus-visible": { outline: "2px solid var(--ring)", outlineOffset: "2px" },
       "&:hover": {
         backgroundColor: `${HOVER} !important`,
         borderColor: `${HOVER} !important`,
@@ -86,6 +88,7 @@ export const clerkAppearance = {
       backgroundColor: "var(--muted)", // --muted
       border: `1px solid ${EDGE_STRONG} !important`,
       boxShadow: "none !important",
+      "&:focus-visible": { outline: "2px solid var(--ring)", outlineOffset: "2px" },
       "&:hover": {
         backgroundColor: `${EDGE} !important`,
         borderColor: "var(--foreground-faint) !important",
