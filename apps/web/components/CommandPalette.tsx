@@ -22,16 +22,17 @@ export function CommandPalette({ brain, open, onOpenChange }: { brain: { base: s
   const [projects, setProjects] = useState<ProjectOut[] | null>(null);
 
   useEffect(() => {
-    if (!open || projects) return;
+    if (!open) return;
     let cancelled = false;
-    // signed out, or the API is down: the palette still offers the pages it knows
+    // read again on every opening, so a project made since shows; the last list stays up meanwhile. Signed out, or
+    // the API is down: the palette still offers the pages it knows
     clientApi<ProjectOut[]>("/projects")
       .then((list) => !cancelled && setProjects(list))
-      .catch(() => !cancelled && setProjects([]));
+      .catch(() => !cancelled && setProjects((last) => last ?? []));
     return () => {
       cancelled = true;
     };
-  }, [open, projects]);
+  }, [open]);
 
   const go = (href: string) => {
     onOpenChange(false);

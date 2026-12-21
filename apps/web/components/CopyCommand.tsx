@@ -1,20 +1,20 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 
 import { Icon } from "./Icon";
+import { useCopied } from "./useCopied";
 
 /** A command ready to paste. `what` names it for assistive technology ("Copy pull command"), since every copy
  * button on a page otherwise reads as the same "Copy". */
 export function CopyCommand({ command, pre = false, what }: { command: string; pre?: boolean; what?: string }) {
   const t = useTranslations("Common");
-  const [copied, setCopied] = useState(false);
+  const [copied, flash] = useCopied();
   async function copy() {
     try {
       await navigator.clipboard.writeText(command);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1400);
+      flash();
     } catch {
       /* the selection fallback: the text is visible and selectable */
     }

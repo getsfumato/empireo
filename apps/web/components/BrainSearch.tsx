@@ -15,7 +15,8 @@ export function BrainSearch({ action, initial = "", shortcut = false, id, placeh
   useEffect(() => {
     if (!shortcut) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      // the search page's own field and the top bar's both listen: the first to answer takes the key
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
       e.preventDefault();

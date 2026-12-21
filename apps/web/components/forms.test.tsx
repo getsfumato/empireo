@@ -403,3 +403,19 @@ describe("irreversible actions ask first", () => {
     expect(screen.queryByRole("group", { name: "publicConfirm" })).toBeNull();
   });
 });
+
+describe("link a brain", () => {
+  it("sends no credential once the repository moves to a host it was not saved for", async () => {
+    api.mockResolvedValue({ slug: "lab", index_errors: {} });
+    const docker = { id: "c1", host: "docker.io", username: "ada", label: null, created_at: "2026-01-01T00:00:00Z", last_used_at: null, brains: 0 };
+    render(<LinkBrainForm owner="ada" project="p" credentials={[docker]} />);
+    const repository = screen.getAllByRole("textbox")[0];
+    fireEvent.change(repository, { target: { value: "docker.io/ada/lab" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "c1" } });
+    fireEvent.change(repository, { target: { value: "ghcr.io/ada/lab" } });
+    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("");
+    fireEvent.submit(document.querySelector("form")!);
+    await waitFor(() => expect(api).toHaveBeenCalled());
+    expect(JSON.parse(api.mock.calls[0][1]!.body as string).credential_id).toBeNull();
+  });
+});
