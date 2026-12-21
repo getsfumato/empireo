@@ -262,8 +262,9 @@ async def search(
     # The request may have spent seconds outside the transaction. Resolve the
     # original route again, including the default tag if the caller omitted it.
     _, current, selected, _ = await locate(session, owner, project, brain, user, tag)
+    # relinked while the search ran: the brain at this address changed, it did not go away
     if current.id != resource.id or current.repository != resource.repository:
-        raise HTTPException(404, {"code": "not_found"})
+        raise changed()
     if selected.tag != head.tag or selected.manifest_digest != head.manifest_digest:
         raise changed()
     return evidence

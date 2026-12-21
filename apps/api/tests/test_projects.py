@@ -59,6 +59,8 @@ async def test_project_and_brain_lifecycle(client, auth):
     assert (
         await client.patch("/api/b/alice/facultad/secreto", json={"visibility": "public"}, headers=bob)
     ).status_code == 403
+    bad_tag = await client.patch("/api/b/alice/facultad/secreto", json={"default_tag": "v1 && x"}, headers=alice)
+    assert bad_tag.status_code == 422
     r = await client.patch("/api/b/alice/facultad/secreto", json={"visibility": "public"}, headers=alice)
     assert r.status_code == 200 and r.json()["visibility"] == "public"
     assert (await client.get("/api/b/alice/facultad/secreto")).status_code == 200

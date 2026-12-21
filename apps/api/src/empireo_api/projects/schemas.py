@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import Any
@@ -36,19 +37,25 @@ class BrainIn(BaseModel):
     visibility: str = Field(default="private", pattern="^(public|private)$")
 
 
+# An OCI tag (distribution spec) and a repository reference without tag or digest: what the web writes into a pull
+# command, so nothing else may be stored there. The repository is checked once link_brain has normalised it.
+TAG_PATTERN = r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$"
+REPOSITORY_RE = re.compile(r"^[a-z0-9.-]+(?::[0-9]+)?(?:/[a-z0-9._-]+)+$")
+
+
 class LinkIn(BaseModel):
     repository: str = Field(min_length=5, max_length=300)
     slug: str | None = Field(default=None, max_length=100)
     description: str | None = Field(default=None, max_length=2000)
     visibility: str = Field(default="private", pattern="^(public|private)$")
-    default_tag: str | None = Field(default=None, max_length=128)
+    default_tag: str | None = Field(default=None, max_length=128, pattern=TAG_PATTERN)
     credential_id: uuid.UUID | None = None
 
 
 class BrainPatch(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     visibility: str | None = Field(default=None, pattern="^(public|private)$")
-    default_tag: str | None = Field(default=None, max_length=128)
+    default_tag: str | None = Field(default=None, max_length=128, pattern=TAG_PATTERN)
 
 
 class HeadOut(BaseModel):
