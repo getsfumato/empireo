@@ -11,7 +11,7 @@ class ProposalIn(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     body: str | None = Field(default=None, max_length=4000)
     source_repository: str = Field(min_length=5, max_length=300)
-    source_tag: str = Field(default="latest", min_length=1, max_length=128)
+    source_tag: str = Field(default="latest", pattern=r"^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$")
     target_branch: str = Field(default="main", min_length=1, max_length=128)
 
 

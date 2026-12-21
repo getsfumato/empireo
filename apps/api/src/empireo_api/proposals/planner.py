@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import shlex
 import shutil
 import tempfile
 import time
@@ -335,13 +336,15 @@ async def schedule_plan(proposal: Proposal) -> None:
 
 def merge_commands(proposal: Proposal, brain_slug: str) -> str:
     theirs = proposal.source_snapshot_digest or "<offered snapshot>"
-    return (
-        f"vitruvio --brain {brain_slug} dist fetch {proposal.source_repository} "
-        f"--tag {proposal.source_tag} --no-reconcile\n"
-        f"vitruvio --brain {brain_slug} reconcile plan {theirs}\n"
-        f'vitruvio --brain {brain_slug} reconcile merge {theirs} --reason "PR #{proposal.number}: {proposal.title}"\n'
-        f"vitruvio --brain {brain_slug} dist push"
-    )
+    cli = ["vitruvio", "--brain", brain_slug]
+    reason = f"PR #{proposal.number}: {proposal.title}"
+    commands = [
+        [*cli, "dist", "fetch", proposal.source_repository, "--tag", proposal.source_tag, "--no-reconcile"],
+        [*cli, "reconcile", "plan", theirs],
+        [*cli, "reconcile", "merge", theirs, "--reason", reason],
+        [*cli, "dist", "push"],
+    ]
+    return "\n".join(shlex.join(command) for command in commands)
 
 
 async def mark_merged(session: AsyncSession, brain: Brain, snapshots: set[str], head_digest: str) -> int:

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from ipaddress import IPv6Address
+
 from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import func, select
 
@@ -13,8 +16,22 @@ from empireo_api.proposals.planner import merge_commands, readable_source, sched
 from empireo_api.proposals.schemas import ProposalDetail, ProposalIn, ProposalOut
 from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.settings import settings
+from empireo_api.users.handles import HANDLE_RE
 
 router = APIRouter(prefix="/b/{owner}/{project}/{brain}/proposals", tags=["proposals"])
+
+
+def _valid_registry_host(host: str) -> bool:
+    if not host.startswith("["):
+        return re.fullmatch(r"[a-z0-9.-]+(?::[0-9]+)?", host) is not None
+    literal = re.fullmatch(r"\[([a-f0-9:]+)\](?::[0-9]+)?", host)
+    if literal is None:
+        return False
+    try:
+        IPv6Address(literal[1])
+    except ValueError:
+        return False
+    return True
 
 
 async def _out(session, p: Proposal) -> ProposalOut:
@@ -74,7 +91,13 @@ async def open_proposal(
 ) -> ProposalOut:
     _, row = await require_brain(session, owner, project, brain, user)
     source = body.source_repository.strip().lower().removeprefix("https://").removeprefix("oci://").strip("/")
-    if len(source.split("/")) < 3:
+    host_part, *parts = source.split("/")
+    if (
+        len(parts) < 2
+        or not _valid_registry_host(host_part)
+        or len("/".join(parts)) > 255
+        or any(not HANDLE_RE.fullmatch(part) for part in parts)
+    ):
         raise HTTPException(422, {"code": "bad_repository", "message": "a repository is <host>/<namespace>/<name>"})
     if source == row.repository and body.source_tag == row.default_tag:
         raise HTTPException(422, {"code": "same_head", "message": "the source is the target's own head"})
