@@ -32,6 +32,7 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
   const [retries, setRetries] = useState(0);
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const row = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,6 +91,8 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
       setState(next);
       if (next.state === "ready") router.refresh();
       else setRetries((n) => n + 1);
+      // the Retry button is gone now that it is installing again: the row, which says so, takes the focus
+      row.current?.focus();
     } catch (err) {
       setRetryError(apiError(err));
     } finally {
@@ -99,7 +102,7 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
   const busy = state.state === "installing" || state.state === "planned";
   const failed = state.state === "failed";
   return (
-    <p className={failed ? "installing bad" : "installing"} role="status">
+    <p className={failed ? "installing bad" : "installing"} role="status" ref={row} tabIndex={-1}>
       {busy ? (
         <span aria-hidden="true">
           <Orbit size={26} label="" />

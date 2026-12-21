@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import type { BrainSummary } from "@/lib/api";
+import { brainApi } from "@/lib/api-path";
 import { clientApi } from "@/lib/client-api";
 
 import { Orbit } from "./brand/Orbit";
@@ -43,7 +44,7 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
   }, [asking]);
   const saved = useFieldError(formError);
   const synced = useFieldError(syncError);
-  const path = `/b/${owner}/${project}/${brain.slug}`;
+  const path = brainApi(owner, project, brain.slug);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -75,7 +76,7 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
     setFormError(null);
     setSyncError(null);
     try {
-      const out = await clientApi<{ head: { tag: string; authenticity: string } | null }>(`${path}/sync`, { method: "POST" });
+      const out = await clientApi<{ head: { tag: string; authenticity: string } | null }>(`${path}/sync`, { method: "POST", timeoutMs: null });
       toast({ icon: "history", title: t("syncedTitle"), body: out.head ? t("synced", { tag: out.head.tag, state: out.head.authenticity }) : t("syncedEmpty") });
       router.refresh();
     } catch (err) {

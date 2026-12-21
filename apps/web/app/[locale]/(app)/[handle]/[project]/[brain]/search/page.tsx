@@ -8,6 +8,7 @@ import { Digest } from "@/components/Digest";
 import { Icon } from "@/components/Icon";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { Link } from "@/i18n/navigation";
+import { brainApi } from "@/lib/api-path";
 import { payloadTitle, short, type SearchMedia, type SearchOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { NotInstalled, search } from "@/lib/reader";
@@ -39,7 +40,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const data = await getBrain(handle, project, brain, tag);
   const t = await getTranslations("Search");
   const base = `/${handle}/${project}/${brain}`;
-  const apiPath = `/b/${handle}/${project}/${brain}`;
+  const apiPath = brainApi(handle, project, brain);
   const q = typeof query.q === "string" ? query.q.trim() : "";
   let result: (SearchOut & { plan?: Plan | null }) | null = null;
   let state: string | null = null;

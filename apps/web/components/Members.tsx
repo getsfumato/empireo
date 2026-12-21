@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
+import { projectApi, seg } from "@/lib/api-path";
 import { clientApi } from "@/lib/client-api";
 
 import { ConfirmAction } from "./ConfirmAction";
@@ -37,7 +38,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
   async function reload() {
     setListError(null);
     try {
-      setMembers(await clientApi<Member[]>(`/projects/${owner}/${project}/members`));
+      setMembers(await clientApi<Member[]>(`${projectApi(owner, project)}/members`));
       router.refresh();
     } catch {
       setListError(te("reloadFailed"));
@@ -49,7 +50,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
     setFormError(null);
     setBusy(true);
     try {
-      await clientApi(`/projects/${owner}/${project}/members`, { method: "POST", body: JSON.stringify({ handle, role }) });
+      await clientApi(`${projectApi(owner, project)}/members`, { method: "POST", body: JSON.stringify({ handle, role }) });
       setHandle("");
       await reload();
     } catch (err) {
@@ -65,7 +66,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
     setRowError(null);
     setBusy(true);
     try {
-      await clientApi(`/projects/${owner}/${project}/members/${member}`, { method: "DELETE" });
+      await clientApi(`${projectApi(owner, project)}/members/${seg(member)}`, { method: "DELETE" });
     } catch (err) {
       setRowError({ handle: member, message: apiError(err) });
       throw err;

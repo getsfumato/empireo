@@ -6,14 +6,15 @@ import { Suspense } from "react";
 import { BrainHead } from "@/components/BrainHead";
 import { BrainTabs, type TabCounts } from "@/components/BrainTabs";
 import { InstallBar } from "@/components/InstallBar";
+import { brainApi } from "@/lib/api-path";
 import { apiFetch, type BrainOut, type ProposalOut } from "@/lib/api";
 import { canWrite, getBrain } from "@/lib/brains";
 
 /** The tab title names the brain the way the crumbs do, so a row of open brains reads apart. */
 export async function generateMetadata({ params }: LayoutProps<"/[locale]/[handle]/[project]/[brain]">): Promise<Metadata> {
   const { handle, project, brain } = await params;
-  // the layout reads the same brain (cached), so a missing one is a 404 and never a tab named after the address
-  await getBrain(handle, project, brain);
+  // named from the address without reading the brain: here the read is not shared with the layout's (measured: two
+  // calls per page), and a missing brain's 404 titled after its address costs less than that on every page
   return { title: `${brain} · ${handle}/${project}` };
 }
 
@@ -21,7 +22,7 @@ export default async function BrainLayout({ children, params }: LayoutProps<"/[l
   const { locale, handle, project, brain } = await params;
   setRequestLocale(locale);
   const base = `/${handle}/${project}/${brain}`;
-  const apiPath = `/b/${handle}/${project}/${brain}`;
+  const apiPath = brainApi(handle, project, brain);
   // the brain is the same cached call the page makes; the open-proposal count streams into the tabs after it
   const [data, { isAuthenticated }] = await Promise.all([getBrain(handle, project, brain), auth()]);
   const defaultTag = data.brain.default_tag;

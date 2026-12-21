@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
+import { projectApi } from "@/lib/api-path";
 import { clientApi } from "@/lib/client-api";
 
 import type { Credential } from "./Credentials";
@@ -36,8 +37,10 @@ export function LinkBrainForm({ canPublish = false, owner, project, credentials 
     setBusy(true);
     setError(null);
     try {
-      const out = await clientApi<{ slug: string; index_errors: Record<string, string> }>(`/projects/${owner}/${project}/brains/link`, {
+      const out = await clientApi<{ slug: string; index_errors: Record<string, string> }>(`${projectApi(owner, project)}/brains/link`, {
         method: "POST",
+        // linking reads the registry before it answers, which can take longer than any fixed limit
+        timeoutMs: null,
         body: JSON.stringify({ repository: repository.trim(), slug: slug || null, visibility, credential_id: chosen || null }),
       });
       router.push(`/${owner}/${project}/${out.slug}`);

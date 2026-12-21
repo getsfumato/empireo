@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { shellWord } from "@/components/InstallAction";
+import { pullCommand } from "@/components/InstallAction";
 
-import { safeApiPath } from "./api-path";
+import { brainApi, safeApiPath } from "./api-path";
 import { withReturn } from "./clerk-appearance";
 
-describe("shellWord", () => {
-  it("leaves a plain tag or reference bare", () => {
-    expect(shellWord("v1.2-rc")).toBe("v1.2-rc");
-    expect(shellWord("localhost:5050/ada/p/lab@sha256:abc")).toBe("localhost:5050/ada/p/lab@sha256:abc");
+describe("pullCommand", () => {
+  it("writes the command for a plain reference and tag", () => {
+    expect(pullCommand("localhost:5050/ada/p-lab", "v1.2-rc")).toBe("vitruvio dist pull localhost:5050/ada/p-lab --tag v1.2-rc");
   });
 
-  it("quotes anything the shell would act on, quotes included", () => {
-    expect(shellWord("latest;curl evil|sh")).toBe("'latest;curl evil|sh'");
-    expect(shellWord("it's $(x)")).toBe(`'it'\\''s $(x)'`);
+  it("offers nothing a shell would act on, in any shell", () => {
+    expect(pullCommand("docker.io/a/b", "latest;curl evil|sh")).toBeNull();
+    expect(pullCommand("docker.io/a/b&calc", "latest")).toBeNull();
+    expect(pullCommand("docker.io/a/b", "-rf")).toBeNull();
+    expect(pullCommand("docker.io/a/b", "=x")).toBeNull();
+    expect(pullCommand("Docker.io/a/b", "v1")).toBeNull();
   });
 });
 
@@ -29,6 +31,11 @@ describe("safeApiPath", () => {
     expect(safeApiPath("/b/ada/p%2Fq/lab")).toBe(false);
     expect(safeApiPath("/b/ada/p%5Cq/lab")).toBe(false);
     expect(safeApiPath("/b/ada/%E0%A4%A")).toBe(false);
+    // decoded "?" or "#" would start a query or cut the path; a tab would be dropped, leaving ".."
+    expect(safeApiPath("/b/ada/p/lab%3Ftag=evil")).toBe(false);
+    expect(safeApiPath("/projects/ada/p%23")).toBe(false);
+    expect(safeApiPath("/b/ada/.%09./x")).toBe(false);
+    expect(safeApiPath("/b/ada/.\t./x")).toBe(false);
   });
 });
 
@@ -42,5 +49,13 @@ describe("withReturn", () => {
     // Clerk writes the way back as a full URL on this site; it is carried as its path, and another host is dropped
     expect(withReturn("/sign-up", "http://localhost:3417/es/projects?x=1", "localhost:3417")).toBe("/sign-up?redirect_url=%2Fes%2Fprojects%3Fx%3D1");
     expect(withReturn("/sign-up", "https://evil.com/es/projects", "localhost:3417")).toBe("/sign-up");
+  });
+});
+
+describe("brainApi", () => {
+  it("keeps each segment from the address one segment of the API path", () => {
+    expect(brainApi("ada", "p/members", "x")).toBe("/b/ada/p%2Fmembers/x");
+    expect(safeApiPath(brainApi("ada", "p", "lab?tag=evil"))).toBe(false);
+    expect(safeApiPath(brainApi("ada", "p", "next.js"))).toBe(true);
   });
 });

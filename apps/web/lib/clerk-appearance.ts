@@ -177,3 +177,9 @@ export function withReturn(path: string, redirectUrl: string | string[] | undefi
   if (!/^\/(?![/\\])/.test(back)) return path;
   return `${path}?redirect_url=${encodeURIComponent(back)}`;
 }
+
+/** The host the reader's browser used, as Clerk sees it: behind a proxy that is x-forwarded-host (its first value),
+ * else Host. withReturn compares Clerk's way back against it. */
+export function publicHost(headers: Headers): string | null {
+  return headers.get("x-forwarded-host")?.split(",")[0].trim() || headers.get("host");
+}

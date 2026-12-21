@@ -9,6 +9,7 @@ import { Chip } from "./Chip";
 import { ConfirmAction } from "./ConfirmAction";
 import { CopyCommand } from "./CopyCommand";
 import { useFieldError } from "./FieldError";
+import { announceCopy } from "./CopyStatus";
 import { useApiError } from "./useApiError";
 import { SubmitButton } from "./SubmitButton";
 
@@ -68,6 +69,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
         body: JSON.stringify({ name, scopes, expires_in_days: 90 }),
       });
       setMinted(result.token);
+      announceCopy(t("onceLabel"));
       setName("");
       await load();
     } catch (err) {
@@ -95,9 +97,9 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
   return (
     <>
       {minted ? (
-        // only the heading is announced: a live region around the secret would read the token itself aloud
+        // announced through the page's one live region (see mint): a live region around the secret would read it aloud
         <section className="once">
-          <h3 role="status">{t("onceLabel")}</h3>
+          <h3>{t("onceLabel")}</h3>
           <CopyCommand command={minted} what={t("tokenWhat")} />
           <p className="muted">{t("onceHint")}</p>
           <CopyCommand command={loginCommand} what={t("loginWhat")} />

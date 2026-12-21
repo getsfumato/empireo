@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { NewProposalForm } from "@/components/NewProposalForm";
 import { Plate } from "@/components/Plate";
 import { Link } from "@/i18n/navigation";
+import { brainApi } from "@/lib/api-path";
 import { apiFetch, type ProposalOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 
@@ -21,7 +22,7 @@ export default async function ProposalsPage({ params }: PageProps<"/[locale]/[ha
   const tb = await getTranslations("Brain");
   const format = await getFormatter();
   const base = `/${handle}/${project}/${brain}`;
-  const apiPath = `/b/${handle}/${project}/${brain}`;
+  const apiPath = brainApi(handle, project, brain);
   const rows = await apiFetch<ProposalOut[]>(`${apiPath}/proposals`);
   const open = rows.filter((p) => !["merged", "closed"].includes(p.state));
   const done = rows.filter((p) => ["merged", "closed"].includes(p.state));

@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { TrustGloss } from "@/components/TrustGloss";
 import { Link } from "@/i18n/navigation";
+import { brainApi } from "@/lib/api-path";
 import { kb, MODULES, type BlockRow, type BlocksOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getBlocks, NotInstalled } from "@/lib/reader";
@@ -34,7 +35,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   const t = await getTranslations("Modules");
   const tb = await getTranslations("Brain");
   const base = `/${handle}/${project}/${brain}`;
-  const apiPath = `/b/${handle}/${project}/${brain}`;
+  const apiPath = brainApi(handle, project, brain);
   // only a whole number is a page; anything else (1.5, -3, words) reads as the first page instead of an API error
   const offset = typeof query.offset === "string" && /^\d{1,9}$/.test(query.offset) ? Number(query.offset) : 0;
   const q = typeof query.q === "string" ? query.q : "";

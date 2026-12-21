@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Digest } from "@/components/Digest";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { Link } from "@/i18n/navigation";
+import { brainApi } from "@/lib/api-path";
 import { kb, short, type CatalogClassOut, type CatalogOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getCatalog, getCatalogClass, NotInstalled } from "@/lib/reader";
@@ -19,7 +20,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   const t = await getTranslations("Catalog");
   const tb = await getTranslations("Brain");
   const base = `/${handle}/${project}/${brain}`;
-  const apiPath = `/b/${handle}/${project}/${brain}`;
+  const apiPath = brainApi(handle, project, brain);
   const chosen = typeof query.class === "string" ? query.class : null;
   let catalog: CatalogOut | null = null;
   let klass: CatalogClassOut | null = null;

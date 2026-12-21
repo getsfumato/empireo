@@ -20,6 +20,8 @@ export function useApiError() {
         if (err.status >= 500) return t("server");
         return t("unmapped", { message: err.message });
       }
+      // given up by our own limit: the API may still be working on it
+      if (err instanceof DOMException && err.name === "TimeoutError") return t("timeout");
       return t("network");
     },
     [t],

@@ -8,6 +8,7 @@ import { LinkBrainForm } from "@/components/LinkBrainForm";
 import { Members, type Member } from "@/components/Members";
 import { NewBrainForm } from "@/components/NewBrainForm";
 import { Link } from "@/i18n/navigation";
+import { projectApi } from "@/lib/api-path";
 import { apiFetch } from "@/lib/api";
 import { canWrite, getProject } from "@/lib/brains";
 
@@ -29,7 +30,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   setRequestLocale(locale);
   const p = await getProject(handle, project);
   const t = await getTranslations("Project");
-  const members = p.role ? await apiFetch<Member[]>(`/projects/${handle}/${project}/members`) : [];
+  const members = p.role ? await apiFetch<Member[]>(`${projectApi(handle, project)}/members`) : [];
   const credentials = canWrite(p.role) ? await apiFetch<Credential[]>("/me/registry-credentials") : [];
   const linking = query.add === "link";
   const here = `/${p.owner}/${p.slug}`;

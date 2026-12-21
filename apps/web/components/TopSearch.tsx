@@ -48,7 +48,7 @@ export function TopSearch() {
     <>
       {brain ? (
         <>
-          <BrainSearch action={`/${locale}${brain.base}/search`} placeholder={t("placeholderIn", { brain: brain.name })} shortcut />
+          <BrainSearch action={`/${locale}${brain.base}/search`} placeholder={t("placeholderIn", { brain: brain.name })} shortcut={segments[3] !== "search"} />
           <TaggedLink className="iconbtn searchlink" href={`${brain.base}/search`} aria-label={t("title")}>
             <Icon name="search" size={18} />
           </TaggedLink>

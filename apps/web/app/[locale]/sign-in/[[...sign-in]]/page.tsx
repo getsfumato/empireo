@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { Lockup } from "@/components/brand/Mark";
 import { Plate } from "@/components/Plate";
 import { Link } from "@/i18n/navigation";
-import { doorAppearance, withReturn } from "@/lib/clerk-appearance";
+import { doorAppearance, publicHost, withReturn } from "@/lib/clerk-appearance";
 
 /** The door: the lockup and the plate on one side, Clerk's form on the other. Identity is Clerk's; this page only
  * frames its component. */
@@ -31,7 +31,7 @@ export default async function SignInPage({ params, searchParams }: PageProps<"/[
             <SignIn appearance={doorAppearance} path={`/${locale}/sign-in`} signUpUrl={`/${locale}/sign-up`} />
           </div>
           <p className="alt">
-            {t("noAccount")} <Link href={withReturn("/sign-up", query.redirect_url, (await headers()).get("host"))}>{t("signUp")}</Link>
+            {t("noAccount")} <Link href={withReturn("/sign-up", query.redirect_url, publicHost(await headers()))}>{t("signUp")}</Link>
           </p>
         </main>
       </div>

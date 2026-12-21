@@ -17,10 +17,13 @@ export function LangSwitch() {
 }
 
 function WithQuery() {
-  return <LangLink query={Object.fromEntries(useSearchParams())} />;
+  const params = useSearchParams();
+  // every value of a repeated key, not only the last
+  const query = Object.fromEntries([...new Set(params.keys())].map((key) => [key, params.getAll(key)]));
+  return <LangLink query={query} />;
 }
 
-function LangLink({ query }: { query: Record<string, string> }) {
+function LangLink({ query }: { query: Record<string, string[]> }) {
   const locale = useLocale();
   const pathname = usePathname();
   const t = useTranslations("Locale");

@@ -358,7 +358,6 @@
     "trustHolds": "the trust root holds {keys}",
     "claimedKey": "{who} (claimed)",
     "unsignedMark": "unsigned",
-    "install": "Pull",
     "installHint": "Copy the command and run it wherever you want to read this brain.",
     "activity": "Activity",
     "about": "About",
@@ -380,7 +379,9 @@
     "trustLegacy": "legacy",
     "historyAssistedBy": "assisted by {who}",
     "blocksN": "{n, plural, one {# block} other {# blocks}}",
-    "snapshotsN": "{n, plural, one {# snapshot} other {# snapshots}}"
+    "snapshotsN": "{n, plural, one {# snapshot} other {# snapshots}}",
+    "pullButton": "Pull",
+    "pullUnavailable": "This brain’s reference or tag holds characters a shell would act on, so no command is offered. Pull it with the reference from the registry."
   },
   "BrainSettings": {
     "title": "Settings",
@@ -706,6 +707,7 @@
     "index_failed": "The registry could not be read, so nothing was updated. It said: “{message}”",
     "token_key_missing": "This Empireo cannot issue registry tokens yet, so nothing was changed. Tell whoever runs it.",
     "lock_expired": "The install took too long and was stopped; nothing was kept. Try again.",
-    "reloadFailed": "That went through, but the list could not be refreshed. Reload the page to see it."
+    "reloadFailed": "That went through, but the list could not be refreshed. Reload the page to see it.",
+    "timeout": "Empireo took too long to answer, so this was given up here; it may still go through. Reload in a moment to see."
   }
 }
