@@ -1,13 +1,17 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-// config.matcher has to stay a literal for Next to analyse it, so the test reads it from the source instead of importing
-// the proxy (which would pull in Clerk).
-const source = readFileSync(path.resolve(process.cwd(), "proxy.ts"), "utf8");
-const literal = /matcher:\s*\[\s*("(?:[^"\\]|\\.)*")/.exec(source)?.[1];
-const matcher = new RegExp(`^${JSON.parse(literal ?? '""')}$`);
+// The proxy's handlers are not under test, only where Next runs it: stub them so importing the config pulls in neither
+// Clerk nor next-intl's middleware.
+vi.mock("@clerk/nextjs/server", () => ({ clerkMiddleware: () => () => undefined }));
+vi.mock("next-intl/middleware", () => ({ default: () => () => undefined }));
+
+// Next installs AsyncLocalStorage as a global in its own runtime; its matcher helper expects it before it loads.
+(globalThis as { AsyncLocalStorage?: unknown }).AsyncLocalStorage = AsyncLocalStorage;
+const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
+const { config } = await import("./proxy");
+const runs = (url: string) => unstable_doesMiddlewareMatch({ config, url });
 
 describe("proxy matcher", () => {
   it.each([
@@ -16,17 +20,28 @@ describe("proxy matcher", () => {
     "/es/projects",
     "/en/ana.b/proj/brain",
     "/en/owner/proj/handbook.v2",
-    "/en/owner/proj/brain/blocks/sha256:abc",
+    "/en/owner/next.js/brain",
+    "/en/ana.gifts/p/b",
+    "/en/o/p/react.jsx",
+    "/en/owner/proj/brand.icons/history",
     "/en/owner/proj/notes.json",
+    "/en/owner/proj/brain/blocks/sha256:abc",
     "/apiary",
-  ])("runs on %s", (pathname) => {
-    expect(matcher.test(pathname)).toBe(true);
+  ])("runs on %s", (url) => {
+    expect(runs(url)).toBe(true);
   });
 
-  it.each(["/api/b/owner/proj/brain", "/api", "/_next/static/chunk.js", "/art/rose.svg", "/brand/mark.png", "/favicon.ico", "/robots.txt"])(
-    "skips %s",
-    (pathname) => {
-      expect(matcher.test(pathname)).toBe(false);
-    },
-  );
+  it.each([
+    "/api",
+    "/api/b/owner/proj/brain",
+    "/.well-known/empireo.json",
+    "/_next/static/chunk.js",
+    "/art/rose.svg",
+    "/brand/mark.png",
+    "/favicon.ico",
+    "/icon.svg",
+    "/en/opengraph-image.png",
+  ])("skips %s", (url) => {
+    expect(runs(url)).toBe(false);
+  });
 });

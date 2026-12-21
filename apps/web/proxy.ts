@@ -11,10 +11,11 @@ const handleI18nRouting = createMiddleware(routing);
 
 export default clerkMiddleware((_auth, request) => handleI18nRouting(request));
 
-// Handles, projects and brains may contain dots (`ana.b`, `handbook.v2`), so the matcher cannot skip every path with
-// a dot in it: it skips only Next internals, /api and files with a static-asset extension.
+// Handles, projects and brains may contain dots (`ana.b`, `handbook.v2`, even `next.js`), so the matcher cannot skip
+// every path with a dot in it: it skips Next internals, /api, /.well-known (rewritten to the API, which the CLI's login
+// reads) and paths whose last segment ends in a static-asset extension.
 export const config = {
   matcher: [
-    "/((?!api(?:/|$)|_next|_vercel|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|webmanifest|txt|xml)).*)",
+    "/((?!api(?:/|$)|_next|_vercel|\\.well-known/|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|webmanifest|txt|xml)$).*)",
   ],
 };
