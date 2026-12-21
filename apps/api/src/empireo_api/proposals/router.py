@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 
 from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
 from empireo_api.brains.clients import host_of
-from empireo_api.db import Brain, Proposal, User
+from empireo_api.db import Brain, Project, Proposal, User
 from empireo_api.projects.service import require_brain
 from empireo_api.proposals.planner import merge_commands, readable_source, schedule_plan
 from empireo_api.proposals.schemas import ProposalDetail, ProposalIn, ProposalOut
@@ -137,10 +137,24 @@ async def open_proposal(
 async def get_proposal(
     owner: str, project: str, brain: str, number: int, user: OptionalUser, session: DbSession
 ) -> ProposalDetail:
-    _, row = await require_brain(session, owner, project, brain, user)
+    project_row, row = await require_brain(session, owner, project, brain, user)
     p = await _load(session, row, number, user)
     base = await _out(session, p)
-    return ProposalDetail(**base.model_dump(), plan=p.plan, merge_commands=merge_commands(p, row.slug))
+    return ProposalDetail(
+        **base.model_dump(),
+        plan=p.plan,
+        merge_commands=merge_commands(p, row.slug),
+        can_act=p.state not in FINISHED and _may_act(project_row, p, user),
+    )
+
+
+# a finished proposal takes no more actions: re-plan answers 409 on both, close on a merged one
+FINISHED = frozenset({"merged", "closed"})
+
+
+def _may_act(project_row: Project, p: Proposal, user: User | None) -> bool:
+    """Re-plan and close belong to the proposal's opener and to the target's writers."""
+    return user is not None and (p.opened_by == user.id or can_write(project_row, user))
 
 
 @router.post("/{number}/plan", response_model=ProposalOut, status_code=202)
@@ -149,7 +163,7 @@ async def replan(
 ) -> ProposalOut:
     project_row, row = await require_brain(session, owner, project, brain, user)
     p = await _load(session, row, number, user)
-    if p.opened_by != user.id and not can_write(project_row, user):
+    if not _may_act(project_row, p, user):
         raise HTTPException(403, {"code": "forbidden", "message": "only the opener or a maintainer re-plans"})
     if p.state in ("merged", "closed"):
         raise HTTPException(409, {"code": "finished", "message": f"the proposal is {p.state}"})
@@ -167,7 +181,7 @@ async def close_proposal(
 ) -> ProposalOut:
     project_row, row = await require_brain(session, owner, project, brain, user)
     p = await _load(session, row, number, user)
-    if p.opened_by != user.id and not can_write(project_row, user):
+    if not _may_act(project_row, p, user):
         raise HTTPException(403, {"code": "forbidden", "message": "only the opener or a maintainer closes"})
     if p.state == "merged":
         raise HTTPException(409, {"code": "finished", "message": "the proposal is merged"})

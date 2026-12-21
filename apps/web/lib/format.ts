@@ -21,6 +21,15 @@ export function historyOffset(given: string | undefined): number | "past" {
   return value;
 }
 
+/** A path inside a brain, kept at the tag being read: every internal link goes through here, so following a citation
+ * or a module from a branch never drops the reader back onto the default tag. Empty values are left out. */
+export function atTag(path: string, tag?: string, query: Record<string, string | number | undefined> = {}): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== "") params.set(key, String(value));
+  if (tag) params.set("tag", tag);
+  return params.size ? path + "?" + params.toString() : path;
+}
+
 /** A history page URL. Offset 0 is the bare path, which is the head of the chain. */
 export function historyHref(base: string, offset: number, tag?: string): string {
   const params = new URLSearchParams();

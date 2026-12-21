@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { payloadTitle, short, type SearchMedia, type SearchOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { NotInstalled, search } from "@/lib/reader";
+import { atTag } from "@/lib/format";
 
 /** The plan the runtime followed, when it reports one: which indices it consulted in each module. */
 type Plan = { intent?: string; signature?: string; indices_consulted?: Record<string, string[]> };
@@ -84,7 +85,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
                           {m.score ?? ""}
                         </span>
                       </div>
-                      <Link className="rtitle" href={`${base}/blocks/${m.block_id}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`}>
+                      <Link className="rtitle" href={atTag(`${base}/blocks/${m.block_id}`, tag)}>
                         {title}
                       </Link>
                       {body && body !== title ? <p className="excerpt">{clip(body, 230)}</p> : null}
@@ -101,7 +102,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
                         ) : null}
                         {m.sources?.slice(0, 4).map((source, index) => (
                           <Link className="more" key={source.block_id + index}
-                            href={`${base}/blocks/${source.block_id}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`}>
+                            href={atTag(`${base}/blocks/${source.block_id}`, tag)}>
                             {t("openEvidence")} {index + 1} <Icon name="right" size={13} />
                           </Link>
                         ))}

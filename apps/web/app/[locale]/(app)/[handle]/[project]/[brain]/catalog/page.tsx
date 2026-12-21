@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { kb, short, type CatalogClassOut, type CatalogOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getCatalog, getCatalogClass, NotInstalled } from "@/lib/reader";
+import { atTag } from "@/lib/format";
 
 /** Classifications are semantic blocks: a scheme is an axis, a class a node, a placement files a source. The axes
  * stand on the left; the sources of the chosen class fill the box beside them. */
@@ -61,7 +62,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                   <ul>
                     {s.classes.map((c) => (
                       <li key={c.reference}>
-                        <Link href={`${base}/catalog?class=${encodeURIComponent(c.reference)}`} aria-current={c.reference === chosen ? "true" : undefined}>
+                        <Link href={atTag(`${base}/catalog`, tag, { class: c.reference })} aria-current={c.reference === chosen ? "true" : undefined}>
                           <span>{c.label}</span>
                           <span className="num">{c.source_count ?? c.sources?.length ?? c.direct_sources?.length ?? 0}</span>
                         </Link>
@@ -78,7 +79,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                   <ul>
                     {unclassified.map((u) => (
                       <li key={u.id}>
-                        <Link href={`${base}/blocks/${u.id}`}>
+                        <Link href={atTag(`${base}/blocks/${u.id}`, tag)}>
                           {u.title ? (
                             <span>{u.title}</span>
                           ) : (
@@ -124,7 +125,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                       {klass.source_rows.map((r) => (
                         <tr key={r.block_id}>
                           <td className="t">
-                            <Link href={`${base}/blocks/${r.block_id}`}>{r.title || short(r.block_id)}</Link>
+                            <Link href={atTag(`${base}/blocks/${r.block_id}`, tag)}>{r.title || short(r.block_id)}</Link>
                             {r.origin ? <span className="detail origin">{r.origin.length > 70 ? r.origin.slice(0, 70) + "…" : r.origin}</span> : null}
                           </td>
                           <td className="c-kind muted">

@@ -12,8 +12,10 @@ import { Orbit } from "./brand/Orbit";
 import { Icon } from "./Icon";
 
 /** The install of the head, as a quiet row under the tabs: starts it when a signed-in visitor arrives, polls
- * while it runs, refreshes the page when the brain is ready to be read deeply. */
-export function InstallStatus({ path, initial, canStart }: { path: string; initial: InstallOut; canStart: boolean }) {
+ * while it runs, refreshes the page when the brain is ready to be read deeply. `tag` names a tag other than the
+ * default one; without it the API installs the default tag. */
+export function InstallStatus({ path, tag, initial, canStart }: { path: string; tag?: string; initial: InstallOut; canStart: boolean }) {
+  const endpoint = `${path}/install${tag ? `?tag=${encodeURIComponent(tag)}` : ""}`;
   const t = useTranslations("Install");
   const router = useRouter();
   const [state, setState] = useState<InstallOut>(initial);
@@ -24,7 +26,7 @@ export function InstallStatus({ path, initial, canStart }: { path: string; initi
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function poll() {
       try {
-        const next = await clientApi<InstallOut>(`${path}/install`);
+        const next = await clientApi<InstallOut>(endpoint);
         if (cancelled) return;
         setState(next);
         if (next.state === "ready") {
@@ -38,7 +40,7 @@ export function InstallStatus({ path, initial, canStart }: { path: string; initi
     }
     async function start() {
       try {
-        const next = await clientApi<InstallOut>(`${path}/install`, { method: "POST" });
+        const next = await clientApi<InstallOut>(endpoint, { method: "POST" });
         if (cancelled) return;
         setState(next);
         if (next.state === "ready") router.refresh();
@@ -47,9 +49,14 @@ export function InstallStatus({ path, initial, canStart }: { path: string; initi
         if (!cancelled) timer = setTimeout(poll, 5000);
       }
     }
-    if ((initial.state === "absent" || initial.state === "evicted") && canStart && !started.current) {
-      started.current = true;
-      void start();
+    if ((initial.state === "absent" || initial.state === "evicted") && canStart) {
+      // started once per mount; a second run of the effect (StrictMode, or deps that settle) polls instead, so the
+      // row follows the install that the first run's request began
+      if (started.current) timer = setTimeout(poll, 2500);
+      else {
+        started.current = true;
+        void start();
+      }
     } else if (initial.state === "installing" || initial.state === "planned") {
       timer = setTimeout(poll, 2500);
     }
@@ -57,11 +64,11 @@ export function InstallStatus({ path, initial, canStart }: { path: string; initi
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [initial.state, canStart, path, router]);
+  }, [initial.state, canStart, endpoint, router]);
 
   if (state.state === "ready") return null;
   const retry = async () => {
-    const next = await clientApi<InstallOut>(`${path}/install`, { method: "POST" });
+    const next = await clientApi<InstallOut>(endpoint, { method: "POST" });
     setState(next);
     router.refresh();
   };

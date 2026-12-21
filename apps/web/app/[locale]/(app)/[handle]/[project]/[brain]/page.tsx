@@ -15,7 +15,7 @@ import type { Locale } from "@/i18n/routing";
 import { requireOnboarded } from "@/lib/session";
 import { MODULES } from "@/lib/api";
 import { authenticityOf, canWrite, getBrain, getHistory, signerName } from "@/lib/brains";
-import { snapshotAnchor } from "@/lib/format";
+import { atTag, snapshotAnchor } from "@/lib/format";
 import { GLOSSARY_IDS, GlossAnchor } from "@/lib/glossary";
 
 /** The overview of a brain: its head with the two verdicts, the five modules, the latest snapshots; beside them what
@@ -100,7 +100,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                     <b>{signedBy}</b>
                   </>
                 ) : null}
-                <Digest value={snapshot.digest} n={16} bold href={`${base}/history#${snapshotAnchor(snapshot.digest)}`} />
+                <Digest value={snapshot.digest} n={16} bold href={`${atTag(`${base}/history`, tag)}#${snapshotAnchor(snapshot.digest)}`} />
                 <Chip>{t("headMarker")}</Chip>
                 <span className="muted facts">
                   {created ? (
@@ -117,12 +117,12 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                   {t("blocksN", { n: snapshot.block_count })} ·{" "}
                   {/* a merge head: the count leads to the second parent, the one the first-parent line does not show */}
                   {snapshot.parents.length > 1 ? (
-                    <Link href={`${base}/history#${snapshotAnchor(snapshot.parents[1])}`}>{t("parentCount", { n: snapshot.parents.length })}</Link>
+                    <Link href={`${atTag(`${base}/history`, tag)}#${snapshotAnchor(snapshot.parents[1])}`}>{t("parentCount", { n: snapshot.parents.length })}</Link>
                   ) : (
                     t("parentCount", { n: snapshot.parents.length })
                   )}
                 </span>
-                <Link className="count" href={`${base}/history`}>
+                <Link className="count" href={atTag(`${base}/history`, tag)}>
                   <Icon name="history" size={14} />
                   {head.history_count === null || head.history_count === undefined ? `— ${t("snapshots")}` : t("snapshotsN", { n: head.history_count })}
                 </Link>
@@ -174,7 +174,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                         <tr key={m}>
                           <td className="t">
                             <i className={`sw ${m}`} aria-hidden="true" />
-                            <Link href={`${base}/modules/${m}`}>{m}</Link>
+                            <Link href={atTag(`${base}/modules/${m}`, tag)}>{m}</Link>
                             <span className="detail">{t(`moduleDesc.${m}`)}</span>
                           </td>
                           <td className="num">{info ? info.block_count : "—"}</td>
@@ -190,7 +190,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
             <section className="activity" aria-labelledby="activity-h">
               <header>
                 <h2 id="activity-h">{t("activity")}</h2>
-                <Link className="more" href={`${base}/history`}>
+                <Link className="more" href={atTag(`${base}/history`, tag)}>
                   {t("allHistory")} · {head.history_count ?? "—"} <Icon name="right" size={13} />
                 </Link>
               </header>
@@ -314,7 +314,7 @@ async function LatestSnapshots({ tag, handle, project, brain, head }: { tag?: st
         return (
           <li key={s.digest}>
             <i className={s.digest === head ? "dot head" : "dot"} aria-hidden="true" />
-            <Digest value={s.digest} n={8} bold href={`${base}/history#${snapshotAnchor(s.digest)}`} />
+            <Digest value={s.digest} n={8} bold href={`${atTag(`${base}/history`, tag)}#${snapshotAnchor(s.digest)}`} />
             <Chip kind={authKind(s.authenticity)}>
               <span title={s.authenticity}>{t(`state.${stateKey(s.authenticity)}`)}</span>
             </Chip>

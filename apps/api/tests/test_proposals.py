@@ -106,6 +106,11 @@ async def test_open_plan_and_close(client, world):
     assert "reconcile merge sha256:" in detail["merge_commands"] and "--brain simulacion" in detail["merge_commands"]
     assert [p["number"] for p in (await client.get(base)).json()] == [1]
     assert (await client.get(f"{base}?state=merged,closed")).json() == []
+    # the detail says who may act, by the same rule the endpoints enforce: the opener and the target's writers
+    assert detail["can_act"] is False
+    assert (await client.get(f"{base}/1", headers=carol)).json()["can_act"] is False
+    assert (await client.get(f"{base}/1", headers=bob)).json()["can_act"] is True
+    assert (await client.get(f"{base}/1", headers=world["alice"])).json()["can_act"] is True
     # carol is nobody: cannot re-plan or close; bob (opener) can
     assert (await client.post(f"{base}/1/plan", headers=carol)).status_code == 403
     assert (await client.post(f"{base}/1/close", headers=carol)).status_code == 403
@@ -115,6 +120,8 @@ async def test_open_plan_and_close(client, world):
     assert (await client.get(f"{base}/1")).json()["state"] == "planned"
     r = await client.post(f"{base}/1/close", headers=bob)
     assert r.status_code == 200 and r.json()["state"] == "closed"
+    # a finished proposal offers no actions, even to its opener
+    assert (await client.get(f"{base}/1", headers=bob)).json()["can_act"] is False
     assert (await client.post(f"{base}/1/plan", headers=bob)).status_code == 409
 
 
@@ -136,6 +143,7 @@ async def test_push_containing_the_offer_merges(client, world, session_factory):
         p = (await session.execute(select(Proposal))).scalar_one()
         assert p.state == "merged" and p.merged_snapshot_digest == HEAD
     assert (await client.get(f"{base}/1")).json()["state"] == "merged"
+    assert (await client.get(f"{base}/1", headers=world["alice"])).json()["can_act"] is False
     assert (await client.post(f"{base}/1/close", headers=bob)).status_code == 409
 
 

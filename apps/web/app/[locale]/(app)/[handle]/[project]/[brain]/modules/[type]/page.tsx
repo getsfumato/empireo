@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { kb, MODULES, type BlockRow, type BlocksOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getBlocks, NotInstalled } from "@/lib/reader";
+import { atTag } from "@/lib/format";
 
 const LIMIT = 80;
 
@@ -54,7 +55,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   // a column the module does not carry is not drawn empty
   const hasSubject = rows.some((r) => r.subject);
   const hasEvidence = rows.some((r) => typeof r.evidence_count === "number");
-  const pageHref = (to: number) => `${base}/modules/${type}?offset=${to}${tag ? "&tag=" + encodeURIComponent(tag) : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  const pageHref = (to: number) => atTag(`${base}/modules/${type}`, tag, { offset: to, q });
   const hasPrev = offset > 0;
   const hasNext = blocks ? offset + rows.length < blocks.matched : false;
 
@@ -63,7 +64,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
       <div className="content">
         <nav className="seg" aria-label={tb("tabs.modules")}>
           {MODULES.map((m) => (
-            <Link key={m} href={`${base}/modules/${m}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`} aria-current={m === type ? "page" : undefined}>
+            <Link key={m} href={atTag(`${base}/modules/${m}`, tag)} aria-current={m === type ? "page" : undefined}>
               <i className={`sw ${m}`} aria-hidden="true" />
               <span>{m}</span>
               <span className="count">{summary[m]?.block_count ?? "—"}</span>
@@ -92,6 +93,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
               <label className="search grow">
                 <Icon name="search" size={15} />
                 <input type="search" name="q" defaultValue={q} placeholder={t("filter")} aria-label={t("filter")} />
+                {tag ? <input type="hidden" name="tag" value={tag} /> : null}
               </label>
               <span className="pager">
                 <span>{t("range", { from: blocks.matched === 0 ? 0 : offset + 1, to: Math.min(offset + rows.length, blocks.matched), total: blocks.matched })}</span>
@@ -170,7 +172,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                         return (
                           <tr key={r.block_id}>
                             <td className="t">
-                              <Link href={`${base}/blocks/${r.block_id}${tag ? "?tag=" + encodeURIComponent(tag) : ""}`}>{r.title || t("untitled")}</Link>
+                              <Link href={atTag(`${base}/blocks/${r.block_id}`, tag)}>{r.title || t("untitled")}</Link>
                               {detail ? <span className="detail">{clip(detail, 132)}</span> : null}
                               {r.origin && r.origin !== detail ? <span className="detail origin">{clip(r.origin, 90)}</span> : null}
                               <span className="rowmeta">
