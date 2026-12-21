@@ -224,14 +224,13 @@
     "title": "Members",
     "remove": "Remove",
     "removeNamed": "Remove {handle}",
-    "confirm": "Confirm",
     "confirmNamed": "Confirm removing {handle}",
-    "cancel": "Cancel",
-    "cancelNamed": "Cancel removing {handle}",
     "handle": "Handle",
     "role": "Role",
     "add": "Add",
-    "handlePlaceholder": "handle"
+    "handlePlaceholder": "handle",
+    "removing": "Removing…",
+    "removeWhy": "{handle} loses access to this project’s private brains and whatever their role let them do here. You can add them again later."
   },
   "Brain": {
     "createAccessToken": "Create an access token",

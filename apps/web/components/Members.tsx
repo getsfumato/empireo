@@ -1,11 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import { clientApi } from "@/lib/client-api";
 
+import { ConfirmAction } from "./ConfirmAction";
 import { useFieldError } from "./FieldError";
 import { useApiError } from "./useApiError";
 import { Icon } from "./Icon";
@@ -22,24 +23,25 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
   const [formError, setFormError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ handle: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
+  // one removal is asked at a time: opening another row's question withdraws the first
   const [pending, setPending] = useState<string | null>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
-  const removeButtons = useRef(new Map<string, HTMLButtonElement>());
-  const restoreRemove = useRef<string | null>(null);
+  const te = useTranslations("Errors");
+  // where the focus goes once a removed member's row is gone
+  const title = useRef<HTMLHeadingElement>(null);
   const form = useFieldError(formError);
   const removal = useFieldError(rowError?.message ?? null);
+  const list = useFieldError(listError);
 
-  useEffect(() => {
-    if (pending) confirmRef.current?.focus();
-    else if (restoreRemove.current) {
-      removeButtons.current.get(restoreRemove.current)?.focus();
-      restoreRemove.current = null;
-    }
-  }, [pending]);
-
+  /** The members again after a change. A failure here is the refresh's, not the change's: the change went through. */
   async function reload() {
-    setMembers(await clientApi<Member[]>(`/projects/${owner}/${project}/members`));
-    router.refresh();
+    setListError(null);
+    try {
+      setMembers(await clientApi<Member[]>(`/projects/${owner}/${project}/members`));
+      router.refresh();
+    } catch {
+      setListError(te("reloadFailed"));
+    }
   }
 
   async function add(event: FormEvent) {
@@ -57,78 +59,53 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
     }
   }
 
+  /** Removes a member once ConfirmAction has asked; a failure is shown on its row and thrown back to the question. */
   async function remove(member: string) {
     setFormError(null);
     setRowError(null);
     setBusy(true);
     try {
       await clientApi(`/projects/${owner}/${project}/members/${member}`, { method: "DELETE" });
-      setPending((current) => (current === member ? null : current));
-      await reload();
     } catch (err) {
       setRowError({ handle: member, message: apiError(err) });
+      throw err;
     } finally {
       setBusy(false);
     }
+    await reload();
   }
 
   return (
     <section>
-      <h2>{t("title")}</h2>
+      <h2 ref={title} tabIndex={-1}>
+        {t("title")}
+      </h2>
       <ul className="members">
         {members.map((m) => (
-          <li key={m.handle} className={pending === m.handle ? "confirming" : undefined}>
+          <li key={m.handle}>
             <span className="avatar sm" aria-hidden="true">
               {m.handle.slice(0, 1).toUpperCase()}
             </span>
             <span className="handle">{m.handle}</span>
             <span className="muted">{m.role}</span>
             {isOwner && m.role !== "owner" ? (
-              pending === m.handle ? (
-                <span className="acts">
-                  <button
-                    ref={confirmRef}
-                    className="btn sm danger"
-                    type="button"
-                    onClick={() => remove(m.handle)}
-                    disabled={busy}
-                    aria-busy={busy || undefined}
-                    aria-label={t("confirmNamed", { handle: m.handle })}
-                  >
-                    {t("confirm")}
-                  </button>
-                  <button
-                    className="btn sm quiet"
-                    type="button"
-                    onClick={() => {
-                      restoreRemove.current = m.handle;
-                      setPending(null);
-                    }}
-                    disabled={busy}
-                    aria-label={t("cancelNamed", { handle: m.handle })}
-                  >
-                    {t("cancel")}
-                  </button>
-                </span>
-              ) : (
-                <button
-                  ref={(node) => {
-                    if (node) removeButtons.current.set(m.handle, node);
-                    else removeButtons.current.delete(m.handle);
-                  }}
-                  className="btn sm quiet"
-                  type="button"
-                  onClick={() => setPending(m.handle)}
-                  aria-label={t("removeNamed", { handle: m.handle })}
-                >
-                  {t("remove")}
-                </button>
-              )
+              <ConfirmAction
+                label={t("remove")}
+                labelNamed={t("removeNamed", { handle: m.handle })}
+                why={t("removeWhy", { handle: m.handle })}
+                confirmLabel={t("confirmNamed", { handle: m.handle })}
+                busyLabel={t("removing")}
+                onConfirm={() => remove(m.handle)}
+                focusAfter={() => title.current?.focus()}
+                asking={pending === m.handle}
+                onAsking={(now) => setPending((current) => (now ? m.handle : current === m.handle ? null : current))}
+              />
             ) : null}
             {rowError?.handle === m.handle ? removal.alert : null}
           </li>
         ))}
       </ul>
+      {list.alert}
       {isOwner ? (
         <form className="form tight" onSubmit={add}>
           <label className="field">

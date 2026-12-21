@@ -154,13 +154,15 @@ describe("members", () => {
     fireEvent.click(screen.getByRole("button", { name: "removeNamed bea" }));
     expect(api).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "confirmNamed bea" }));
-    fireEvent.click(screen.getByRole("button", { name: "cancelNamed bea" }));
+    expect(screen.getByRole("group", { name: "confirmNamed bea" }).textContent).toContain("removeWhy bea");
+    fireEvent.click(screen.getByRole("button", { name: "cancelNamed removeNamed bea" }));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "removeNamed bea" }));
     expect(screen.queryByRole("button", { name: "confirmNamed bea" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "removeNamed bea" }));
     fireEvent.click(screen.getByRole("button", { name: "confirmNamed bea" }));
     expect(api).toHaveBeenCalledWith("/projects/ada/p/members/bea", { method: "DELETE" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "title" })));
   });
 
   it("does not mark the add field when a removal fails", async () => {
@@ -194,7 +196,7 @@ describe("members", () => {
     fireEvent.click(screen.getByRole("button", { name: "removeNamed cio" }));
     expect(screen.getByRole("button", { name: "confirmNamed cio" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "confirmNamed bea" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "cancelNamed cio" }));
+    fireEvent.click(screen.getByRole("button", { name: "cancelNamed removeNamed cio" }));
     expect(screen.getByRole("button", { name: "removeNamed bea" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "removeNamed cio" })).toBeTruthy();
 
@@ -204,6 +206,7 @@ describe("members", () => {
     expect(screen.getByText("cio")).toBeTruthy();
     expect(screen.getByRole("button", { name: "removeNamed cio" })).toBeTruthy();
     expect(api).toHaveBeenCalledWith("/projects/ada/p/members/bea", { method: "DELETE" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "title" })));
   });
 
   it("does not drop another row's confirm when a delete finishes", async () => {

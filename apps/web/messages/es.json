@@ -224,14 +224,13 @@
     "title": "Miembros",
     "remove": "Quitar",
     "removeNamed": "Quitar a {handle}",
-    "confirm": "Confirmar",
     "confirmNamed": "Confirmar quitar a {handle}",
-    "cancel": "Cancelar",
-    "cancelNamed": "Cancelar quitar a {handle}",
     "handle": "Handle",
     "role": "Rol",
     "add": "Agregar",
-    "handlePlaceholder": "handle"
+    "handlePlaceholder": "handle",
+    "removing": "Quitando…",
+    "removeWhy": "{handle} pierde el acceso a los brains privados de este proyecto y lo que su rol le permitía hacer acá. Podés volver a agregarlo después."
   },
   "Brain": {
     "createAccessToken": "Crear un token de acceso",
