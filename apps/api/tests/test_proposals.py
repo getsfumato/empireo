@@ -340,6 +340,7 @@ second line"""
     proposal = Proposal(
         number=7, title=title, source_repository="ghcr.io/a/b", source_tag="latest", source_snapshot_digest=OFFERED
     )
+    assert "--reason " + shlex.quote(f"PR #7: {title}") in planner.merge_commands(proposal, "brain")
     args = shlex.split(planner.merge_commands(proposal, "brain"))
     assert args[args.index("--reason") + 1 :] == [f"PR #7: {title}", "vitruvio", "--brain", "brain", "dist", "push"]
 

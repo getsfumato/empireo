@@ -15,6 +15,7 @@ from empireo_api.proposals.planner import merge_commands, readable_source, sched
 from empireo_api.proposals.schemas import ProposalDetail, ProposalIn, ProposalOut
 from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.settings import settings
+from empireo_api.users.handles import HANDLE_RE
 
 router = APIRouter(prefix="/b/{owner}/{project}/{brain}/proposals", tags=["proposals"])
 
@@ -81,7 +82,7 @@ async def open_proposal(
         len(parts) < 2
         or not re.fullmatch(r"[a-z0-9.-]+(?::[0-9]+)?", host_part)
         or len("/".join(parts)) > 255
-        or any(not re.fullmatch(r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*", part) for part in parts)
+        or any(not HANDLE_RE.fullmatch(part) for part in parts)
     ):
         raise HTTPException(422, {"code": "bad_repository", "message": "a repository is <host>/<namespace>/<name>"})
     if source == row.repository and body.source_tag == row.default_tag:
