@@ -88,7 +88,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
               {m.handle.slice(0, 1).toUpperCase()}
             </span>
             <span className="handle">{m.handle}</span>
-            <span className="muted">{m.role}</span>
+            <span className="muted">{t.has(`roles.${m.role}` as never) ? t(`roles.${m.role}` as never) : m.role}</span>
             {isOwner && m.role !== "owner" ? (
               <ConfirmAction
                 label={t("remove")}
@@ -127,13 +127,16 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
           <label className="field">
             <span>{t("role")}</span>
             <span className="sel wide">
-              <select name="role" value={role} onChange={(e) => setRole(e.target.value as "reader" | "maintainer")}>
-                <option value="reader">reader</option>
-                <option value="maintainer">maintainer</option>
+              <select name="role" aria-describedby="role-help" value={role} onChange={(e) => setRole(e.target.value as "reader" | "maintainer")}>
+                <option value="reader">{t("roles.reader")}</option>
+                <option value="maintainer">{t("roles.maintainer")}</option>
               </select>
               <Icon name="down" size={13} />
             </span>
           </label>
+          <p className="hint" id="role-help">
+            {t(`rolesHelp.${role}`)}
+          </p>
           <button className="btn" type="submit" disabled={busy || !handle} aria-busy={busy || undefined}>
             {t("add")}
           </button>

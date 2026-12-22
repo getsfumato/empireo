@@ -26,6 +26,7 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
   const t = useTranslations("Install");
   const router = useRouter();
   const apiError = useApiError();
+  const te = useTranslations("Errors");
   const [state, setState] = useState<InstallOut>(initial);
   const started = useRef(false);
   // a retry restarts the polling below; its failure is said in the row instead of being swallowed
@@ -102,6 +103,19 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
   };
   const busy = state.state === "installing" || state.state === "planned";
   const failed = state.state === "failed";
+  // a failure the API names is said in the reader's language; any other quotes the registry, in its own English
+  const code = state.error?.code ?? "";
+  const message = typeof state.error?.message === "string" ? state.error.message : "";
+  const failure =
+    code && te.has(code as never) ? (
+      te(code as never, { message } as never)
+    ) : message ? (
+      <>
+        {t("said")} <span lang="en">{message}</span>
+      </>
+    ) : (
+      t("failedUnknown")
+    );
   return (
     <p className={failed ? "installing bad" : "installing"} role="status" ref={row} tabIndex={-1}>
       {busy ? (
@@ -119,7 +133,7 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
           {state.fetch_bytes ? ` · ${kb(state.fetch_bytes)}` : ""}
         </span>
       ) : failed ? (
-        <span>{retryError ?? (state.error?.message || state.error?.code ? `${t("failed")}: ${state.error?.message ?? state.error?.code}` : t("failedUnknown"))}</span>
+        <span>{retryError ?? failure}</span>
       ) : (
         <span>{canStart ? t("starting") : t.rich("absent", { signin: (chunks) => <a href={signInHref}>{chunks}</a> })}</span>
       )}

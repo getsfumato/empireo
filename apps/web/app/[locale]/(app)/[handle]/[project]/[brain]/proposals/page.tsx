@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
-import { Chip } from "@/components/Chip";
+import { Chip, proposalKind } from "@/components/Chip";
 import { Digest } from "@/components/Digest";
 import { Icon } from "@/components/Icon";
 import { NewProposalForm } from "@/components/NewProposalForm";
@@ -10,8 +10,6 @@ import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
 import { apiFetch, type ProposalOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
-
-/** A proposal's state as a chip: still waiting on someone is ochre, a failed plan is red, merged is verdigris. */
 
 export default async function ProposalsPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/proposals">) {
   const { locale, handle, project, brain } = await params;
@@ -30,7 +28,7 @@ export default async function ProposalsPage({ params }: PageProps<"/[locale]/[ha
   const item = (p: ProposalOut) => (
     <li key={p.id}>
       <div className="rhead">
-        <Chip kind={p.state === "failed" ? "bad" : ""}>{t(`state.${p.state}`)}</Chip>
+        <Chip kind={proposalKind(p.state)}>{t(`state.${p.state}`)}</Chip>
       </div>
       <Link className="rtitle" href={`${base}/proposals/${p.number}`}>
         <span className="muted">#{p.number}</span> {p.title}
@@ -43,7 +41,7 @@ export default async function ProposalsPage({ params }: PageProps<"/[locale]/[ha
         </span>
         {p.plan_summary ? (
           <span>
-            {Object.values(p.plan_summary.modules).reduce((n, m) => n + m.added_by_them, 0)} {t("blocksOffered")}
+            {t("blocksOffered", { n: Object.values(p.plan_summary.modules).reduce((n, m) => n + m.added_by_them, 0) })}
           </span>
         ) : null}
         <time dateTime={p.created_at}>{format.dateTime(new Date(p.created_at), { dateStyle: "medium" })}</time>

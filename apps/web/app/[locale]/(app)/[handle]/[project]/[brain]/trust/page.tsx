@@ -145,7 +145,7 @@ export default async function TrustPage({ params, searchParams }: PageProps<"/[l
                         <td className="t">
                           <Digest value={s.key_fingerprint} n={23} bold />
                           <span className="rowmeta">
-                            {t("claimed")}
+                            {t("claimedScopes")}
                             {s.scopes.map((x) => (
                               <Chip key={x}>{x}</Chip>
                             ))}
@@ -205,9 +205,9 @@ export default async function TrustPage({ params, searchParams }: PageProps<"/[l
               <dt>{t("trustVerified")}</dt>
               <dd className="wrap">{attribution.verified?.length ? attribution.verified.join(", ") : "—"}</dd>
               <dt>{t("trustAsserted")}</dt>
-              <dd className="mono">{attribution.asserted ? attribution.asserted.length : "—"}</dd>
+              <dd className="wrap">{attribution.asserted?.length ? attribution.asserted.join(", ") : "—"}</dd>
               <dt>{t("trustLegacy")}</dt>
-              <dd className="mono">{attribution.legacy ? attribution.legacy.length : "—"}</dd>
+              <dd className="wrap">{attribution.legacy?.length ? attribution.legacy.join(", ") : "—"}</dd>
             </dl>
           </section>
         ) : null}

@@ -2,7 +2,7 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { Suspense } from "react";
 
 import { stateKey } from "@/components/AuthenticityStamp";
-import { authKind, Chip } from "@/components/Chip";
+import { authKind, Chip, StateWord } from "@/components/Chip";
 import { CopyCommand } from "@/components/CopyCommand";
 import { Digest } from "@/components/Digest";
 import { EmptyBrain } from "@/components/EmptyBrain";
@@ -316,7 +316,7 @@ async function LatestSnapshots({ tag, handle, project, brain, head }: { tag?: st
             <i className={s.digest === head ? "dot head" : "dot"} aria-hidden="true" />
             <Digest value={s.digest} n={8} bold href={`${atTag(`${base}/history`, tag)}#${snapshotAnchor(s.digest)}`} />
             <Chip kind={authKind(s.authenticity)}>
-              <span title={s.authenticity}>{t(`state.${stateKey(s.authenticity)}`)}</span>
+              <StateWord state={s.authenticity} word={t(`state.${stateKey(s.authenticity)}`)} />
             </Chip>
             <span className="who">{who}</span>
             {s.created_at ? <time dateTime={s.created_at}>{format.relativeTime(new Date(s.created_at))}</time> : <time>—</time>}

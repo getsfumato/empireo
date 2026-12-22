@@ -3,7 +3,7 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { Fragment } from "react";
 
 import { CanonicalReading } from "@/components/CanonicalSource";
-import { Chip } from "@/components/Chip";
+import { Chip, verdictKind } from "@/components/Chip";
 import { Digest } from "@/components/Digest";
 import { Icon } from "@/components/Icon";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
@@ -206,7 +206,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
                       ) : null}
                       {rec.record_type === "validation" ? (
                         <span>
-                          <Chip kind={rec.verdict === "validated" ? "ok" : "warn"} icon={rec.verdict === "validated" ? "check" : undefined}>
+                          <Chip kind={verdictKind(rec.verdict)} icon={rec.verdict === "validated" ? "check" : undefined}>
                             {rec.verdict ?? "—"}
                           </Chip>
                           {rec.checks?.length ? (

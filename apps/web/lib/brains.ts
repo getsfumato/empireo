@@ -79,9 +79,10 @@ export function authenticityOf(data: BrainOut) {
  * failed to recompute, or anything not yet installed. */
 export function integrityOf(install: { state: string; integrity?: boolean | null } | null | undefined): {
   status: "intact" | "failed" | "unverified";
-  kind: "ok" | "bad" | "warn";
+  kind: "ok" | "bad" | "";
 } {
-  if (install?.state !== "ready") return { status: "unverified", kind: "warn" };
+  // not judged yet is not a warning: neutral, like an authenticity of unknown
+  if (install?.state !== "ready") return { status: "unverified", kind: "" };
   if (install.integrity) return { status: "intact", kind: "ok" };
   return { status: "failed", kind: "bad" };
 }

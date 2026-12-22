@@ -4,10 +4,11 @@ import { Link } from "@/i18n/navigation";
 import type { BrainSummary } from "@/lib/api";
 
 import { stateKey } from "./AuthenticityStamp";
-import { authKind, Chip } from "./Chip";
+import { authKind, Chip, StateWord } from "./Chip";
 import { Digest } from "./Digest";
 
-/** One brain in a project's list: name, visibility, what the head is, the two verdicts as chips. */
+/** One brain in a project's list: name, visibility, what the head is, the two verdicts as chips, each named for a
+ * screen reader. */
 export async function BrainRow({ owner, project, brain }: { owner: string; project: string; brain: BrainSummary }) {
   const t = await getTranslations("Brain");
   const tp = await getTranslations("Projects");
@@ -31,9 +32,14 @@ export async function BrainRow({ owner, project, brain }: { owner: string; proje
             </span>
           </span>
           <span className="verdicts">
-            <Chip kind="warn">{t("unverified")}</Chip>
+            {/* the list does not carry the install, so integrity is not judged here; the brain's page judges it */}
+            <Chip>
+              <span className="sr-only">{t("integrity")}: </span>
+              {t("state.unknown")}
+            </Chip>
             <Chip kind={authKind(head.authenticity)} icon="key">
-              <span title={head.authenticity}>{t(`state.${stateKey(head.authenticity)}`)}</span>
+              <span className="sr-only">{t("authenticity")}: </span>
+              <StateWord state={head.authenticity} word={t(`state.${stateKey(head.authenticity)}`)} />
             </Chip>
           </span>
         </>
