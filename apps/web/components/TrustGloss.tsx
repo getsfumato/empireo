@@ -43,7 +43,7 @@ export async function TrustGloss({ data, hint = true, samePage = false }: { data
                     <span className="keywho">
                       <span className="subject">{k.subject ?? ""}</span>{" "}
                       <GlossAnchor id={GLOSSARY_IDS.claimed} hrefBase={overview} samePage={samePage} className="chip">
-                        {t("claimed")}
+                        <span lang="en">{t("claimed")}</span>
                       </GlossAnchor>
                     </span>
                   )}

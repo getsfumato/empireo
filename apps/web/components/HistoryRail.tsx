@@ -7,7 +7,7 @@ import type { SnapshotOut } from "@/lib/api";
 import { historyHref, short, snapshotAnchor } from "@/lib/format";
 import { stateKey } from "@/lib/stamps";
 
-import { authKind, Chip } from "./Chip";
+import { authKind, Chip, StateWord } from "./Chip";
 import { Digest } from "./Digest";
 import { Icon } from "./Icon";
 
@@ -87,7 +87,7 @@ export function HistoryRail({
                 {isHead ? <Chip>{t("headMarker")}</Chip> : null}
                 {authKind(s.authenticity) ? (
                   <Chip kind={authKind(s.authenticity)}>
-                    <span title={s.authenticity}>{t(`state.${stateKey(s.authenticity)}`)}</span>
+                    <StateWord state={s.authenticity} word={t(`state.${stateKey(s.authenticity)}`)} />
                   </Chip>
                 ) : null}
                 {s.integrity === true ? (

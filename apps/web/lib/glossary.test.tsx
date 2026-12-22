@@ -44,7 +44,9 @@ describe("glossary", () => {
     expect(es.Brain.claimed).toBe("claimed");
     expect(es.Brain.claimedHint).toContain("claimed");
     expect(es.Brain.claimedHint).toMatch(/sumala/);
-    expect(es.Modules.claimed).toBe("declarado");
+    // ADR-0008: claimed is a protocol term on every page, and the authenticity states are too
+    expect(es.Modules.claimed).toBe("claimed");
+    for (const s of ["authorized", "unsigned", "attributable", "unauthorized"] as const) expect(es.Brain.state[s]).toBe(s);
   });
 
   it("names the kinds gloss as this page, not the module total", () => {

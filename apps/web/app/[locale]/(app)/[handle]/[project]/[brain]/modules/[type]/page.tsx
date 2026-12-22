@@ -199,7 +199,9 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                               {claim ? (
                                 <>
                                   <span className="handle">{claim.actor?.id ?? "—"}</span>
-                                  <span className="detail">{claim.actor_verified ? <Chip kind="ok" icon="check">{t("verified")}</Chip> : <Chip kind="warn">{t("claimed")}</Chip>}</span>
+                                  <span className="detail">{claim.actor_verified ? <Chip kind="ok" icon="check">{t("verified")}</Chip> : <Chip kind="warn">
+                                      <span lang="en">{t("claimed")}</span>
+                                    </Chip>}</span>
                                 </>
                               ) : (
                                 <span className="muted">·</span>

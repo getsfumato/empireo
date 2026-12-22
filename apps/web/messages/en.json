@@ -5,7 +5,6 @@
   },
   "TopBar": {
     "signIn": "Sign in",
-    "crumbs": "Breadcrumb",
     "skip": "Skip to content"
   },
   "Landing": {
@@ -230,7 +229,16 @@
     "add": "Add",
     "handlePlaceholder": "handle",
     "removing": "Removing…",
-    "removeWhy": "{handle} loses access to this project’s private brains and whatever their role let them do here. You can add them again later."
+    "removeWhy": "{handle} loses access to this project’s private brains and whatever their role let them do here. You can add them again later.",
+    "roles": {
+      "owner": "owner",
+      "maintainer": "maintainer",
+      "reader": "reader"
+    },
+    "rolesHelp": {
+      "reader": "Reads and pulls the project’s private brains.",
+      "maintainer": "Also pushes, creates and links brains, changes their settings, and re-plans or closes proposals."
+    }
   },
   "Brain": {
     "createAccessToken": "Create an access token",
@@ -279,7 +287,6 @@
     "allHistory": "All history",
     "tags": "Tags and branches",
     "release": "release",
-    "pull": "Pull this brain",
     "snapshots": "snapshots",
     "historyLede": "Every snapshot names its parents by digest; the chain is the proof of order. The first parent is the history a change was made onto.",
     "historyGenesis": "genesis",
@@ -302,7 +309,7 @@
     "keysInForce": "Keys in force",
     "fingerprint": "Fingerprint",
     "subject": "Subject",
-    "since": "since rev.",
+    "since": "since revision",
     "active": "active",
     "retired": "retired from",
     "claimedScopes": "claimed scopes",
@@ -385,7 +392,7 @@
   },
   "BrainSettings": {
     "title": "Settings",
-    "lede": "Visibility decides who the registry lets pull; project members need registry:read or registry:write on their device token, and only its owner and maintainers can push.",
+    "lede": "Visibility decides whom the registry lets pull. Project members pull with their access token, and only the owner and the project's maintainers can push.",
     "general": "General",
     "description": "Description",
     "visibility": "Visibility",
@@ -412,16 +419,16 @@
     "publicWhyExternal": "Anyone will be able to read this brain’s blocks, catalog and search here, without an account. Empireo reads {repository} with your credential to show them; who can pull from the registry itself does not change."
   },
   "Install": {
-    "installing": "Installing the head to read it deeply…",
+    "installing": "Preparing this brain for reading…",
     "starting": "Preparing the install…",
     "absent": "Not installed yet. <signin>Sign in</signin> to install it and read its blocks, catalog and search.",
-    "failed": "Install failed",
     "retry": "Retry",
     "noteTitle": "Not installed yet",
     "noteBody": "Blocks, catalog and search read from an installed copy. The page updates when it is ready.",
     "noteFailed": "The install failed. Retry from the notice above.",
     "failedUnknown": "Install failed, and the registry gave no reason. Retry, or re-read the brain from Settings.",
-    "noteSignedOut": "Blocks, catalog and search read from an installed copy, and installing takes an account. Sign in from the notice above, and you are brought back here."
+    "noteSignedOut": "Blocks, catalog and search read from an installed copy, and installing takes an account. Sign in from the notice above, and you are brought back here.",
+    "reason": "Reason:"
   },
   "Modules": {
     "filter": "Filter by title, detail, origin or id",
@@ -495,7 +502,7 @@
     "how": "How it answers",
     "plan": "Plan",
     "intent": "intent",
-    "signature": "signature",
+    "signature": "shape",
     "heading": "Matches for “{q}”"
   },
   "Registries": {
@@ -542,7 +549,7 @@
     "lede": "A proposal offers a snapshot published elsewhere: Empireo fetches it beside this brain's history, plans the reconciliation and judges every incoming block. The merge happens in the maintainer's CLI; the proposal closes itself when the head contains the offered snapshot.",
     "noneOpen": "No open proposals.",
     "finished": "Finished",
-    "blocksOffered": "blocks offered",
+    "blocksOffered": "{n, plural, one {# block offered} other {# blocks offered}}",
     "newTitle": "Open a proposal",
     "newLede": "Publish your version to your own repository first, then name it here.",
     "titleField": "Title",
@@ -609,7 +616,18 @@
     "replanning": "Planning…",
     "closing": "Closing…",
     "closeWhy": "A closed proposal takes no more plans and cannot be reopened here. Nothing in this brain changes; to offer the snapshot again, open a new proposal.",
-    "closeConfirm": "Close proposal"
+    "closeConfirm": "Close proposal",
+    "failure": {
+      "code": {
+        "access_revoked": "Whoever asked for this plan no longer has access, or the source brain changed, so the plan stopped. Re-plan once access is back.",
+        "no_target_head": "Nothing is published on the target branch yet, so there is nothing to plan against.",
+        "target_not_installed": "This brain could not be installed, so there is nothing to plan against.",
+        "plan_failed": "Empireo could not plan this reconciliation; nothing changed. Re-plan, or open the proposal again.",
+        "lock_expired": "Planning took too long and was stopped; nothing was kept. Re-plan."
+      },
+      "unknown": "The plan failed and Empireo gave no reason. Re-plan.",
+      "reason": "Reason:"
+    }
   },
   "Glossary": {
     "title": "Glossary",
@@ -708,6 +726,9 @@
     "token_key_missing": "This Empireo cannot issue registry tokens yet, so nothing was changed. Tell whoever runs it.",
     "lock_expired": "The install took too long and was stopped; nothing was kept. Try again.",
     "reloadFailed": "That went through, but the list could not be refreshed. Reload the page to see it.",
-    "timeout": "Empireo took too long to answer, so this was given up here; it may still go through. Reload in a moment to see."
+    "timeout": "Empireo took too long to answer, so this was given up here; it may still go through. Reload in a moment to see.",
+    "too_large": "This brain is larger than this Empireo installs, so it was not installed.",
+    "tag_moved": "The tag moved to another snapshot while installing; nothing was kept. Try again.",
+    "missing_layout": "The installed copy is missing from the cache; nothing was kept. Try again."
   }
 }

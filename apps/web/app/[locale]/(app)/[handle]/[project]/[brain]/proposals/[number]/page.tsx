@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
+import { Fragment } from "react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
 import { stateKey } from "@/components/AuthenticityStamp";
 import { Orbit } from "@/components/brand/Orbit";
-import { authKind, Chip } from "@/components/Chip";
+import { authKind, Chip, proposalKind, verdictKind } from "@/components/Chip";
 import { CopyCommand } from "@/components/CopyCommand";
 import { Digest } from "@/components/Digest";
 import { Icon } from "@/components/Icon";
@@ -12,9 +13,7 @@ import { Stamp } from "@/components/Stamp";
 import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
 import { ApiError, apiFetch, MODULES, short, type ProposalDetail } from "@/lib/api";
-
-const VERDICT_KIND: Record<string, "" | "ok" | "warn" | "bad"> = { validated: "ok", contradicted: "bad", pending_review: "warn", rejected: "bad" };
-/** A proposal's state as a chip: still waiting on someone is ochre, a failed plan is red, merged is verdigris. */
+import { describeFailure } from "@/lib/failures";
 
 /** A snapshot offered from another brain, judged block by block: its two verdicts, what it would change, the verdict
  * on each incoming block, what each merge strategy keeps, and the commands that merge it from the maintainer's CLI. */
@@ -24,6 +23,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
   if (!/^\d+$/.test(number)) notFound();
   const t = await getTranslations("Proposals");
   const tb = await getTranslations("Brain");
+  const te = await getTranslations("Errors");
   const format = await getFormatter();
   const base = `/${handle}/${project}/${brain}`;
   const apiPath = brainApi(handle, project, brain);
@@ -40,6 +40,26 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
   // the API decides who may re-plan or close (the opener and the target's writers), by the rule it enforces
   const canAct = p.can_act;
   const added = s ? Object.values(s.modules).reduce((n, m) => n + m.added_by_them, 0) : 0;
+  // a failure the planner names is said in the reader's language; any other quotes what the API said, in its English
+  const f = describeFailure("plan", p.error);
+  const failure =
+    f.kind === "known" ? (
+      <>
+        {f.namespace === "Errors" ? te(f.key as never, { message: "" } as never) : t(`failure.code.${f.key}` as never)}
+        {f.quote ? (
+          <>
+            {" "}
+            {t("failure.reason")} <span lang="en">{f.quote}</span>
+          </>
+        ) : null}
+      </>
+    ) : f.kind === "quoted" ? (
+      <>
+        {t("failure.reason")} <span lang="en">{f.message}</span>
+      </>
+    ) : (
+      t("failure.unknown")
+    );
 
   return (
     <main id="main" className="forge">
@@ -53,7 +73,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
             <span className="muted">#{p.number}</span> {p.title}
           </h2>
           <p className="meta">
-            <Chip kind={p.state === "failed" ? "bad" : ""}>{t(`state.${p.state}`)}</Chip>
+            <Chip kind={proposalKind(p.state)}>{t(`state.${p.state}`)}</Chip>
             <span>
               {p.opened_by ? <span className="handle">@{p.opened_by}</span> : "—"} <span className="muted">{t("from")}</span> <span className="mono wrap">{p.source_repository}</span>
             </span>
@@ -82,7 +102,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
           <div className="notice alert bad" role="status">
             <Icon name="x" />
             <b>{t("failedPlan")}</b>
-            <p>{p.error?.message ?? p.error?.code ?? "?"}</p>
+            <p>{failure}</p>
           </div>
         ) : p.state === "merged" ? (
           <p className="notice">
@@ -94,7 +114,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
             <section className="headbar" aria-label={tb("verdicts")}>
               <div className="stamps">
                 <Stamp
-                  kind={offered.integrity === false ? "bad" : offered.integrity ? "ok" : "warn"}
+                  kind={offered.integrity === false ? "bad" : offered.integrity ? "ok" : ""}
                   label={tb("integrity")}
                   verdict={offered.integrity === false ? tb("integrityFailed") : offered.integrity ? tb("intact") : tb("unverified")}
                   why={offered.integrity ? t("intactOffered") : t("integrityOfferedWhy")}
@@ -112,7 +132,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
               <header>
                 <b id="diff-h">{t("diff")}</b>
                 <span className="muted">
-                  {added} {t("blocksOffered")}
+                  {t("blocksOffered", { n: added })}
                 </span>
               </header>
               <div className="scroll">
@@ -154,12 +174,15 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
               <header>
                 <b id="verdicts-h">{t("verdicts")}</b>
                 <span className="muted">
-                  {s.verdicts.length} {tb("blocks")}
+                  {tb("blocksN", { n: s.verdicts.length })}
                 </span>
                 <span className="muted push">
-                  {Object.entries(s.verdict_counts)
-                    .map(([k, v]) => `${v} ${k}`)
-                    .join(" · ")}
+                  {Object.entries(s.verdict_counts).map(([k, v], i) => (
+                    <Fragment key={k}>
+                      {i ? " · " : ""}
+                      <span lang="en">{k}</span> {v}
+                    </Fragment>
+                  ))}
                 </span>
               </header>
               <div className="scroll">
@@ -181,8 +204,8 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
                   <tbody>
                     {s.verdicts.map((v) => {
                       const verdict = (
-                        <Chip kind={VERDICT_KIND[v.status] ?? "warn"} icon={v.status === "validated" ? "check" : v.status === "pending_review" ? "warn" : "x"}>
-                          {v.status}
+                        <Chip kind={verdictKind(v.status)} icon={v.status === "validated" ? "check" : v.status === "pending_review" ? "warn" : "x"}>
+                          <span lang="en">{v.status}</span>
                         </Chip>
                       );
                       const issue = `${v.issues.join("; ")}${v.conflicts_with.length ? `${v.issues.length ? " · " : ""}${t("conflictsWith")} ${v.conflicts_with.map((c) => short(c)).join(", ")}` : ""}`;

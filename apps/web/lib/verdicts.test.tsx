@@ -5,6 +5,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
 
+import { proposalKind, StateWord, verdictKind } from "@/components/Chip";
 import { EmptyBrain } from "@/components/EmptyBrain";
 import { notInstalledBody, NotInstalledNoteView } from "@/components/NotInstalledNote";
 import { VerdictStamps, type VerdictCopy } from "@/components/VerdictStamps";
@@ -97,8 +98,9 @@ describe("integrity and authenticity stay two stamps", () => {
   it("chooses intact, failed, or not installed without reading authenticity", () => {
     expect(integrityOf({ state: "ready", integrity: true })).toEqual({ status: "intact", kind: "ok" });
     expect(integrityOf({ state: "ready", integrity: false })).toEqual({ status: "failed", kind: "bad" });
-    expect(integrityOf(null)).toEqual({ status: "unverified", kind: "warn" });
-    expect(integrityOf({ state: "installing", integrity: true })).toEqual({ status: "unverified", kind: "warn" });
+    // not judged yet is neutral, not a warning
+    expect(integrityOf(null)).toEqual({ status: "unverified", kind: "" });
+    expect(integrityOf({ state: "installing", integrity: true })).toEqual({ status: "unverified", kind: "" });
   });
 
   it("renders two seals whose kinds do not absorb each other", () => {
@@ -113,16 +115,19 @@ describe("integrity and authenticity stay two stamps", () => {
     expect(intactButUnsigned).toContain('class="stamp ok"');
     expect(intactButUnsigned).toContain('class="stamp warn"');
     expect(intactButUnsigned).toContain('aria-label="Integrity: intact (integrity: true)"');
-    expect(intactButUnsigned).toContain('aria-label="Authenticity: unsigned (unsigned)"');
+    expect(intactButUnsigned).toContain('aria-label="Authenticity: unsigned"');
+    // a protocol state is shown verbatim, marked English, and not said twice
+    expect(intactButUnsigned).toContain('<span class="seal" lang="en">unsigned</span>');
     expect(intactButUnsigned).not.toContain("Integrity: unsigned");
     expect(intactButUnsigned).not.toContain("Authenticity: intact");
     expect(failedButAuthorized).toContain('class="stamp bad"');
     expect(failedButAuthorized).toContain('class="stamp ok"');
     expect(failedButAuthorized).toContain('aria-label="Integrity: failed (integrity: false)"');
-    expect(failedButAuthorized).toContain('aria-label="Authenticity: authorized (authorized)"');
-    expect(missingButAuthorized).toContain('class="stamp warn"');
+    expect(failedButAuthorized).toContain('aria-label="Authenticity: authorized"');
+    expect(missingButAuthorized).toContain('class="stamp"');
+    expect(missingButAuthorized).not.toContain('class="stamp warn"');
     expect(missingButAuthorized).toContain('aria-label="Integrity: unverified"');
-    expect(missingButAuthorized).toContain('aria-label="Authenticity: authorized (authorized)"');
+    expect(missingButAuthorized).toContain('aria-label="Authenticity: authorized"');
   });
 
   it("keeps the registry note on an overview seal the install has not judged", () => {
@@ -188,5 +193,29 @@ describe("authenticity copy", () => {
     const one = es.Brain.signedEarlier.match(/one \{([^}]*)\}/)?.[1] ?? "";
     expect(one).not.toContain("#");
     expect(one.startsWith("un ")).toBe(true);
+  });
+});
+
+describe("verdict words and colours", () => {
+  it("marks a protocol state as English and keeps Empireo's not judged translated", () => {
+    expect(renderToStaticMarkup(<StateWord state="unsigned" word={es.Brain.state.unsigned} />)).toBe('<span lang="en">unsigned</span>');
+    expect(renderToStaticMarkup(<StateWord state={null} word={es.Brain.state.unknown} />)).toBe("<span>sin juzgar</span>");
+  });
+
+  it("colours a block verdict the same everywhere, and a proposal by who it waits on", () => {
+    expect(["validated", "contradicted", "rejected", "pending_review", null].map(verdictKind)).toEqual(["ok", "bad", "bad", "warn", "warn"]);
+    expect(["open", "planning", "planned", "blocked", "failed", "merged", "closed"].map(proposalKind)).toEqual(["", "", "", "warn", "bad", "ok", ""]);
+  });
+
+  it("says a proposal's state in the gender of propuesta", () => {
+    expect(es.Proposals.state).toEqual({
+      open: "abierta",
+      planning: "planificando",
+      planned: "planificada",
+      blocked: "bloqueada",
+      merged: "fusionada",
+      closed: "cerrada",
+      failed: "fallida",
+    });
   });
 });
