@@ -15,6 +15,10 @@ matching what the terminal says.
 - **Interface language is translated** (tabs, headings, reasons, remedies, errors). **Protocol terms are not**:
   module names, authenticity states, `snapshot`, `trust root`, `Merkle root`, `scope`, digests and commands, and
   the CLI's verbs where a control names one (the brain's **Pull** button copies `vitruvio dist pull`).
+- **Technical words that are not protocol terms are translated** like any other interface word: registry
+  (registro), tag (etiqueta), branch (rama), fingerprint (huella), subject (sujeto), owner (dueño), and the
+  project roles. A protocol word shown as is in a Spanish page is marked `lang="en"`, so a screen reader says it as
+  English.
 
 ## Consequences
 
