@@ -17,8 +17,9 @@ matching what the terminal says.
   the CLI's verbs where a control names one (the brain's **Pull** button copies `vitruvio dist pull`).
 - **Technical words that are not protocol terms are translated** like any other interface word: registry
   (registro), tag (etiqueta), branch (rama), fingerprint (huella), subject (sujeto), owner (dueño), and the
-  project roles. A protocol word shown as is in a Spanish page is marked `lang="en"`, so a screen reader says it as
-  English.
+  project roles. The catalog's record names (`scheme`, `class`, `placement`) and verdict statuses are protocol
+  terms. A protocol word that stands on its own (a seal, a chip, a status, a glossary anchor) is marked
+  `lang="en"`, so a screen reader says it as English; inside a sentence it reads as a loanword.
 
 ## Consequences
 
