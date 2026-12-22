@@ -207,7 +207,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
                       {rec.record_type === "validation" ? (
                         <span>
                           <Chip kind={verdictKind(rec.verdict)} icon={rec.verdict === "validated" ? "check" : undefined}>
-                            {rec.verdict ?? "—"}
+                            {rec.verdict ? <span lang="en">{rec.verdict}</span> : "—"}
                           </Chip>
                           {rec.checks?.length ? (
                             <>

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Fragment } from "react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
 import { stateKey } from "@/components/AuthenticityStamp";
@@ -12,6 +13,7 @@ import { Stamp } from "@/components/Stamp";
 import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
 import { ApiError, apiFetch, MODULES, short, type ProposalDetail } from "@/lib/api";
+import { describeFailure } from "@/lib/failures";
 
 /** A snapshot offered from another brain, judged block by block: its two verdicts, what it would change, the verdict
  * on each incoming block, what each merge strategy keeps, and the commands that merge it from the maintainer's CLI. */
@@ -21,6 +23,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
   if (!/^\d+$/.test(number)) notFound();
   const t = await getTranslations("Proposals");
   const tb = await getTranslations("Brain");
+  const te = await getTranslations("Errors");
   const format = await getFormatter();
   const base = `/${handle}/${project}/${brain}`;
   const apiPath = brainApi(handle, project, brain);
@@ -38,16 +41,25 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
   const canAct = p.can_act;
   const added = s ? Object.values(s.modules).reduce((n, m) => n + m.added_by_them, 0) : 0;
   // a failure the planner names is said in the reader's language; any other quotes what the API said, in its English
-  const code = p.error?.code ?? "";
-  const failure = t.has(`failure.${code}` as never) ? (
-    t(`failure.${code}` as never)
-  ) : p.error?.message ? (
-    <>
-      {t("failure.said")} <span lang="en">{p.error.message}</span>
-    </>
-  ) : (
-    t("failure.unknown")
-  );
+  const f = describeFailure("plan", p.error);
+  const failure =
+    f.kind === "known" ? (
+      <>
+        {f.namespace === "Errors" ? te(f.key as never, { message: "" } as never) : t(`failure.code.${f.key}` as never)}
+        {f.quote ? (
+          <>
+            {" "}
+            {t("failure.reason")} <span lang="en">{f.quote}</span>
+          </>
+        ) : null}
+      </>
+    ) : f.kind === "quoted" ? (
+      <>
+        {t("failure.reason")} <span lang="en">{f.message}</span>
+      </>
+    ) : (
+      t("failure.unknown")
+    );
 
   return (
     <main id="main" className="forge">
@@ -165,9 +177,12 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
                   {tb("blocksN", { n: s.verdicts.length })}
                 </span>
                 <span className="muted push">
-                  {Object.entries(s.verdict_counts)
-                    .map(([k, v]) => `${v} ${k}`)
-                    .join(" · ")}
+                  {Object.entries(s.verdict_counts).map(([k, v], i) => (
+                    <Fragment key={k}>
+                      {i ? " · " : ""}
+                      <span lang="en">{k}</span> {v}
+                    </Fragment>
+                  ))}
                 </span>
               </header>
               <div className="scroll">
@@ -190,7 +205,7 @@ export default async function ProposalPage({ params }: PageProps<"/[locale]/[han
                     {s.verdicts.map((v) => {
                       const verdict = (
                         <Chip kind={verdictKind(v.status)} icon={v.status === "validated" ? "check" : v.status === "pending_review" ? "warn" : "x"}>
-                          {v.status}
+                          <span lang="en">{v.status}</span>
                         </Chip>
                       );
                       const issue = `${v.issues.join("; ")}${v.conflicts_with.length ? `${v.issues.length ? " · " : ""}${t("conflictsWith")} ${v.conflicts_with.map((c) => short(c)).join(", ")}` : ""}`;

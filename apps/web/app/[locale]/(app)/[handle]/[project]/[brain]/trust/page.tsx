@@ -25,7 +25,7 @@ export default async function TrustPage({ params, searchParams }: PageProps<"/[l
   const claimed = (
     <span className="muted">
       <GlossAnchor id={GLOSSARY_IDS.claimed} hrefBase={base}>
-        {t("claimed")}
+        <span lang="en">{t("claimed")}</span>
       </GlossAnchor>
     </span>
   );

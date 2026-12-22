@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // a key renders as itself followed by its values, so a test can see both what was said and what it was said about;
 // `has` knows only the error codes a test names, as the Errors catalogue would
-const KNOWN_ERRORS = new Set(["handle_taken"]);
+const KNOWN_ERRORS = new Set(["handle_taken", "roles.maintainer", "roles.reader", "roles.owner"]);
 vi.mock("next-intl", () => ({
   useTranslations: () =>
     Object.assign((key: string, values?: Record<string, unknown>) => (values ? [key, ...Object.values(values)].join(" ") : key), {
@@ -173,6 +173,18 @@ describe("members", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Still a member");
     expect(screen.getByRole("textbox").hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("names a member's role in the reader's language, keeps an unknown one as is, and explains the chosen role", () => {
+    render(<Members owner="ada" project="p" initial={[member, { ...member, handle: "cy", role: "auditor" }]} isOwner />);
+    const rows = screen.getAllByRole("listitem");
+    expect(rows[0].textContent).toContain("roles.maintainer");
+    expect(rows[1].textContent).toContain("auditor");
+    const select = screen.getByRole("combobox");
+    const help = document.getElementById(select.getAttribute("aria-describedby") ?? "");
+    expect(help?.textContent).toBe("rolesHelp.reader");
+    fireEvent.change(select, { target: { value: "maintainer" } });
+    expect(help?.textContent).toBe("rolesHelp.maintainer");
   });
 
   it("announces an unknown handle", async () => {

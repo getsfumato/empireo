@@ -237,7 +237,7 @@
     },
     "rolesHelp": {
       "reader": "Reads and pulls the project’s private brains.",
-      "maintainer": "Also pushes, links brains and changes their settings."
+      "maintainer": "Also pushes, creates and links brains, changes their settings, and re-plans or closes proposals."
     }
   },
   "Brain": {
@@ -428,7 +428,7 @@
     "noteFailed": "The install failed. Retry from the notice above.",
     "failedUnknown": "Install failed, and the registry gave no reason. Retry, or re-read the brain from Settings.",
     "noteSignedOut": "Blocks, catalog and search read from an installed copy, and installing takes an account. Sign in from the notice above, and you are brought back here.",
-    "said": "The install failed. It said:"
+    "reason": "Reason:"
   },
   "Modules": {
     "filter": "Filter by title, detail, origin or id",
@@ -618,13 +618,15 @@
     "closeWhy": "A closed proposal takes no more plans and cannot be reopened here. Nothing in this brain changes; to offer the snapshot again, open a new proposal.",
     "closeConfirm": "Close proposal",
     "failure": {
-      "access_revoked": "The opener no longer has access to one of the two brains, so the plan stopped. Re-plan once access is back.",
-      "no_target_head": "Nothing is published on the target branch yet, so there is nothing to plan against.",
-      "target_not_installed": "This brain is not ready to be read yet. Re-plan in a moment.",
-      "plan_failed": "Empireo could not plan this reconciliation; nothing changed. Re-plan, or open the proposal again.",
-      "lock_expired": "Planning took too long and was stopped; nothing was kept. Re-plan.",
+      "code": {
+        "access_revoked": "Whoever asked for this plan no longer has access, or the source brain changed, so the plan stopped. Re-plan once access is back.",
+        "no_target_head": "Nothing is published on the target branch yet, so there is nothing to plan against.",
+        "target_not_installed": "This brain could not be installed, so there is nothing to plan against.",
+        "plan_failed": "Empireo could not plan this reconciliation; nothing changed. Re-plan, or open the proposal again.",
+        "lock_expired": "Planning took too long and was stopped; nothing was kept. Re-plan."
+      },
       "unknown": "The plan failed and Empireo gave no reason. Re-plan.",
-      "said": "Empireo said:"
+      "reason": "Reason:"
     }
   },
   "Glossary": {
@@ -724,6 +726,9 @@
     "token_key_missing": "This Empireo cannot issue registry tokens yet, so nothing was changed. Tell whoever runs it.",
     "lock_expired": "The install took too long and was stopped; nothing was kept. Try again.",
     "reloadFailed": "That went through, but the list could not be refreshed. Reload the page to see it.",
-    "timeout": "Empireo took too long to answer, so this was given up here; it may still go through. Reload in a moment to see."
+    "timeout": "Empireo took too long to answer, so this was given up here; it may still go through. Reload in a moment to see.",
+    "too_large": "This brain is larger than this Empireo installs, so it was not installed.",
+    "tag_moved": "The tag moved to another snapshot while installing; nothing was kept. Try again.",
+    "missing_layout": "The installed copy is missing from the cache; nothing was kept. Try again."
   }
 }

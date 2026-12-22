@@ -237,7 +237,7 @@
     },
     "rolesHelp": {
       "reader": "Lee y hace pull de los brains privados del proyecto.",
-      "maintainer": "Además hace push, vincula brains y cambia su configuración."
+      "maintainer": "Además hace push, crea y vincula brains, cambia su configuración, y replanifica o cierra propuestas."
     }
   },
   "Brain": {
@@ -359,7 +359,7 @@
       "unknown": "sin juzgar"
     },
     "signCommand": "el comando para firmar y publicar",
-    "signKeyHint": "Reemplazá KEY_FINGERPRINT por el fingerprint de una clave vigente (Confianza las lista).",
+    "signKeyHint": "Reemplazá KEY_FINGERPRINT por la huella de una clave vigente (Confianza las lista).",
     "pullCommand": "el comando de pull",
     "pushCommand": "el comando de push",
     "trustHolds": "el trust root contiene {keys}",
@@ -381,7 +381,7 @@
     "trustRequiredScopes": "scopes requeridos",
     "trustAttribution": "Atribución",
     "trustAttributionLede": "Actores nombrados en provenance, comparados con los sujetos de las claves que firmaron.",
-    "trustVerified": "verificado",
+    "trustVerified": "verificados",
     "trustAsserted": "afirmados",
     "trustLegacy": "heredados",
     "historyAssistedBy": "asistido por {who}",
@@ -428,7 +428,7 @@
     "noteFailed": "La instalación falló. Reintentá desde el aviso de arriba.",
     "failedUnknown": "La instalación falló y el registro no dio motivo. Reintentá, o releé el brain desde Configuración.",
     "noteSignedOut": "Bloques, catálogo y búsqueda leen de una copia instalada, e instalarla requiere una cuenta. Iniciá sesión desde el aviso de arriba y volvés acá.",
-    "said": "La instalación falló. Dijo:"
+    "reason": "Motivo:"
   },
   "Modules": {
     "filter": "Filtrar por título, detalle, origen o id",
@@ -473,7 +473,7 @@
     "blob": "blob"
   },
   "Catalog": {
-    "schemes": "Esquemas",
+    "schemes": "Schemes",
     "lede": "Las clasificaciones son bloques semánticos: un scheme declara un eje, una class es un nodo y un placement archiva una fuente canónica. Reorganizar no mueve evidencia.",
     "unclassified": "Sin clasificar",
     "source": "Fuente",
@@ -482,7 +482,7 @@
     "pick": "Elegí una class",
     "id": "id",
     "sourcesCount": "{n, plural, one {# fuente} other {# fuentes}}",
-    "classesCount": "{n, plural, one {# clase} other {# clases}}"
+    "classesCount": "{n, plural, one {# class} other {# classes}}"
   },
   "Search": {
     "openEvidence": "Abrir evidencia",
@@ -566,7 +566,7 @@
       "blocked": "bloqueada",
       "merged": "fusionada",
       "closed": "cerrada",
-      "failed": "falló"
+      "failed": "fallida"
     },
     "from": "desde",
     "planning": "Trayendo la historia ofrecida y planificando la reconciliación…",
@@ -603,7 +603,7 @@
     "people": "Personas",
     "owner": "dueño",
     "contributor": "contribuidor",
-    "replan": "Re-planificar",
+    "replan": "Replanificar",
     "close": "Cerrar",
     "mergeCommands": "los comandos de merge",
     "block": "Bloque",
@@ -618,13 +618,15 @@
     "closeWhy": "Una propuesta cerrada no admite más planes y no se puede reabrir desde acá. En este brain no cambia nada; para volver a ofrecer el snapshot, abrí una propuesta nueva.",
     "closeConfirm": "Cerrar propuesta",
     "failure": {
-      "access_revoked": "Quien abrió la propuesta ya no tiene acceso a uno de los dos brains, así que el plan se detuvo. Re-planificá cuando vuelva el acceso.",
-      "no_target_head": "Todavía no hay nada publicado en la rama de destino, así que no hay contra qué planificar.",
-      "target_not_installed": "Este brain todavía no está listo para leerse. Re-planificá en un momento.",
-      "plan_failed": "Empireo no pudo planificar esta reconciliación; no cambió nada. Re-planificá, o abrí la propuesta de nuevo.",
-      "lock_expired": "El plan tardó demasiado y se detuvo; no se guardó nada. Re-planificá.",
-      "unknown": "El plan falló y Empireo no dio motivo. Re-planificá.",
-      "said": "Empireo dijo:"
+      "code": {
+        "access_revoked": "Quien pidió este plan ya no tiene acceso, o el brain de origen cambió, así que el plan se detuvo. Replanificá cuando vuelva el acceso.",
+        "no_target_head": "Todavía no hay nada publicado en la rama de destino, así que no hay contra qué planificar.",
+        "target_not_installed": "Este brain no se pudo instalar, así que no hay contra qué planificar.",
+        "plan_failed": "Empireo no pudo planificar esta reconciliación; no cambió nada. Replanificá, o abrí la propuesta de nuevo.",
+        "lock_expired": "El plan tardó demasiado y se detuvo; no se guardó nada. Replanificá."
+      },
+      "unknown": "El plan falló y Empireo no dio motivo. Replanificá.",
+      "reason": "Motivo:"
     }
   },
   "Glossary": {
@@ -710,7 +712,7 @@
     "hosted_host": "Ese es el registro propio de Empireo: creá un brain alojado en vez de vincularlo.",
     "credential_host": "Esa credencial es de otro registro.",
     "no_credential": "Esa credencial ya no está.",
-    "bad_repository": "Un repositorio se escribe host/namespace/nombre.",
+    "bad_repository": "Un repositorio se escribe host/espacio-de-nombres/nombre.",
     "no_source": "No hay un brain que Empireo pueda leer en ese repositorio.",
     "same_head": "Ese es el head de este mismo brain; una propuesta ofrece un snapshot de otro lado.",
     "finished": "Esta propuesta ya terminó; no cambió nada.",
@@ -724,6 +726,9 @@
     "token_key_missing": "Este Empireo todavía no puede emitir tokens del registro, así que no cambió nada. Avisale a quien lo administra.",
     "lock_expired": "La instalación tardó demasiado y se frenó; no quedó nada. Probá de nuevo.",
     "reloadFailed": "Eso se hizo, pero no se pudo actualizar la lista. Recargá la página para verla.",
-    "timeout": "Empireo tardó demasiado en responder y se dejó de esperar; puede que igual se haga. Recargá en un momento para verlo."
+    "timeout": "Empireo tardó demasiado en responder y se dejó de esperar; puede que igual se haga. Recargá en un momento para verlo.",
+    "too_large": "Este brain es más grande de lo que este Empireo instala, así que no se instaló.",
+    "tag_moved": "La etiqueta pasó a otro snapshot durante la instalación; no se guardó nada. Probá de nuevo.",
+    "missing_layout": "La copia instalada no está en la caché; no se guardó nada. Probá de nuevo."
   }
 }

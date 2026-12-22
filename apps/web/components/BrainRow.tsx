@@ -32,10 +32,10 @@ export async function BrainRow({ owner, project, brain }: { owner: string; proje
             </span>
           </span>
           <span className="verdicts">
-            {/* the list does not carry the install, so integrity is not judged here; the brain's page judges it */}
+            {/* the list does not carry the install, so integrity reads as on a brain not yet installed: neutral, unverified */}
             <Chip>
               <span className="sr-only">{t("integrity")}: </span>
-              {t("state.unknown")}
+              {t("unverified")}
             </Chip>
             <Chip kind={authKind(head.authenticity)} icon="key">
               <span className="sr-only">{t("authenticity")}: </span>

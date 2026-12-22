@@ -8,6 +8,7 @@ import { useRouter } from "@/i18n/navigation";
 import type { InstallOut } from "@/lib/api";
 import { kb } from "@/lib/format";
 import { clientApi } from "@/lib/client-api";
+import { describeFailure } from "@/lib/failures";
 
 import { Orbit } from "./brand/Orbit";
 import { Icon } from "./Icon";
@@ -103,15 +104,22 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
   };
   const busy = state.state === "installing" || state.state === "planned";
   const failed = state.state === "failed";
-  // a failure the API names is said in the reader's language; any other quotes the registry, in its own English
-  const code = state.error?.code ?? "";
-  const message = typeof state.error?.message === "string" ? state.error.message : "";
+  // a failure the API names is said in the reader's language; any other quotes the API, in its own English
+  const f = describeFailure("install", state.error);
   const failure =
-    code && te.has(code as never) ? (
-      te(code as never, { message } as never)
-    ) : message ? (
+    f.kind === "known" ? (
       <>
-        {t("said")} <span lang="en">{message}</span>
+        {te(f.key as never, { message: "" } as never)}
+        {f.quote ? (
+          <>
+            {" "}
+            {t("reason")} <span lang="en">{f.quote}</span>
+          </>
+        ) : null}
+      </>
+    ) : f.kind === "quoted" ? (
+      <>
+        {t("reason")} <span lang="en">{f.message}</span>
       </>
     ) : (
       t("failedUnknown")

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import { projectApi, seg } from "@/lib/api-path";
@@ -21,6 +21,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
   const [members, setMembers] = useState(initial);
   const [handle, setHandle] = useState("");
   const [role, setRole] = useState<"reader" | "maintainer">("reader");
+  const roleHelp = useId();
   const [formError, setFormError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ handle: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -127,14 +128,14 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
           <label className="field">
             <span>{t("role")}</span>
             <span className="sel wide">
-              <select name="role" aria-describedby="role-help" value={role} onChange={(e) => setRole(e.target.value as "reader" | "maintainer")}>
+              <select name="role" aria-describedby={roleHelp} value={role} onChange={(e) => setRole(e.target.value as "reader" | "maintainer")}>
                 <option value="reader">{t("roles.reader")}</option>
                 <option value="maintainer">{t("roles.maintainer")}</option>
               </select>
               <Icon name="down" size={13} />
             </span>
           </label>
-          <p className="hint" id="role-help">
+          <p className="hint" id={roleHelp}>
             {t(`rolesHelp.${role}`)}
           </p>
           <button className="btn" type="submit" disabled={busy || !handle} aria-busy={busy || undefined}>

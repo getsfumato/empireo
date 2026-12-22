@@ -208,6 +208,14 @@ describe("verdict words and colours", () => {
   });
 
   it("says a proposal's state in the gender of propuesta", () => {
-    expect(Object.values(es.Proposals.state)).toEqual(["abierta", "planificando", "planificada", "bloqueada", "fusionada", "cerrada", "falló"]);
+    expect(es.Proposals.state).toEqual({
+      open: "abierta",
+      planning: "planificando",
+      planned: "planificada",
+      blocked: "bloqueada",
+      merged: "fusionada",
+      closed: "cerrada",
+      failed: "fallida",
+    });
   });
 });
