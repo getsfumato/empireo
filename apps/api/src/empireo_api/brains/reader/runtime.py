@@ -5,7 +5,7 @@ import json
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -14,7 +14,7 @@ from sqlalchemy.orm import selectinload
 
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.brains.reader import gateway
-from empireo_api.brains.reader.router import SearchIn, search
+from empireo_api.brains.reader.router import ExplainResult, SearchIn, SearchResult, explain, search
 from empireo_api.db import Brain, Project
 from empireo_api.db.models import RuntimeJob
 from empireo_api.projects.service import require_brain
@@ -41,9 +41,14 @@ class Draft(Target):
     media_type: Literal["text/plain", "application/pdf", "text/markdown"]
 
 
-@router.post("/search")
-async def query(body: Search, request: Request, user: CurrentUser, session: DbSession):
-    return await search(request, body.owner, body.project, body.brain, body, user, session, body.tag)
+@router.post("/search", response_model=SearchResult)
+async def query(body: Search, request: Request, response: Response, user: CurrentUser, session: DbSession):
+    return await search(request, response, body.owner, body.project, body.brain, body, user, session, body.tag)
+
+
+@router.post("/explain", response_model=ExplainResult)
+async def query_plan(body: Search, request: Request, response: Response, user: CurrentUser, session: DbSession):
+    return await explain(request, response, body.owner, body.project, body.brain, body, user, session, body.tag)
 
 
 @router.post("/ingestions", status_code=202)

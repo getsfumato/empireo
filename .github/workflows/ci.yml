@@ -13,6 +13,19 @@ jobs:
     permissions:
       contents: read
     services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: empireo
+          POSTGRES_PASSWORD: empireo
+          POSTGRES_DB: empireo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U empireo -d empireo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
       registry:
         image: registry:3
         ports:
@@ -38,13 +51,17 @@ jobs:
           docker run -d --name query --network host --entrypoint python \
             -v "$RUNNER_TEMP/key:/key:ro" -v "$RUNNER_TEMP/crt:/crt:ro" \
             -e VITRUVIO_SERVER_AUTH_TOKEN -e VITRUVIO_SERVER_INSECURE=1 \
-            -e VITRUVIO_SERVER_ALLOWED_REGISTRIES=localhost:15987 query-contract \
+            -e VITRUVIO_SERVER_ALLOWED_REGISTRIES=localhost:15987,localhost:15988 query-contract \
             -m uvicorn vitruvio.server.query:app --host 127.0.0.1 --port 18443 \
             --ssl-keyfile /key --ssl-certfile /crt
           trap 'docker rm -f query' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 2 --fail --cacert "$RUNNER_TEMP/crt" \
             https://localhost:18443/health/live
           .venv/bin/python infra/scripts/check_runtime.py "$RUNNER_TEMP/crt"
+          export CONTRACT_REGISTRY="$RUNNER_TEMP/registry" CONTRACT_CA="$RUNNER_TEMP/crt"
+          docker cp "${{ job.services.registry.id }}:/bin/registry" "$CONTRACT_REGISTRY"
+          export EMPIREO_TEST_DATABASE_URL=postgresql+asyncpg://empireo:empireo@localhost:5432/empireo_test
+          PYTHONPATH=infra/scripts .venv/bin/python -m pytest apps/api/tests/test_hosted_contract.py -q
 
   web:
     runs-on: ubuntu-latest

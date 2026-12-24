@@ -82,3 +82,12 @@ Roll out behind separate structural and execution checks. Compare responses on p
 switching. Preserve existing routes and response shapes. If parity fails, keep the existing release
 while fixing the adapter. Once migrated, disable failing knowledge operations independently.
 See the [audit and migration gates](../docs/runtime-independence.md).
+
+## Milestone 2.1 decision
+
+Both read mappings above share the same authorization and manifest checks
+with their reader routes. Close the database session before delegation and
+resolve the original route again before returning or accounting for a read.
+The query service selects an operator-approved embedding profile from the
+verified snapshot. [Hosted reads](../docs/runtime-contract.md) specifies
+the response, configuration and usage contract. Draft dispatch stays disabled.

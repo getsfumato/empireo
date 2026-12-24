@@ -7,6 +7,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
+from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
@@ -26,6 +27,7 @@ from empireo_api.brains.reader.cache import (
 from empireo_api.brains.reader.media import normalize_media_type, stream_content
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
 from empireo_api.projects.service import require_brain
+from empireo_api.usage import record
 
 router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["reader"])
 
@@ -235,9 +237,30 @@ class SearchIn(BaseModel):
     limit: int = Field(default=10, ge=1, le=50)
 
 
-@router.post("/search")
+class Embedding(BaseModel):
+    declared: list[str]
+    effective: list[str]
+    semantic: bool
+
+
+class SearchResult(BaseModel):
+    embedding: Embedding
+    manifest_digest: str
+    model_config = {"extra": "allow"}
+    matches: list[Any]
+    warnings: list[str] = Field(default_factory=list)
+
+
+class ExplainResult(BaseModel):
+    warnings: list[str]
+    explanation: dict[str, Any]
+    manifest_digest: str
+
+
+@router.post("/search", response_model=SearchResult)
 async def search(
     request: Request,
+    response: Response,
     owner: str,
     project: str,
     brain: str,
@@ -245,12 +268,35 @@ async def search(
     user: OptionalUser,
     session: DbSession,
     tag: str | None = None,
-) -> dict[str, Any]:
-    from empireo_api.brains.reader.gateway import changed, ranked_search
+):
+    """Rank evidence on the authorized tag. Warnings indicate degraded ranking."""
+    return await _query(request, response, owner, project, brain, body, user, session, tag, "search")
 
+
+@router.post("/explain", response_model=ExplainResult)
+async def explain(
+    request: Request,
+    response: Response,
+    owner: str,
+    project: str,
+    brain: str,
+    body: SearchIn,
+    user: OptionalUser,
+    session: DbSession,
+    tag: str | None = None,
+):
+    """Explain the selected query plan without running a ranked search."""
+    return await _query(request, response, owner, project, brain, body, user, session, tag, "explain")
+
+
+async def _query(request, response, owner, project, brain, body, user, session, tag, operation):
+    from empireo_api.auth.deps import optional_api_user
+    from empireo_api.brains.reader import gateway
+
+    delegate = gateway.ranked_search if operation == "search" else gateway.explain
     _, resource, head, _ = await locate(session, owner, project, brain, user, tag)
     await session.close()
-    evidence = await ranked_search(
+    evidence = await delegate(
         resource,
         head,
         getattr(request.app.state, "token_signing_key", None),
@@ -261,10 +307,25 @@ async def search(
     )
     # The request may have spent seconds outside the transaction. Resolve the
     # original route again, including the default tag if the caller omitted it.
-    _, current, selected, _ = await locate(session, owner, project, brain, user, tag)
+    if user is not None:
+        refreshed = await optional_api_user(request, session)
+        if refreshed is None or refreshed.id != user.id:
+            raise HTTPException(401, "invalid credentials")
+        user = refreshed
+    project_row, current, selected, _ = await locate(session, owner, project, brain, user, tag)
     # relinked while the search ran: the brain at this address changed, it did not go away
     if current.id != resource.id or current.repository != resource.repository:
-        raise changed()
+        raise gateway.changed()
     if selected.tag != head.tag or selected.manifest_digest != head.manifest_digest:
-        raise changed()
+        raise gateway.changed()
+    await record(
+        session,
+        project_row.owner_user_id,
+        f"query.{operation}",
+        1,
+        str(uuid4()),
+        {"brain_id": str(current.id), "billable": False, "unit": "request"},
+    )
+    await session.commit()
+    response.headers["Cache-Control"] = "private, no-store"
     return evidence

@@ -60,4 +60,4 @@ Ranked search is disabled unless a digest-aware HTTPS endpoint and service token
 packages or source tree. With the runtime stopped, authenticate, publish and pull via OCI, inspect a
 private signed brain, browse its catalog and history, follow evidence, download a byte range, preview
 a proposal and revoke access. Only ranked queries and ingestion become unavailable. Repeat with the
-runtime enabled and compare structural responses. This gate remains open after the design milestone.
+runtime enabled and compare structural responses. The runtime-contract job compares both modes on a private signed brain using the real SDK planner. It excludes only the installation update timestamp from the overview. The separate private-publishing job covers the standalone stack.
