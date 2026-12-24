@@ -26,6 +26,54 @@ def check_endpoint(url: str) -> None:
         raise unavailable()
 
 
+# Only expose known public codes. Messages and hints may contain registry details.
+_PUBLIC_ERRORS = {
+    400: {"USAGE", "QUERY_FAILED", "MEMORY_TYPE_INVALID", "ACTOR_ID_INVALID", "CATALOG_INVALID", "BRANCH_NAME_INVALID"},
+    403: {"DESTINATION_REFUSED", "POLICY_REFUSED"},
+    409: {
+        "BUSY",
+        "SESSION_BUSY",
+        "BRAIN_STALE",
+        "OCI_TAG_MOVED",
+        "PUSH_RACED",
+        "DIVERGED",
+        "COMMIT_FAILED",
+        "RECONCILE_OPEN",
+        "RECONCILE_BLOCKED",
+        "RECONCILE_FAILED",
+        "RESOLUTION_REFUSED",
+        "ROLLBACK_REFUSED",
+        "BRANCH_EXISTS",
+        "BRANCH_UNMERGED",
+        "BRANCH_REFUSED",
+    },
+    410: {"BLOCK_TOMBSTONED"},
+    422: {"USAGE", "VALIDATION_REJECTED", "AUTHENTICITY_FAILED", "NO_COMMON_ANCESTOR"},
+    502: {"REGISTRY_FAILED"},
+    503: {"INSTALL_INTERRUPTED"},
+}
+
+
+def _failure(response: httpx.Response) -> HTTPException:
+    status = response.status_code
+    if status == 404:
+        return HTTPException(404, {"code": "not_found"})
+    body = response.json()
+    error = body.get("error")
+    if body.get("ok") is not False or not isinstance(error, dict):
+        return invalid_response()
+    code, retryable = error.get("code"), error.get("retryable")
+    if not isinstance(code, str) or not isinstance(retryable, bool):
+        return invalid_response()
+    if status == 409 and code == "MANIFEST_CHANGED":
+        return changed()
+    if code in _PUBLIC_ERRORS.get(status, ()):
+        return HTTPException(status, {"code": code, "retryable": retryable})
+    if status == 503:
+        return HTTPException(503, {"code": "RUNTIME_UNAVAILABLE", "retryable": retryable})
+    return invalid_response()
+
+
 async def _exchange(url: str, payload=None, token=None, *, submission_id=None) -> dict[str, Any]:
     check_endpoint(url)
     headers = {"Authorization": f"Bearer {settings.runtime_token}"}
@@ -39,11 +87,8 @@ async def _exchange(url: str, payload=None, token=None, *, submission_id=None) -
                 response = await client.get(url, headers=headers)
             else:
                 response = await client.post(url, json=payload, headers=headers)
-        if response.status_code == 409:
-            raise changed()
-        if response.status_code == 404 and payload is None:
-            raise HTTPException(404, {"code": "not_found"})
-        response.raise_for_status()
+        if not response.is_success:
+            raise _failure(response)
         result = response.json()
         if result.get("ok") is not True or not isinstance(result.get("data"), dict):
             raise invalid_response()

@@ -78,3 +78,37 @@ async def test_draft_rejects_moved_input(monkeypatch, state):
         await gateway.draft_status(job)
     assert error.value.status_code == 409
     assert error.value.detail == {"code": "MANIFEST_CHANGED"}
+
+
+@pytest.mark.parametrize(
+    "status,code,retryable,expected",
+    [
+        (409, "MANIFEST_CHANGED", True, (409, {"code": "MANIFEST_CHANGED"})),
+        *(
+            (409, code, True, (409, {"code": code, "retryable": True}))
+            for code in ("BUSY", "PUSH_RACED", "DIVERGED", "COMMIT_FAILED", "OCI_TAG_MOVED")
+        ),
+        (503, "INSTALL_INTERRUPTED", True, (503, {"code": "INSTALL_INTERRUPTED", "retryable": True})),
+        (503, "secret", False, (503, {"code": "RUNTIME_UNAVAILABLE", "retryable": False})),
+        (403, "DESTINATION_REFUSED", False, (403, {"code": "DESTINATION_REFUSED", "retryable": False})),
+        (400, "USAGE", False, (400, {"code": "USAGE", "retryable": False})),
+        (422, "USAGE", False, (422, {"code": "USAGE", "retryable": False})),
+        (409, "secret", True, (502, {"code": "RUNTIME_ERROR"})),
+        (400, "MANIFEST_CHANGED", False, (502, {"code": "RUNTIME_ERROR"})),
+        (409, "BUSY", "secret", (502, {"code": "RUNTIME_ERROR"})),
+        (404, "REFERENCE_NOT_FOUND", False, (404, {"code": "not_found"})),
+    ],
+)
+async def test_runtime_failure(monkeypatch, status, code, retryable, expected):
+    from empireo_api.brains.reader import gateway
+
+    monkeypatch.setattr(settings, "runtime_token", "service")
+
+    async def post(self, url, **kwargs):
+        error = dict(code=code, retryable=retryable, message="secret", hint="secret")
+        return httpx.Response(status, json={"ok": False, "error": error})
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    with pytest.raises(HTTPException) as exc:
+        await gateway._exchange("https://runtime.example/v1/search", {})
+    assert (exc.value.status_code, exc.value.detail) == expected
