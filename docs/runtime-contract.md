@@ -26,7 +26,43 @@ Other status/code pairs, malformed errors, redirects and transport failures
 return 502 RUNTIME_ERROR. Timeouts return 504 RUNTIME_TIMEOUT. Missing
 configuration returns 503 RUNTIME_UNAVAILABLE. These responses carry only a code.
 
-The runtime-contract CI job builds the release commit separately from Empireo.
-Only the disposable Distribution registry uses plain HTTP and anonymous pulls.
-The server requires gateway authentication and delegation. Registry enforcement
-and end-user authorization are tracked in #118. Draft dispatch stays disabled.
+## Hosted reads
+
+Set `EMPIREO_PINNED_SEARCH_URL` and `EMPIREO_PINNED_EXPLAIN_URL` to the
+private HTTPS endpoints ending in `/v1/search` and `/v1/explain`. Set
+`EMPIREO_RUNTIME_TOKEN` to the service bearer through secret storage.
+For a private CA, mount its PEM bundle and set `EMPIREO_RUNTIME_CA_FILE`.
+Leave both URLs empty to disable hosted reads. Leave draft settings disabled.
+
+Authenticated clients POST to `/api/runtime/v1/search` or
+`/api/runtime/v1/explain` using the same JSON request.
+
+```json
+{"owner":"alice","project":"project","brain":"book","tag":"latest","text":"platform","limit":10}
+```
+
+The reader routes under `/api/b/{owner}/{project}/{brain}` take the same
+operations and query parameters with the target in the path and optional
+`?tag=`. See the generated OpenAPI SearchResult and ExplainResult schemas.
+Both responses identify the authorized manifest. Search returns ranked
+matches and declared and effective embedding tags. Explain returns the
+planner's chosen plan, alternatives and diagnostics without executing it.
+
+Only the query service selects embedding profiles. Configure
+`VITRUVIO_SERVER_EMBEDDING_PROFILES` for exact model tags and allowlist
+the registry and embedding hosts. An empty embedding config requests
+selection from the verified snapshot. Callers cannot override it.
+`EMBEDDING_MISMATCH` indicates different declared and effective models.
+`SEMANTIC_RANKING_UNAVAILABLE` indicates a nonsemantic result.
+`PLAN_DEGRADED` indicates planner degradations. Avoid assuming that a
+successful search used a semantic encoder.
+
+Successful, reauthorized reads record one nonbillable `query.search` or
+`query.explain` event for the project owner. No query text, credentials
+or results are stored in these events. No billing provider is contacted.
+
+CI builds the query image from the pinned release commit. It uses disposable
+loopback HTTP registries for an anonymous smoke check and an authenticated
+private test. The private test uses signed synthetic identities, a real
+Distribution token verifier and PostgreSQL. It compares the ordered results
+with local Vitruvio and exercises authorization, rotation and tag changes.
