@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.auth.clerk import AuthError, Claims, ClerkProfile, ClerkUsers, ClerkVerifier
+from empireo_api.auth.mcp import PREFIX, verify_read
 from empireo_api.db import User, get_session
 
 SESSION_COOKIE = "__session"
@@ -22,6 +23,9 @@ def bearer_or_cookie(request: Request) -> str | None:
 
 
 async def get_claims(request: Request) -> Claims:
+    presented = bearer_or_cookie(request)
+    if presented and presented.startswith(PREFIX):
+        return verify_read(request, presented)
     verifier: ClerkVerifier | None = getattr(request.app.state, "clerk_verifier", None)
     if verifier is None:
         raise HTTPException(503, {"code": "auth_unconfigured", "message": "Clerk is not configured on this API"})
@@ -49,6 +53,8 @@ async def current_user(
     user = (await session.execute(select(User).where(User.clerk_user_id == claims.sub))).scalar_one_or_none()
     if user is not None:
         return user
+    if (bearer_or_cookie(request) or "").startswith(PREFIX):
+        raise HTTPException(403, "Empireo account required")
     # First sight of this user: the webhook may not have arrived yet. Create the row from the Backend API when
     # a secret key is configured; otherwise from the token alone (onboarding completes the rest).
     user = User(clerk_user_id=claims.sub)

@@ -89,7 +89,9 @@ async def _handles(session, ids: set[uuid.UUID]) -> dict[uuid.UUID, str | None]:
     return {uid: handle for uid, handle in rows}
 
 
-async def brain_out(session, project_row, brain, owner: str, project: str, user, tag: str | None) -> BrainOut:
+async def brain_out(
+    session, project_row, brain, owner: str, project: str, user, tag: str | None, *, include_tags=True
+) -> BrainOut:
     head = head_out(brain, tag)
     snapshot = None
     signatures: list[SignatureOut] = []
@@ -172,10 +174,44 @@ async def brain_out(session, project_row, brain, owner: str, project: str, user,
         snapshot=snapshot,
         signatures=signatures,
         trust_root=keys,
-        tags=[h for h in (head_out(brain, t.tag) for t in brain.heads) if h is not None],
+        tags=[h for h in (head_out(brain, t.tag) for t in brain.heads) if h is not None] if include_tags else [],
         pull_reference=brain.repository,
         install=install,
     )
+
+
+@router.get("/selection")
+async def selection(
+    owner: str,
+    project: str,
+    brain: str,
+    user: CurrentUser,
+    session: DbSession,
+    tag: str | None = None,
+    state_only: bool = False,
+) -> dict[str, Any]:
+    """Read one selected head without expanding unrelated tags or registry details."""
+    project_row, row = await require_brain(session, owner, project, brain, user)
+    head = head_out(row, tag)
+    if tag is not None and head is None:
+        raise HTTPException(404, {"code": "no_head"})
+    if state_only:
+        if head is None:
+            return {"head": None, "install": None}
+        selected = next(h for h in row.heads if h.tag == head.tag)
+        installation = install_out(await get_install(session, head.manifest_digest), selected, row)
+        output = {
+            "head": head.model_dump(include={"tag", "manifest_digest", "snapshot_digest", "authenticity"}),
+            "install": installation.model_dump(include={"state", "integrity", "snapshot_digest", "error"}),
+        }
+    else:
+        metadata = await brain_out(session, project_row, row, owner, project, user, tag, include_tags=False)
+        output = metadata.model_dump(
+            exclude={"tags": True, "pull_reference": True, "brain": {"head", "repository", "credential_id"}}
+        )
+    if output.get("install") and output["install"].get("error"):
+        output["install"]["error"] = {"code": "INSTALL_FAILED"}
+    return output
 
 
 @router.get("", response_model=BrainOut)

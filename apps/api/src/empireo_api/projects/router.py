@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 
@@ -35,6 +35,50 @@ from empireo_api.projects.service import (
 from empireo_api.settings import settings
 
 router = APIRouter(prefix="/projects", tags=["projects"])
+
+
+@router.get("/index")
+async def project_index(
+    user: CurrentUser, session: DbSession, limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0, le=100000)
+) -> list[dict[str, str]]:
+    """Page through project identifiers without loading their brain graphs."""
+    member_ids = select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
+    query = (
+        select(User.handle.label("owner"), Project.slug)
+        .join(Project, Project.owner_user_id == User.id)
+        .where(or_(Project.owner_user_id == user.id, Project.id.in_(member_ids)))
+        .order_by(User.handle, Project.slug)
+        .limit(limit)
+        .offset(offset)
+    )
+    return [dict(row) for row in (await session.execute(query)).mappings()]
+
+
+@router.get("/{owner}/{slug}/brains")
+async def brain_index(
+    owner: str,
+    slug: str,
+    user: CurrentUser,
+    session: DbSession,
+    limit: int = Query(20, ge=1, le=50),
+    offset: int = Query(0, ge=0, le=100000),
+) -> list[dict[str, str]]:
+    """Page through visible brain identifiers and default tags."""
+    member_ids = select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
+    query = (
+        select(Brain.slug, Brain.visibility, Brain.default_tag)
+        .join(Project, Project.id == Brain.project_id)
+        .join(User, User.id == Project.owner_user_id)
+        .where(
+            User.handle == owner,
+            Project.slug == slug,
+            or_(Brain.visibility == "public", Project.owner_user_id == user.id, Project.id.in_(member_ids)),
+        )
+        .order_by(Brain.slug)
+        .limit(limit)
+        .offset(offset)
+    )
+    return [dict(row) for row in (await session.execute(query)).mappings()]
 
 
 @router.get("", response_model=list[ProjectOut])
