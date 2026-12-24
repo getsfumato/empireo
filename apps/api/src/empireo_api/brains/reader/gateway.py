@@ -1,5 +1,6 @@
 """Private, opt-in runtime transport. Registry credentials are always pull-only."""
 
+import re
 from typing import Any
 
 import httpx
@@ -131,11 +132,15 @@ async def submit(url, resource, head, key, parameters, *, submission_id=None):
 
 async def ranked_search(resource, head, key, **parameters):
     data = await submit(settings.pinned_search_url, resource, head, key, parameters)
-    if data.get("manifest_digest") != head.manifest_digest:
-        raise changed()
-    if not isinstance(data.get("evidence"), dict):
+    digest = data.get("manifest_digest")
+    if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise invalid_response()
-    return data["evidence"]
+    if digest != head.manifest_digest:
+        raise changed()
+    evidence = data.get("evidence")
+    if not isinstance(evidence, dict) or not isinstance(evidence.get("matches"), list):
+        raise invalid_response()
+    return evidence
 
 
 async def draft_status(job):

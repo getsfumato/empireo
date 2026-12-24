@@ -39,7 +39,7 @@ async def test_pinned_search(monkeypatch, mode):
             json={
                 "ok": True,
                 "data": {
-                    "manifest_digest": "other" if mode == "moved" else head.manifest_digest,
+                    "manifest_digest": "sha256:" + "cd" * 32 if mode == "moved" else head.manifest_digest,
                     "evidence": {"matches": []},
                 },
             },
@@ -118,3 +118,33 @@ async def test_runtime_failure(monkeypatch, status, code, retryable, expected):
     with pytest.raises(HTTPException) as exc:
         await gateway._exchange("https://runtime.example/v1/search", {})
     assert (exc.value.status_code, exc.value.detail) == expected
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {},
+        {"manifest_digest": None},
+        {"manifest_digest": 1},
+        {"manifest_digest": "sha256:abc"},
+        {"manifest_digest": "sha256:" + "z" * 64},
+        {"evidence": {}},
+        {"evidence": {"matches": None}},
+        {"evidence": {"matches": {}}},
+    ],
+)
+async def test_malformed_search_success(monkeypatch, override):
+    from empireo_api.brains.reader import gateway
+
+    head = SimpleNamespace(manifest_digest="sha256:" + "ab" * 32)
+
+    async def submit(*args):
+        if "evidence" in override:
+            return {"manifest_digest": head.manifest_digest, **override}
+        return {"evidence": {"matches": []}, **override}
+
+    monkeypatch.setattr(gateway, "submit", submit)
+    with pytest.raises(HTTPException) as exc:
+        await ranked_search(None, head, None)
+    assert exc.value.status_code == 502
+    assert exc.value.detail == {"code": "RUNTIME_ERROR"}
