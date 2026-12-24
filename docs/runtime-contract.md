@@ -34,7 +34,7 @@ private HTTPS endpoints ending in `/v1/search` and `/v1/explain`. Set
 For a private CA, mount its PEM bundle and set `EMPIREO_RUNTIME_CA_FILE`.
 Leave both URLs empty to disable hosted reads. Leave draft settings disabled.
 
-Authenticated clients POST to `/api/runtime/v1/search` or
+Clients with a Clerk session POST to `/api/runtime/v1/search` or
 `/api/runtime/v1/explain` using the same JSON request.
 
 ```json
@@ -42,7 +42,7 @@ Authenticated clients POST to `/api/runtime/v1/search` or
 ```
 
 The reader routes under `/api/b/{owner}/{project}/{brain}` take the same
-operations and query parameters with the target in the path and optional
+operations and accept a Clerk session or an API-enabled CLI token with the target in the path and optional
 `?tag=`. See the generated OpenAPI SearchResult and ExplainResult schemas.
 Both responses identify the authorized manifest. Search returns ranked
 matches and declared and effective embedding tags. Explain returns the

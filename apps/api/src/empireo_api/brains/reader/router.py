@@ -290,6 +290,7 @@ async def explain(
 
 
 async def _query(request, response, owner, project, brain, body, user, session, tag, operation):
+    from empireo_api.auth.deps import optional_api_user
     from empireo_api.brains.reader import gateway
 
     delegate = gateway.ranked_search if operation == "search" else gateway.explain
@@ -306,6 +307,11 @@ async def _query(request, response, owner, project, brain, body, user, session, 
     )
     # The request may have spent seconds outside the transaction. Resolve the
     # original route again, including the default tag if the caller omitted it.
+    if user is not None:
+        refreshed = await optional_api_user(request, session)
+        if refreshed is None or refreshed.id != user.id:
+            raise HTTPException(401, "invalid credentials")
+        user = refreshed
     project_row, current, selected, _ = await locate(session, owner, project, brain, user, tag)
     # relinked while the search ran: the brain at this address changed, it did not go away
     if current.id != resource.id or current.repository != resource.repository:

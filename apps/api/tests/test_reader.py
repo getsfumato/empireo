@@ -643,7 +643,7 @@ async def test_runtime_drafts(client, installed, auth, monkeypatch, session_fact
     assert len(calls) == 2
 
 
-@pytest.mark.parametrize("change,expected", [("revoke", 404), ("move", 409), ("relink", 409)])
+@pytest.mark.parametrize("change,expected", [("revoke", 404), ("token", 401), ("move", 409), ("relink", 409)])
 @pytest.mark.parametrize("operation", ["search", "explain"])
 async def test_search_rechecks_delayed_results(
     client, installed, auth, session_factory, monkeypatch, change, expected, operation
@@ -664,6 +664,26 @@ async def test_search_rechecks_delayed_results(
         await release.wait()
         return {"matches": ["private evidence"]}
 
+    if change == "token":
+        from empireo_api.db import PersonalAccessToken
+        from empireo_api.tokens.service import mint
+
+        token = mint()
+        async with session_factory() as db:
+            uid = await db.scalar(select(User.id).where(User.handle == "reader1"))
+            db.add(
+                PersonalAccessToken(
+                    user_id=uid,
+                    name="test",
+                    client="cli",
+                    prefix=token.prefix,
+                    token_hash=token.token_hash,
+                    scopes=["api:write"],
+                )
+            )
+            await db.commit()
+        reader = {"Authorization": "Bearer " + token.plain}
+
     method = "ranked_search" if operation == "search" else "explain"
     monkeypatch.setattr(f"empireo_api.brains.reader.gateway.{method}", delayed)
     pending = asyncio.create_task(client.post(base + "/" + operation, headers=reader, json={"text": "example"}))
@@ -671,6 +691,8 @@ async def test_search_rechecks_delayed_results(
         await asyncio.wait_for(started.wait(), timeout=5)
         if change == "revoke":
             assert (await client.delete(members + "/reader1", headers=owner)).is_success
+        elif change == "token":
+            assert (await client.delete("/api/cli/tokens/current", headers=reader)).status_code == 204
         elif change == "relink":
             # the address now names another repository: the brain changed, it did not go away
             async with session_factory() as db:
