@@ -78,6 +78,10 @@ async def test_lifecycle(app, client, auth, signer, tmp_path, monkeypatch, reade
         await client.patch("/api/b/alice/facultad/simulacion", headers=owner, json={"visibility": "private"})
     ).is_success
     assert (await client.post(project, headers=owner, json={"handle": "reader1", "role": "reader"})).is_success
+    await exercise_mcp(app, client, signer, tmp_path, monkeypatch, owner, project, BLOCK, BLOB, False)
+
+
+async def exercise_mcp(app, client, signer, tmp_path, monkeypatch, owner, project, block_id, blob, hosted):
     private = tmp_path / "read.key"
     private.write_bytes(
         keypair(tmp_path, monkeypatch).private_bytes(
@@ -202,7 +206,14 @@ async def test_lifecycle(app, client, auth, signer, tmp_path, monkeypatch, reade
             )
             output, _ = await asyncio.wait_for(process.communicate(), timeout=45)
             assert process.returncode == 0 and b"list_projects" in output and b"get_history" in output
-        agent = await start("lifecycle.py", BLOCK, BLOB, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+        agent = await start(
+            "lifecycle.py",
+            block_id,
+            blob,
+            "hosted" if hosted else "offline",
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+        )
         assert await asyncio.wait_for(agent.stdout.readline(), 30) == b"REVOKE\n"
         assert (await client.delete(project + "/reader1", headers=owner)).is_success
         agent.stdin.write(b"ok\n")

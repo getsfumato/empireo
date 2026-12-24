@@ -136,7 +136,7 @@ async def snapshot(client, owner, repository):
     return output
 
 
-async def test_private_contract(client, auth, registry, session_factory, monkeypatch, tmp_path):
+async def test_private_contract(app, signer, client, auth, registry, session_factory, monkeypatch, tmp_path):
     owner = await onboard(client, auth, "alice")
     reader = await onboard(client, auth, "reader1")
     project = "/api/projects/alice/project"
@@ -228,7 +228,16 @@ print(json.dumps([m["block_id"] for m in service.search(text="platform")["matche
     for value in (before, after):
         value[1]["install"].pop("updated_at", None)
     assert before == after
-    assert (await client.delete(project + "/members/reader1", headers=owner)).is_success
+    hosted = bool(os.getenv("MCP_TEST_PYTHON"))
+    if hosted:
+        from tests.test_mcp import exercise_mcp
+
+        row = before[0][0]
+        await exercise_mcp(
+            app, client, signer, tmp_path, monkeypatch, owner, project + "/members", row["block_id"], row["blob"], True
+        )
+    else:
+        assert (await client.delete(project + "/members/reader1", headers=owner)).is_success
     assert (await query(reader)).status_code == 404
     await offered.push(publisher, ref, "latest")
     for operation in ("search", "explain"):
@@ -236,5 +245,7 @@ print(json.dumps([m["block_id"] for m in service.search(text="platform")["matche
         assert moved.status_code == 409 and moved.json()["detail"]["code"] == "MANIFEST_CHANGED"
     async with session_factory() as db:
         events = (await db.scalars(select(UsageEvent))).all()
-        assert sorted(event.name for event in events) == ["query.explain"] * 2 + ["query.search"] * 3
+        assert sorted(event.name for event in events) == ["query.explain"] * (2 + hosted) + ["query.search"] * (
+            3 + hosted
+        )
         assert all(event.details["billable"] is False for event in events)

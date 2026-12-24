@@ -61,6 +61,8 @@ jobs:
           export CONTRACT_REGISTRY="$RUNNER_TEMP/registry" CONTRACT_CA="$RUNNER_TEMP/crt"
           docker cp "${{ job.services.registry.id }}:/bin/registry" "$CONTRACT_REGISTRY"
           export EMPIREO_TEST_DATABASE_URL=postgresql+asyncpg://empireo:empireo@localhost:5432/empireo_test
+          uv sync --project apps/mcp --locked --python 3.11
+          export MCP_TEST_PYTHON="$PWD/apps/mcp/.venv/bin/python"
           PYTHONPATH=infra/scripts .venv/bin/python -m pytest apps/api/tests/test_hosted_contract.py -q
 
   web:

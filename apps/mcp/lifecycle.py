@@ -80,8 +80,9 @@ async def run():
             assert (await session.initialize()).protocolVersion == "2025-11-25"
             tools = (await session.list_tools()).tools
             assert {t.name for t in tools} == TOOLS and all(t.annotations.readOnlyHint for t in tools)
-            owner = {"owner": "alice", "project": "facultad"}
-            brain = {**owner, "brain": "simulacion", "tag": "latest"}
+            hosted = sys.argv[3] == "hosted"
+            owner = {"owner": "alice", "project": "project" if hosted else "facultad"}
+            brain = {**owner, "brain": "book" if hosted else "simulacion", "tag": "latest"}
             block = {**brain, "block_id": sys.argv[1]}
             calls = {
                 "list_projects": {},
@@ -91,25 +92,29 @@ async def run():
                 "get_block": block,
                 "get_relations": block,
                 "resolve": block,
-                "list_blocks": {**brain, "memory_type": "semantic"},
+                "list_blocks": {**brain, "memory_type": "canonical" if hosted else "semantic"},
                 "get_history": brain,
                 "get_content": {**brain, "digest": sys.argv[2], "size": 4},
-                "search": {**brain, "text": "fixture"},
-                "explain": {**brain, "text": "fixture"},
+                "search": {**brain, "text": "platform"},
+                "explain": {**brain, "text": "platform"},
             }
             for name, args in calls.items():
                 result = await session.call_tool(name, args)
-                if name in ("search", "explain"):
+                if not hosted and name in ("search", "explain"):
                     assert result.isError and "503" in result.content[0].text
                 else:
                     assert not result.isError, (name, result.content)
                     assert "credential_id" not in str(result.content)
-                    if name == "resolve":
+                    if name == "search":
+                        assert "block_id" in str(result.content)
+                    if name == "explain":
+                        assert "operators" in str(result.content)
+                    if name == "resolve" and not hosted:
                         assert "original-repo" in str(result.content) and "original-error" in str(result.content)
                     if name == "list_projects":
-                        assert "facultad" in str(result.content)
+                        assert owner["project"] in str(result.content)
                     if name == "list_brains":
-                        assert "simulacion" in str(result.content)
+                        assert brain["brain"] in str(result.content)
             for op in ("get_state", "get_brain"):
                 missing = await session.call_tool(op, {**brain, "tag": "missing"})
                 assert missing.isError and "404" in missing.content[0].text
