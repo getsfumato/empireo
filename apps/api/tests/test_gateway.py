@@ -155,3 +155,25 @@ async def test_malformed_search_success(monkeypatch, override):
         await ranked_search(None, head, None)
     assert exc.value.status_code == 502
     assert exc.value.detail == {"code": "RUNTIME_ERROR"}
+
+
+@pytest.mark.parametrize(
+    "plan",
+    [
+        {"chosen": {}, "degradations": []},
+        {"chosen": {"operators": [1]}, "degradations": []},
+        {"chosen": {"operators": [{"op": "Resolve"}]}, "degradations": [None]},
+    ],
+)
+async def test_malformed_explanation(monkeypatch, plan):
+    from empireo_api.brains.reader import gateway
+
+    head = SimpleNamespace(manifest_digest="sha256:" + "ab" * 32)
+
+    async def submit(*args):
+        return {"manifest_digest": head.manifest_digest, "explanation": plan}
+
+    monkeypatch.setattr(gateway, "submit", submit)
+    with pytest.raises(HTTPException) as exc:
+        await gateway.explain(None, head, None)
+    assert exc.value.status_code == 502

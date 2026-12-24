@@ -173,6 +173,18 @@ async def explain(resource, head, key, **parameters):
     plan = data.get("explanation")
     if not isinstance(plan, dict) or not isinstance(plan.get("chosen"), dict):
         raise invalid_response()
+    operators = plan["chosen"].get("operators")
+    degradations = plan.get("degradations")
+    if (
+        not isinstance(operators, list)
+        or not operators
+        or not all(isinstance(op, dict) and isinstance(op.get("op"), str) for op in operators)
+    ):
+        raise invalid_response()
+    if not isinstance(degradations, list) or not all(
+        isinstance(item, dict) and isinstance(item.get("kind"), str) for item in degradations
+    ):
+        raise invalid_response()
     warnings = ["PLAN_DEGRADED"] if plan.get("degradations") else []
     return {"explanation": plan, "manifest_digest": head.manifest_digest, "warnings": warnings}
 
