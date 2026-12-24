@@ -96,6 +96,10 @@ async def test_draft_rejects_moved_input(monkeypatch, state):
         (409, "secret", True, (502, {"code": "RUNTIME_ERROR"})),
         (400, "MANIFEST_CHANGED", False, (502, {"code": "RUNTIME_ERROR"})),
         (409, "BUSY", "secret", (502, {"code": "RUNTIME_ERROR"})),
+        (400, "CONFIG_INVALID", False, (400, {"code": "CONFIG_INVALID", "retryable": False})),
+        (404, "BUSY", True, (502, {"code": "RUNTIME_ERROR"})),
+        (404, None, False, (502, {"code": "RUNTIME_ERROR"})),
+        (404, "NOT_FOUND", False, (404, {"code": "not_found"})),
         (404, "REFERENCE_NOT_FOUND", False, (404, {"code": "not_found"})),
     ],
 )
@@ -105,6 +109,8 @@ async def test_runtime_failure(monkeypatch, status, code, retryable, expected):
     monkeypatch.setattr(settings, "runtime_token", "service")
 
     async def post(self, url, **kwargs):
+        if code is None:
+            return httpx.Response(status, json={"detail": "Not Found"})
         error = dict(code=code, retryable=retryable, message="secret", hint="secret")
         return httpx.Response(status, json={"ok": False, "error": error})
 

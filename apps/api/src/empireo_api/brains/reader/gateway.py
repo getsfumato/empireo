@@ -28,7 +28,15 @@ def check_endpoint(url: str) -> None:
 
 # Only expose known public codes. Messages and hints may contain registry details.
 _PUBLIC_ERRORS = {
-    400: {"USAGE", "QUERY_FAILED", "MEMORY_TYPE_INVALID", "ACTOR_ID_INVALID", "CATALOG_INVALID", "BRANCH_NAME_INVALID"},
+    400: {
+        "CONFIG_INVALID",
+        "USAGE",
+        "QUERY_FAILED",
+        "MEMORY_TYPE_INVALID",
+        "ACTOR_ID_INVALID",
+        "CATALOG_INVALID",
+        "BRANCH_NAME_INVALID",
+    },
     403: {"DESTINATION_REFUSED", "POLICY_REFUSED"},
     409: {
         "BUSY",
@@ -56,8 +64,6 @@ _PUBLIC_ERRORS = {
 
 def _failure(response: httpx.Response) -> HTTPException:
     status = response.status_code
-    if status == 404:
-        return HTTPException(404, {"code": "not_found"})
     body = response.json()
     error = body.get("error")
     if body.get("ok") is not False or not isinstance(error, dict):
@@ -65,6 +71,14 @@ def _failure(response: httpx.Response) -> HTTPException:
     code, retryable = error.get("code"), error.get("retryable")
     if not isinstance(code, str) or not isinstance(retryable, bool):
         return invalid_response()
+    if status == 404 and code in {
+        "NOT_FOUND",
+        "REFERENCE_NOT_FOUND",
+        "BLOCK_NOT_FOUND",
+        "BRANCH_NOT_FOUND",
+        "BRAIN_NOT_FOUND",
+    }:
+        return HTTPException(404, {"code": "not_found"})
     if status == 409 and code == "MANIFEST_CHANGED":
         return changed()
     if code in _PUBLIC_ERRORS.get(status, ()):
