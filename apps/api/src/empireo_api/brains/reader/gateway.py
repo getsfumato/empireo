@@ -1,5 +1,6 @@
 """Private, opt-in runtime transport. Registry credentials are always pull-only."""
 
+import re
 from typing import Any
 
 import httpx
@@ -26,6 +27,68 @@ def check_endpoint(url: str) -> None:
         raise unavailable()
 
 
+# Only expose known public codes. Messages and hints may contain registry details.
+_PUBLIC_ERRORS = {
+    400: {
+        "CONFIG_INVALID",
+        "USAGE",
+        "QUERY_FAILED",
+        "MEMORY_TYPE_INVALID",
+        "ACTOR_ID_INVALID",
+        "CATALOG_INVALID",
+        "BRANCH_NAME_INVALID",
+    },
+    403: {"DESTINATION_REFUSED", "POLICY_REFUSED"},
+    409: {
+        "BUSY",
+        "SESSION_BUSY",
+        "BRAIN_STALE",
+        "OCI_TAG_MOVED",
+        "PUSH_RACED",
+        "DIVERGED",
+        "COMMIT_FAILED",
+        "RECONCILE_OPEN",
+        "RECONCILE_BLOCKED",
+        "RECONCILE_FAILED",
+        "RESOLUTION_REFUSED",
+        "ROLLBACK_REFUSED",
+        "BRANCH_EXISTS",
+        "BRANCH_UNMERGED",
+        "BRANCH_REFUSED",
+    },
+    410: {"BLOCK_TOMBSTONED"},
+    422: {"USAGE", "VALIDATION_REJECTED", "AUTHENTICITY_FAILED", "NO_COMMON_ANCESTOR"},
+    502: {"REGISTRY_FAILED"},
+    503: {"INSTALL_INTERRUPTED"},
+}
+
+
+def _failure(response: httpx.Response) -> HTTPException:
+    status = response.status_code
+    body = response.json()
+    error = body.get("error")
+    if body.get("ok") is not False or not isinstance(error, dict):
+        return invalid_response()
+    code, retryable = error.get("code"), error.get("retryable")
+    if not isinstance(code, str) or not isinstance(retryable, bool):
+        return invalid_response()
+    if status == 404 and code in {
+        "NOT_FOUND",
+        "REFERENCE_NOT_FOUND",
+        "BLOCK_NOT_FOUND",
+        "BRANCH_NOT_FOUND",
+        "BRAIN_NOT_FOUND",
+    }:
+        return HTTPException(404, {"code": "not_found"})
+    if status == 409 and code == "MANIFEST_CHANGED":
+        return changed()
+    if code in _PUBLIC_ERRORS.get(status, ()):
+        return HTTPException(status, {"code": code, "retryable": retryable})
+    if status == 503:
+        return HTTPException(503, {"code": "RUNTIME_UNAVAILABLE", "retryable": retryable})
+    return invalid_response()
+
+
 async def _exchange(url: str, payload=None, token=None, *, submission_id=None) -> dict[str, Any]:
     check_endpoint(url)
     headers = {"Authorization": f"Bearer {settings.runtime_token}"}
@@ -39,11 +102,8 @@ async def _exchange(url: str, payload=None, token=None, *, submission_id=None) -
                 response = await client.get(url, headers=headers)
             else:
                 response = await client.post(url, json=payload, headers=headers)
-        if response.status_code == 409:
-            raise changed()
-        if response.status_code == 404 and payload is None:
-            raise HTTPException(404, {"code": "not_found"})
-        response.raise_for_status()
+        if not response.is_success:
+            raise _failure(response)
         result = response.json()
         if result.get("ok") is not True or not isinstance(result.get("data"), dict):
             raise invalid_response()
@@ -72,11 +132,15 @@ async def submit(url, resource, head, key, parameters, *, submission_id=None):
 
 async def ranked_search(resource, head, key, **parameters):
     data = await submit(settings.pinned_search_url, resource, head, key, parameters)
-    if data.get("manifest_digest") != head.manifest_digest:
-        raise changed()
-    if not isinstance(data.get("evidence"), dict):
+    digest = data.get("manifest_digest")
+    if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise invalid_response()
-    return data["evidence"]
+    if digest != head.manifest_digest:
+        raise changed()
+    evidence = data.get("evidence")
+    if not isinstance(evidence, dict) or not isinstance(evidence.get("matches"), list):
+        raise invalid_response()
+    return evidence
 
 
 async def draft_status(job):
