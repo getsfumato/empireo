@@ -38,12 +38,7 @@ class PlainText:
 PLAIN_TEXT = PlainText()
 
 
-def check(root: Path):
-    assert find_spec("vitruvio") is None
-    assert WorkerSettings.functions
-    settings.cache_dir = root / "cache"
-    with TestClient(create_app()) as api:
-        assert api.get("/health/live").is_success
+def signed_brain(root):
     actor = Actor(id="example/ci", kind=ActorKind.AGENT)
 
     private = Ed25519PrivateKey.generate()
@@ -72,6 +67,16 @@ def check(root: Path):
         ),
     )
     brain.sign(signer)
+    return brain, actor, signer
+
+
+def check(root: Path):
+    assert find_spec("vitruvio") is None
+    assert WorkerSettings.functions
+    settings.cache_dir = root / "cache"
+    with TestClient(create_app()) as api:
+        assert api.get("/health/live").is_success
+    brain, _, _ = signed_brain(root)
     registry = OrasRegistryClient(insecure=True)
     ref = f"localhost:15987/ci/platform-{uuid4().hex}"
     asyncio.run(brain.push(registry, ref, "stable"))
