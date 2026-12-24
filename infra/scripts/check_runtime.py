@@ -2,7 +2,6 @@
 
 import asyncio
 import os
-import ssl
 import sys
 from functools import partial
 from pathlib import Path
@@ -40,13 +39,13 @@ if __name__ == "__main__":
     with TemporaryDirectory() as directory:
         ref, manifest = check(Path(directory))
         # Trust only the ephemeral loopback certificate for this process.
-        context = ssl.create_default_context(cafile=sys.argv[1])
+        settings.runtime_ca_file = Path(sys.argv[1])
         statuses = []
 
         async def record(response):
             statuses.append(response.status_code)
 
-        client = partial(httpx.AsyncClient, verify=context, event_hooks={"response": [record]})
+        client = partial(httpx.AsyncClient, event_hooks={"response": [record]})
         with patch.object(httpx, "AsyncClient", client):
             asyncio.run(search(ref, manifest))
         assert statuses == [200, 409], statuses

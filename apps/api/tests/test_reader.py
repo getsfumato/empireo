@@ -520,7 +520,11 @@ async def test_media_search_is_opt_in(client, installed, monkeypatch):
     row = {"memory_type": "semantic", "block_id": BLOCK, "sources": [{"block_id": BLOB, "locator": "page=4"}]}
 
     async def gateway(resource, head, key, **params):
-        return {"matches": [{**row, "media": [{"fragment": "#page=4"}]} if "media" in params["include"] else row]}
+        return {
+            "manifest_digest": head.manifest_digest,
+            "embedding": {"declared": [], "effective": [], "semantic": False},
+            "matches": [{**row, "media": [{"fragment": "#page=4"}]} if "media" in params["include"] else row],
+        }
 
     monkeypatch.setattr("empireo_api.brains.reader.gateway.ranked_search", gateway)
     original = await client.post(path, json={"text": "example"})
@@ -640,7 +644,10 @@ async def test_runtime_drafts(client, installed, auth, monkeypatch, session_fact
 
 
 @pytest.mark.parametrize("change,expected", [("revoke", 404), ("move", 409), ("relink", 409)])
-async def test_search_rechecks_delayed_results(client, installed, auth, session_factory, monkeypatch, change, expected):
+@pytest.mark.parametrize("operation", ["search", "explain"])
+async def test_search_rechecks_delayed_results(
+    client, installed, auth, session_factory, monkeypatch, change, expected, operation
+):
     import asyncio
 
     _, owner = installed
@@ -657,8 +664,9 @@ async def test_search_rechecks_delayed_results(client, installed, auth, session_
         await release.wait()
         return {"matches": ["private evidence"]}
 
-    monkeypatch.setattr("empireo_api.brains.reader.gateway.ranked_search", delayed)
-    pending = asyncio.create_task(client.post(base + "/search", headers=reader, json={"text": "example"}))
+    method = "ranked_search" if operation == "search" else "explain"
+    monkeypatch.setattr(f"empireo_api.brains.reader.gateway.{method}", delayed)
+    pending = asyncio.create_task(client.post(base + "/" + operation, headers=reader, json={"text": "example"}))
     try:
         await asyncio.wait_for(started.wait(), timeout=5)
         if change == "revoke":

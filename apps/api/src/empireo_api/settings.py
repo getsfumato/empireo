@@ -79,6 +79,8 @@ class Settings(BaseSettings):
 
     # Hosted registry
     pinned_search_url: str = ""
+    pinned_explain_url: str = ""
+    runtime_ca_file: Path | None = None
     pinned_draft_url: str = ""
     draft_idempotency_enabled: bool = False
     draft_source_bucket: str = ""

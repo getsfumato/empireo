@@ -1,6 +1,7 @@
 """Private, opt-in runtime transport. Registry credentials are always pull-only."""
 
 import re
+import ssl
 from typing import Any
 
 import httpx
@@ -97,7 +98,8 @@ async def _exchange(url: str, payload=None, token=None, *, submission_id=None) -
     if token:
         headers["X-Registry-Authorization"] = f"Bearer {token}"
     try:
-        async with httpx.AsyncClient(timeout=15, follow_redirects=False, trust_env=False) as client:
+        tls = ssl.create_default_context(cafile=settings.runtime_ca_file) if settings.runtime_ca_file else True
+        async with httpx.AsyncClient(verify=tls, timeout=15, follow_redirects=False, trust_env=False) as client:
             if payload is None:
                 response = await client.get(url, headers=headers)
             else:
@@ -110,7 +112,7 @@ async def _exchange(url: str, payload=None, token=None, *, submission_id=None) -
         return result["data"]
     except httpx.TimeoutException:
         raise HTTPException(504, {"code": "RUNTIME_TIMEOUT"}) from None
-    except (httpx.HTTPError, ValueError, AttributeError, TypeError):
+    except (OSError, httpx.HTTPError, ValueError, AttributeError, TypeError):
         raise invalid_response() from None
 
 
@@ -130,17 +132,49 @@ async def submit(url, resource, head, key, parameters, *, submission_id=None):
     return await _exchange(url, {**parameters, "brain": target}, token, submission_id=submission_id)
 
 
-async def ranked_search(resource, head, key, **parameters):
-    data = await submit(settings.pinned_search_url, resource, head, key, parameters)
+async def _query(url, resource, head, key, parameters):
+    # The server selects an operator-approved profile from the verified snapshot.
+    data = await submit(url, resource, head, key, {**parameters, "config": {"embedding": {}}})
     digest = data.get("manifest_digest")
     if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise invalid_response()
     if digest != head.manifest_digest:
         raise changed()
+    return data
+
+
+async def ranked_search(resource, head, key, **parameters):
+    data = await _query(settings.pinned_search_url, resource, head, key, parameters)
     evidence = data.get("evidence")
     if not isinstance(evidence, dict) or not isinstance(evidence.get("matches"), list):
         raise invalid_response()
-    return evidence
+    model = data.get("embedding")
+    if not isinstance(model, dict) or not isinstance(model.get("semantic"), bool):
+        raise invalid_response()
+    for field in ("declared", "effective"):
+        if not isinstance(model.get(field), list) or not all(isinstance(v, str) for v in model[field]):
+            raise invalid_response()
+    # Do not expose arbitrary upstream warning strings or endpoint configuration.
+    warnings = []
+    if model["declared"] and set(model["declared"]) != set(model["effective"]):
+        warnings.append("EMBEDDING_MISMATCH")
+    if not model["semantic"]:
+        warnings.append("SEMANTIC_RANKING_UNAVAILABLE")
+    return {
+        **evidence,
+        "warnings": warnings,
+        "manifest_digest": head.manifest_digest,
+        "embedding": {field: model[field] for field in ("declared", "effective", "semantic")},
+    }
+
+
+async def explain(resource, head, key, **parameters):
+    data = await _query(settings.pinned_explain_url, resource, head, key, parameters)
+    plan = data.get("explanation")
+    if not isinstance(plan, dict) or not isinstance(plan.get("chosen"), dict):
+        raise invalid_response()
+    warnings = ["PLAN_DEGRADED"] if plan.get("degradations") else []
+    return {"explanation": plan, "manifest_digest": head.manifest_digest, "warnings": warnings}
 
 
 async def draft_status(job):
