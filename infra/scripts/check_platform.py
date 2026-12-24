@@ -10,6 +10,7 @@ from boltzmann.authenticity import Scope, SshPublicKey, TrustedKey, TrustRoot, r
 from boltzmann.blocks.provenance import Actor, ActorKind
 from boltzmann.brain import Brain
 from boltzmann.distribution.oras_client import OrasRegistryClient
+from boltzmann.ingest.pipelines import register_pipeline
 from boltzmann.ingest.register import RegistrationRequest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -47,7 +48,25 @@ def check(root: Path):
         keys=(TrustedKey(key=signer.public_key, scopes=(Scope.INGEST, Scope.COMMIT, Scope.GOVERN), since=1),),
     )
     brain = Brain.init(root / "source", actor=actor, trust_root=trust, signers=[signer])
-    brain.register(b"platform test", RegistrationRequest(actor=actor, media_type="text/plain"))
+
+    class PlainText:
+        name = "contract-text"
+        version = "1"
+        output_media_type = "text/plain"
+
+        def accepts(self, media_type):
+            return media_type == "text/markdown"
+
+        def normalize(self, data):
+            return data.removeprefix(b"# ")
+
+    register_pipeline(PlainText())
+    brain.register(
+        b"# Platform\nContract example.\n",
+        RegistrationRequest(
+            actor=actor, media_type="text/markdown", origin="test:platform", normalize_with="contract-text"
+        ),
+    )
     brain.sign(signer)
     registry = OrasRegistryClient(insecure=True)
     ref = f"localhost:15987/ci/platform-{uuid4().hex}"
@@ -62,6 +81,7 @@ def check(root: Path):
     assert result.authenticity["state"] == "authorized"
     reader = open_service(install_root(ref, digest))
     assert reader.has_content(reader.blocks("canonical")["rows"][0]["blob"])
+    return ref, digest
 
 
 if __name__ == "__main__":

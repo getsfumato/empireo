@@ -7,6 +7,45 @@ on:
   workflow_dispatch:
 
 jobs:
+  runtime-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    services:
+      registry:
+        image: registry:3
+        ports:
+          - 15987:5000
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.11"
+      - run: uv sync --locked --all-packages --all-groups
+      - name: Build isolated query image from Vitruvio v0.37.4
+        run: |
+          docker build -t query-contract \
+            'https://github.com/getsfumato/vitruvio.git#a9b19db34dc14b2d1a5374e5f52c468c9d0ead0f' \
+            -f apps/server/Dockerfile
+      - name: Verify pinned search over HTTPS
+        run: |
+          export VITRUVIO_SERVER_AUTH_TOKEN=$(openssl rand -hex 32)
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -addext subjectAltName=DNS:localhost -keyout "$RUNNER_TEMP/key" -out "$RUNNER_TEMP/crt"
+          docker run -d --name query --network host --entrypoint python \
+            -v "$RUNNER_TEMP/key:/key:ro" -v "$RUNNER_TEMP/crt:/crt:ro" \
+            -e VITRUVIO_SERVER_AUTH_TOKEN -e VITRUVIO_SERVER_INSECURE=1 \
+            -e VITRUVIO_SERVER_ALLOWED_REGISTRIES=localhost:15987 query-contract \
+            -m uvicorn vitruvio.server.query:app --host 127.0.0.1 --port 18443 \
+            --ssl-keyfile /key --ssl-certfile /crt
+          trap 'docker rm -f query' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 2 --fail --cacert "$RUNNER_TEMP/crt" \
+            https://localhost:18443/health/live
+          .venv/bin/python infra/scripts/check_runtime.py "$RUNNER_TEMP/crt"
+
   web:
     runs-on: ubuntu-latest
     steps:
