@@ -124,6 +124,17 @@ jobs:
         run: uv run ruff check apps/api
       - name: Pytest
         run: uv run pytest apps/api
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "22"
+      - name: Read-only MCP lifecycle with Inspector and the official client
+        run: |
+          uv sync --project apps/mcp --locked --python 3.11
+          .venv/bin/ruff check apps/mcp/*.py
+          npm install --prefix "$RUNNER_TEMP/inspector" --ignore-scripts @modelcontextprotocol/inspector@0.22.0
+          export MCP_INSPECTOR="$RUNNER_TEMP/inspector/node_modules/.bin/mcp-inspector"
+          export MCP_TEST_PYTHON="$PWD/apps/mcp/.venv/bin/python"
+          .venv/bin/python -m pytest apps/api/tests/test_mcp.py -q
       - name: Verify strict registry expiry over three minutes
         if: github.event_name == 'workflow_dispatch'
         env:

@@ -78,6 +78,7 @@ class Settings(BaseSettings):
     credential_key: str | None = None
 
     # Hosted registry
+    mcp_public_key_file: Path | None = None
     pinned_search_url: str = ""
     pinned_explain_url: str = ""
     runtime_ca_file: Path | None = None
