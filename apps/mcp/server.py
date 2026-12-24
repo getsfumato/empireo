@@ -178,23 +178,14 @@ def create_server():
         return await api.call(f"projects/{owner}/{project}/brains", limit=limit, offset=offset)
 
     @read
-    async def get_brain(owner: Slug, project: Slug, brain: Slug, tag: Tag | None = None):
-        """Read metadata, tags, signatures and snapshot information."""
-        data = await api.call(f"b/{owner}/{project}/{brain}", tag)
-        if tag is not None and (data.get("head") or {}).get("tag") != tag:
-            raise ValueError("Empireo HTTP 404")
-        data.pop("pull_reference", None)
-        for field in ("credential_id", "repository"):
-            data["brain"].pop(field, None)
-        if data.get("install") and data["install"].get("error"):
-            data["install"]["error"] = {"code": "INSTALL_FAILED"}
-        return data
+    async def get_brain(owner: Slug, project: Slug, brain: Slug, tag: Tag = None):
+        """Read metadata, signatures and snapshot information for the selected tag."""
+        return await api.call(f"b/{owner}/{project}/{brain}/selection", tag)
 
     @read
-    async def get_state(owner: Slug, project: Slug, brain: Slug, tag: Tag | None = None):
+    async def get_state(owner: Slug, project: Slug, brain: Slug, tag: Tag = None):
         """Read the selected head and installation integrity and authenticity separately."""
-        data = await get_brain(owner, project, brain, tag)
-        return {"head": data["head"], "install": data["install"]}
+        return await api.call(f"b/{owner}/{project}/{brain}/selection", tag, state_only=True)
 
     @read
     async def list_blocks(
@@ -202,7 +193,7 @@ def create_server():
         project: Slug,
         brain: Slug,
         memory_type: Module,
-        tag: Tag | None = None,
+        tag: Tag = None,
         limit: Limit = 20,
         offset: Offset = 0,
     ):
@@ -212,17 +203,17 @@ def create_server():
         )
 
     @read
-    async def get_block(owner: Slug, project: Slug, brain: Slug, block_id: Digest, tag: Tag | None = None):
+    async def get_block(owner: Slug, project: Slug, brain: Slug, block_id: Digest, tag: Tag = None):
         """Read one block with its related blocks."""
         return await api.call(f"b/{owner}/{project}/{brain}/blocks/{block_id}", tag)
 
     @read
-    async def get_relations(owner: Slug, project: Slug, brain: Slug, block_id: Digest, tag: Tag | None = None):
+    async def get_relations(owner: Slug, project: Slug, brain: Slug, block_id: Digest, tag: Tag = None):
         """Return the related blocks for a block, including provenance links."""
         return (await get_block(owner, project, brain, block_id, tag))["related"]
 
     @read
-    async def resolve(owner: Slug, project: Slug, brain: Slug, block_id: Digest, tag: Tag | None = None):
+    async def resolve(owner: Slug, project: Slug, brain: Slug, block_id: Digest, tag: Tag = None):
         """Resolve a block ID in the selected snapshot."""
         return (await get_block(owner, project, brain, block_id, tag))["block"]
 
@@ -232,7 +223,7 @@ def create_server():
         project: Slug,
         brain: Slug,
         digest: Digest,
-        tag: Tag | None = None,
+        tag: Tag = None,
         offset: Annotated[int, Field(ge=0, le=2**53 - 1)] = 0,
         size: Annotated[int, Field(ge=1, le=32768)] = 8192,
     ):
@@ -241,18 +232,18 @@ def create_server():
 
     @read
     async def get_history(
-        owner: Slug, project: Slug, brain: Slug, tag: Tag | None = None, limit: Limit = 20, offset: Offset = 0
+        owner: Slug, project: Slug, brain: Slug, tag: Tag = None, limit: Limit = 20, offset: Offset = 0
     ):
         """Page through snapshot history with integrity and provenance."""
         return await api.call(f"b/{owner}/{project}/{brain}/history", tag, limit=limit, offset=offset)
 
     @read
-    async def search(owner: Slug, project: Slug, brain: Slug, text: Text, tag: Tag | None = None, limit: Limit = 10):
+    async def search(owner: Slug, project: Slug, brain: Slug, text: Text, tag: Tag = None, limit: Limit = 10):
         """Rank evidence and report model warnings. Requires the optional query service."""
         return await api.call(f"b/{owner}/{project}/{brain}/search", tag, body={"text": text, "limit": limit})
 
     @read
-    async def explain(owner: Slug, project: Slug, brain: Slug, text: Text, tag: Tag | None = None, limit: Limit = 10):
+    async def explain(owner: Slug, project: Slug, brain: Slug, text: Text, tag: Tag = None, limit: Limit = 10):
         """Explain the retrieval plan. Requires the optional query service."""
         return await api.call(f"b/{owner}/{project}/{brain}/explain", tag, body={"text": text, "limit": limit})
 

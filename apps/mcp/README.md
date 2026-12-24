@@ -103,8 +103,8 @@ MCP_TEST_PYTHON="$PWD/apps/mcp/.venv/bin/python" .venv/bin/python -m pytest apps
 CI also supplies MCP_INSPECTOR pointing to the Inspector CLI. It checks
 authenticated discovery. The official SDK client exercises PKCE against
 a disposable issuer, all twelve tools, unavailable queries, rejection of
-writes and loss of private access. The runtime-contract job separately
-checks successful private queries against Vitruvio. For a live smoke test
+writes and loss of private access. The runtime-contract job also
+checks all twelve tools against a private signed brain with live Vitruvio. For a live smoke test
 connect Inspector to the HTTPS resource with a registered client, sign in
 with Clerk, repeat steps 3–4, verify search and explain against an installed
 brain and revoke a test membership before repeating get_brain.

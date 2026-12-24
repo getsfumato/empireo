@@ -116,8 +116,10 @@ async def run():
                     if name == "list_brains":
                         assert brain["brain"] in str(result.content)
             for op in ("get_state", "get_brain"):
-                missing = await session.call_tool(op, {**brain, "tag": "missing"})
-                assert missing.isError and "404" in missing.content[0].text
+                for tag in ("missing", "null"):
+                    missing = await session.call_tool(op, {**brain, "tag": tag})
+                    assert missing.isError and "404" in missing.content[0].text
+                assert not (await session.call_tool(op, {k: v for k, v in brain.items() if k != "tag"})).isError
             assert (await session.call_tool("get_block", {**block, "brain": "../bad"})).isError
             assert (await session.call_tool("ingest", {})).isError
             print("REVOKE", flush=True)

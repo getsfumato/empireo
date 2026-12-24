@@ -13,7 +13,7 @@ BRAIN = "/api/b/{owner}/{project}/{brain}"
 READ_ROUTES = {
     ("GET", "/api/projects/index"),
     ("GET", "/api/projects/{owner}/{slug}/brains"),
-    ("GET", BRAIN),
+    ("GET", BRAIN + "/selection"),
     ("GET", BRAIN + "/history"),
     ("GET", BRAIN + "/modules/{memory_type}/blocks"),
     ("GET", BRAIN + "/blocks/{block_id}"),
