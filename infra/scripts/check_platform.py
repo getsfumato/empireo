@@ -23,6 +23,21 @@ from empireo_api.settings import settings
 from fastapi.testclient import TestClient
 
 
+class PlainText:
+    name = "contract-text"
+    version = "1"
+    output_media_type = "text/plain"
+
+    def accepts(self, media_type):
+        return media_type == "text/markdown"
+
+    def normalize(self, data):
+        return data.removeprefix(b"# ")
+
+
+PLAIN_TEXT = PlainText()
+
+
 def check(root: Path):
     assert find_spec("vitruvio") is None
     assert WorkerSettings.functions
@@ -49,22 +64,11 @@ def check(root: Path):
     )
     brain = Brain.init(root / "source", actor=actor, trust_root=trust, signers=[signer])
 
-    class PlainText:
-        name = "contract-text"
-        version = "1"
-        output_media_type = "text/plain"
-
-        def accepts(self, media_type):
-            return media_type == "text/markdown"
-
-        def normalize(self, data):
-            return data.removeprefix(b"# ")
-
-    register_pipeline(PlainText())
+    register_pipeline(PLAIN_TEXT)
     brain.register(
         b"# Platform\nContract example.\n",
         RegistrationRequest(
-            actor=actor, media_type="text/markdown", origin="test:platform", normalize_with="contract-text"
+            actor=actor, media_type="text/markdown", origin="test:platform", normalize_with=PLAIN_TEXT.name
         ),
     )
     brain.sign(signer)
