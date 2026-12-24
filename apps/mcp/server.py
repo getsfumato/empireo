@@ -60,8 +60,10 @@ class Clerk:
                 algorithms=["RS256"],
                 issuer=self.issuer,
                 audience=self.resource,
-                options={"require": ["sub", "iat", "exp", "client_id", "scope"], "strict_aud": True},
+                options={"require": ["sub", "iat", "exp", "client_id", "scope"]},
             )
+            if data["aud"] not in (self.resource, [self.resource]):
+                return None
             if not data["sub"] or data["client_id"] not in self.clients or data.get("sts") == "pending":
                 return None
             scopes = data["scope"].split()
@@ -77,16 +79,6 @@ class Clerk:
             )
         except (jwt.PyJWTError, ValueError, TypeError, AttributeError, OSError):
             return None
-
-
-def clean(value):
-    if isinstance(value, dict):
-        return {
-            k: clean(v) for k, v in value.items() if k not in {"credential_id", "pull_reference", "repository", "error"}
-        }
-    if isinstance(value, list):
-        return [clean(v) for v in value]
-    return value
 
 
 class Reader:
@@ -138,7 +130,7 @@ class Reader:
                     if start and res.status_code != 206:
                         raise ValueError("Range unavailable")
                     return {"offset": start, "bytes": len(raw), "base64": base64.b64encode(raw).decode()}
-                return clean(json.loads(raw))
+                return json.loads(raw)
         except (httpx.HTTPError, TimeoutError, json.JSONDecodeError, UnicodeError):
             raise ValueError("Empireo unavailable") from None
 
@@ -176,19 +168,27 @@ def create_server():
         )(fn)
 
     @read
-    async def list_projects():
+    async def list_projects(limit: Limit = 20, offset: Offset = 0):
         """List owned and joined projects. Use owner and slug to list brains."""
-        return [{k: v for k, v in p.items() if k != "brains"} for p in await api.call("projects")]
+        return await api.call("projects/index", limit=limit, offset=offset)
 
     @read
-    async def list_brains(owner: Slug, project: Slug):
+    async def list_brains(owner: Slug, project: Slug, limit: Limit = 20, offset: Offset = 0):
         """List visible brains and their default tags in a project."""
-        return (await api.call(f"projects/{owner}/{project}"))["brains"]
+        return await api.call(f"projects/{owner}/{project}/brains", limit=limit, offset=offset)
 
     @read
     async def get_brain(owner: Slug, project: Slug, brain: Slug, tag: Tag | None = None):
         """Read metadata, tags, signatures and snapshot information."""
-        return await api.call(f"b/{owner}/{project}/{brain}", tag)
+        data = await api.call(f"b/{owner}/{project}/{brain}", tag)
+        if tag is not None and (data.get("head") or {}).get("tag") != tag:
+            raise ValueError("Empireo HTTP 404")
+        data.pop("pull_reference", None)
+        for field in ("credential_id", "repository"):
+            data["brain"].pop(field, None)
+        if data.get("install") and data["install"].get("error"):
+            data["install"]["error"] = {"code": "INSTALL_FAILED"}
+        return data
 
     @read
     async def get_state(owner: Slug, project: Slug, brain: Slug, tag: Tag | None = None):

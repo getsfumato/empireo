@@ -11,8 +11,8 @@ from empireo_api.settings import settings
 PREFIX = "empireo_mcp_"
 BRAIN = "/api/b/{owner}/{project}/{brain}"
 READ_ROUTES = {
-    ("GET", "/api/projects"),
-    ("GET", "/api/projects/{owner}/{slug}"),
+    ("GET", "/api/projects/index"),
+    ("GET", "/api/projects/{owner}/{slug}/brains"),
     ("GET", BRAIN),
     ("GET", BRAIN + "/history"),
     ("GET", BRAIN + "/modules/{memory_type}/blocks"),

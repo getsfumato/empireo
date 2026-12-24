@@ -104,6 +104,15 @@ async def run():
                 else:
                     assert not result.isError, (name, result.content)
                     assert "credential_id" not in str(result.content)
+                    if name == "resolve":
+                        assert "original-repo" in str(result.content) and "original-error" in str(result.content)
+                    if name == "list_projects":
+                        assert "facultad" in str(result.content)
+                    if name == "list_brains":
+                        assert "simulacion" in str(result.content)
+            for op in ("get_state", "get_brain"):
+                missing = await session.call_tool(op, {**brain, "tag": "missing"})
+                assert missing.isError and "404" in missing.content[0].text
             assert (await session.call_tool("get_block", {**block, "brain": "../bad"})).isError
             assert (await session.call_tool("ingest", {})).isError
             print("REVOKE", flush=True)

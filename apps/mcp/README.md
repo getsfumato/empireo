@@ -23,8 +23,8 @@ the database or the Vitruvio query service directly.
 
 | Tool | Additional arguments and result |
 |---|---|
-| list_projects | No arguments. Owned and joined projects |
-| list_brains | Owner and project only. Visible brains and default tags |
+| list_projects | Optional limit and offset. Owned and joined projects |
+| list_brains | Owner, project and optional limit and offset. Visible brains and default tags |
 | get_brain | Metadata, signatures and snapshot |
 | get_state | Selected head, installation state, integrity and authenticity |
 | list_blocks | memory_type, limit and offset. Canonical, episodic, semantic, procedural or provenance |

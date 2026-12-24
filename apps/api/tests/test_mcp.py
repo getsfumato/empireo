@@ -51,17 +51,27 @@ async def test_read_boundary(app, client, auth, tmp_path, monkeypatch):
         )
         return {"Authorization": "Bearer empireo_mcp_" + token}
 
-    path = "/api/projects"
+    path = "/api/projects/index"
     assert (await client.get(path, headers=headers("GET " + path))).is_success
     for h in (headers("GET " + path, -1), headers("GET " + path, 100), headers("GET /api/me")):
         assert (await client.get(path, headers=h)).status_code == 401
     assert (await client.get(path, headers=headers("GET " + path, sub="unknown"))).status_code == 403
-    assert (await client.post(path, headers=headers("POST " + path), json={"slug": "oops"})).status_code == 401
+    assert (
+        await client.post("/api/projects", headers=headers("POST /api/projects"), json={"slug": "oops"})
+    ).status_code == 401
 
 
 @pytest.mark.skipif(not os.getenv("MCP_TEST_PYTHON"), reason="requires standalone MCP environment")
 async def test_lifecycle(app, client, auth, signer, tmp_path, monkeypatch, reader_fixture):  # noqa: F811
-    _, owner = reader_fixture
+    fake, owner = reader_fixture
+    resolve = fake.resolve
+
+    def custom_record(block_id):
+        row = resolve(block_id)
+        row["payload"].update(repository="original-repo", error="original-error")
+        return row
+
+    monkeypatch.setattr(fake, "resolve", custom_record)
     await onboard(client, auth, "reader1")
     project = "/api/projects/alice/facultad/members"
     assert (
@@ -114,7 +124,7 @@ async def test_lifecycle(app, client, auth, signer, tmp_path, monkeypatch, reade
             dict(
                 sub="user_reader1",
                 iss=origin,
-                aud=resource,
+                aud=[resource],
                 client_id="fixture",
                 scope="profile",
                 iat=now,
@@ -170,6 +180,7 @@ async def test_lifecycle(app, client, auth, signer, tmp_path, monkeypatch, reade
         async with httpx.AsyncClient(trust_env=False) as probe:
             for token in (
                 signed(aud=origin),
+                signed(aud=[resource, origin]),
                 signed(client_id="foreign"),
                 signed(exp=now - 1),
                 signed(scope="other"),
@@ -203,3 +214,31 @@ async def test_lifecycle(app, client, auth, signer, tmp_path, monkeypatch, reade
                 await proc.wait()
         api.should_exit = True
         await task
+
+
+async def test_compact_discovery(client, auth, session_factory):
+    from empireo_api.db import Brain, Project
+    from sqlalchemy import select
+
+    owner = await onboard(client, auth, "alice")
+    visitor = await onboard(client, auth, "visitor")
+    assert (await client.post("/api/projects", headers=owner, json={"slug": "sample"})).is_success
+    async with session_factory() as session:
+        project = await session.scalar(select(Project))
+        for i in range(60):
+            session.add(
+                Brain(
+                    project_id=project.id,
+                    slug=f"book{i:02}",
+                    description="x" * 1500,
+                    visibility="public" if i == 0 else "private",
+                    repository=f"localhost:5050/alice/book{i:02}",
+                )
+            )
+        await session.commit()
+    assert len((await client.get("/api/projects", headers=owner)).content) > 65536
+    assert (await client.get("/api/projects/index", headers=owner)).json() == [{"owner": "alice", "slug": "sample"}]
+    path = "/api/projects/alice/sample/brains"
+    page = await client.get(path, headers=owner, params={"limit": 2, "offset": 45})
+    assert [b["slug"] for b in page.json()] == ["book45", "book46"]
+    assert [b["slug"] for b in (await client.get(path, headers=visitor)).json()] == ["book00"]
