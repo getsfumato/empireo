@@ -108,3 +108,11 @@ checks all twelve tools against a private signed brain with live Vitruvio. For a
 connect Inspector to the HTTPS resource with a registered client, sign in
 with Clerk, repeat steps 3–4, verify search and explain against an installed
 brain and revoke a test membership before repeating get_brain.
+
+### Milestone 2.3 local Clerk checklist
+
+1. Use a Clerk development tenant and the registered callback and resource above. Run the API, query service and MCP with the same configuration as the local setup. Keep two browser profiles separate.
+2. Connect Inspector from the first profile with authorization code and PKCE. Confirm consent, discovery of exactly twelve tools and absence of write tools.
+3. On a private signed brain owned by that identity, compare the selected manifest digest in get_brain, search and explain. Verify the second identity cannot discover or read it.
+4. Grant the second identity reader access. Repeat the three calls, remove the membership and repeat on the warm connection. Private content must immediately become unavailable.
+5. Confirm an expired token is refused, then sign in again and verify the current ACL. Record versions, statuses and timestamps in issue #119. Never attach credentials, callback URLs containing codes or private results.

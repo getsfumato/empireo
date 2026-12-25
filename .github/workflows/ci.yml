@@ -196,3 +196,22 @@ jobs:
           export VITRUVIO_PYTHON="$RUNNER_TEMP/client/bin/python"
           uv pip install --python "$VITRUVIO_PYTHON" --find-links "$RUNNER_TEMP/${bundle%.tar.gz}" "vitruvio==$VITRUVIO_VERSION" "$VITRUVIO_SDK_WHEEL" requests cryptography
           infra/scripts/phase-one.sh
+
+  candidate-recovery:
+    if: github.event_name == 'pull_request' && github.head_ref == 'test/release-119'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.12"
+      - name: Validate interrupted transfer before release
+        run: |
+          git clone --quiet https://github.com/getsfumato/vitruvio.git "$RUNNER_TEMP/candidate"
+          git -C "$RUNNER_TEMP/candidate" checkout --detach 22e17e0c84bc3109ffe4bf4c2fde1a2befea98bc
+          uv sync --directory "$RUNNER_TEMP/candidate" --frozen --all-packages
+          export VITRUVIO_PYTHON="$RUNNER_TEMP/candidate/.venv/bin/python"
+          infra/scripts/phase-one.sh --candidate --interrupt-upload

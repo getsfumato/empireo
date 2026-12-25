@@ -52,4 +52,4 @@ Use a client with the passage importer, file staging and registry resume support
 infra/scripts/phase-one.sh --candidate --interrupt-upload
 ```
 
-The test adds 9 MiB of synthetic random data to the signed brain. It discards the second successful PATCH response, repeats the push and checks the three byte offsets (0, 4194304 and 8388608). It then runs the same signature, offline, Range and role checks as the normal suite. The script scopes the journal to the disposable registry and discards the temporary client state on exit. A missing journal must fail this test. Use the default run without the interruption flag for older clients.
+The test adds 300 MiB of random data to a signed brain. The publisher exits immediately after the second successful PATCH and resumes in a new interpreter at 8 MiB. A 65-second pause forces bearer renewal. Every subsequent offset must advance by 4 MiB without duplication. Verify progress, signature, integrity, Range and role checks. Released clients with the same capabilities can run with --released-client --interrupt-upload after checksum verification.

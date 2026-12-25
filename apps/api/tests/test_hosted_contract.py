@@ -249,3 +249,42 @@ print(json.dumps([m["block_id"] for m in service.search(text="platform")["matche
             3 + hosted
         )
         assert all(event.details["billable"] is False for event in events)
+
+
+async def test_two_private_owners(client, auth, registry, session_factory, monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "pinned_search_url", "https://localhost:18443/v1/search")
+    owners = {}
+    digests = {}
+    for name in ("alpha", "beta"):
+        headers = owners[name] = await onboard(client, auth, name)
+        assert (await client.post("/api/projects", headers=headers, json={"slug": "private"})).is_success
+        assert (
+            await client.post(
+                f"/api/projects/{name}/private/brains", headers=headers, json={"slug": "book", "visibility": "private"}
+            )
+        ).is_success
+        async with session_factory() as session:
+            book = await session.scalar(select(Brain).where(Brain.repository.like(f"%/{name}/%")))
+            folder = tmp_path / name
+            folder.mkdir()
+            await publish(book.repository, registry, folder)
+            access = hosted_access(book.repository, registry)
+            index = await asyncio.to_thread(fetch_index, access, ["latest"])
+            await apply_index(session, book, index)
+            digests[name] = index.heads["latest"].manifest_digest
+            await session.commit()
+    assert digests["alpha"] != digests["beta"]
+
+    async def read(user, name):
+        response = await client.post(
+            f"/api/b/{name}/private/book/search", headers=owners[user], json={"text": "platform"}
+        )
+        if user == name:
+            assert response.status_code == 200, response.text
+            assert response.json()["manifest_digest"] == digests[name]
+        else:
+            assert response.status_code == 404
+            assert digests[name] not in response.text
+
+    for _ in range(2):
+        await asyncio.gather(*(read(user, name) for user in owners for name in owners))
