@@ -56,14 +56,14 @@ async def record_pull(session: AsyncSession, repository: str, event: dict[str, A
         return False
     result = (
         await session.execute(
-            select(Brain, Project.owner_user_id)
+            select(Brain.id, Brain.visibility, Project.owner_user_id)
             .join(Project, Project.id == Brain.project_id)
             .where(Brain.repository == repository, Brain.provider == "hosted")
         )
     ).first()
     if not result:
         return False
-    brain, owner = result
+    brain_id, visibility, owner = result
     try:
         at = datetime.fromisoformat(event["timestamp"])
         if at.tzinfo is None:
@@ -81,9 +81,9 @@ async def record_pull(session: AsyncSession, repository: str, event: dict[str, A
         size,
         "pull:" + event["id"],
         {
-            "brain_id": str(brain.id),
+            "brain_id": str(brain_id),
             "digest": digest,
-            "billable": brain.visibility == "private",
+            "billable": visibility == "private",
             "unit": "authorized_bytes",
             "provider_cost_usd": None,
         },

@@ -7,6 +7,7 @@ from ipaddress import IPv6Address
 
 from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
 from empireo_api.brains.clients import host_of
@@ -102,7 +103,11 @@ async def open_proposal(
     if source == row.repository and body.source_tag == row.default_tag:
         raise HTTPException(422, {"code": "same_head", "message": "the source is the target's own head"})
     host = host_of(source)
-    src = await session.scalar(select(Brain).where(Brain.repository == source))
+    src = await session.scalar(
+        select(Brain)
+        .options(selectinload(Brain.project).selectinload(Project.members))
+        .where(Brain.repository == source)
+    )
     if (src is None and host == settings.registry_host) or (src is not None and not can_read(src, user, src.project)):
         raise HTTPException(404, {"code": "no_source", "message": "no readable brain at that repository"})
     if host != settings.registry_host and host not in settings.external_registry_hosts:

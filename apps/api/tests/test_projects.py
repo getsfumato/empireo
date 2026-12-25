@@ -86,3 +86,42 @@ async def test_private_project_is_invisible_to_strangers(client, auth):
     await client.post("/api/projects/alice/hidden/brains", json={"slug": "b"}, headers=alice)
     assert (await client.get("/api/projects/alice/hidden")).status_code == 404
     assert (await client.get("/api/projects/alice/hidden", headers=alice)).status_code == 200
+
+
+async def test_single_lookup_does_not_hydrate_siblings(client, auth, session_factory, engine):
+    from empireo_api.db import Brain, Project
+    from empireo_api.projects.service import require_brain
+    from sqlalchemy import event, select
+
+    headers = await onboard(client, auth, "alice")
+    assert (await client.post("/api/projects", headers=headers, json={"slug": "one"})).is_success
+    counts = []
+    for start, end in [(0, 1), (1, 100)]:
+        async with session_factory() as session:
+            project_id = await session.scalar(select(Project.id))
+            session.add_all(
+                Brain(project_id=project_id, slug=f"b{i}", repository=f"example.org/alice/b{i}", visibility="public")
+                for i in range(start, end)
+            )
+            await session.commit()
+        statements = []
+
+        def observe(_conn, _cursor, statement, *_args, statements=statements):
+            statements.append(statement)
+
+        loaded = []
+
+        def on_load(brain, _context, loaded=loaded):
+            loaded.append(brain.slug)
+
+        event.listen(engine.sync_engine, "before_cursor_execute", observe)
+        event.listen(Brain, "load", on_load)
+        try:
+            async with session_factory() as session:
+                await require_brain(session, "alice", "one", "b0", None)
+        finally:
+            event.remove(Brain, "load", on_load)
+            event.remove(engine.sync_engine, "before_cursor_execute", observe)
+        assert loaded == ["b0"]
+        counts.append(len(statements))
+    assert counts[0] == counts[1] <= 5

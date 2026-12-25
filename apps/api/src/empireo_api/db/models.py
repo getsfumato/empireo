@@ -88,12 +88,12 @@ class Project(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     # selectin everywhere the routers walk: in asyncio a lazy load is an error, not a query
-    owner: Mapped[User] = relationship(lazy="selectin", back_populates="projects")
+    owner: Mapped[User] = relationship(lazy="raise", back_populates="projects")
     members: Mapped[list[ProjectMember]] = relationship(
-        lazy="selectin", back_populates="project", cascade="all, delete-orphan"
+        lazy="raise", back_populates="project", cascade="all, delete-orphan"
     )
     brains: Mapped[list[Brain]] = relationship(
-        lazy="selectin", back_populates="project", cascade="all, delete-orphan", order_by="Brain.slug"
+        lazy="raise", back_populates="project", cascade="all, delete-orphan", order_by="Brain.slug"
     )
 
 
@@ -129,9 +129,9 @@ class Brain(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
-    project: Mapped[Project] = relationship(lazy="selectin", back_populates="brains")
+    project: Mapped[Project] = relationship(lazy="raise", back_populates="brains")
     heads: Mapped[list[BrainHead]] = relationship(
-        lazy="selectin", back_populates="brain", cascade="all, delete-orphan", order_by="BrainHead.tag"
+        lazy="raise", back_populates="brain", cascade="all, delete-orphan", order_by="BrainHead.tag"
     )
     snapshots: Mapped[list[IndexedSnapshot]] = relationship(cascade="all, delete-orphan")
     signatures: Mapped[list[Signature]] = relationship(cascade="all, delete-orphan")

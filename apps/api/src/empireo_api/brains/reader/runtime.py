@@ -138,7 +138,9 @@ async def status(job_id: UUID, user: CurrentUser, session: DbSession):
     if job is None:
         raise HTTPException(404, {"code": "not_found"})
     brain = await session.scalar(
-        select(Brain).where(Brain.id == job.brain_id).options(selectinload(Brain.project).selectinload(Project.members))
+        select(Brain)
+        .where(Brain.id == job.brain_id)
+        .options(selectinload(Brain.heads), selectinload(Brain.project).selectinload(Project.members))
     )
     if brain is None or not can_write(brain.project, user):
         raise HTTPException(404, {"code": "not_found"})

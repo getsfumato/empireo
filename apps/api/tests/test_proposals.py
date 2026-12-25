@@ -9,6 +9,7 @@ from empireo_api.proposals import planner
 from empireo_api.proposals import router as proposals_router
 from empireo_api.settings import settings
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from tests.test_index import HEAD, result
 from tests.test_projects import onboard
@@ -244,7 +245,7 @@ async def test_revocation_during_install_preserves_newer_state(pending_proposal,
         async def install(*args):
             async with session_factory() as concurrent:
                 latest = await concurrent.get(Proposal, proposal.id)
-                source = await concurrent.get(Brain, latest.source_brain_id)
+                source = await concurrent.get(Brain, latest.source_brain_id, options=[selectinload(Brain.project)])
                 source.visibility = "private"
                 if change == "closed":
                     latest.state = "closed"
@@ -278,7 +279,7 @@ async def test_planning_rechecks_target_before_marking_merged(pending_proposal, 
 
         async def move_target():
             async with session_factory() as concurrent:
-                target = await concurrent.get(Brain, proposal.target_brain_id)
+                target = await concurrent.get(Brain, proposal.target_brain_id, options=[selectinload(Brain.heads)])
                 head = target.heads[0]
                 if changed == "snapshot":
                     head.snapshot_digest = "sha256:" + "12" * 32
@@ -315,7 +316,9 @@ async def test_private_link_denied_before_credentials(client, world, session_fac
     repo = "ghcr.io/alice/private"
     async with session_factory() as session:
         source = await session.scalar(
-            select(Brain).where(Brain.repository.startswith(f"{settings.registry_host}/alice/"))
+            select(Brain)
+            .options(selectinload(Brain.project))
+            .where(Brain.repository.startswith(f"{settings.registry_host}/alice/"))
         )
         credential = RegistryCredential(
             user_id=source.project.owner_user_id, host="ghcr.io", username="alice", token_ciphertext=b"unused"

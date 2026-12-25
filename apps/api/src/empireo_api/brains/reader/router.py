@@ -77,7 +77,7 @@ def install_out(row: BrainInstall | None, head: BrainHead, brain: Brain) -> Inst
 async def locate(
     session: AsyncSession, owner: str, project: str, brain: str, user: User | None, tag: str | None
 ) -> tuple[Project, Brain, BrainHead, BrainInstall | None]:
-    project_row, brain_row = await require_brain(session, owner, project, brain, user)
+    project_row, brain_row = await require_brain(session, owner, project, brain, user, single_head=True, tag=tag)
     wanted = tag or brain_row.default_tag
     head = next((h for h in brain_row.heads if h.tag == wanted), None)
     if head is None:

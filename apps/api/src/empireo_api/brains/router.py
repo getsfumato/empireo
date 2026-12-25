@@ -191,7 +191,7 @@ async def selection(
     state_only: bool = False,
 ) -> dict[str, Any]:
     """Read one selected head without expanding unrelated tags or registry details."""
-    project_row, row = await require_brain(session, owner, project, brain, user)
+    project_row, row = await require_brain(session, owner, project, brain, user, single_head=True, tag=tag)
     head = head_out(row, tag)
     if tag is not None and head is None:
         raise HTTPException(404, {"code": "no_head"})
@@ -240,7 +240,7 @@ async def history(
     tag: str | None = None,
     offset: int = Query(default=0, ge=0, le=HISTORY_OFFSET_MAX),
 ) -> list[SnapshotOut]:
-    _, row = await require_brain(session, owner, project, brain, user)
+    _, row = await require_brain(session, owner, project, brain, user, single_head=True, tag=tag)
     head = next((h for h in row.heads if h.tag == (tag or row.default_tag)), None)
     if tag and head is None:
         raise HTTPException(404, {"code": "no_head"})
