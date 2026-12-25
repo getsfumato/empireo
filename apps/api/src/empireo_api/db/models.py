@@ -87,7 +87,7 @@ class Project(Base):
     description: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
-    # selectin everywhere the routers walk: in asyncio a lazy load is an error, not a query
+    # Callers explicitly load the relationships their response and access checks use.
     owner: Mapped[User] = relationship(lazy="raise", back_populates="projects")
     members: Mapped[list[ProjectMember]] = relationship(
         lazy="raise", back_populates="project", cascade="all, delete-orphan"
