@@ -81,7 +81,7 @@ def registry(app, tmp_path, monkeypatch):
         process.wait(timeout=10)
 
 
-async def publish(repository, key, root):
+async def publish(repository, key, root, *, marker=None):
     from check_platform import PLAIN_TEXT, signed_brain
 
     token = mint(
@@ -98,6 +98,10 @@ async def publish(repository, key, root):
     brain, actor, signer = signed_brain(root)
     request = RegistrationRequest(actor=actor, media_type="text/markdown", normalize_with=PLAIN_TEXT.name)
     brain.register(b"# Platform notes\nMore platform content.\n", request)
+    if marker is not None:
+        name, sentinels = marker
+        registration = brain.register(f"# platform sentinel {name}\n".encode(), request)
+        sentinels[name] = str(registration.block_id)
     brain.sign(signer)
     await brain.push(client, repository, "latest")
     brain.register(b"# Proposed addition\n", request)
@@ -255,6 +259,7 @@ async def test_two_private_owners(client, auth, registry, session_factory, monke
     monkeypatch.setattr(settings, "pinned_search_url", "https://localhost:18443/v1/search")
     owners = {}
     digests = {}
+    sentinels = {}
     for name in ("alpha", "beta"):
         headers = owners[name] = await onboard(client, auth, name)
         assert (await client.post("/api/projects", headers=headers, json={"slug": "private"})).is_success
@@ -267,7 +272,7 @@ async def test_two_private_owners(client, auth, registry, session_factory, monke
             book = await session.scalar(select(Brain).where(Brain.repository.like(f"%/{name}/%")))
             folder = tmp_path / name
             folder.mkdir()
-            await publish(book.repository, registry, folder)
+            await publish(book.repository, registry, folder, marker=(name, sentinels))
             access = hosted_access(book.repository, registry)
             index = await asyncio.to_thread(fetch_index, access, ["latest"])
             await apply_index(session, book, index)
@@ -282,6 +287,8 @@ async def test_two_private_owners(client, auth, registry, session_factory, monke
         if user == name:
             assert response.status_code == 200, response.text
             assert response.json()["manifest_digest"] == digests[name]
+            matches = {m["block_id"] for m in response.json()["matches"]}
+            assert matches.intersection(sentinels.values()) == {sentinels[name]}
         else:
             assert response.status_code == 404
             assert digests[name] not in response.text
