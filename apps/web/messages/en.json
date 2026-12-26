@@ -863,5 +863,15 @@
     "queries": "Queries",
     "deleted": "Deleted brains",
     "nothing": "Nothing was measured in {month}."
+  },
+  "EditProject": {
+    "edit": "Edit",
+    "title": "Edit the project",
+    "name": "Name",
+    "description": "Description",
+    "slug": "The slug, <slug></slug>, does not change: it is part of the name of every repository of the project.",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Project saved"
   }
 }
