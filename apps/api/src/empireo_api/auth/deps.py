@@ -61,8 +61,10 @@ async def current_user(
     clerk_users: ClerkUsers | None = getattr(request.app.state, "clerk_users", None)
     if clerk_users is not None:
         profile = await clerk_users.get(claims.sub)
-        if profile is not None:
-            apply_profile(user, profile)
+        if profile is None:
+            # a session token outlives a closed account by up to a minute: it must not bring the account back
+            raise HTTPException(401, {"code": "unauthenticated", "message": "no such user"})
+        apply_profile(user, profile)
     session.add(user)
     await session.commit()
     await session.refresh(user)

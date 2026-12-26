@@ -30,7 +30,7 @@ async def test_rejects_bad_signature(client):
     assert (await client.post("/hooks/clerk", content=body, headers=headers)).status_code == 400
 
 
-async def test_user_created_updated_deleted(client, auth, unique_sub):
+async def test_user_created_updated_deleted(client, app, auth, unique_sub):
     data = {
         "id": unique_sub,
         "username": "hooked",
@@ -52,4 +52,27 @@ async def test_user_created_updated_deleted(client, auth, unique_sub):
 
     body, headers = signed({"type": "user.deleted", "data": {"id": unique_sub, "deleted": True}})
     assert (await client.post("/hooks/clerk", content=body, headers=headers)).status_code == 204
-    assert (await client.get("/api/me", headers=auth(unique_sub))).json()["email"] is None
+    # a token that outlives the account does not bring it back
+    app.state.clerk_users.deleted.add(unique_sub)
+    assert (await client.get("/api/me", headers=auth(unique_sub))).status_code == 401
+
+
+async def test_deleting_an_owner_keeps_their_usage_and_retires_the_handle(client, auth, unique_sub, session_factory):
+    from uuid import UUID
+
+    from empireo_api.db.models import UsageEvent
+    from empireo_api.usage import record
+    from sqlalchemy import select
+
+    headers = auth(unique_sub)
+    me = (await client.post("/api/me/onboarding", json={"handle": "leaving"}, headers=headers)).json()
+    async with session_factory() as session:
+        await record(session, UUID(me["id"]), "registry.egress", 5, "pull:leaving", {})
+        await session.commit()
+    body, signature = signed({"type": "user.deleted", "data": {"id": unique_sub, "deleted": True}})
+    assert (await client.post("/hooks/clerk", content=body, headers=signature)).status_code == 204
+    async with session_factory() as session:
+        event = await session.scalar(select(UsageEvent).where(UsageEvent.external_id == "pull:leaving"))
+        assert event.quantity == 5 and event.user_id is None
+    r = await client.post("/api/me/onboarding", json={"handle": "leaving"}, headers=auth(unique_sub + "b"))
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "handle_taken"

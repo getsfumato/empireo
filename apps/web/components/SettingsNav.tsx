@@ -15,6 +15,8 @@ export function SettingsNav() {
   const t = useTranslations("Settings");
   const segment = useSelectedLayoutSegment();
   const items = [
+    { segment: "profile", href: "/settings/profile", label: t("profile"), icon: "user" },
+    { segment: "account", href: "/settings/account", label: t("account"), icon: "sliders" },
     { segment: "keys", href: "/settings/keys", label: t("keys"), icon: "key" },
     { segment: "tokens", href: "/settings/tokens", label: t("tokens"), icon: "lock" },
     { segment: "registries", href: "/settings/registries", label: t("registries"), icon: "layers" },

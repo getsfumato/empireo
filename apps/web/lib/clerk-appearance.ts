@@ -118,6 +118,11 @@ export const clerkAppearance = {
         textDecoration: "none",
       },
     },
+    // Clerk's own window (the sign-in methods): the same rule for its links, and its photo and closing sections are
+    // Empireo's pages, not a second place for the same thing
+    profileSectionPrimaryButton: LINK,
+    profileSection__profile: { display: "none" },
+    profileSection__danger: { display: "none" },
     dividerLine: { backgroundColor: EDGE },
     dividerText: { color: "var(--muted-foreground)" },
   },

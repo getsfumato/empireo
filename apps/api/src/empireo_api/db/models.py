@@ -322,10 +322,19 @@ class Proposal(Base):
     merged_snapshot_digest: Mapped[str | None] = mapped_column(String(80))
 
 
+class RetiredHandle(Base):
+    """The handle of a closed account. Nobody else gets it: repositories and trust roots still name it."""
+
+    __tablename__ = "retired_handles"
+    handle: Mapped[str] = mapped_column(String(39), primary_key=True)
+    retired_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class UsageEvent(Base):
     __tablename__ = "usage_events"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    # null once the account is closed: what was measured stays, whose it was does not
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     name: Mapped[str] = mapped_column(String(64))
     quantity: Mapped[int] = mapped_column(BigInteger)
     details: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB)
