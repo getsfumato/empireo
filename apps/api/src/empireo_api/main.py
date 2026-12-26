@@ -25,13 +25,16 @@ from empireo_api.registries.router import router as registries_router
 from empireo_api.registry_events.router import router as registry_events_router
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.registry_token.router import router as registry_token_router
-from empireo_api.settings import enforce_hook_secret, scrub_environment, settings
+from empireo_api.settings import enforce_billing, enforce_hook_secret, scrub_environment, settings
 from empireo_api.ssh_keys.router import router as ssh_keys_router
 from empireo_api.tokens.cli import discovery
 from empireo_api.tokens.cli import router as cli_router
 from empireo_api.tokens.router import router as tokens_router
 from empireo_api.users.billing import router as billing_router
 from empireo_api.users.router import router as users_router
+from empireo_api.users.subscriptions import hook as polar_router
+from empireo_api.users.subscriptions import polar_client
+from empireo_api.users.subscriptions import router as subscriptions_router
 
 log = logging.getLogger("empireo")
 
@@ -72,6 +75,7 @@ def signing_key_status(app: FastAPI) -> str:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     enforce_hook_secret(settings.env, settings.registry_hook_secret)
+    enforce_billing(settings)
     removed = scrub_environment()
     if removed:
         log.warning("scrubbed process-global registry variables: %s", ", ".join(removed))
@@ -87,7 +91,10 @@ async def lifespan(app: FastAPI):
         else:
             app.state.token_signing_key = None
             log.warning("no registry token key at %s: /v2/token answers 503", settings.token_key_path)
-    yield
+    async with polar_client(settings) as polar:
+        if getattr(app.state, "polar", None) is None:
+            app.state.polar = polar
+        yield
 
 
 def create_app() -> FastAPI:
@@ -134,6 +141,7 @@ def create_app() -> FastAPI:
     api.include_router(cli_router)
     api.include_router(users_router)
     api.include_router(billing_router)
+    api.include_router(subscriptions_router)
     api.include_router(ssh_keys_router)
     api.include_router(tokens_router)
     api.include_router(registries_router)
@@ -144,6 +152,7 @@ def create_app() -> FastAPI:
     api.include_router(proposals_router)
     app.include_router(api)
     app.include_router(webhook_router)
+    app.include_router(polar_router)
     app.include_router(registry_token_router)
     app.include_router(registry_events_router)
     return app

@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     media_secret_key: str | None = Field(default=None, repr=False)
 
     billing_enabled: bool = False
+    # Polar holds the payment. Only its sandbox is accepted (ADR-0010, enforce_billing).
+    polar_server: str = "sandbox"
+    polar_access_token: str | None = Field(default=None, repr=False)
+    polar_webhook_secret: str | None = Field(default=None, repr=False)
+    # the plans on offer, in order: {"plan": "Polar product id"}
+    polar_products: dict[str, str] = Field(default_factory=dict)
 
     # Brain reader
     cache_dir: Path = Field(default=Path(".empireo-cache"), description="Where installed brains live")
@@ -134,6 +140,18 @@ class Settings(BaseSettings):
             return self.clerk_jwks_url
         issuer = self.clerk_issuer_resolved
         return f"{issuer}/.well-known/jwks.json" if issuer else None
+
+
+def enforce_billing(config: Settings) -> None:
+    """Refuse to boot with billing on and anything but a complete Polar sandbox. The error never includes a value."""
+    if not config.billing_enabled:
+        return
+    if config.polar_server != "sandbox":
+        raise RuntimeError("EMPIREO_POLAR_SERVER must be 'sandbox': no other Polar server is allowed yet (ADR-0010)")
+    if not config.polar_access_token or not config.polar_webhook_secret:
+        raise RuntimeError("EMPIREO_BILLING_ENABLED needs EMPIREO_POLAR_ACCESS_TOKEN and EMPIREO_POLAR_WEBHOOK_SECRET")
+    if any(not plan or len(plan) > 32 for plan in config.polar_products):
+        raise RuntimeError("EMPIREO_POLAR_PRODUCTS: a plan's name has 1 to 32 characters")
 
 
 def issuer_from_publishable_key(key: str) -> str | None:

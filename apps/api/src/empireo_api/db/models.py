@@ -368,6 +368,29 @@ class Entitlement(Base):
     capabilities: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
 
 
+class Subscription(Base):
+    """What Polar last said about an account's subscription. It outlives the subscription: whoever paid once still has
+    invoices to see. No card, price or address is kept here."""
+
+    __tablename__ = "subscriptions"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    polar_id: Mapped[str] = mapped_column(String(64), unique=True)
+    plan: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(32))
+    cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, default=False)
+    period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # when Polar sent the last event applied: an older one that arrives late is left out
+    event_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class BillingEvent(Base):
+    """A webhook of Polar's already applied, by its id."""
+
+    __tablename__ = "billing_events"
+    id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class RuntimeJob(Base):
     """Private mapping from a platform job to its pinned ingestion request."""
 

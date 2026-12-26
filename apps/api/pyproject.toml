@@ -25,6 +25,7 @@ dependencies = [
     "svix>=1.0.0",
     "pyboltzmann[oci,authenticity]==0.14.0",
     "boto3>=1.45.0",
+    "polar-sdk>=1.9,<2",
 ]
 
 [project.scripts]

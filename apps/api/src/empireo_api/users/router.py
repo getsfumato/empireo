@@ -16,8 +16,10 @@ from empireo_api.auth.clerk import Claims, ClerkUsers
 from empireo_api.auth.deps import CurrentUser, DbSession, apply_profile, get_claims
 from empireo_api.db import ClosedAccount, User
 from empireo_api.db.base import utcnow
+from empireo_api.db.models import Subscription
 from empireo_api.users.handles import validate_handle
 from empireo_api.users.service import close_account
+from empireo_api.users.subscriptions import renews
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -127,6 +129,9 @@ async def close(
         raise HTTPException(422, {"code": "handle_mismatch", "message": "the handle does not match"})
     if not _just_verified(claims):
         raise HTTPException(403, {"code": "reverification_required", "message": "sign in again to close the account"})
+    if renews(await session.get(Subscription, user.id)):
+        # nobody would be left here to cancel it
+        raise HTTPException(409, {"code": "subscription_active", "message": "cancel the subscription first"})
     clerk_users: ClerkUsers | None = getattr(request.app.state, "clerk_users", None)
     if clerk_users is None:
         raise HTTPException(503, {"code": "closing_unavailable", "message": "this Empireo cannot close accounts"})
