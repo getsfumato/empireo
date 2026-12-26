@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import type { ProposalOut } from "@/lib/api";
 import { clientApi } from "@/lib/client-api";
+import { pollDelay, worthRetrying } from "@/lib/polling";
 
 import { Orbit } from "./brand/Orbit";
 import { ConfirmAction } from "./ConfirmAction";
@@ -23,24 +24,25 @@ export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: s
   const field = useFieldError(error);
 
   useEffect(() => {
-    if (state !== "planning" && state !== "open") return;
+    if (state !== "planning") return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempt = 0;
+    const again = () => {
+      timer = setTimeout(poll, pollDelay(attempt++));
+    };
     // the next read is scheduled once the last one answered, so a slow API never has two in flight
     async function poll() {
       try {
-        const next = await clientApi<ProposalOut>(`${apiPath}/proposals/${number}`);
+        const next = await clientApi<Pick<ProposalOut, "state">>(`${apiPath}/proposals/${number}/state`);
         if (cancelled) return;
-        if (next.state !== "planning" && next.state !== "open") {
-          router.refresh();
-          return;
-        }
-      } catch {
-        /* try again next tick */
+        if (next.state === "planning") again();
+        else router.refresh();
+      } catch (err) {
+        if (!cancelled && worthRetrying(err)) again();
       }
-      if (!cancelled) timer = setTimeout(poll, 2500);
     }
-    timer = setTimeout(poll, 2500);
+    again();
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);

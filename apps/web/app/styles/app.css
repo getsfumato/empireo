@@ -136,6 +136,23 @@ body.ui { min-height: 100dvh; }
   .toast { animation: m-toast both; }
 }
 
+/* waiting: a skeleton keeps the measures of what it stands for; a pressed link says it was heard */
+.sk.title-sk { width: min(260px, 60%); height: 28px; }
+.sk.btn-sk { flex: none; width: 128px; height: 34px; border-radius: var(--radius-md); }
+.sk.input-sk { width: 100%; height: 38px; border-radius: var(--radius-md); }
+.sk.input-sk.tall { height: 50px; }
+.sk.seg-sk { width: 100%; height: 44px; border-radius: var(--radius-lg); }
+.skhead { display: grid; flex: 1; gap: 14px; max-width: 520px; }
+.sklist > div { display: grid; gap: 12px; padding: 20px 0; border-top: 1px solid var(--border); }
+.sklist > div:first-child { border-top: 0; padding-top: 0; }
+a:has(> .linkpending) { position: relative; }
+.linkpending { position: absolute; top: 6px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); opacity: 0; pointer-events: none; }
+.linkpending.on { opacity: 1; transition: opacity var(--dur) linear 120ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .forge.loading .content, .forge.loading .rail { animation: m-fade var(--dur) var(--ease-out) 80ms backwards; }
+  .linkpending.on { animation: pulse 1.4s var(--ease-out) 240ms infinite; }
+}
+
 /* entrances: a list arrives as a list, once, and stays put */
 @media (prefers-reduced-motion: no-preference) {
   .rise > * { animation: m-rise var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }

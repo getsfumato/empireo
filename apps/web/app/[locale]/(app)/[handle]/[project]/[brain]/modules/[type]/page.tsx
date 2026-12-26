@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Fragment } from "react";
@@ -7,7 +8,9 @@ import { Chip } from "@/components/Chip";
 import { Digest } from "@/components/Digest";
 import { Icon } from "@/components/Icon";
 import { KeepCurrentInView } from "@/components/KeepCurrentInView";
+import { LinkPending } from "@/components/LinkPending";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
+import { SearchMark } from "@/components/SearchMark";
 import { TrustGloss } from "@/components/TrustGloss";
 import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
@@ -92,6 +95,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
               <i className={`sw ${m}`} aria-hidden="true" />
               <span>{m}</span>
               <span className="count">{summary[m]?.block_count ?? "—"}</span>
+              <LinkPending />
             </Link>
           ))}
           <KeepCurrentInView />
@@ -114,9 +118,9 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
           <NotInstalledNote state={state} />
         ) : blocks ? (
           <>
-            <form className="toolbar" method="get">
+            <Form className="toolbar" action={`/${locale}${base}/modules/${type}`}>
               <label className="search grow">
-                <Icon name="search" size={15} />
+                <SearchMark />
                 <input type="search" name="q" defaultValue={q} placeholder={t("filter")} aria-label={t("filter")} />
                 {tag ? <input type="hidden" name="tag" value={tag} /> : null}
               </label>
@@ -125,6 +129,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                 {hasPrev ? (
                   <Link className="btn sm sq" href={pageHref(Math.max(0, offset - LIMIT))} aria-label={t("prev")}>
                     <Icon name="left" size={14} />
+                    <LinkPending />
                   </Link>
                 ) : (
                   <a className="btn sm sq" role="link" aria-disabled="true" aria-label={t("prev")}>
@@ -134,6 +139,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                 {hasNext ? (
                   <Link className="btn sm sq" href={pageHref(offset + LIMIT)} aria-label={t("next")}>
                     <Icon name="right" size={14} />
+                    <LinkPending />
                   </Link>
                 ) : (
                   <a className="btn sm sq" role="link" aria-disabled="true" aria-label={t("next")}>
@@ -141,7 +147,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                   </a>
                 )}
               </span>
-            </form>
+            </Form>
             <section className="box" aria-labelledby="blocks-h">
               <header>
                 <b id="blocks-h">{t("blocksCount", { n: blocks.matched })}</b>

@@ -14,7 +14,7 @@ from empireo_api.brains.clients import host_of
 from empireo_api.db import Brain, Project, Proposal, User
 from empireo_api.projects.service import require_brain
 from empireo_api.proposals.planner import merge_commands, readable_source, schedule_plan
-from empireo_api.proposals.schemas import ProposalDetail, ProposalIn, ProposalOut
+from empireo_api.proposals.schemas import ProposalDetail, ProposalIn, ProposalOut, ProposalState
 from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.settings import settings
 from empireo_api.users.handles import HANDLE_RE
@@ -151,6 +151,15 @@ async def get_proposal(
         merge_commands=merge_commands(p, row.slug),
         can_act=p.state not in FINISHED and _may_act(project_row, p, user),
     )
+
+
+@router.get("/{number}/state", response_model=ProposalState)
+async def get_proposal_state(
+    owner: str, project: str, brain: str, number: int, user: OptionalUser, session: DbSession
+) -> ProposalState:
+    """The state alone, for a page waiting on a plan: the plan itself can be large and is read once it is done."""
+    _, row = await require_brain(session, owner, project, brain, user)
+    return ProposalState(state=(await _load(session, row, number, user)).state)
 
 
 # a finished proposal takes no more actions: re-plan answers 409 on both, close on a merged one

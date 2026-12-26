@@ -181,7 +181,8 @@
     "copied": "Copiado",
     "copyWhat": "Copiar {what}",
     "cancel": "Cancelar",
-    "cancelNamed": "Cancelar: {action}"
+    "cancelNamed": "Cancelar: {action}",
+    "loading": "Cargando…"
   },
   "NewProject": {
     "title": "Proyecto nuevo",

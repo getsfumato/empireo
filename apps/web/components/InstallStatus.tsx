@@ -9,6 +9,7 @@ import type { InstallOut } from "@/lib/api";
 import { kb } from "@/lib/format";
 import { clientApi } from "@/lib/client-api";
 import { describeFailure } from "@/lib/failures";
+import { pollDelay, worthRetrying } from "@/lib/polling";
 
 import { Orbit } from "./brand/Orbit";
 import { Icon } from "./Icon";
@@ -34,23 +35,35 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
   const [retries, setRetries] = useState(0);
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+  const apiErrorRef = useRef(apiError);
+  useEffect(() => {
+    apiErrorRef.current = apiError;
+  });
   const row = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempt = 0;
+    const again = () => {
+      timer = setTimeout(poll, pollDelay(attempt++));
+    };
+    // a refusal ends the wait and is said in the row; anything else may pass, so it is asked again
+    const failed = (err: unknown) => {
+      if (cancelled) return;
+      if (worthRetrying(err)) again();
+      else setRefused(apiErrorRef.current(err));
+    };
     async function poll() {
       try {
         const next = await clientApi<InstallOut>(endpoint);
         if (cancelled) return;
         setState(next);
-        if (next.state === "ready") {
-          router.refresh();
-          return;
-        }
-        if (next.state === "installing" || next.state === "planned") timer = setTimeout(poll, 2500);
-      } catch {
-        if (!cancelled) timer = setTimeout(poll, 5000);
+        if (next.state === "ready") router.refresh();
+        else if (next.state === "installing" || next.state === "planned") again();
+      } catch (err) {
+        failed(err);
       }
     }
     async function start() {
@@ -59,23 +72,23 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
         if (cancelled) return;
         setState(next);
         if (next.state === "ready") router.refresh();
-        else timer = setTimeout(poll, 2500);
-      } catch {
-        if (!cancelled) timer = setTimeout(poll, 5000);
+        else again();
+      } catch (err) {
+        failed(err);
       }
     }
     if (retries > 0) {
-      timer = setTimeout(poll, 2500);
+      again();
     } else if ((initial.state === "absent" || initial.state === "evicted") && canStart) {
       // started once per mount; a second run of the effect (StrictMode, or deps that settle) polls instead, so the
       // row follows the install that the first run's request began
-      if (started.current) timer = setTimeout(poll, 2500);
+      if (started.current) again();
       else {
         started.current = true;
         void start();
       }
     } else if (initial.state === "installing" || initial.state === "planned") {
-      timer = setTimeout(poll, 2500);
+      again();
     }
     return () => {
       cancelled = true;
@@ -88,6 +101,7 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
     if (retrying) return;
     setRetrying(true);
     setRetryError(null);
+    setRefused(null);
     try {
       const next = await clientApi<InstallOut>(endpoint, { method: "POST" });
       setState(next);
@@ -102,8 +116,8 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
       setRetrying(false);
     }
   };
-  const busy = state.state === "installing" || state.state === "planned";
-  const failed = state.state === "failed";
+  const failed = refused !== null || state.state === "failed";
+  const busy = !failed && (state.state === "installing" || state.state === "planned");
   // a failure the API names is said in the reader's language; any other quotes the API, in its own English
   const f = describeFailure("install", state.error);
   const failure =
@@ -141,7 +155,7 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
           {state.fetch_bytes ? ` · ${kb(state.fetch_bytes)}` : ""}
         </span>
       ) : failed ? (
-        <span>{retryError ?? failure}</span>
+        <span>{retryError ?? refused ?? failure}</span>
       ) : (
         <span>{canStart ? t("starting") : t.rich("absent", { signin: (chunks) => <a href={signInHref}>{chunks}</a> })}</span>
       )}

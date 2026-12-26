@@ -6,6 +6,7 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 
 import { Icon } from "./Icon";
+import { LinkPending } from "./LinkPending";
 
 /** The active item comes from the selected layout segment: the same answer on the server and in the browser,
  * which a pathname comparison is not (it hydrated differently). */
@@ -23,6 +24,7 @@ export function SettingsNav() {
         <Link key={item.href} href={item.href} aria-current={segment === item.segment ? "page" : undefined}>
           <Icon name={item.icon} size={15} />
           {item.label}
+          <LinkPending />
         </Link>
       ))}
     </nav>
