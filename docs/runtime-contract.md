@@ -23,8 +23,13 @@ errors below, a boolean `retryable`. It discards upstream messages and hints.
 Invalid search digests and missing or non-list `evidence.matches` return 502 RUNTIME_ERROR. An empty list is valid.
 
 Other status/code pairs, malformed errors, redirects and transport failures
-return 502 RUNTIME_ERROR. Timeouts return 504 RUNTIME_TIMEOUT. Missing
-configuration returns 503 RUNTIME_UNAVAILABLE. These responses carry only a code.
+return 502 RUNTIME_ERROR. Timeouts return 504 RUNTIME_TIMEOUT. These
+responses carry only a code.
+
+A deployment without the endpoint, or a brain from another registry, returns 503
+RUNTIME_UNAVAILABLE with only a code: the web reads the missing `retryable` as
+"not offered here". An endpoint that is set but cannot be used (not HTTPS, no
+service token, no signing key) returns it with `retryable: false`, a fault.
 
 ## Hosted reads
 

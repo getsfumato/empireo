@@ -49,7 +49,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const tb = await getTranslations("Brain");
   const base = `/${handle}/${project}/${brain}`;
   const apiPath = brainApi(handle, project, brain);
-  const q = typeof query.q === "string" ? query.q.trim() : "";
+  const q = typeof query.q === "string" ? query.q.trim().slice(0, 500) : ""; // the API searches at most 500 characters
   let result: (SearchOut & { plan?: Plan | null }) | null = null;
   let state: string | null = null;
   // hosted search reads only the brains this registry keeps

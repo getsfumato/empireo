@@ -56,7 +56,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
   const blob = rawBlob !== null && isBlobDigest(rawBlob) ? rawBlob : null;
   const mediaType = contentMediaType(typeof payload.media_type === "string" ? payload.media_type : "");
   // a canonical payload carries no title: its registration says where it came from, else it is a source of its kind
-  const origin = records.find((r) => r.record.block === id && r.record.record_type === "registration")?.record.origin ?? null;
+  const origin = records.find((r) => r.record.block === id && r.record.record_type === "registration" && r.record.origin)?.record.origin ?? null;
   const record = (payload.record ?? null) as { record_type?: unknown } | null;
   const fallback = isCanonical
     ? (sourceName({ block_id: id, origin }) ?? t("sourceOf", { media: mediaType }))
@@ -65,8 +65,8 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
       : t("titled", { id: short(id, 8) });
   const title = block ? payloadTitle(payload, fallback) : t("titled", { id: short(id, 8) });
   // sources without a name of their own would all download as the same file
-  const named = payloadTitle(payload, origin ? title : `${title} ${short(id, 8)}`);
-  const fileName = named.replace(/[^\w.-]+/g, "_").slice(0, 60);
+  const own = payloadTitle(payload, origin ? title : "");
+  const fileName = (own || `${t("source")}_${short(id, 12)}`).replace(/[^\w.-]+/g, "_").slice(0, 60);
   const contentQuery = `tag=${encodeURIComponent(tag ?? "")}&media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(fileName)}`;
   const contentHref = blob ? `/api${apiPath}/content/${blob}?${contentQuery}` : null;
   const size = typeof payload.size === "number" ? payload.size : null;
