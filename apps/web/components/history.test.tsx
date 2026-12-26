@@ -117,6 +117,23 @@ describe("history", () => {
     expect(item(list[3])!.textContent).toContain("parentFurther");
   });
 
+  it("brings the linked row in view when it arrives, unless the reader is doing something else", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    window.scrollY = 300; // left over from the page before
+    for (const acts of [false, true]) {
+      let arrive!: (read: SnapshotOut[]) => void;
+      const chunk = new Promise<SnapshotOut[]>((resolve) => (arrive = resolve));
+      await act(async () => {
+        render(<HistoryRail rows={rows.slice(0, 2)} pending={[chunk]} whole={chunk.then(() => [])} chunkSize={2} aimed={rows[3].digest} headDigest={null} historyCount={4} offset={0} pageSize={4} base="/h" />);
+      });
+      if (acts) window.dispatchEvent(new Event("wheel"));
+      await act(async () => arrive(rows.slice(2, 4)));
+      expect(document.activeElement === document.querySelector(".aimed")).toBe(!acts);
+      cleanup();
+    }
+    window.scrollY = 0;
+  });
+
   it("keeps the rows it has when the rest cannot be read, and offers to read again", async () => {
     await act(async () => {
       render(<HistoryRail rows={rows.slice(0, 2)} pending={[Promise.resolve(null)]} whole={Promise.resolve(null)} chunkSize={2} headDigest={rows[0].digest} historyCount={9} offset={0} pageSize={4} base="/h" />);

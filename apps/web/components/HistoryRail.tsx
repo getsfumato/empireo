@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { Suspense, use, useEffect, useRef, useTransition } from "react";
+import { Suspense, use, useEffect, useRef, useTransition, type RefObject } from "react";
 
 import { Link, useRouter } from "@/i18n/navigation";
 import type { SnapshotOut } from "@/lib/api";
@@ -89,7 +89,19 @@ export function HistoryRail({
       </div>
     );
 
-  const shared = { aimed, headDigest, whole };
+  // what the reader does here counts, not a scroll left over from the page they came from
+  const acted = useRef(false);
+  useEffect(() => {
+    const act = () => {
+      acted.current = true;
+    };
+    const signs = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    for (const sign of signs) window.addEventListener(sign, act, { passive: true });
+    return () => {
+      for (const sign of signs) window.removeEventListener(sign, act);
+    };
+  }, []);
+  const shared = { aimed, headDigest, whole, acted };
 
   return (
     <>
@@ -121,19 +133,19 @@ export function HistoryRail({
   );
 }
 
-type Shared = { aimed?: string; headDigest: string | null; whole?: Promise<string[] | null> };
+type Shared = { aimed?: string; headDigest: string | null; whole?: Promise<string[] | null>; acted: RefObject<boolean> };
 
-function Rows({ rows, after, aimed, headDigest, whole }: { rows: SnapshotOut[]; after?: SnapshotOut } & Shared) {
+function Rows({ rows, after, aimed, headDigest, whole, acted }: { rows: SnapshotOut[]; after?: SnapshotOut } & Shared) {
   const t = useTranslations("Brain");
   const format = useFormatter();
   // the rows arrive after the address was read, so the browser has nothing to scroll to: the row is brought in view
   // here, and takes the focus so that reading goes on from it, unless the reader has already gone elsewhere
   const target = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (window.scrollY > 0 || document.activeElement !== document.body) return;
+    if (acted.current) return;
     target.current?.focus({ preventScroll: true });
     target.current?.scrollIntoView({ block: "center" });
-  }, [aimed]);
+  }, [aimed, acted]);
   const loaded = new Set(rows.map((s) => s.digest));
   return rows.map((s, i) => {
     const isHead = s.digest === headDigest;
@@ -225,7 +237,7 @@ function Settled({ whole }: { whole: Promise<string[] | null> }) {
   return (
     <div className="formrow">
       <p className="notice">{t("historyRestFailed")}</p>
-      <button className="btn" type="button" aria-busy={busy || undefined} disabled={busy} onClick={() => start(() => router.refresh())}>
+      <button className="btn" type="button" aria-busy={busy || undefined} onClick={() => !busy && start(() => router.refresh())}>
         {t("historyRestRetry")}
       </button>
     </div>
