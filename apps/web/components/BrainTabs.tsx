@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useSelectedLayoutSegment, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 
@@ -18,6 +18,7 @@ export type TabCounts = { blocks: number | null; history: number | null };
  * the layout cannot see ?tag=, so it hands over every tag's counts and the tabs pick theirs. */
 export function BrainTabs({ base, counts, defaultTag, openProposals, canWrite }: { base: string; counts: Record<string, TabCounts>; defaultTag: string; openProposals: number | null; canWrite: boolean }) {
   const t = useTranslations("Brain.tabs");
+  const format = useFormatter();
   const tag = useSearchParams().get("tag");
   const { blocks: blockCount, history: historyCount } = counts[tag || defaultTag] ?? { blocks: null, history: null };
   // null on the overview; "blocks" belongs to Modules and "search" to no tab
@@ -57,7 +58,7 @@ export function BrainTabs({ base, counts, defaultTag, openProposals, canWrite }:
             <Icon name={item.icon} size={15} />
             {item.label}
             {/* a count of zero is no information: the tab says nothing rather than "0" */}
-            {item.count ? <span className="count">{item.count}</span> : null}
+            {item.count ? <span className="count">{format.number(item.count)}</span> : null}
             <LinkPending />
           </Link>
         ))}

@@ -38,7 +38,7 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/setti
       <section className="plain setblock">
         <h2>{t("fixed")}</h2>
         <p className="muted">{t("fixedWhy")}</p>
-        <dl className="facts">
+        <dl className="deflist">
           {facts.map((fact) => (
             <div key={fact.name}>
               <dt>{fact.name}</dt>

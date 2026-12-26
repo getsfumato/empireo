@@ -5,7 +5,7 @@
 .digest b { color: var(--foreground); font-weight: 500; }
 .spacer { flex: 1; }
 .top { display: flex; align-items: center; gap: 18px; height: 56px; border-bottom: 1px solid var(--border); }
-.wordmark { display: flex; }
+.wordmark { display: flex; min-height: 24px; }
 .lockup { height: 22px; width: auto; }
 .crumbs, .path { display: flex; align-items: center; gap: 7px; color: var(--foreground-veiled); }
 .crumbs b { color: var(--foreground); font-weight: 500; }
@@ -15,7 +15,7 @@
 .search input { flex: 1; min-width: 0; font: inherit; color: var(--foreground); background: none; border: 0; outline: 0; }
 .search input::placeholder { color: var(--muted-foreground); }
 kbd { padding: 1px 6px; color: var(--foreground-veiled); border: 1px solid var(--border); border-radius: 3px; }
-.lang { color: var(--foreground-veiled); }
+.lang { display: inline-flex; align-items: center; min-height: 24px; color: var(--foreground-veiled); }
 .avatar { display: grid; place-items: center; flex: none; width: 30px; height: 30px; font: 500 0.875rem/1 var(--font-sans); color: var(--foreground); background: var(--muted); border: 1px solid var(--border-strong); border-radius: 50%; }
 .avatar.sm { width: 22px; height: 22px; font-size: 0.6875rem; }
 .avatar:hover { text-decoration: none; border-color: var(--foreground-faint); }
@@ -63,7 +63,7 @@ section > h2, .rail h2, .gloss h2, .activity h2 { font: 500 0.8125rem/1.2 var(--
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 14px; font-size: 0.875rem; }
 dt { color: var(--muted-foreground); }
 .handle { font-weight: 500; }
-.more { display: inline-flex; align-items: center; gap: 3px; font-size: 0.875rem; color: var(--foreground-veiled); }
+.more { display: inline-flex; align-items: center; gap: 3px; min-height: 24px; font-size: 0.875rem; color: var(--foreground-veiled); }
 .more:hover { color: var(--foreground); }
 .tags li { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: 0.875rem; }
 .commits li { display: grid; grid-template: "d t" "c w" / auto minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 10px 0; font-size: 0.8438rem; border-top: 1px solid var(--border); }
@@ -124,9 +124,9 @@ dt { color: var(--muted-foreground); }
 .app .commits .dot { position: absolute; left: 0; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; background: var(--background); border: 1.5px solid var(--border-strong); border-radius: 50%; }
 .app .commits .dot.head { background: var(--brand); border-color: var(--brand); }
 @media (min-width: 768px) {
-  .app.app .commits.rail li { grid-template: "d c w t" / 78px 108px minmax(0, 1fr) auto; gap: 14px; }
+  .app.app .commits.rail li { grid-template: "d c w t" / 92px 108px minmax(0, 1fr) auto; gap: 14px; }
 }
-.app .rail { display: grid; gap: 24px; align-content: start; }
+.app aside.rail { display: grid; gap: 24px; align-content: start; }
 .app .rail section { display: grid; gap: 12px; padding-top: 20px; border-top: 1px solid var(--border); }
 .app .rail section:first-child { padding-top: 0; border-top: 0; }
 .app .rail .read { font: 400 1.0625rem/1.5 var(--font-sans); color: var(--foreground); }

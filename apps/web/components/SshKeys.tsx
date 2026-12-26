@@ -153,7 +153,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
       ) : null}
       {list.alert}
       <form className="form" onSubmit={add}>
-        <h3>{t("addTitle")}</h3>
+        <h2>{t("addTitle")}</h2>
         <label className="field short">
           <span>{t("title")}</span>
           <input type="text" name="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("titlePlaceholder")} maxLength={200} />
