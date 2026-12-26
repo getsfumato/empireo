@@ -64,7 +64,8 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
         setState(next);
         if (next.state === "ready") router.refresh();
         else if (next.state === "installing" || next.state === "planned") again();
-        else if (next.state === "absent" || next.state === "evicted") setGone(true);
+        // a reader who cannot start it is told that it is not installed, and how to sign in
+        else if (canStart && (next.state === "absent" || next.state === "evicted")) setGone(true);
       } catch (err) {
         failed(err);
       }

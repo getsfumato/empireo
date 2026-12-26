@@ -22,6 +22,8 @@ from fastapi import HTTPException
 BATCH = 5
 # how long a row that could not be read whole stands before it is verified again
 RETRY_SECONDS = 60
+# gaps an install never fills: what the brain dropped is not in it
+FINAL = frozenset({"blocks", "content"})
 
 
 class Audits:
@@ -43,21 +45,27 @@ class Audits:
             return known[0]
         store, head = self._brain.store, self._brain.snapshot().digest
         documents = {}
-        pending = [head, *map(OciDigest.parse, self._brain.state().get("retained", []))]
-        while pending:
-            identity = pending.pop()
-            if identity in documents:
-                continue
+
+        def read(identity):
             documents[identity] = None
             try:
                 if store.is_resolvable(identity):
                     documents[identity] = Snapshot.from_document(store.get_bytes(identity))
-                    pending.extend(documents[identity].parents)
             except (BoltzmannError, ValueError, OSError, KeyError):
                 pass
+            return documents[identity]
+
+        pending = [head]
+        while pending:
+            if (identity := pending.pop()) not in documents and (document := read(identity)):
+                pending.extend(document.parents)
+        # a retained snapshot is listed, but the SDK does not follow its parents
+        for identity in map(OciDigest.parse, self._brain.state().get("retained", [])):
+            if identity not in documents:
+                read(identity)
         rest = [key for key in documents if key != head]
-        read = sorted((k for k in rest if documents[k]), key=lambda k: (documents[k].created_at, str(k)), reverse=True)
-        order = [head, *read, *sorted((k for k in rest if not documents[k]), key=str)]
+        dated = sorted((k for k in rest if documents[k]), key=lambda k: (documents[k].created_at, str(k)), reverse=True)
+        order = [head, *dated, *sorted((k for k in rest if not documents[k]), key=str)]
         whole = all(documents.values())
         self._order = (order, math.inf if whole else time.monotonic() + RETRY_SECONDS)
         return order
@@ -89,7 +97,9 @@ class Audits:
                             self._order = None
                             return self._brain.audit_history(offset=offset, limit=limit)
                         for row in audited:
-                            whole = row.document is not None and row.integrity is not None and not row.gaps
+                            whole = (
+                                row.document is not None and row.integrity is not None and FINAL.issuperset(row.gaps)
+                            )
                             until = math.inf if whole else time.monotonic() + RETRY_SECONDS
                             self._rows[row.digest] = (row, until)
                             found[row.digest] = row
