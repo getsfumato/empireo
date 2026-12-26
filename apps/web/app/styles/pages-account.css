@@ -83,5 +83,5 @@
   .ui.ui .form .pair { grid-template-columns: minmax(0, 1fr); }
 }
 /* the button that asks first is small in lists; beside a full one it is its size */
-.setblock > .formrow > .btn.sm { height: 36px; padding: 0 13px; font-size: 0.875rem; }
+.setblock > .formrow > .btn.sm { height: auto; min-height: 36px; align-self: stretch; padding: 0 13px; font-size: 0.875rem; }
 .setblock > .deflist + .formrow { margin-top: 12px; }
