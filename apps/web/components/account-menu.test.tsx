@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ client: { sessions: [{ id: "here" }] as object[], removeSessions: vi.fn() }, toast: vi.fn(), assign: vi.fn(), told: vi.fn() }));
+const mocks = vi.hoisted(() => ({ client: { sessions: [{ id: "here" }] as object[], removeSessions: vi.fn() }, toast: vi.fn(), assign: vi.fn(), told: vi.fn(), reload: vi.fn() }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key, useLocale: () => "en" }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }));
 vi.mock("@clerk/nextjs", () => ({ useClerk: () => ({ client: mocks.client }), useUser: () => ({ isLoaded: true, user: null }) }));
@@ -17,6 +17,22 @@ vi.mock("./ui/menu", () => ({
 
 import { AccountMenu } from "./AccountMenu";
 
+/** As a browser's: heard by every other channel of that name, and not by itself. */
+class Channel {
+  static all = new Set<Channel>();
+  onmessage: (() => void) | null = null;
+  constructor() {
+    Channel.all.add(this);
+  }
+  postMessage() {
+    mocks.told();
+    for (const other of Channel.all) if (other !== this) other.onmessage?.();
+  }
+  close() {
+    Channel.all.delete(this);
+  }
+}
+
 const leave = async () => {
   render(<AccountMenu handle="ana" />);
   fireEvent.click(screen.getByText("signOut"));
@@ -29,8 +45,9 @@ beforeEach(() => {
   mocks.toast.mockReset();
   mocks.assign.mockReset();
   mocks.told.mockReset();
-  vi.stubGlobal("location", { assign: mocks.assign });
-  vi.stubGlobal("BroadcastChannel", class { postMessage = mocks.told; close() {} });
+  mocks.reload.mockReset();
+  vi.stubGlobal("location", { assign: mocks.assign, reload: mocks.reload });
+  vi.stubGlobal("BroadcastChannel", Channel);
 });
 afterEach(() => {
   cleanup();
@@ -48,6 +65,7 @@ it.each([
   await leave();
   expect(mocks.assign).toHaveBeenCalledWith("/en");
   expect(mocks.told).toHaveBeenCalledOnce();
+  expect(mocks.reload).not.toHaveBeenCalled();
   expect(mocks.toast).not.toHaveBeenCalled();
 });
 
@@ -61,4 +79,10 @@ it.each([
   expect(mocks.told).not.toHaveBeenCalled();
   expect(mocks.toast).toHaveBeenCalledWith({ bad: true, title: "stillIn", body: "stillInWhy" });
   expect(screen.getByRole("button").getAttribute("aria-busy")).toBeNull();
+});
+
+it("asks the server again when another tab signed out", () => {
+  render(<AccountMenu handle="ana" />);
+  new Channel().postMessage();
+  expect(mocks.reload).toHaveBeenCalledOnce();
 });

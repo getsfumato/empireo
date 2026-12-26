@@ -2,7 +2,7 @@
 
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 
@@ -24,9 +24,11 @@ export function AccountMenu({ handle }: { handle: string | null }) {
   const [leaving, setLeaving] = useState(false);
 
   // signed out in another tab: this one asks the server again, which no longer knows anybody here
+  const tabs = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
     const channel = new BroadcastChannel(SIGNED_OUT);
     channel.onmessage = () => window.location.reload();
+    tabs.current = channel;
     return () => channel.close();
   }, []);
 
@@ -37,9 +39,8 @@ export function AccountMenu({ handle }: { handle: string | null }) {
     setLeaving(true);
     await clerk.client?.removeSessions().catch(() => {});
     if (clerk.client?.sessions.length === 0) {
-      const channel = new BroadcastChannel(SIGNED_OUT);
-      channel.postMessage(null);
-      channel.close();
+      // on the channel it listens to, which does not hear itself: a second one would reload this tab too
+      tabs.current?.postMessage(null);
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a client navigation would keep pages read as this person
       window.location.assign(`/${locale}`);
       return;
