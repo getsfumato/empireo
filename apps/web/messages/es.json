@@ -839,29 +839,30 @@
     "plan": "Plan",
     "noPlan": "Ninguno",
     "charges": "Cobros",
-    "chargesOff": "No se está cobrando nada. El uso se mide solo para que lo veas.",
+    "chargesOff": "No se está cobrando nada.",
     "chargesOn": "La facturación está activada.",
     "usage": "Uso",
     "months": "Mes",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
     "meter": {
-      "registry_egress": "Descargado del registro",
+      "registry_egress": "Descargas del registro",
       "query_search": "Búsquedas",
-      "query_explain": "Explicaciones"
+      "query_explain": "Planes de consulta"
     },
     "meterNote": {
-      "registry_egress": "La misma capa descargada de nuevo dentro de diez minutos cuenta una vez.",
-      "query_search": "Preguntas respondidas sobre tus brains.",
-      "query_explain": "Respuestas a las que se les pidió la evidencia."
+      "registry_egress": "Bytes que autorizó el registro. Una capa que la misma cuenta vuelve a descargar enseguida puede contar una sola vez.",
+      "query_search": "Búsquedas con ranking sobre tus brains.",
+      "query_explain": "Cómo se haría una búsqueda, consultado sin hacerla."
     },
     "ofLimit": "de {limit}",
     "private": "{amount} de brains privados",
     "byBrain": "Por brain",
     "brain": "Brain",
-    "downloaded": "Descargado",
+    "downloaded": "Descargas",
     "queries": "Consultas",
     "deleted": "Brains borrados",
-    "nothing": "No se midió nada en {month}."
+    "nothing": "No se midió nada en {month}.",
+    "source": "Origen: {source}"
   }
 }

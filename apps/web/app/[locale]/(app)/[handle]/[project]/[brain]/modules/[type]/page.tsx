@@ -196,7 +196,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                         const kind = isCanonical ? (
                           <span className="muted">
                             {r.media_type ?? "—"}
-                            {r.size ? ` · ${kb(r.size)}` : ""}
+                            {r.size ? ` · ${kb(r.size, locale)}` : ""}
                           </span>
                         ) : (
                           <Chip>{r.kind ?? "—"}</Chip>
@@ -236,7 +236,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                                 kind
                               )}
                             </td>
-                            {isCanonical ? <td className="num c-ev">{kb(r.size)}</td> : null}
+                            {isCanonical ? <td className="num c-ev">{kb(r.size, locale)}</td> : null}
                             {hasSubject ? <td className="c-subject">{r.subject || "·"}</td> : null}
                             {hasEvidence ? <td className="num c-ev">{evidence ?? "·"}</td> : null}
                             <td className="c-who">

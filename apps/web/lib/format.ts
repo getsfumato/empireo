@@ -45,12 +45,17 @@ export function snapshotHref(base: string, digest: string, tag?: string): string
   return `${base}?${params}#${snapshotAnchor(digest)}`;
 }
 
-export function kb(size: number | null | undefined): string {
+const UNITS = ["B", "KB", "MB", "GB", "TB"];
+
+/** A size in the reader's own way of writing numbers. Whole up to KB, one decimal after that. */
+export function kb(size: number | null | undefined, locale = "en"): string {
   if (!size) return "—";
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
-  if (size < 1024 ** 3) return `${(size / 1024 / 1024).toFixed(1)} MB`;
-  return `${(size / 1024 ** 3).toFixed(1)} GB`;
+  const digits = (unit: number) => (unit < 2 ? 0 : 1);
+  let unit = 0;
+  // the next unit as soon as this one would read 1024
+  while (unit < UNITS.length - 1 && Number((size / 1024 ** unit).toFixed(digits(unit))) >= 1024) unit++;
+  const shown = new Intl.NumberFormat(locale, { minimumFractionDigits: digits(unit), maximumFractionDigits: digits(unit) }).format(size / 1024 ** unit);
+  return `${shown} ${UNITS[unit]}`;
 }
 
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;

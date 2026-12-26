@@ -82,7 +82,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
   }
   const declaredOver = size !== null && size > INLINE_TEXT_BYTES;
   const fileNote =
-    mode !== "file" ? null : declaredOver ? t("tooLarge", { size: kb(size) }) : bodyOver ? t("tooLargeBare") : t("cannotShow");
+    mode !== "file" ? null : declaredOver ? t("tooLarge", { size: kb(size, locale) }) : bodyOver ? t("tooLargeBare") : t("cannotShow");
   const openLabel = mode === "file" ? t("downloadSource") : t("openSource");
 
   // the statement is the block's claim and reads large; every other field of the payload is listed under it
@@ -126,7 +126,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
                     openLabel={openLabel}
                     fileNote={fileNote}
                     mediaType={mediaType}
-                    detail={typeof payload.size === "number" ? ` · ${kb(payload.size)}` : ""}
+                    detail={typeof payload.size === "number" ? ` · ${kb(payload.size, locale)}` : ""}
                     blob={
                       blob ? (
                         <span>

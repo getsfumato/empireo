@@ -839,29 +839,30 @@
     "plan": "Plan",
     "noPlan": "None",
     "charges": "Charges",
-    "chargesOff": "Nothing is being charged. Usage is measured only so that you can see it.",
+    "chargesOff": "Nothing is being charged.",
     "chargesOn": "Billing is on.",
     "usage": "Usage",
     "months": "Month",
     "previous": "Previous month",
     "next": "Next month",
     "meter": {
-      "registry_egress": "Downloaded from the registry",
+      "registry_egress": "Pulls from the registry",
       "query_search": "Searches",
-      "query_explain": "Explanations"
+      "query_explain": "Query plans"
     },
     "meterNote": {
-      "registry_egress": "The same layer pulled again within ten minutes counts once.",
-      "query_search": "Questions answered over your brains.",
-      "query_explain": "Answers asked to show their evidence."
+      "registry_egress": "Bytes the registry authorized. A layer pulled again soon after by the same account may count once.",
+      "query_search": "Ranked searches over your brains.",
+      "query_explain": "How a search would run, asked without running it."
     },
     "ofLimit": "of {limit}",
     "private": "{amount} from private brains",
     "byBrain": "By brain",
     "brain": "Brain",
-    "downloaded": "Downloaded",
+    "downloaded": "Pulls",
     "queries": "Queries",
     "deleted": "Deleted brains",
-    "nothing": "Nothing was measured in {month}."
+    "nothing": "Nothing was measured in {month}.",
+    "source": "Source: {source}"
   }
 }

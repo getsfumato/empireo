@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
-import { Icon } from "@/components/Icon";
-import { LinkPending } from "@/components/LinkPending";
+import { PagerStep } from "@/components/PagerStep";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { apiFetch, type BillingOut } from "@/lib/api";
@@ -14,8 +13,6 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/settings
   return { title: (await getTranslations({ locale, namespace: "Billing" }))("heading") };
 }
 
-const size = (bytes: number) => (bytes ? kb(bytes) : "0 B");
-
 /** The plan and what a month measured, by meter and by brain. It states what the API knows: no price, and no way to pay
  * or cancel while there is nothing to pay or cancel. */
 export default async function BillingPage({ params, searchParams }: PageProps<"/[locale]/settings/billing">) {
@@ -23,27 +20,18 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   setRequestLocale(locale);
   const me = await requireOnboarded(locale as Locale);
   const asked = (await searchParams).month;
-  const data = await apiFetch<BillingOut>(`/me/billing${isMonth(asked) ? `?month=${asked}` : ""}`);
+  const now = new Date().toISOString().slice(0, 7);
+  // a month that has not come is this one
+  const data = await apiFetch<BillingOut>(`/me/billing${isMonth(asked) && asked < now ? `?month=${asked}` : ""}`);
   const t = await getTranslations("Billing");
   const format = await getFormatter();
-  const now = new Date().toISOString().slice(0, 7);
+  const size = (bytes: number) => (bytes ? kb(bytes, locale) : "0 B");
   const first = (data.since ?? me.created_at).slice(0, 7);
   const name = format.dateTime(new Date(`${data.month}-01T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
   const href = (month: string) => (month === now ? "/settings/billing" : `/settings/billing?month=${month}`);
-  const step = (way: 1 | -1, open: boolean) => {
-    const icon = <Icon name={way < 0 ? "left" : "right"} size={14} />;
-    const label = way < 0 ? t("previous") : t("next");
-    return open ? (
-      <Link className="btn sm sq" href={href(monthBeside(data.month, way))} aria-label={label} title={label} scroll={false}>
-        {icon}
-        <LinkPending />
-      </Link>
-    ) : (
-      <button className="btn sm sq" type="button" aria-label={label} disabled>
-        {icon}
-      </button>
-    );
-  };
+  const step = (way: 1 | -1, open: boolean) => (
+    <PagerStep href={href(open ? monthBeside(data.month, way) : data.month)} label={way < 0 ? t("previous") : t("next")} icon={way < 0 ? "left" : "right"} open={open} />
+  );
   const amount = (unit: string, quantity: number) => (unit === "bytes" ? size(quantity) : format.number(quantity));
   return (
     <>
@@ -56,7 +44,10 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       <dl className="facts">
         <div>
           <dt>{t("plan")}</dt>
-          <dd>{data.plan ?? t("noPlan")}</dd>
+          <dd>
+            {data.plan ?? t("noPlan")}
+            {data.source ? <small>{t("source", { source: data.source })}</small> : null}
+          </dd>
         </div>
         <div>
           <dt>{t("charges")}</dt>
