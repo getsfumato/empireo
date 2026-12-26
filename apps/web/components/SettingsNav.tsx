@@ -6,6 +6,7 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 
 import { Icon } from "./Icon";
+import { KeepCurrentInView } from "./KeepCurrentInView";
 import { LinkPending } from "./LinkPending";
 
 /** The active item comes from the selected layout segment: the same answer on the server and in the browser,
@@ -27,6 +28,7 @@ export function SettingsNav() {
           <LinkPending />
         </Link>
       ))}
+      <KeepCurrentInView />
     </nav>
   );
 }
