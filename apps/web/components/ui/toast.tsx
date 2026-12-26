@@ -9,6 +9,8 @@ import { Icon } from "@/components/Icon";
 export type Toast = { id: number; title: string; body?: string; icon?: string; bad?: boolean };
 
 const LIFE = 3500; // as drawn in design/v2/motion
+const BAD_LIFE = 8000; // what failed takes longer to read
+const life = (t: Omit<Toast, "id">) => (t.bad ? BAD_LIFE : LIFE);
 let next = 1;
 let push: (toast: Toast) => void = () => {};
 
@@ -22,7 +24,7 @@ export function Toaster() {
   useEffect(() => {
     push = (incoming) => {
       setToasts((current) => [...current.slice(-2), incoming]);
-      window.setTimeout(() => setToasts((current) => current.filter((t) => t.id !== incoming.id)), LIFE);
+      window.setTimeout(() => setToasts((current) => current.filter((t) => t.id !== incoming.id)), life(incoming));
     };
     return () => {
       push = () => {};
@@ -31,7 +33,7 @@ export function Toaster() {
   return (
     <div className="toaster" role="status" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} style={{ animationDuration: LIFE + "ms" }} className={t.bad ? "toast bad" : "toast"}>
+        <div key={t.id} style={{ animationDuration: life(t) + "ms" }} className={t.bad ? "toast bad" : "toast"}>
           <Icon name={t.icon ?? (t.bad ? "x" : "check")} />
           <b>{t.title}</b>
           {t.body ? <p>{t.body}</p> : null}

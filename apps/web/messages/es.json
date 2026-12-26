@@ -764,7 +764,7 @@
     "signOut": "Cerrar sesión",
     "billing": "Facturación",
     "stillIn": "Tu sesión sigue abierta",
-    "stillInWhy": "No hay conexión. Cerrala de nuevo cuando vuelva."
+    "stillInWhy": "No se pudo cerrar. Revisá tu conexión y probá de nuevo."
   },
   "Profile": {
     "heading": "Perfil",

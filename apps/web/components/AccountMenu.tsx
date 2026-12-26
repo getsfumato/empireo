@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
+import { atClerk } from "@/lib/clerk-errors";
 
 import { Avatar } from "./Avatar";
 import { Orbit } from "./brand/Orbit";
@@ -18,8 +19,25 @@ export function AccountMenu({ handle }: { handle: string | null }) {
   const t = useTranslations("AccountMenu");
   const locale = useLocale();
   const { user } = useUser();
-  const { signOut } = useClerk();
+  const clerk = useClerk();
   const [leaving, setLeaving] = useState(false);
+
+  /** Clerk's own signOut leaves the page whether or not the session ended. Here the page is left only once Clerk's
+   * client lists no session: a lost call resolves too, with the sessions still there. */
+  async function leave() {
+    if (leaving) return;
+    setLeaving(true);
+    try {
+      await atClerk(() => clerk.client.removeSessions());
+      if (clerk.client.sessions.length > 0) throw new Error("the session is still open");
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a client navigation would keep pages read as this person
+      window.location.assign(`/${locale}`);
+    } catch {
+      setLeaving(false);
+      toast({ bad: true, title: t("stillIn"), body: t("stillInWhy") });
+    }
+  }
+
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
   const name = user?.fullName || (handle ? `@${handle}` : email);
   return (
@@ -65,12 +83,7 @@ export function AccountMenu({ handle }: { handle: string | null }) {
           </>
         ) : null}
         <MenuItem
-          onSelect={() => {
-            // Clerk's client leaves the page as if it had signed out, with the session still open
-            if (!navigator.onLine) return toast({ bad: true, title: t("stillIn"), body: t("stillInWhy") });
-            setLeaving(true);
-            signOut({ redirectUrl: `/${locale}` }).catch(() => setLeaving(false));
-          }}
+          onSelect={() => void leave()}
         >
           <Icon name="out" size={15} />
           {t("signOut")}
