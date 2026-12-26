@@ -38,10 +38,10 @@ jobs:
         with:
           python-version: "3.11"
       - run: uv sync --locked --all-packages --all-groups
-      - name: Build isolated query image from Vitruvio v0.37.4
+      - name: Build isolated query image from Vitruvio v0.37.5
         run: |
           docker build -t query-contract \
-            'https://github.com/getsfumato/vitruvio.git#a9b19db34dc14b2d1a5374e5f52c468c9d0ead0f' \
+            'https://github.com/getsfumato/vitruvio.git#a68f83e46faa908eedd96a794bf26fb989e5cad5' \
             -f apps/server/Dockerfile
       - name: Verify pinned search over HTTPS
         run: |
@@ -173,7 +173,7 @@ jobs:
   private-publishing:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -186,13 +186,14 @@ jobs:
           . ./infra/runtime.env
           bundle="vitruvio-v${VITRUVIO_VERSION}-wheels.tar.gz"
           export VITRUVIO_BUNDLE="$RUNNER_TEMP/$bundle"
-          export VITRUVIO_SDK_WHEEL="$RUNNER_TEMP/pyboltzmann-0.12.1-py3-none-any.whl"
+          export VITRUVIO_SDK_WHEEL="$RUNNER_TEMP/pyboltzmann-0.14.0-py3-none-any.whl"
           curl -fsSL --retry 3 "https://github.com/getsfumato/vitruvio/releases/download/v${VITRUVIO_VERSION}/$bundle" -o "$VITRUVIO_BUNDLE"
-          curl -fsSL --retry 3 https://files.pythonhosted.org/packages/c4/cc/fc786542084a0a55ef4b4923a970ada642305973f63715447d38d6b7315a/pyboltzmann-0.12.1-py3-none-any.whl -o "$VITRUVIO_SDK_WHEEL"
+          curl -fsSL --retry 3 https://files.pythonhosted.org/packages/51/64/f3db5d99f28916ccc6af82b4c32201e018579c04857e89b1ad7f16601749/pyboltzmann-0.14.0-py3-none-any.whl -o "$VITRUVIO_SDK_WHEEL"
           echo "$VITRUVIO_WHEELS_SHA256  $VITRUVIO_BUNDLE" | sha256sum -c -
-          echo "dccb8f8c25932413690ea78dd19cdaadc7688fc7a63b5b7ecc93b8bc978719cb  $VITRUVIO_SDK_WHEEL" | sha256sum -c -
+          echo "3c852f6c4bf509859dfb644de6bf13cc7324429fc66ac9fb747383ab8351f67c  $VITRUVIO_SDK_WHEEL" | sha256sum -c -
           tar -xzf "$VITRUVIO_BUNDLE" -C "$RUNNER_TEMP"
           uv venv "$RUNNER_TEMP/client"
           export VITRUVIO_PYTHON="$RUNNER_TEMP/client/bin/python"
           uv pip install --python "$VITRUVIO_PYTHON" --find-links "$RUNNER_TEMP/${bundle%.tar.gz}" "vitruvio==$VITRUVIO_VERSION" "$VITRUVIO_SDK_WHEEL" requests cryptography
           infra/scripts/phase-one.sh
+          infra/scripts/phase-one.sh --released-client --interrupt-upload

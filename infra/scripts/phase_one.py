@@ -151,10 +151,10 @@ with tempfile.TemporaryDirectory() as tmp:
     if interrupt:
         from vitruvio.ingest.staging import stage_path
 
-        # Random bytes keep the compressed canonical layer above two 4 MiB chunks.
+        # Random bytes keep the compressed canonical layer large enough to exercise sustained transfer.
         large = Path(tmp) / "large.bin"
         with large.open("xb") as dest:
-            for _ in range(9):
+            for _ in range(300):
                 dest.write(os.urandom(1 << 20))
         with stage_path(large, origin="synthetic://large") as staged:
             s.register(staged)
@@ -168,45 +168,28 @@ with tempfile.TemporaryDirectory() as tmp:
         s.push(ref, tag="latest", insecure=True, username=owner, token=a[1])
 
     if interrupt:
-        from unittest.mock import patch
-
-        import oras.provider
-
-        original_request = oras.provider.Registry.do_request
-        offsets = []
-        chunk = 4 << 20
-
-        def lose_second_ack(registry, url, method, *args, **kwargs):
-            response = original_request(registry, url, method, *args, **kwargs)
-            if method == "PATCH":
-                assert response.status_code == 202
-                offsets.append(int(kwargs["headers"]["Content-Range"].split("-")[0]))
-                if len(offsets) == 2:
-                    response.close()
-                    raise ConnectionError("simulated lost upload acknowledgment")
-            return response
-
-        with patch.object(oras.provider.Registry, "do_request", lose_second_ack):
-            try:
-                publish()
-            except Exception:
-                if offsets != [0, chunk]:
-                    raise
-            else:
-                raise AssertionError("expected an interrupted push")
-            publish()
-        assert offsets == [0, chunk, 2 * chunk], offsets
+        # Restart in a new interpreter. Never put the PAT in argv or logs.
+        s.session.close()
+        helper = Path(__file__).with_name("phase_upload.py")
+        for attempt in ("interrupt", "resume"):
+            result = subprocess.run(
+                [sys.executable, "-I", str(helper), tmp, owner, attempt],
+                input=a[1],
+                text=True,
+                timeout=480,
+            )
+            assert result.returncode == (75 if attempt == "interrupt" else 0)
         print("resumed at 8 MiB", flush=True)
     else:
         publish()
     print("push ok", flush=True)
-    for _ in range(25):
+    for _ in range(120):
         r = call(a, "GET", brain + "/install", expected=(200, 404, 409))
         if r.status_code == 200:
             break
         time.sleep(1)
     call(a, "POST", brain + "/install")
-    for _ in range(30):
+    for _ in range(120):
         info = call(a, "GET", brain + "/install").json()
         if info["state"] in ("ready", "failed"):
             break

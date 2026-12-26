@@ -13,19 +13,19 @@ Run from the PR checkout. Build the platform from the tracked application code a
 ```sh
 set -eu
 client=$(mktemp -d)
-bundle=vitruvio-v0.37.1-wheels
-gh release download v0.37.1 -R getsfumato/vitruvio -p "$bundle.tar.gz" -D "$client"
+bundle=vitruvio-v0.37.5-wheels
+gh release download v0.37.5 -R getsfumato/vitruvio -p "$bundle.tar.gz" -D "$client"
 (
   cd "$client"
-  echo "31c30df9a518f1a91a5122de8fbe2275e1eed213eea53cedfb92447ba67baed2  $bundle.tar.gz" | sha256sum -c -
+  echo "e2058c652c7974f1956c79017a2484f723b2678b0b112f31d8359b1204526ef2  $bundle.tar.gz" | sha256sum -c -
   tar xzf "$bundle.tar.gz"
   uv venv --python 3.12 cli
-  uv pip install --python cli/bin/python --find-links "$bundle" vitruvio==0.37.1 requests cryptography
+  uv pip install --python cli/bin/python --find-links "$bundle" vitruvio==0.37.5 requests cryptography
 )
 export VITRUVIO_PYTHON="$client/cli/bin/python"
 export VITRUVIO_BUNDLE="$client/$bundle.tar.gz"
-export VITRUVIO_SDK_WHEEL="$client/pyboltzmann-0.12.1-py3-none-any.whl"
-curl -fsSL https://files.pythonhosted.org/packages/c4/cc/fc786542084a0a55ef4b4923a970ada642305973f63715447d38d6b7315a/pyboltzmann-0.12.1-py3-none-any.whl -o "$VITRUVIO_SDK_WHEEL"
+export VITRUVIO_SDK_WHEEL="$client/pyboltzmann-0.14.0-py3-none-any.whl"
+curl -fsSL https://files.pythonhosted.org/packages/51/64/f3db5d99f28916ccc6af82b4c32201e018579c04857e89b1ad7f16601749/pyboltzmann-0.14.0-py3-none-any.whl -o "$VITRUVIO_SDK_WHEEL"
 infra/scripts/phase-one.sh
 ```
 
@@ -49,7 +49,7 @@ The stack test seeds two disposable identities and CLI-scoped PATs inside the is
 Use a client with the passage importer, file staging and registry resume support (Vitruvio #146, #143 and #142) and a pyboltzmann build with UploadJournal (#76). Set VITRUVIO_PYTHON to that isolated interpreter. Run the following from the Empireo checkout.
 
 ```sh
-infra/scripts/phase-one.sh --candidate --interrupt-upload
+infra/scripts/phase-one.sh --released-client --interrupt-upload
 ```
 
-The test adds 9 MiB of synthetic random data to the signed brain. It discards the second successful PATCH response, repeats the push and checks the three byte offsets (0, 4194304 and 8388608). It then runs the same signature, offline, Range and role checks as the normal suite. The script scopes the journal to the disposable registry and discards the temporary client state on exit. A missing journal must fail this test. Use the default run without the interruption flag for older clients.
+The test adds 300 MiB of random data to a signed brain. The publisher exits immediately after the second successful PATCH and resumes in a new interpreter at 8 MiB. A 125-second pause forces bearer renewal. Every subsequent offset must advance by 4 MiB without duplication. Verify progress, signature, integrity, Range and role checks. Released clients with the same capabilities can run with --released-client --interrupt-upload after checksum verification.

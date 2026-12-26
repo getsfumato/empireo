@@ -49,7 +49,6 @@ if [ "${1:-}" = --candidate ]; then
 fi
 if [ "${1:-}" = --released-client ]; then export PHASE_RELEASED_CLIENT=1; shift; fi
 if [ "${1:-}" = --interrupt-upload ]; then
-    [ "$PHASE_RELEASED_CLIENT" = 0 ] || { echo "Interrupted upload requires --candidate" >&2; exit 2; }
     export PHASE_INTERRUPT_UPLOAD=1 VITRUVIO_RESUME_REGISTRY=127.0.0.1:15552
     shift
 fi
