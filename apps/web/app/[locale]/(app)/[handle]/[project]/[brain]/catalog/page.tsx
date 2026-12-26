@@ -1,13 +1,20 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Digest } from "@/components/Digest";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
-import { kb, short, type CatalogClassOut, type CatalogOut } from "@/lib/api";
+import { kb, short, sourceName, type BlockRow, type CatalogClassOut, type CatalogOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getCatalog, getCatalogClass, NotInstalled } from "@/lib/reader";
 import { atTag } from "@/lib/format";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/catalog">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Brain.tabs" });
+  return { title: t("catalog") };
+}
 
 /** Classifications are semantic blocks: a scheme is an axis, a class a node, a placement files a source. The axes
  * stand on the left; the sources of the chosen class fill the box beside them. */
@@ -38,7 +45,9 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   const chosenClass = chosenScheme?.classes.find((c) => c.reference === chosen) ?? null;
   // unclassified sources arrive as ids or as rows, depending on the runtime's version
   const unclassified = (catalog?.unclassified ?? []).map((u) =>
-    typeof u === "string" ? { id: u, title: null as string | null } : { id: String((u as { block_id?: string }).block_id ?? ""), title: ((u as { title?: string }).title ?? null) as string | null },
+    typeof u === "string"
+      ? { id: u, name: null as string | null, media: null as string | null }
+      : { id: String((u as Partial<BlockRow>).block_id ?? ""), name: sourceName(u as BlockRow), media: (u as Partial<BlockRow>).media_type ?? null },
   ).filter((u) => u.id);
 
   return (
@@ -81,13 +90,15 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                     {unclassified.map((u) => (
                       <li key={u.id}>
                         <Link href={atTag(`${base}/blocks/${u.id}`, tag)}>
-                          {u.title ? (
-                            <span>{u.title}</span>
-                          ) : (
-                            <span className="digest" title={u.id}>
-                              {short(u.id, 16)}…
+                          <span className="src">
+                            {u.name ? <span className="wrap">{u.name}</span> : null}
+                            <span className="small muted">
+                              {u.media ? `${u.media} · ` : ""}
+                              <span className="digest" title={u.id}>
+                                {short(u.id, 8)}…
+                              </span>
                             </span>
-                          )}
+                          </span>
                         </Link>
                       </li>
                     ))}
@@ -126,8 +137,12 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                       {klass.source_rows.map((r) => (
                         <tr key={r.block_id}>
                           <td className="t">
-                            <Link href={atTag(`${base}/blocks/${r.block_id}`, tag)}>{r.title || short(r.block_id)}</Link>
-                            {r.origin ? <span className="detail origin">{r.origin.length > 70 ? r.origin.slice(0, 70) + "…" : r.origin}</span> : null}
+                            <Link href={atTag(`${base}/blocks/${r.block_id}`, tag)}>{sourceName(r) ?? r.media_type ?? short(r.block_id)}</Link>
+                            {r.origin && r.origin !== sourceName(r) ? <span className="detail origin">{r.origin.length > 70 ? r.origin.slice(0, 70) + "…" : r.origin}</span> : null}
+                            <span className="rowmeta">
+                              <span>{r.media_type ?? "—"}</span>
+                              <Digest value={r.block_id} n={8} />
+                            </span>
                           </td>
                           <td className="c-kind muted">
                             <span className="media" title={r.media_type ?? undefined}>

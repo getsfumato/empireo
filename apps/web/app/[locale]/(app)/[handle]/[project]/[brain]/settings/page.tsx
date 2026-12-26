@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BrainSettings } from "@/components/BrainSettings";
 import { canWrite, getBrain } from "@/lib/brains";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/settings">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Brain.tabs" });
+  return { title: t("settings") };
+}
 
 export default async function BrainSettingsPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/settings">) {
   const { locale, handle, project, brain } = await params;

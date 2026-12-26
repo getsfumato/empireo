@@ -15,6 +15,10 @@ def unavailable() -> HTTPException:
     return HTTPException(503, {"code": "RUNTIME_UNAVAILABLE"})
 
 
+def misconfigured() -> HTTPException:
+    return HTTPException(503, {"code": "RUNTIME_UNAVAILABLE", "retryable": False})
+
+
 def changed() -> HTTPException:
     return HTTPException(409, {"code": "MANIFEST_CHANGED"})
 
@@ -24,8 +28,11 @@ def invalid_response() -> HTTPException:
 
 
 def check_endpoint(url: str) -> None:
-    if not url.startswith("https://") or not settings.runtime_token:
+    # no address: the service is not offered here; an address that cannot be used is a fault of this deployment
+    if not url:
         raise unavailable()
+    if not url.startswith("https://") or not settings.runtime_token:
+        raise misconfigured()
 
 
 # Only expose known public codes. Messages and hints may contain registry details.
@@ -118,7 +125,9 @@ async def _exchange(url: str, payload=None, token=None, *, submission_id=None) -
 
 async def submit(url, resource, head, key, parameters, *, submission_id=None):
     check_endpoint(url)
-    if key is None or resource.provider != "hosted" or not resource.repository.startswith(settings.registry_host + "/"):
+    if key is None:
+        raise misconfigured()
+    if resource.provider != "hosted" or not resource.repository.startswith(settings.registry_host + "/"):
         raise unavailable()
     token = mint(
         key,

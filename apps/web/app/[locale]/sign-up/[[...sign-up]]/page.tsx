@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { LangSwitch } from "@/components/LangSwitch";
 import { SignUp } from "@clerk/nextjs";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -7,6 +8,12 @@ import { Lockup } from "@/components/brand/Mark";
 import { Plate } from "@/components/Plate";
 import { Link } from "@/i18n/navigation";
 import { doorAppearance, publicHost, withReturn } from "@/lib/clerk-appearance";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/sign-up/[[...sign-up]]">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Auth" });
+  return { title: t("signUp") };
+}
 
 /** The same door as sign-in, for a new account. Identity is Clerk's; this page only frames its component. */
 export default async function SignUpPage({ params, searchParams }: PageProps<"/[locale]/sign-up/[[...sign-up]]">) {

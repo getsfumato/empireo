@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { OnboardingForm } from "@/components/OnboardingForm";
@@ -6,6 +7,12 @@ import type { Locale } from "@/i18n/routing";
 import { requireUser } from "@/lib/session";
 
 const REGISTRY_HOST = process.env.NEXT_PUBLIC_EMPIREO_REGISTRY_HOST ?? "localhost:5050";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/onboarding">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Onboarding" });
+  return { title: t("title") };
+}
 
 /** One question, then a confirmation over it: the handle becomes the registry namespace and the
  * trust-root subject (empireo.studio/<handle>). It is chosen once. */

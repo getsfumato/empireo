@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { HistoryRail } from "@/components/HistoryRail";
@@ -8,6 +9,12 @@ import { historyHref, historyOffset } from "@/lib/format";
 
 /** The same cap as `HISTORY_LIMIT` on `GET /history`. */
 const PAGE_SIZE = 200;
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/history">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Brain.tabs" });
+  return { title: t("history") };
+}
 
 export default async function HistoryPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]/history">) {
   const { locale, handle, project, brain } = await params;

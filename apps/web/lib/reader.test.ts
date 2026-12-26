@@ -12,10 +12,10 @@ vi.mock("@/lib/api", () => {
   return { ApiError, apiFetchText: vi.fn(), apiFetch: vi.fn() };
 });
 
-import { ApiError, apiFetchText } from "@/lib/api";
+import { ApiError, apiFetch, apiFetchText } from "@/lib/api";
 import { INLINE_TEXT_BYTES } from "@/lib/source";
 
-import { readSourceText } from "./reader";
+import { readSourceText, search, SearchUnavailable } from "./reader";
 
 const fetchText = vi.mocked(apiFetchText);
 
@@ -42,5 +42,16 @@ describe("readSourceText", () => {
     await expect(readSourceText("/content", null)).resolves.toBeNull();
     fetchText.mockRejectedValue(new ApiError(500, null));
     await expect(readSourceText("/content", null)).resolves.toBeNull();
+  });
+});
+
+describe("search", () => {
+  const fail = (detail: object) => vi.mocked(apiFetch).mockRejectedValue(new ApiError(503, { detail }));
+
+  it("tells a deployment without search from a search that failed", async () => {
+    fail({ code: "RUNTIME_UNAVAILABLE" });
+    await expect(search("/b/a/p/brain", "x")).rejects.toBeInstanceOf(SearchUnavailable);
+    fail({ code: "RUNTIME_UNAVAILABLE", retryable: true });
+    await expect(search("/b/a/p/brain", "x")).rejects.toBeInstanceOf(ApiError);
   });
 });

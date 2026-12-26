@@ -1,7 +1,46 @@
 /* Rules the read pages need and the design sheets do not carry. Keep it short: the look lives in the ported sheets. */
 
 /* a wide table scrolls inside its box instead of widening the content column over the rail */
-.app .content > .box { min-width: 0; }
+.app .content > .box { min-width: 0; container: box / inline-size; }
+
+/* the block table shares its width out instead of growing past the box; where the box is too narrow for its columns
+   (a tablet beside the rail) they fold under the title, as they do on a phone */
+.tbl.blocks { table-layout: fixed; }
+.tbl.blocks .t { width: auto; }
+.tbl.blocks .c-kind { width: 15%; }
+.tbl.blocks .c-subject { width: 15%; }
+.tbl.blocks .c-ev { width: 88px; }
+.tbl.blocks .c-who { width: 25%; white-space: normal; }
+.tbl.blocks .c-id { width: 118px; }
+.tbl.blocks td { overflow-wrap: anywhere; }
+/* a long label in the rail yields to its value, and a long name breaks instead of widening the page */
+aside.rail dl:not(.kv, .stack, .glossary dl) { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
+.title { overflow-wrap: anywhere; }
+.app .idline { flex-wrap: wrap; }
+.app .seg { overflow-x: auto; scrollbar-width: none; }
+aside.rail .digest { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+@container box (max-width: 760px) {
+  .tbl.blocks :is(.c-kind, .c-subject, .c-ev, .c-who, .c-id) { display: none; }
+  .tbl.blocks .rowmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; font-size: 0.8125rem; color: var(--muted-foreground); }
+}
+.tbl.stack .digest { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+@container box (max-width: 700px) {
+  .tbl.stack thead { display: none; }
+  .tbl.stack, .tbl.stack tbody { display: block; }
+  .tbl.stack tr { display: grid; gap: 8px; padding: 14px 16px; border-top: 1px solid var(--border); }
+  .tbl.stack tr:first-child { border-top: 0; }
+  .app .box .tbl.stack td { padding: 0; border: 0; }
+  .tbl.stack :is(.c-kind, .c-subject, .c-ev) { display: none; }
+  .tbl.stack .rowmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; font-size: 0.8125rem; color: var(--muted-foreground); }
+}
+@media (max-width: 1023px) {
+  .app .tabs .in { overflow-x: auto; scrollbar-width: none; }
+}
+@container box (max-width: 560px) {
+  .tbl :is(.root, .idx) { display: none; }
+}
+.axes .src { display: grid; gap: 2px; min-width: 0; }
+.blockhead .origin { flex-basis: 100%; font: 400 0.75rem/1.4 var(--font-mono); color: var(--muted-foreground); }
 
 /* modules and catalog: a filter that matched nothing still fills its box; the verdict on an author sits under the
    name; a long media type is cut in its cell (the whole of it is the title) instead of forcing the table to scroll */

@@ -470,7 +470,9 @@
     "membership": "Pertenencia",
     "membershipText": "Cada bloque coincide con el hash de su id y vive bajo el Merkle root de su módulo; la integridad se recalculó al instalar.",
     "payload": "Contenido",
-    "blob": "blob"
+    "blob": "blob",
+    "sourceOf": "Fuente · {media}",
+    "titled": "Bloque {id}"
   },
   "Catalog": {
     "schemes": "Schemes",
@@ -503,7 +505,14 @@
     "plan": "Plan",
     "intent": "intención",
     "signature": "forma",
-    "heading": "Resultados de «{q}»"
+    "heading": "Resultados de «{q}»",
+    "unavailableTitle": "La búsqueda no está disponible acá",
+    "unavailableHosted": "Este Empireo no tiene un servicio de búsqueda. El brain está bien: filtrá un módulo por su texto o recorré el catálogo.",
+    "unavailableExternal": "La búsqueda responde solo por los brains alojados en este registro, y este está vinculado desde otro. El brain está bien: filtrá un módulo por su texto o recorré el catálogo.",
+    "filterModules": "Filtrar los módulos",
+    "filterFor": "Filtrar {module} por «{q}»",
+    "browseCatalog": "Recorrer el catálogo",
+    "tabTitle": "Buscar «{q}»"
   },
   "Registries": {
     "heading": "Registros externos",
@@ -627,7 +636,8 @@
       },
       "unknown": "El plan falló y Empireo no dio motivo. Replanificá.",
       "reason": "Motivo:"
-    }
+    },
+    "numbered": "Propuesta #{number}"
   },
   "Glossary": {
     "title": "Glosario",

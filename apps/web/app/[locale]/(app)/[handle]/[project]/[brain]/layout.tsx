@@ -10,12 +10,13 @@ import { brainApi } from "@/lib/api-path";
 import { apiFetch, type BrainOut, type ProposalOut } from "@/lib/api";
 import { canWrite, getBrain } from "@/lib/brains";
 
-/** The tab title names the brain the way the crumbs do, so a row of open brains reads apart. */
+/** The tab title names the page, then the brain the way the crumbs do, so a row of open tabs reads apart. */
 export async function generateMetadata({ params }: LayoutProps<"/[locale]/[handle]/[project]/[brain]">): Promise<Metadata> {
   const { handle, project, brain } = await params;
   // named from the address without reading the brain: here the read is not shared with the layout's (measured: two
   // calls per page), and a missing brain's 404 titled after its address costs less than that on every page
-  return { title: `${brain} · ${handle}/${project}` };
+  const name = `${brain} · ${handle}/${project}`;
+  return { title: { default: name, template: `%s · ${name} · Empireo` } };
 }
 
 export default async function BrainLayout({ children, params }: LayoutProps<"/[locale]/[handle]/[project]/[brain]">) {

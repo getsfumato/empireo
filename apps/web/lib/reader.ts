@@ -12,6 +12,14 @@ export class NotInstalled extends Error {
   }
 }
 
+/** Search is not offered here: this Empireo runs no search service, or the brain lives in another registry. A service
+ * that exists and is down says whether to retry, and stays a read that failed. */
+export class SearchUnavailable extends Error {
+  constructor() {
+    super("search unavailable");
+  }
+}
+
 /** The API's codes for an address with nothing behind it. */
 const MISSING = new Set(["no_head", "no_module", "block_not_found", "not_found"]);
 
@@ -52,5 +60,14 @@ export const getCatalog = (path: string, tag?: string) => deep(() => apiFetch<Ca
 
 export const getCatalogClass = (path: string, reference: string, tag?: string) => deep(() => apiFetch<CatalogClassOut>(`${path}/catalog/class?reference=${encodeURIComponent(reference)}${tag ? "&tag=" + encodeURIComponent(tag) : ""}`));
 
-export const search = (path: string, text: string, limit = 20, tag?: string) =>
-  deep(() => apiFetch<SearchOut>(`${path}/search${tag ? "?tag=" + encodeURIComponent(tag) : ""}`, { method: "POST", body: JSON.stringify({ text, limit, include: ["media"] }) }));
+export async function search(path: string, text: string, limit = 20, tag?: string): Promise<SearchOut> {
+  try {
+    return await deep(() => apiFetch<SearchOut>(`${path}/search${tag ? "?tag=" + encodeURIComponent(tag) : ""}`, { method: "POST", body: JSON.stringify({ text, limit, include: ["media"] }) }));
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 503 && detailCode(err.body) === "RUNTIME_UNAVAILABLE") {
+      const { detail } = err.body as { detail: object };
+      if (!("retryable" in detail)) throw new SearchUnavailable();
+    }
+    throw err;
+  }
+}

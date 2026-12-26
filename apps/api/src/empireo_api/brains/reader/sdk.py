@@ -75,7 +75,13 @@ class Reader:
         return digest in self.canonical_blobs
 
     def related(self, block_id, *, limit):
-        records = self.records.get(block_id, [])
+        # the block's own registration names its origin, so a cut list never loses it; one that carries an origin leads
+        def place(entry):
+            record = entry["record"]
+            own = record.get("record_type") == "registration" and record.get("block") == block_id
+            return 0 if own and record.get("origin") else 1 if own else 2
+
+        records = sorted(self.records.get(block_id, []), key=place)
         return dict(block=block_id, records=records[:limit], count=len(records), truncated=len(records) > limit)
 
     def _provenance_ids(self, snapshot):
@@ -164,7 +170,7 @@ class Reader:
         ref = self.brain.snapshot().modules.get(kind)
         ids = self.brain.module(kind).block_ids if ref else []
         matches = ids
-        if contains:
+        if contains and ref:
             matches = [
                 i
                 for i in self.live_ids(kind)
