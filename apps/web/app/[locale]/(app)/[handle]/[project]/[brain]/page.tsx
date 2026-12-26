@@ -185,7 +185,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                             <Link href={atTag(`${base}/modules/${m}`, tag)}>{m}</Link>
                             <span className="detail">{t(`moduleDesc.${m}`)}</span>
                           </td>
-                          <td className="num">{info ? info.block_count : "—"}</td>
+                          <td className="num">{typeof info?.block_count === "number" ? format.number(info.block_count) : "—"}</td>
                           <td className="root">{info?.root ? <Digest value={info.root} /> : <span className="muted">—</span>}</td>
                           <td className="idx">{info?.embedding_model ? t("vectorIndex", { model: info.embedding_model.split("@")[0] }) : t("none")}</td>
                         </tr>
@@ -199,7 +199,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
               <header>
                 <h2 id="activity-h">{t("activity")}</h2>
                 <Link className="more" href={atTag(`${base}/history`, tag)}>
-                  {t("allHistory")} · {head.history_count ?? "—"} <Icon name="right" size={13} />
+                  {t("allHistory")} · {typeof head.history_count === "number" ? format.number(head.history_count) : "—"} <Icon name="right" size={13} />
                 </Link>
               </header>
               <Suspense fallback={<LatestSkeleton />}>
@@ -235,9 +235,9 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
             {snapshot ? (
               <>
                 <dt>{t("blocks")}</dt>
-                <dd className="mono">{snapshot.block_count}</dd>
+                <dd className="mono">{format.number(snapshot.block_count)}</dd>
                 <dt>{t("snapshots")}</dt>
-                <dd className="mono">{head?.history_count ?? "—"}</dd>
+                <dd className="mono">{typeof head?.history_count === "number" ? format.number(head.history_count) : "—"}</dd>
               </>
             ) : null}
           </dl>

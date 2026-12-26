@@ -273,7 +273,7 @@ def registries(mobile: bool) -> str:
 
 def facts(rows: tuple[tuple[str, str], ...], mono: bool = False) -> str:
     cls = ' class="mono"' if mono else ""
-    return '<dl class="facts">' + "".join(f"<div><dt>{name}</dt><dd{cls}>{value}</dd></div>" for name, value in rows) + "</dl>"
+    return '<dl class="deflist">' + "".join(f"<div><dt>{name}</dt><dd{cls}>{value}</dd></div>" for name, value in rows) + "</dl>"
 
 
 def block(title: str, content: str) -> str:
@@ -331,7 +331,7 @@ def billing(mobile: bool) -> str:
     content = (
         s.pagehead("Facturación", "Tu plan, y lo que usaron tus brains cada mes, los haya usado quien los haya usado.")
         + facts((("Plan", "Ninguno"), ("Cobros", "No se está cobrando nada.")))
-        + f'<section class="plain setblock"><div class="monthhead"><h2>Uso {EXAMPLE}</h2>{pager}</div><dl class="facts meters">{rows}</dl></section>'
+        + f'<section class="plain setblock"><div class="monthhead"><h2>Uso {EXAMPLE}</h2>{pager}</div><dl class="deflist meters">{rows}</dl></section>'
         + block(
             "Por brain",
             '<div class="box"><table class="tbl"><thead><tr><th>Brain</th><th class="num">Descargas</th><th class="num">Consultas</th></tr></thead>'

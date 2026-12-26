@@ -67,7 +67,7 @@ body.ui { min-height: 100dvh; }
 .digest.linked { display: inline-flex; align-items: center; gap: 2px; }
 .digest.linked a { color: inherit; }
 .digest.linked a:hover { color: var(--foreground); }
-.digcopy { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; color: var(--muted-foreground); background: none; border: 0; border-radius: var(--radius-sm); opacity: 0; transition: opacity var(--dur) var(--ease-out), color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out); }
+.digcopy { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--muted-foreground); background: none; border: 0; border-radius: var(--radius-sm); opacity: 0; transition: opacity var(--dur) var(--ease-out), color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out); }
 :is(.digest.linked:hover, li:hover, tr:hover, .who:hover) .digcopy, .digcopy:focus-visible, .digcopy.done { opacity: 1; }
 .digcopy:hover, .digcopy.done { color: var(--foreground); background: var(--muted); }
 @media (hover: none) { .digcopy, .digest.copy .ic { opacity: 1; } }
@@ -78,6 +78,7 @@ body.ui { min-height: 100dvh; }
 .cmd code .nb { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 
 /* overview: the parts the drawings did not need */
+.headbar .count { min-height: 24px; }
 .headbar .who > b { font-weight: 500; }
 /* inside a brain the h1 is the brain's name, so the state's title is an h2 drawn like the standalone one */
 .ui .lone.inbrain .title { font-size: 2.25rem; }
@@ -102,6 +103,7 @@ body.ui { min-height: 100dvh; }
 .rail .glossary dt { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--foreground); scroll-margin-top: 24px; }
 .rail .glossary dd { color: var(--muted-foreground); }
 .gloss-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--foreground-faint); }
+.gloss-link.chip { height: 24px; }
 .gloss-link:hover { text-decoration-style: solid; text-decoration-color: var(--brand); }
 :target { animation: m-fade var(--dur-page) var(--ease-out); }
 

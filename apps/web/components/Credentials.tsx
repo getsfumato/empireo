@@ -115,7 +115,7 @@ export function Credentials({ initial }: { initial: Credential[] }) {
       </div>
       {list.alert}
       <form className="form" onSubmit={add}>
-        <h3>{t("addTitle")}</h3>
+        <h2>{t("addTitle")}</h2>
         <label className="field short">
           <span>{t("host")}</span>
           <span className="sel wide">

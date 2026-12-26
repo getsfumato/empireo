@@ -32,7 +32,7 @@ export function SignInMethods() {
   ];
   return (
     <>
-      <dl className="facts">
+      <dl className="deflist">
         {rows.map((row) => (
           <div key={row.name}>
             <dt>{row.name}</dt>

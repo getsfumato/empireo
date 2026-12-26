@@ -41,7 +41,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
           <p className="read">{t("lede")}</p>
         </div>
       </header>
-      <dl className="facts">
+      <dl className="deflist">
         <div>
           <dt>{t("plan")}</dt>
           <dd>
@@ -63,7 +63,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
             {step(1, data.month < now)}
           </nav>
         </div>
-        <dl className="facts meters">
+        <dl className="deflist meters">
           {data.meters.map((m) => {
             const key = m.name.replace(".", "_") as "registry_egress" | "query_search" | "query_explain";
             return (

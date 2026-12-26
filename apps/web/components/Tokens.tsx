@@ -99,7 +99,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
       {minted ? (
         // announced through the page's one live region (see mint): a live region around the secret would read it aloud
         <section className="once">
-          <h3>{t("onceLabel")}</h3>
+          <h2>{t("onceLabel")}</h2>
           <CopyCommand command={minted} what={t("tokenWhat")} />
           <p className="muted">{t("onceHint")}</p>
           <CopyCommand command={loginCommand} what={t("loginWhat")} />
@@ -145,7 +145,7 @@ export function Tokens({ initial, handle, registryHost }: { initial: Token[]; ha
       </div>
       {list.alert}
       <form className="form" onSubmit={create}>
-        <h3>{t("newTitle")}</h3>
+        <h2>{t("newTitle")}</h2>
         <label className="field short">
           <span>{t("name")}</span>
           <input type="text" name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required placeholder={t("namePlaceholder")} {...form.invalid} />
