@@ -18,10 +18,12 @@ depends_on = None
 
 def upgrade() -> None:
     op.create_table(
-        "retired_handles",
-        sa.Column("handle", sa.String(39), primary_key=True),
-        sa.Column("retired_at", sa.DateTime(timezone=True), nullable=False),
+        "closed_accounts",
+        sa.Column("clerk_user_id", sa.String(64), primary_key=True),
+        sa.Column("handle", sa.String(39), nullable=True, unique=True),
+        sa.Column("closed_at", sa.DateTime(timezone=True), nullable=False),
     )
+    op.add_column("users", sa.Column("closing_at", sa.DateTime(timezone=True), nullable=True))
     op.alter_column("usage_events", "user_id", existing_type=sa.Uuid(), nullable=True)
     op.drop_constraint("fk_usage_events_user_id_users", "usage_events", type_="foreignkey")
     op.create_foreign_key(
@@ -35,4 +37,5 @@ def downgrade() -> None:
     # the column required an owner before; the usage of closed accounts has none
     op.execute("DELETE FROM usage_events WHERE user_id IS NULL")
     op.alter_column("usage_events", "user_id", existing_type=sa.Uuid(), nullable=False)
-    op.drop_table("retired_handles")
+    op.drop_column("users", "closing_at")
+    op.drop_table("closed_accounts")

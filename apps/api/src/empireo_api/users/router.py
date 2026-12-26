@@ -14,7 +14,8 @@ from sqlalchemy.exc import IntegrityError
 
 from empireo_api.auth.clerk import Claims, ClerkUsers
 from empireo_api.auth.deps import CurrentUser, DbSession, apply_profile, get_claims
-from empireo_api.db import RetiredHandle, User
+from empireo_api.db import ClosedAccount, User
+from empireo_api.db.base import utcnow
 from empireo_api.users.handles import validate_handle
 from empireo_api.users.service import close_account
 
@@ -65,7 +66,8 @@ async def onboarding(body: OnboardingIn, user: CurrentUser, session: DbSession) 
     if user.handle is not None and user.handle != handle:
         raise HTTPException(409, {"code": "handle_set", "message": "the handle is set once"})
     taken = (await session.execute(select(User.id).where(User.handle == handle, User.id != user.id))).first()
-    if taken or await session.get(RetiredHandle, handle):
+    retired = await session.scalar(select(ClosedAccount.handle).where(ClosedAccount.handle == handle))
+    if taken or retired:
         raise HTTPException(409, {"code": "handle_taken", "message": "that handle is taken"})
     user.handle = handle
     try:
@@ -99,9 +101,12 @@ FRESH_MINUTES = 10
 
 
 def _just_verified(claims: Claims) -> bool:
-    """Clerk's `fva` claim: minutes since each factor was last verified, -1 for never."""
+    """Clerk's `fva` claim: minutes since each factor was last verified, -1 for never. Whoever signed in with a second
+    factor confirms both."""
     ages = claims.raw.get("fva")
-    return isinstance(ages, list) and bool(ages) and type(ages[0]) is int and 0 <= ages[0] <= FRESH_MINUTES
+    if not isinstance(ages, list) or not ages or any(type(age) is not int for age in ages):
+        return False
+    return 0 <= ages[0] <= FRESH_MINUTES and all(age <= FRESH_MINUTES for age in ages[1:])
 
 
 class CloseIn(BaseModel):
@@ -116,8 +121,8 @@ async def close(
     user: CurrentUser,
     session: DbSession,
 ) -> None:
-    """Close the account: the identity at Clerk first, then everything here. If the second half fails, Clerk's webhook
-    finishes it."""
+    """Close the account: the identity at Clerk first, then everything here. The row says that it is closing before
+    Clerk is asked, so a closing cut short is settled by the worker (`settle_closings`), or by Clerk's webhook."""
     if body.handle != user.handle:
         raise HTTPException(422, {"code": "handle_mismatch", "message": "the handle does not match"})
     if not _just_verified(claims):
@@ -125,8 +130,15 @@ async def close(
     clerk_users: ClerkUsers | None = getattr(request.app.state, "clerk_users", None)
     if clerk_users is None:
         raise HTTPException(503, {"code": "closing_unavailable", "message": "this Empireo cannot close accounts"})
+    user.closing_at = utcnow()
+    await session.commit()
     try:
         await clerk_users.delete(user.clerk_user_id)
+    except httpx.HTTPStatusError as exc:
+        user.closing_at = None
+        await session.commit()
+        raise HTTPException(502, {"code": "identity_unavailable", "message": "Clerk refused"}) from exc
     except httpx.HTTPError as exc:
-        raise HTTPException(502, {"code": "identity_unavailable", "message": "Clerk did not answer"}) from exc
+        # it may have been deleted before the answer was lost
+        raise HTTPException(502, {"code": "closing_unsettled", "message": "Clerk did not answer"}) from exc
     await close_account(session, user)

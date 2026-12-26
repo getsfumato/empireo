@@ -4,17 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const t = Object.assign((key: string) => key, { rich: (key: string) => key, has: () => true });
 const router = { refresh: vi.fn() };
-const mocks = vi.hoisted(() => ({ api: vi.fn(), signOut: vi.fn(async () => {}), user: {} as Record<string, unknown> }));
+const mocks = vi.hoisted(() => ({ api: vi.fn(), signOut: vi.fn(async () => {}), user: {} as Record<string, unknown>, asked: false }));
 vi.mock("next-intl", () => ({ useTranslations: () => t, useLocale: () => "en" }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/image", () => ({ default: () => <i data-testid="photo" /> }));
 vi.mock("@clerk/nextjs", () => ({
   useClerk: () => ({ signOut: mocks.signOut }),
   useUser: () => ({ isLoaded: true, user: mocks.user }),
-  // Clerk's hook asks the reader who they are when the call answers this; the test only needs to see what it answered
+  // Clerk's hook asks the reader who they are when the call answers this, and hands it back when it is refused again
   useReverification: (call: () => Promise<unknown>) => async () => {
     const out = (await call()) as { clerk_error?: unknown } | undefined;
-    if (out?.clerk_error) throw new Error("asked again");
+    mocks.asked = Boolean(out?.clerk_error);
     return out;
   },
 }));
@@ -56,7 +56,9 @@ describe("closing the account", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "ana" } });
     fireEvent.submit(screen.getByRole<HTMLInputElement>("textbox").form!);
     await settle();
+    expect(mocks.asked).toBe(true);
     expect(mocks.signOut).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("reverification_required");
     expect(screen.getByRole("button", { name: "confirm" })).toBeTruthy();
   });
 });

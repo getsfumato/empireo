@@ -10,9 +10,11 @@ import logging
 from typing import Any
 from uuid import UUID, uuid4
 
+from arq import cron
 from arq.connections import RedisSettings
 from sqlalchemy import select
 
+from empireo_api.auth.clerk import users_from_settings
 from empireo_api.brains.clients import RegistryRefused, access_for
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import _finish, evict_if_needed
@@ -21,6 +23,7 @@ from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
 from empireo_api.locks import JobLock, lock_held
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import enforce_hook_secret, scrub_environment, settings
+from empireo_api.users.service import settle_closings
 
 log = logging.getLogger("empireo.jobs")
 
@@ -242,8 +245,18 @@ async def startup(ctx: dict[str, Any]) -> None:
         log.warning("cache eviction at worker startup failed: %s", type(exc).__name__)
 
 
+async def job_settle_closings(ctx: dict[str, Any]) -> int:
+    """Finish the account closings that were cut short."""
+    clerk_users = users_from_settings()
+    if clerk_users is None:
+        return 0
+    async with SessionLocal() as session:
+        return await settle_closings(session, clerk_users)
+
+
 class WorkerSettings:
     functions = [job_index, job_install, job_plan]
+    cron_jobs = [cron(job_settle_closings, minute=set(range(0, 60, 5)))]
     on_startup = startup
     redis_settings = redis_settings()
     job_timeout = 30 * 60

@@ -32,6 +32,8 @@ class User(Base):
     github_login: Mapped[str | None] = mapped_column(String(39))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    # set before Clerk is asked to delete the identity; still set when nobody knows how that ended (users/service.py)
+    closing_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     ssh_keys: Mapped[list[SshKey]] = relationship(back_populates="user", cascade="all, delete-orphan")
     tokens: Mapped[list[PersonalAccessToken]] = relationship(back_populates="user", cascade="all, delete-orphan")
@@ -322,12 +324,14 @@ class Proposal(Base):
     merged_snapshot_digest: Mapped[str | None] = mapped_column(String(80))
 
 
-class RetiredHandle(Base):
-    """The handle of a closed account. Nobody else gets it: repositories and trust roots still name it."""
+class ClosedAccount(Base):
+    """An account that was closed. Its Clerk id keeps a late webhook or a leftover session from bringing it back; its
+    handle goes to nobody else, because repositories and trust roots still name it."""
 
-    __tablename__ = "retired_handles"
-    handle: Mapped[str] = mapped_column(String(39), primary_key=True)
-    retired_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    __tablename__ = "closed_accounts"
+    clerk_user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    handle: Mapped[str | None] = mapped_column(String(39), unique=True)
+    closed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class UsageEvent(Base):

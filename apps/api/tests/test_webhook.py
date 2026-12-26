@@ -52,6 +52,9 @@ async def test_user_created_updated_deleted(client, app, auth, unique_sub):
 
     body, headers = signed({"type": "user.deleted", "data": {"id": unique_sub, "deleted": True}})
     assert (await client.post("/hooks/clerk", content=body, headers=headers)).status_code == 204
+    # nor does an event that Clerk delivers late
+    body, headers = signed({"type": "user.updated", "data": data})
+    assert (await client.post("/hooks/clerk", content=body, headers=headers)).status_code == 204
     # a token that outlives the account does not bring it back
     app.state.clerk_users.deleted.add(unique_sub)
     assert (await client.get("/api/me", headers=auth(unique_sub))).status_code == 401
