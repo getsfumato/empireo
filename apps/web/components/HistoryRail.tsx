@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
+import { useEffect, useRef } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { SnapshotOut } from "@/lib/api";
@@ -10,6 +11,7 @@ import { stateKey } from "@/lib/stamps";
 import { authKind, Chip, StateWord } from "./Chip";
 import { Digest } from "./Digest";
 import { Icon } from "./Icon";
+import { LinkPending } from "./LinkPending";
 
 const names = (list: SnapshotOut["actors"]) => (list ?? []).map((a) => (typeof a === "object" && a && "id" in a ? String(a.id) : String(a))).join(", ");
 
@@ -17,6 +19,8 @@ const names = (list: SnapshotOut["actors"]) => (list ?? []).map((a) => (typeof a
  * Integrity and authenticity are two chips, never one. */
 export function HistoryRail({
   rows,
+  after,
+  aimed,
   headDigest,
   historyCount,
   offset,
@@ -25,6 +29,10 @@ export function HistoryRail({
   tag,
 }: {
   rows: SnapshotOut[];
+  /** the row that follows this page, only to tell whether the last one changed the trust root */
+  after?: SnapshotOut;
+  /** the snapshot a link led here for */
+  aimed?: string;
   headDigest: string | null;
   historyCount: number | null;
   offset: number;
@@ -34,6 +42,13 @@ export function HistoryRail({
 }) {
   const t = useTranslations("Brain");
   const format = useFormatter();
+  // the rows arrive after the address was read, so the browser has nothing to scroll to: the row is brought in view
+  // here, and takes the focus so that reading goes on from it
+  const target = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    target.current?.focus({ preventScroll: true });
+    target.current?.scrollIntoView({ block: "center" });
+  }, [aimed]);
   const loaded = new Set(rows.map((s) => s.digest));
   const hasNewer = offset > 0;
   const olderOffset = offset + rows.length;
@@ -51,6 +66,7 @@ export function HistoryRail({
           {hasNewer ? (
             <Link className="btn sm sq" href={historyHref(base, Math.max(0, offset - pageSize), tag)} aria-label={t("historyNewerWhere", { from: newerFrom, to: offset })} title={t("historyNewer")}>
               <Icon name="left" size={14} />
+              <LinkPending />
             </Link>
           ) : (
             <button className="btn sm sq" type="button" aria-label={t("historyNewer")} disabled>
@@ -60,6 +76,7 @@ export function HistoryRail({
           {hasOlder ? (
             <Link className="btn sm sq" href={historyHref(base, olderOffset, tag)} aria-label={t("historyOlderWhere", { from: olderOffset + 1, to: olderTo })} title={t("historyOlder")}>
               <Icon name="right" size={14} />
+              <LinkPending />
             </Link>
           ) : (
             <button className="btn sm sq" type="button" aria-label={t("historyOlder")} disabled>
@@ -76,11 +93,12 @@ export function HistoryRail({
       <ul className="hist rise">
         {rows.map((s, i) => {
           const isHead = s.digest === headDigest;
-          const gov = i + 1 < rows.length && s.trust_root_digest && s.trust_root_digest !== rows[i + 1].trust_root_digest;
+          const before = rows[i + 1] ?? after;
+          const gov = before && s.trust_root_digest && s.trust_root_digest !== before.trust_root_digest;
           const who = names(s.actors);
           const assisted = names(s.assisted_by);
           return (
-            <li key={s.digest} id={snapshotAnchor(s.digest)}>
+            <li key={s.digest} id={snapshotAnchor(s.digest)} {...(s.digest === aimed ? { ref: target, tabIndex: -1, className: "aimed" } : {})}>
               <i className={isHead ? "dot head" : gov ? "dot gov" : "dot"} aria-hidden="true" />
               <div className="l1">
                 <Digest value={s.digest} bold />

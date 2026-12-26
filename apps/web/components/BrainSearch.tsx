@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
+import { QueryInput } from "./QueryInput";
 import { SearchMark } from "./SearchMark";
 
 /** A GET form that navigates without reloading the page: the search page reads ?q=. With `shortcut`, "/" focuses it from anywhere on the page that is
@@ -32,7 +33,7 @@ export function BrainSearch({ action, initial = "", shortcut = false, id, placeh
     <Form className={className} action={action} role="search">
       {tag ? <input type="hidden" name="tag" value={tag} /> : null}
       <SearchMark />
-      <input ref={input} id={id} type="search" name="q" key={initial} maxLength={500} defaultValue={initial} placeholder={placeholder ?? t("placeholder")} aria-label={placeholder ?? t("placeholder")} aria-keyshortcuts={shortcut ? "/" : undefined} />
+      <QueryInput inputRef={input} id={id} value={initial} maxLength={500} placeholder={placeholder ?? t("placeholder")} aria-label={placeholder ?? t("placeholder")} aria-keyshortcuts={shortcut ? "/" : undefined} />
       {shortcut ? <kbd aria-hidden="true">/</kbd> : null}
     </Form>
   );

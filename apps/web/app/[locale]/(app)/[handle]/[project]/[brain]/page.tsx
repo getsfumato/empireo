@@ -17,7 +17,7 @@ import { pushCommand, signCommand } from "@/lib/commands";
 import { requireOnboarded } from "@/lib/session";
 import { MODULES } from "@/lib/api";
 import { authenticityOf, canWrite, getBrain, getHistory, signerName } from "@/lib/brains";
-import { atTag, snapshotAnchor } from "@/lib/format";
+import { atTag, snapshotAnchor, snapshotHref } from "@/lib/format";
 import { GLOSSARY_IDS, GlossAnchor } from "@/lib/glossary";
 
 /** The layout's title template reaches the pages below it, not this one beside it, so the whole title is written here. */
@@ -125,7 +125,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
                   {t("blocksN", { n: snapshot.block_count })} ·{" "}
                   {/* a merge head: the count leads to the second parent, the one the first-parent line does not show */}
                   {snapshot.parents.length > 1 ? (
-                    <Link href={`${atTag(`${base}/history`, tag)}#${snapshotAnchor(snapshot.parents[1])}`}>{t("parentCount", { n: snapshot.parents.length })}</Link>
+                    <Link href={snapshotHref(`${base}/history`, snapshot.parents[1], tag)}>{t("parentCount", { n: snapshot.parents.length })}</Link>
                   ) : (
                     t("parentCount", { n: snapshot.parents.length })
                   )}

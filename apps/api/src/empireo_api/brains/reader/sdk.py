@@ -1,7 +1,9 @@
 """Platform projections over a single installed SDK snapshot."""
 
 import json
+import math
 import threading
+import time
 from collections import defaultdict
 from functools import cached_property
 
@@ -16,36 +18,83 @@ from boltzmann.module.composition import Composition
 from boltzmann.module.snapshot import Snapshot
 from fastapi import HTTPException
 
+# a row verified in one hold of the lock; between two of them another reader's page can go ahead
+BATCH = 5
+# how long a row that could not be read whole stands before it is verified again
+RETRY_SECONDS = 60
+
 
 class Audits:
     """The history rows of one installed brain, each verified once. An install never changes, so neither does the order
-    of its history nor what verifying a row found."""
+    of its history nor what verifying a row found. What could not be read is a fault of the moment or a pruned
+    document: it is kept briefly and asked again."""
 
     def __init__(self, brain: Brain):
         self._brain = brain
-        self._rows = {}
-        self._size = None
+        self._rows = {}  # digest -> (row, when it stops standing)
+        self._order = None
         self._lock = threading.Lock()
 
+    def order(self):
+        """The digests of the whole history in the order `Brain.audit_history` pages them, read from the snapshot
+        documents alone."""
+        known = self._order
+        if known and time.monotonic() < known[1]:
+            return known[0]
+        store, head = self._brain.store, self._brain.snapshot().digest
+        documents = {}
+        pending = [head, *map(OciDigest.parse, self._brain.state().get("retained", []))]
+        while pending:
+            identity = pending.pop()
+            if identity in documents:
+                continue
+            documents[identity] = None
+            try:
+                if store.is_resolvable(identity):
+                    documents[identity] = Snapshot.from_document(store.get_bytes(identity))
+                    pending.extend(documents[identity].parents)
+            except (BoltzmannError, ValueError, OSError, KeyError):
+                pass
+        rest = [key for key in documents if key != head]
+        read = sorted((k for k in rest if documents[k]), key=lambda k: (documents[k].created_at, str(k)), reverse=True)
+        order = [head, *read, *sorted((k for k in rest if not documents[k]), key=str)]
+        whole = all(documents.values())
+        self._order = (order, math.inf if whole else time.monotonic() + RETRY_SECONDS)
+        return order
+
+    def place(self, digest):
+        """How many rows come before this snapshot; None when the history does not hold it."""
+        return next((i for i, key in enumerate(self.order()) if str(key) == digest), None)
+
+    def _standing(self, digest):
+        row, until = self._rows.get(digest, (None, 0))
+        return row if time.monotonic() < until else None
+
     def page(self, *, offset, limit):
-        # one reader verifies while the others wait for the same rows instead of verifying them again
-        with self._lock:
-            end = offset + limit if self._size is None else min(offset + limit, self._size)
-            start = offset
-            while start < end:
-                if start in self._rows:
-                    start += 1
-                    continue
-                stop = next((i for i in range(start, end) if i in self._rows), end)
-                found = self._brain.audit_history(offset=start, limit=stop - start)
-                self._rows.update(enumerate(found, start))
-                if len(found) < stop - start:
-                    # an offset past the end finds nothing and says only that the history is no longer than it
-                    if found or start == 0 or start - 1 in self._rows:
-                        self._size = start + len(found)
-                    break
-                start = stop
-            return [self._rows[i] for i in range(offset, end) if i in self._rows]
+        wanted = self.order()[offset : offset + limit]
+        rows = {}
+        for start in range(0, len(wanted), BATCH):
+            batch = wanted[start : start + BATCH]
+            found = {digest: self._standing(digest) for digest in batch}
+            if not all(found.values()):
+                # one reader verifies while the others wait for the same rows instead of verifying them again
+                with self._lock:
+                    found = {digest: self._standing(digest) for digest in batch}
+                    missing = [i for i, digest in enumerate(batch) if not found[digest]]
+                    if missing:
+                        first, last = missing[0], missing[-1]
+                        audited = self._brain.audit_history(offset=offset + start + first, limit=last - first + 1)
+                        if [row.digest for row in audited] != batch[first : last + 1]:
+                            # what can be read changed under the order: answer from the SDK alone and start over
+                            self._order = None
+                            return self._brain.audit_history(offset=offset, limit=limit)
+                        for row in audited:
+                            whole = row.document is not None and row.integrity is not None and not row.gaps
+                            until = math.inf if whole else time.monotonic() + RETRY_SECONDS
+                            self._rows[row.digest] = (row, until)
+                            found[row.digest] = row
+            rows.update(found)
+        return [rows[digest] for digest in wanted]
 
 
 class Reader:
@@ -219,6 +268,9 @@ class Reader:
             rows=[self.row(i, kind) for i in matches[offset : offset + limit]],
             truncated=offset + limit < len(matches),
         )
+
+    def place(self, digest):
+        return self.audits.place(digest)
 
     def history(self, *, offset, limit):
         commits = []

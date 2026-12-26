@@ -38,6 +38,13 @@ export function historyHref(base: string, offset: number, tag?: string): string 
   return params.size ? base + "?" + params.toString() : base;
 }
 
+/** The history page that holds this snapshot, at its row. */
+export function snapshotHref(base: string, digest: string, tag?: string): string {
+  const params = new URLSearchParams({ at: digest });
+  if (tag) params.set("tag", tag);
+  return `${base}?${params}#${snapshotAnchor(digest)}`;
+}
+
 export function kb(size: number | null | undefined): string {
   if (!size) return "—";
   if (size < 1024) return `${size} B`;

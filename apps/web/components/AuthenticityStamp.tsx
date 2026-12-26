@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import type { BrainOut } from "@/lib/api";
 import { authenticityOf } from "@/lib/brains";
-import { snapshotAnchor } from "@/lib/format";
+import { snapshotHref } from "@/lib/format";
 import { glossTerms } from "@/lib/glossary";
 import { stateKey } from "@/lib/stamps";
 
@@ -16,7 +16,7 @@ export { stateKey };
 /** The authenticity seal on the Trust tab: the signers, the keys the root holds, and an earlier signed snapshot.
  * A head the install has not judged yet keeps the registry's provisional note. The overview seal is `VerdictStamps`;
  * both read `authenticityOf`, so the state cannot disagree. */
-export async function AuthenticityStamp({ data, base }: { data: BrainOut; base: string }) {
+export async function AuthenticityStamp({ data, base, tag }: { data: BrainOut; base: string; tag?: string }) {
   const t = await getTranslations("Brain");
   const a = authenticityOf(data);
   // the keys the trust root holds, named the way the gloss names them: a handle, or the subject a key only claims
@@ -25,7 +25,7 @@ export async function AuthenticityStamp({ data, base }: { data: BrainOut; base: 
   const earlier = a.lastSigned ? (
     <>
       {" · "}
-      <Link href={`${base}/history#${snapshotAnchor(a.lastSigned)}`}>{t("signedEarlier", { n: a.signedElsewhere })}</Link>
+      <Link href={snapshotHref(`${base}/history`, a.lastSigned, tag)}>{t("signedEarlier", { n: a.signedElsewhere })}</Link>
     </>
   ) : null;
   let why: ReactNode;

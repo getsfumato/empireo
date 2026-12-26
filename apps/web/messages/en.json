@@ -638,7 +638,8 @@
       "unknown": "The plan failed and Empireo gave no reason. Re-plan.",
       "reason": "Reason:"
     },
-    "numbered": "Proposal #{number}"
+    "numbered": "Proposal #{number}",
+    "checkAgain": "Check again"
   },
   "Glossary": {
     "title": "Glossary",

@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { KeepCurrentInView } from "@/components/KeepCurrentInView";
 import { LinkPending } from "@/components/LinkPending";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
+import { QueryInput } from "@/components/QueryInput";
 import { SearchMark } from "@/components/SearchMark";
 import { TrustGloss } from "@/components/TrustGloss";
 import { Link } from "@/i18n/navigation";
@@ -121,7 +122,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
             <Form className="toolbar" action={`/${locale}${base}/modules/${type}`}>
               <label className="search grow">
                 <SearchMark />
-                <input type="search" name="q" key={q} maxLength={200} defaultValue={q} placeholder={t("filter")} aria-label={t("filter")} />
+                <QueryInput value={q} maxLength={200} placeholder={t("filter")} aria-label={t("filter")} />
                 {tag ? <input type="hidden" name="tag" value={tag} /> : null}
               </label>
               <span className="pager">
