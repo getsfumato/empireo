@@ -394,7 +394,7 @@
     "pullButton": "Pull",
     "commandUnavailable": "El repositorio o la etiqueta de este brain no es un nombre OCI simple, así que no se ofrece el comando. Quien mantiene el brain puede poner una etiqueta por defecto simple en Configuración.",
     "historyVerifying": "Verificando el resto de esta página…",
-    "historyWhole": "{n, plural, one {# snapshot} other {# snapshots}} en esta página, todo verificado",
+    "historyWhole": "{n, plural, one {# snapshot} other {# snapshots}} en esta página",
     "historyRestFailed": "No se pudo leer el resto de esta página, o el brain cambió mientras tanto.",
     "historyRestRetry": "Leerla de nuevo"
   },

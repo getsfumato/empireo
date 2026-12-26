@@ -92,6 +92,7 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
           </>
         ) : (
           <HistoryRail
+            key={`${offset} ${query.at}`}
             rows={rows}
             after={read[size]}
             pending={pending}

@@ -394,7 +394,7 @@
     "pullButton": "Pull",
     "commandUnavailable": "This brain’s repository or tag is not a plain OCI name, so no command is offered. A maintainer can set a plain default tag in Settings.",
     "historyVerifying": "Verifying the rest of this page…",
-    "historyWhole": "{n, plural, one {# snapshot} other {# snapshots}} on this page, all verified",
+    "historyWhole": "{n, plural, one {# snapshot} other {# snapshots}} on this page",
     "historyRestFailed": "The rest of this page could not be read, or the brain changed meanwhile.",
     "historyRestRetry": "Read it again"
   },
