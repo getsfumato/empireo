@@ -78,7 +78,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .search:focus-within { border-color: var(--border-strong); }
 .search input { flex: 1; min-width: 0; font: inherit; color: var(--foreground); background: none; border: 0; outline: 0; }
 .search input::placeholder { color: var(--muted-foreground); }
-kbd { padding: 1px 6px; color: var(--foreground-veiled); border: 1px solid var(--border); border-radius: 3px; }
+kbd { padding: 1px 6px; color: var(--foreground-veiled); border: 1px solid var(--border); border-radius: 4px; }
 .lang { color: var(--foreground-veiled); }
 .avatar { display: grid; place-items: center; flex: none; width: 30px; height: 30px; font: 500 14px/1 var(--sc); color: var(--foreground); background: var(--muted); border: 1px solid var(--border-strong); border-radius: 50%; }
 .avatar.sm { width: 22px; height: 22px; font-size: 12px; }

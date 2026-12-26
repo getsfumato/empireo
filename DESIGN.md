@@ -84,9 +84,15 @@ typography:
   poster:
     fontFamily: "Geist, system-ui, sans-serif"
     fontSize: "2.25rem"
-  section:
+  closing:
     fontFamily: "Geist, system-ui, sans-serif"
     fontSize: "clamp(2rem, 3.34vw, 3rem)"
+  sect:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "clamp(1.625rem, 2.36vw, 2rem)"
+  hero-lede:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "clamp(1.0625rem, 1.32vw, 1.25rem)"
 rounded:
   xs: "2px"
   sm: "4px"
@@ -154,7 +160,7 @@ components:
 Name: Empireo
 Colors: pitch #131313, soot #191a19, smoke #242625, ash #373a38, cinder #4b4f4c, lit #e7ebe4, veiled #acb2ac, muted #8c928d, faint #7f8681, vermilion #e52216, vermilion-lit #f4543e, vermilion-pale #ffb0a3, robe #bc2925, dried #6f1915 (+7 more in the frontmatter)
 Fonts: Geist (display, title, heading, text, label); Geist Mono (mono)
-Type sizes: display clamp(2.75rem, 4.72vw, 4.25rem), title 1.625rem, heading 1.125rem, text 0.9375rem, label 0.8125rem, mono 0.86em, micro 0.75rem, small 0.875rem, reading 1rem, lede 1.0625rem, lead 1.25rem, name 1.375rem, figure 1.875rem, page 2rem, poster 2.25rem, section clamp(2rem, 3.34vw, 3rem)
+Type sizes: display clamp(2.75rem, 4.72vw, 4.25rem), title 1.625rem, heading 1.125rem, text 0.9375rem, label 0.8125rem, mono 0.86em, micro 0.75rem, small 0.875rem, reading 1rem, lede 1.0625rem, lead 1.25rem, name 1.375rem, figure 1.875rem, page 2rem, poster 2.25rem, closing clamp(2rem, 3.34vw, 3rem), sect clamp(1.625rem, 2.36vw, 2rem), hero-lede clamp(1.0625rem, 1.32vw, 1.25rem)
 Radius: xs 2px, sm 4px, md 6px, lg 8px, 2xl 12px, pill 999px
 Components (7): Buttons, Chips, Stamps, Inputs, Tabs, A command, The example's tabs
 Map: design/v2

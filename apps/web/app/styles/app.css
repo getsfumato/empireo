@@ -135,7 +135,7 @@ body.ui { min-height: 100dvh; }
   .scrim[data-state="open"] { animation: m-fade var(--dur) var(--ease-out); }
   .scrim[data-state="open"] > :is(.dialog, .command) { animation: m-rise var(--dur-slow) var(--ease-out); }
   .tip { animation: m-fade var(--dur-fast) var(--ease-out); }
-  .toast { animation: m-toast both; }
+  .toast { animation: m-toast-in var(--dur-slow) var(--ease-out) both, m-toast-out var(--dur) var(--ease-in) calc(var(--life) - var(--dur)) forwards; }
 }
 
 /* waiting: a skeleton keeps the measures of what it stands for; a pressed link says it was heard */

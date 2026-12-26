@@ -2,10 +2,9 @@
 
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
-import { atClerk } from "@/lib/clerk-errors";
 
 import { Avatar } from "./Avatar";
 import { Orbit } from "./brand/Orbit";
@@ -13,29 +12,40 @@ import { Icon } from "./Icon";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "./ui/menu";
 import { toast } from "./ui/toast";
 
+const SIGNED_OUT = "empireo:signed-out";
+
 /** Who is signed in, and the ways to what is theirs. The photo comes from Clerk's own copy, so a new one shows here the
  * moment it is chosen. Before a handle exists there is nothing to go to: only the way out is offered. */
 export function AccountMenu({ handle }: { handle: string | null }) {
   const t = useTranslations("AccountMenu");
   const locale = useLocale();
-  const { user } = useUser();
+  const { isLoaded, user } = useUser();
   const clerk = useClerk();
   const [leaving, setLeaving] = useState(false);
 
-  /** Clerk's own signOut leaves the page whether or not the session ended. Here the page is left only once Clerk's
-   * client lists no session: a lost call resolves too, with the sessions still there. */
+  // signed out in another tab: this one asks the server again, which no longer knows anybody here
+  useEffect(() => {
+    const channel = new BroadcastChannel(SIGNED_OUT);
+    channel.onmessage = () => window.location.reload();
+    return () => channel.close();
+  }, []);
+
+  /** Clerk's own signOut leaves the page whether or not the session ended. Here Clerk's client decides: a lost call can
+   * resolve with the sessions still there, and one that throws may have ended them. */
   async function leave() {
     if (leaving) return;
     setLeaving(true);
-    try {
-      await atClerk(() => clerk.client.removeSessions());
-      if (clerk.client.sessions.length > 0) throw new Error("the session is still open");
+    await clerk.client?.removeSessions().catch(() => {});
+    if (clerk.client?.sessions.length === 0) {
+      const channel = new BroadcastChannel(SIGNED_OUT);
+      channel.postMessage(null);
+      channel.close();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a client navigation would keep pages read as this person
       window.location.assign(`/${locale}`);
-    } catch {
-      setLeaving(false);
-      toast({ bad: true, title: t("stillIn"), body: t("stillInWhy") });
+      return;
     }
+    setLeaving(false);
+    toast({ bad: true, title: t("stillIn"), body: t("stillInWhy") });
   }
 
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
@@ -83,6 +93,7 @@ export function AccountMenu({ handle }: { handle: string | null }) {
           </>
         ) : null}
         <MenuItem
+          disabled={!isLoaded}
           onSelect={() => void leave()}
         >
           <Icon name="out" size={15} />

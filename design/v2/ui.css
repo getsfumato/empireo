@@ -59,7 +59,7 @@
 .screen.m .input { height: 44px; }
 
 /* Checkbox, Radio, Switch */
-input.cbx, .check input[type="checkbox"]:not(.switch) { appearance: none; display: inline-grid; place-content: center; flex: none; width: 18px; height: 18px; margin: 0; background: var(--card); border: 1px solid var(--border-strong); border-radius: 3px; cursor: pointer; transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
+input.cbx, .check input[type="checkbox"]:not(.switch) { appearance: none; display: inline-grid; place-content: center; flex: none; width: 18px; height: 18px; margin: 0; background: var(--card); border: 1px solid var(--border-strong); border-radius: 4px; cursor: pointer; transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
 input.cbx::before, .check input[type="checkbox"]:not(.switch)::before { content: ""; width: 10px; height: 10px; background: var(--primary-foreground); clip-path: polygon(13% 50%, 0 64%, 38% 100%, 100% 24%, 86% 12%, 37% 70%); transform: scale(0); transition: transform var(--dur-fast) var(--ease-out); }
 :where(.cbx, .check input[type="checkbox"]:not(.switch)):is(:hover, .is-hover) { border-color: var(--foreground-faint); }
 input.cbx:checked, .check input[type="checkbox"]:not(.switch):checked { background: var(--primary); border-color: var(--primary); }
@@ -127,7 +127,7 @@ a.chip:is(:hover, .is-hover) { color: var(--foreground); text-decoration: none; 
 .dialog p { font-size: 15px; color: var(--foreground-veiled); }
 .dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .screen.m .scrim { place-items: end stretch; }
-.screen.m .dialog { width: auto; padding: 20px 16px 16px; border-width: 1px 0 0; border-radius: 14px 14px 0 0; }
+.screen.m .dialog { width: auto; padding: 20px 16px 16px; border-width: 1px 0 0; border-radius: 12px 12px 0 0; }
 .screen.m .dialog footer { flex-direction: column-reverse; }
 .screen.m .dialog footer .btn { justify-content: center; }
 
