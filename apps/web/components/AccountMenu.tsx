@@ -10,6 +10,7 @@ import { Avatar } from "./Avatar";
 import { Orbit } from "./brand/Orbit";
 import { Icon } from "./Icon";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "./ui/menu";
+import { toast } from "./ui/toast";
 
 /** Who is signed in, and the ways to what is theirs. The photo comes from Clerk's own copy, so a new one shows here the
  * moment it is chosen. Before a handle exists there is nothing to go to: only the way out is offered. */
@@ -65,6 +66,8 @@ export function AccountMenu({ handle }: { handle: string | null }) {
         ) : null}
         <MenuItem
           onSelect={() => {
+            // Clerk's client leaves the page as if it had signed out, with the session still open
+            if (!navigator.onLine) return toast({ bad: true, title: t("stillIn"), body: t("stillInWhy") });
             setLeaving(true);
             signOut({ redirectUrl: `/${locale}` }).catch(() => setLeaving(false));
           }}
