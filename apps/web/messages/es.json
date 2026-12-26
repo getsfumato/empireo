@@ -864,5 +864,15 @@
     "deleted": "Brains borrados",
     "nothing": "No se midió nada en {month}.",
     "source": "Origen: {source}"
+  },
+  "EditProject": {
+    "edit": "Editar",
+    "title": "Editar el proyecto",
+    "name": "Nombre",
+    "description": "Descripción",
+    "slug": "El slug, <slug></slug>, no cambia: es parte del nombre de cada repositorio del proyecto.",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "saved": "Proyecto guardado"
   }
 }

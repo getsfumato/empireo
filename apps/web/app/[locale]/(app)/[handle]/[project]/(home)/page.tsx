@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BrainRow } from "@/components/BrainRow";
 import type { Credential } from "@/components/Credentials";
+import { EditProject } from "@/components/EditProject";
 import { Icon } from "@/components/Icon";
 import { LinkBrainForm } from "@/components/LinkBrainForm";
 import { Members, type Member } from "@/components/Members";
@@ -45,6 +46,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             </h1>
             {p.description ? <p className="read">{p.description}</p> : null}
           </div>
+          {p.role === "owner" ? <EditProject project={{ owner: p.owner, slug: p.slug, name: p.name, description: p.description }} /> : null}
         </header>
         <section className="box project">
           <header>

@@ -75,6 +75,8 @@
 .losses { display: grid; gap: 6px; padding-left: 18px; font-size: 0.9375rem; line-height: 1.45; list-style: disc; }
 .items > .skrow:first-child { border-top: 0; }
 @media (max-width: 767px) {
+  /* the head's action spans the column there, and says its name in the middle like every wide button */
+  .ui.ui .pagehead > .btn { justify-content: center; }
   .ui.ui .account { width: 40px; height: 44px; }
   .ui.ui .facts > div { grid-template-columns: minmax(0, 1fr); }
   .ui.ui .facts.meters > div { grid-template-columns: minmax(0, 1fr) auto; }
