@@ -5,9 +5,9 @@ from __future__ import annotations
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import contains_eager, selectinload
 
-from empireo_api.db import Brain, Project, User
+from empireo_api.db import Brain, BrainHead, Project, User
 from empireo_api.projects.schemas import BrainSummary, HeadOut, ProjectOut
 from empireo_api.registry_token.access import can_read, role_in
 from empireo_api.users.handles import HANDLE_RE
@@ -54,10 +54,36 @@ async def require_project(
 
 
 async def require_brain(
-    session: AsyncSession, owner: str, project_slug: str, slug: str, user: User | None, *, write: bool = False
+    session: AsyncSession,
+    owner: str,
+    project_slug: str,
+    slug: str,
+    user: User | None,
+    *,
+    write: bool = False,
+    single_head: bool = False,
+    tag: str | None = None,
 ) -> tuple[Project, Brain]:
-    project = await require_project(session, owner, project_slug, user, write=write)
-    brain = next((b for b in project.brains if b.slug == slug), None)
+    project = await session.scalar(
+        select(Project)
+        .join(User, User.id == Project.owner_user_id)
+        .where(User.handle == owner, Project.slug == project_slug)
+        .options(selectinload(Project.members), selectinload(Project.owner))
+        .execution_options(populate_existing=True)
+    )
+    if project is None:
+        raise HTTPException(404, {"code": "not_found", "message": "no such project"})
+    if write and role_in(project, user) not in ("owner", "maintainer"):
+        raise HTTPException(403 if user else 401, {"code": "forbidden", "message": "you cannot change this project"})
+    statement = select(Brain).where(Brain.project_id == project.id, Brain.slug == slug)
+    if single_head:
+        statement = statement.outerjoin(
+            BrainHead,
+            (BrainHead.brain_id == Brain.id) & (BrainHead.tag == (tag or Brain.default_tag)),
+        ).options(contains_eager(Brain.heads))
+    else:
+        statement = statement.options(selectinload(Brain.heads))
+    brain = await session.scalar(statement.execution_options(populate_existing=True))
     if brain is None or not can_read(brain, user, project):
         # a private brain is indistinguishable from a missing one for a stranger
         raise HTTPException(404, {"code": "not_found", "message": "no such brain"})

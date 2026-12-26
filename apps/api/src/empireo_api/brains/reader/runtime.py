@@ -15,7 +15,7 @@ from sqlalchemy.orm import selectinload
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.brains.reader import gateway
 from empireo_api.brains.reader.router import ExplainResult, SearchIn, SearchResult, explain, search
-from empireo_api.db import Brain, Project
+from empireo_api.db import Brain, BrainHead, Project
 from empireo_api.db.models import RuntimeJob
 from empireo_api.projects.service import require_brain
 from empireo_api.registry_token.access import can_write
@@ -142,7 +142,13 @@ async def status(job_id: UUID, user: CurrentUser, session: DbSession):
     )
     if brain is None or not can_write(brain.project, user):
         raise HTTPException(404, {"code": "not_found"})
-    if not any(h.tag == job.tag and h.manifest_digest == job.manifest_digest for h in brain.heads):
+    if not await session.scalar(
+        select(BrainHead.brain_id).where(
+            BrainHead.brain_id == job.brain_id,
+            BrainHead.tag == job.tag,
+            BrainHead.manifest_digest == job.manifest_digest,
+        )
+    ):
         raise gateway.changed()
     await session.close()
     if job.upstream_id is None:

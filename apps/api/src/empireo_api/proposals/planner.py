@@ -20,6 +20,7 @@ from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from empireo_api.brains.clients import (
     RegistryAccess,
@@ -32,7 +33,7 @@ from empireo_api.brains.clients import (
 from empireo_api.brains.reader.cache import ensure_install, get_install
 from empireo_api.brains.reader.sdk import Reader
 from empireo_api.brains.reader.service import open_service
-from empireo_api.db import Brain, BrainHead, BrainInstall, Proposal, SessionLocal, User
+from empireo_api.db import Brain, BrainHead, BrainInstall, Project, Proposal, SessionLocal, User
 from empireo_api.db.base import utcnow
 from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.registry_token.keys import SigningKey
@@ -44,7 +45,10 @@ log = logging.getLogger("empireo.proposals")
 async def readable_source(session: AsyncSession, proposal: Proposal, user: User | None) -> bool:
     """Resolve against current membership, including linked private registries."""
     src = await session.scalar(
-        select(Brain).where(Brain.repository == proposal.source_repository).execution_options(populate_existing=True)
+        select(Brain)
+        .options(selectinload(Brain.project).selectinload(Project.members))
+        .where(Brain.repository == proposal.source_repository)
+        .execution_options(populate_existing=True)
     )
     if proposal.source_brain_id is None:
         return (
@@ -57,7 +61,12 @@ async def readable_source(session: AsyncSession, proposal: Proposal, user: User 
 
 async def _authorized(session: AsyncSession, proposal: Proposal) -> bool:
     user = await session.get(User, proposal.planning_user_id) if proposal.planning_user_id else None
-    target = await session.get(Brain, proposal.target_brain_id, populate_existing=True)
+    target = await session.get(
+        Brain,
+        proposal.target_brain_id,
+        options=[selectinload(Brain.project).selectinload(Project.members)],
+        populate_existing=True,
+    )
     if user is None or target is None or not can_read(target, user, target.project):
         return False
     if user.id != proposal.opened_by and not can_write(target.project, user):
@@ -237,7 +246,9 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
 
     if not await _authorized(session, proposal):
         return await fail()
-    brain = await session.get(Brain, proposal.target_brain_id)
+    brain = await session.get(
+        Brain, proposal.target_brain_id, options=[selectinload(Brain.heads)], populate_existing=True
+    )
     head = (
         next((h for h in brain.heads if h.branch == proposal.target_branch or h.tag == proposal.target_branch), None)
         if brain
