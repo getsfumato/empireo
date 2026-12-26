@@ -170,7 +170,6 @@ ol { margin: 0; padding: 0; list-style: none; }
 .skrow { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 16px; border-top: 1px solid var(--border); }
 .box[aria-busy] > header { align-items: center; }
 .installing { display: flex; align-items: center; gap: 10px; font-size: 0.875rem; color: var(--foreground-veiled); }
-.pulse { width: 8px; height: 8px; background: var(--brand); border-radius: 50%; animation: pulse 1.4s var(--ease-out) infinite; }
 @keyframes sweep { 50% { opacity: .5; } }
 @keyframes pulse { 50% { opacity: .6; transform: scale(.8); } }
 @media (max-width: 767px) {
