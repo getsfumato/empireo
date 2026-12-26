@@ -4,7 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 
 import { REQUEST_TIMEOUT_MS, safeApiPath } from "./api-path";
 
-export { kb, MODULES, payloadTitle, short } from "./format";
+export { kb, MODULES, originName, payloadTitle, short, sourceName } from "./format";
 
 /** Server-side calls to the empireo API, authenticated with the session token Clerk minted for this request. */
 const ORIGIN = process.env.EMPIREO_API_ORIGIN ?? "http://localhost:8000";
@@ -252,6 +252,7 @@ export type ProvenanceRecord = {
     task?: string;
     verdict?: string;
     checks?: string[];
+    origin?: string | null;
   };
 };
 

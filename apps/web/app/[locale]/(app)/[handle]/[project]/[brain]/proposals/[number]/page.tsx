@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
@@ -14,6 +15,12 @@ import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
 import { ApiError, apiFetch, MODULES, short, type ProposalDetail } from "@/lib/api";
 import { describeFailure } from "@/lib/failures";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/proposals/[number]">): Promise<Metadata> {
+  const { number, locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Proposals" });
+  return { title: t("numbered", { number }) };
+}
 
 /** A snapshot offered from another brain, judged block by block: its two verdicts, what it would change, the verdict
  * on each incoming block, what each merge strategy keeps, and the commands that merge it from the maintainer's CLI. */

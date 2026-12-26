@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { AuthenticityStamp } from "@/components/AuthenticityStamp";
@@ -5,6 +6,12 @@ import { Chip } from "@/components/Chip";
 import { Digest } from "@/components/Digest";
 import { authenticityOf, getBrain } from "@/lib/brains";
 import { GLOSSARY_IDS, GlossAnchor } from "@/lib/glossary";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/trust">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Brain.tabs" });
+  return { title: t("trust") };
+}
 
 /** Who may sign this brain and what signed its head: the authenticity seal, the keys the trust root lists, the
  * signatures over the head; beside them the root itself and, once installed, whom the signatures vouch for. */
@@ -182,7 +189,7 @@ export default async function TrustPage({ params, searchParams }: PageProps<"/[l
           <h2>{t("trustRoot")}</h2>
           <dl>
             <dt>{t("digest")}</dt>
-            <dd>{head?.trust_root_digest ? <Digest value={head.trust_root_digest} n={16} /> : "—"}</dd>
+            <dd>{head?.trust_root_digest ? <Digest value={head.trust_root_digest} /> : "—"}</dd>
             {required.length ? (
               <>
                 <dt>{t("trustRequiredScopes")}</dt>

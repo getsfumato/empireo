@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { auth } from "@clerk/nextjs/server";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -10,6 +11,12 @@ import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
 import { apiFetch, type ProposalOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/proposals">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Brain.tabs" });
+  return { title: t("proposals") };
+}
 
 export default async function ProposalsPage({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/proposals">) {
   const { locale, handle, project, brain } = await params;

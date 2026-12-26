@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Fragment } from "react";
@@ -11,7 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
 import { payloadTitle, short, type SearchMedia, type SearchOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
-import { NotInstalled, search } from "@/lib/reader";
+import { NotInstalled, search, SearchUnavailable } from "@/lib/reader";
 import { atTag } from "@/lib/format";
 
 /** The plan the runtime followed, when it reports one: which indices it consulted in each module. */
@@ -30,6 +31,12 @@ const mediaHref = (apiPath: string, media: SearchMedia, tag?: string) =>
  * parameters to the content address. */
 const fragmentOf = (fragment: string | null | undefined) => (fragment && fragment.startsWith("#") ? fragment : "");
 
+export async function generateMetadata({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]/search">): Promise<Metadata> {
+  const [{ locale }, { q }] = await Promise.all([params, searchParams]);
+  const t = await getTranslations({ locale, namespace: "Search" });
+  return { title: typeof q === "string" && q.trim() ? t("heading", { q: clip(q.trim(), 60) }) : t("title") };
+}
+
 /** Search answers with evidence: every match carries its module, its score, the canonical sources it rests on and
  * whether it verified. The rail says how the answer was reached. */
 export default async function SearchPage({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]/search">) {
@@ -44,11 +51,14 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const q = typeof query.q === "string" ? query.q.trim() : "";
   let result: (SearchOut & { plan?: Plan | null }) | null = null;
   let state: string | null = null;
-  if (q && data.head) {
+  // hosted search reads only the brains this registry keeps
+  let unavailable = data.brain.provider !== "hosted";
+  if (q && data.head && !unavailable) {
     try {
       result = await search(apiPath, q, 20, tag);
     } catch (err) {
       if (err instanceof NotInstalled) state = err.state;
+      else if (err instanceof SearchUnavailable) unavailable = true;
       else throw err;
     }
   }
@@ -57,11 +67,26 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const consulted = Object.entries(plan?.indices_consulted ?? {});
 
   return (
-    <main id="main" className="forge">
+    <main id="main" className={unavailable ? "forge norail" : "forge"}>
       <div className="content">
         <h2 className="sr">{q ? t("heading", { q }) : t("title")}</h2>
-        <BrainSearch action={`/${locale}${base}/search`} initial={q} className="search big" shortcut />
-        {state !== null ? (
+        {unavailable ? null : <BrainSearch action={`/${locale}${base}/search`} initial={q} className="search big" shortcut />}
+        {unavailable ? (
+          <div className="emptystate">
+            <h3 className="title">{t("unavailableTitle")}</h3>
+            <p className="read">{data.brain.provider === "hosted" ? t("unavailableHosted") : t("unavailableExternal")}</p>
+            <div className="formrow">
+              <Link className="btn" href={atTag(`${base}/modules/semantic`, tag, { q })}>
+                <Icon name="layers" size={15} />
+                <span>{q ? t("filterFor", { q: clip(q, 40) }) : t("filterModules")}</span>
+              </Link>
+              <Link className="btn ghost" href={atTag(`${base}/catalog`, tag)}>
+                <Icon name="grid" size={15} />
+                <span>{t("browseCatalog")}</span>
+              </Link>
+            </div>
+          </div>
+        ) : state !== null ? (
           <NotInstalledNote state={state} />
         ) : result ? (
           <>
@@ -132,10 +157,12 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
         ) : null}
       </div>
       <aside className="rail">
-        <section>
-          <h2>{t("how")}</h2>
-          <p className="muted small">{t("lede")}</p>
-        </section>
+        {unavailable ? null : (
+          <section>
+            <h2>{t("how")}</h2>
+            <p className="muted small">{t("lede")}</p>
+          </section>
+        )}
         {result?.verified_against ? (
           <section>
             <h2>{t("verifiedAgainst")}</h2>

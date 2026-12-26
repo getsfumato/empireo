@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Fragment } from "react";
@@ -5,11 +6,12 @@ import { Fragment } from "react";
 import { Chip } from "@/components/Chip";
 import { Digest } from "@/components/Digest";
 import { Icon } from "@/components/Icon";
+import { KeepCurrentInView } from "@/components/KeepCurrentInView";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { TrustGloss } from "@/components/TrustGloss";
 import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
-import { kb, MODULES, type BlockRow, type BlocksOut } from "@/lib/api";
+import { kb, MODULES, short, sourceName, type BlockRow, type BlocksOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getBlocks, NotInstalled } from "@/lib/reader";
 import { atTag } from "@/lib/format";
@@ -21,6 +23,26 @@ const LIMIT = 80;
 type Row = BlockRow & { subject?: string | null; evidence_count?: number | null };
 
 const clip = (text: string, n: number) => (text.length > n ? text.slice(0, n) + "…" : text);
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/modules/[type]">): Promise<Metadata> {
+  const { type, locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Brain.tabs" });
+  return { title: `${type} · ${t("modules")}` };
+}
+
+/** An address breaks before its "@" when the column is narrow, not one letter from the end. */
+const breakable = (id: string) => {
+  const at = id.lastIndexOf("@");
+  return at > 0 ? (
+    <>
+      {id.slice(0, at)}
+      <wbr />
+      {id.slice(at)}
+    </>
+  ) : (
+    id
+  );
+};
 
 /** A module as a table: the switcher between the five, then every block with its title, kind, who claims it and
  * whether a signature vouches. */
@@ -72,6 +94,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
               <span className="count">{summary[m]?.block_count ?? "—"}</span>
             </Link>
           ))}
+          <KeepCurrentInView />
         </nav>
         <header className="pagehead">
           <div>
@@ -162,6 +185,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                       {rows.map((r) => {
                         const claim = r.authorship?.claims?.[0];
                         const detail = r.detail ?? "";
+                        const name = isCanonical ? (sourceName(r) ?? r.media_type) : r.title === r.block_id ? `${r.kind ?? type} ${short(r.block_id, 8)}` : r.title;
                         const kind = isCanonical ? (
                           <span className="muted">
                             {r.media_type ?? "—"}
@@ -170,16 +194,29 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                         ) : (
                           <Chip>{r.kind ?? "—"}</Chip>
                         );
+                        const verdict = claim?.actor_verified ? (
+                          <Chip kind="ok" icon="check">{t("verified")}</Chip>
+                        ) : (
+                          <Chip kind="warn">
+                            <span lang="en">{t("claimed")}</span>
+                          </Chip>
+                        );
                         const evidence = typeof r.evidence_count === "number" ? r.evidence_count : null;
                         return (
                           <tr key={r.block_id}>
                             <td className="t">
-                              <Link href={atTag(`${base}/blocks/${r.block_id}`, tag)}>{r.title || t("untitled")}</Link>
+                              <Link href={atTag(`${base}/blocks/${r.block_id}`, tag)}>{name || t("untitled")}</Link>
                               {detail ? <span className="detail">{clip(detail, 132)}</span> : null}
-                              {r.origin && r.origin !== detail ? <span className="detail origin">{clip(r.origin, 90)}</span> : null}
+                              {r.origin && r.origin !== detail && r.origin !== name ? <span className="detail origin">{clip(r.origin, 90)}</span> : null}
                               <span className="rowmeta">
                                 {kind}
                                 {evidence !== null ? <span>{t("evidenceShort", { n: evidence })}</span> : null}
+                                {claim ? (
+                                  <>
+                                    <span className="wrap">{claim.actor?.id ?? "—"}</span>
+                                    {verdict}
+                                  </>
+                                ) : null}
                                 <Digest value={r.block_id} n={8} />
                               </span>
                             </td>
@@ -198,10 +235,8 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
                             <td className="c-who">
                               {claim ? (
                                 <>
-                                  <span className="handle">{claim.actor?.id ?? "—"}</span>
-                                  <span className="detail">{claim.actor_verified ? <Chip kind="ok" icon="check">{t("verified")}</Chip> : <Chip kind="warn">
-                                      <span lang="en">{t("claimed")}</span>
-                                    </Chip>}</span>
+                                  <span className="handle">{breakable(claim.actor?.id ?? "—")}</span>
+                                  <span className="detail">{verdict}</span>
                                 </>
                               ) : (
                                 <span className="muted">·</span>

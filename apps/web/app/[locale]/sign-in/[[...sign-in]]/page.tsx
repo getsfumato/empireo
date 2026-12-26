@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { LangSwitch } from "@/components/LangSwitch";
 import { SignIn } from "@clerk/nextjs";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -7,6 +8,12 @@ import { Lockup } from "@/components/brand/Mark";
 import { Plate } from "@/components/Plate";
 import { Link } from "@/i18n/navigation";
 import { doorAppearance, publicHost, withReturn } from "@/lib/clerk-appearance";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/sign-in/[[...sign-in]]">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Auth" });
+  return { title: t("signIn") };
+}
 
 /** The door: the lockup and the plate on one side, Clerk's form on the other. Identity is Clerk's; this page only
  * frames its component. */

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Fragment } from "react";
@@ -9,13 +10,19 @@ import { Icon } from "@/components/Icon";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
-import { kb, payloadTitle, short, type BlockOut } from "@/lib/api";
+import { kb, payloadTitle, short, sourceName, type BlockOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { getBlock, NotInstalled, readSourceText } from "@/lib/reader";
 import { INLINE_TEXT_BYTES, contentMediaType, isBlobDigest, sourceMode, type SourceMode } from "@/lib/source";
 import { atTag } from "@/lib/format";
 
 const BLOCK_ID = /^sha256:[0-9a-f]{64}$/;
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/blocks/[id]">): Promise<Metadata> {
+  const { id, locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Block" });
+  return { title: t("titled", { id: short(decodeURIComponent(id), 8) }) };
+}
 
 /** A block: what it states and what it cites in the content column, its provenance records and its membership in
  * the rail. A canonical block is a source, so its content is the reading of that source. */
@@ -42,13 +49,21 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
   }
   const block = out?.block;
   const payload = (block?.payload ?? {}) as Record<string, unknown>;
-  const title = block ? payloadTitle(payload, short(id, 16) + "…") : short(id, 16) + "…";
   const records = out?.related.records ?? [];
   const cites = Array.from(new Set(records.flatMap((r) => r.record.derived_from ?? [])));
   const isCanonical = block?.memory_type === "canonical";
   const rawBlob = typeof payload.blob === "string" ? payload.blob : null;
   const blob = rawBlob !== null && isBlobDigest(rawBlob) ? rawBlob : null;
   const mediaType = contentMediaType(typeof payload.media_type === "string" ? payload.media_type : "");
+  // a canonical payload carries no title: its registration says where it came from, else it is a source of its kind
+  const origin = records.find((r) => r.record.block === id && r.record.record_type === "registration")?.record.origin ?? null;
+  const record = (payload.record ?? null) as { record_type?: unknown } | null;
+  const fallback = isCanonical
+    ? (sourceName({ block_id: id, origin }) ?? t("sourceOf", { media: mediaType }))
+    : typeof record?.record_type === "string"
+      ? record.record_type
+      : t("titled", { id: short(id, 8) });
+  const title = block ? payloadTitle(payload, fallback) : t("titled", { id: short(id, 8) });
   const contentQuery = `tag=${encodeURIComponent(tag ?? "")}&media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(title.replace(/[^\w.-]+/g, "_").slice(0, 60))}`;
   const contentHref = blob ? `/api${apiPath}/content/${blob}?${contentQuery}` : null;
   const size = typeof payload.size === "number" ? payload.size : null;
@@ -93,6 +108,7 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
                 </Chip>
                 {typeof payload.kind === "string" ? <Chip>{payload.kind}</Chip> : null}
                 <Digest value={id} n={16} bold />
+                {origin && origin !== title ? <span className="origin wrap">{origin}</span> : null}
               </p>
             </header>
             {isCanonical ? (

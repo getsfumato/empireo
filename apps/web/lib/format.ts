@@ -54,5 +54,28 @@ export function payloadTitle(payload: Record<string, unknown>, fallback: string)
   return fallback;
 }
 
+/** A name for where a source came from: the file at the end of a path or address, else the address without its scheme,
+ * else the sentence the origin is. */
+export function originName(origin: string): string {
+  const cut = (text: string) => (text.length > 120 ? text.slice(0, 117) + "…" : text);
+  const uri = /^[a-z][a-z0-9+.-]*:\/\/(.+)$/i.exec(origin);
+  const path = uri ? uri[1].replace(/[?#].*$/, "") : /^(?:\/|\.{1,2}\/|~\/|[a-z]:\\)/i.test(origin) ? origin : null;
+  if (path === null) return cut(origin);
+  const segments = path.split(/[\\/]/).filter(Boolean);
+  const last = segments.at(-1) ?? "";
+  // an address names its resource by the whole path unless it ends in a file ("…/1778764/native-v1" is not a name)
+  if (uri && !(segments.length > 1 && /\.[a-z0-9]{1,8}$/i.test(last))) return cut(segments.join("/") || origin);
+  return cut(last || origin);
+}
+
+/** What a canonical source is called: its own title, else its origin's name, else null. The runtime fills an untitled
+ * row's title with its media type or its id, and neither names anything. */
+export function sourceName(row: { block_id: string; title?: string | null; origin?: string | null; media_type?: string | null }): string | null {
+  const title = row.title?.trim();
+  if (title && title !== row.media_type && title !== row.block_id) return title;
+  const origin = row.origin?.trim();
+  return origin ? originName(origin) : null;
+}
+
 /** The history anchor of a snapshot: the history page gives each entry this id, the overview links to it. */
 export const snapshotAnchor = (digest: string) => `s-${digest.replace(/^sha256:/, "").slice(0, 12)}`;

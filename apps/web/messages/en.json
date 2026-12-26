@@ -470,7 +470,9 @@
     "membership": "Membership",
     "membershipText": "Every block hashes to its id and sits under its module's Merkle root; integrity was recomputed at install.",
     "payload": "Payload",
-    "blob": "blob"
+    "blob": "blob",
+    "sourceOf": "Source · {media}",
+    "titled": "Block {id}"
   },
   "Catalog": {
     "schemes": "Schemes",
@@ -503,7 +505,13 @@
     "plan": "Plan",
     "intent": "intent",
     "signature": "shape",
-    "heading": "Matches for “{q}”"
+    "heading": "Matches for “{q}”",
+    "unavailableTitle": "Search is not available here",
+    "unavailableHosted": "This Empireo does not run a search service. The brain itself is fine: filter a module by its text, or browse the catalog.",
+    "unavailableExternal": "Search answers only for brains hosted on this registry, and this one is linked from another. The brain itself is fine: filter a module by its text, or browse the catalog.",
+    "filterModules": "Filter the modules",
+    "filterFor": "Filter semantic by “{q}”",
+    "browseCatalog": "Browse the catalog"
   },
   "Registries": {
     "heading": "External registries",
@@ -627,7 +635,8 @@
       },
       "unknown": "The plan failed and Empireo gave no reason. Re-plan.",
       "reason": "Reason:"
-    }
+    },
+    "numbered": "Proposal #{number}"
   },
   "Glossary": {
     "title": "Glossary",
