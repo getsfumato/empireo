@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ComponentProps } from "react";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
@@ -88,6 +88,30 @@ describe("history", () => {
     expect(parent?.querySelector("a")).toBeNull();
     expect(parent?.querySelector("button")?.getAttribute("title")).toBe(child.parents[0]);
     expect(parent?.textContent).toContain("parentFurther");
+  });
+
+  it("shows the first rows while the rest are verified, and finds a parent that arrives later", async () => {
+    const list = rows.slice(0, 4).map((s, i) => ({ ...s, parents: [rows[i + 1].digest] }));
+    let arrive!: (read: SnapshotOut[]) => void;
+    const chunk = new Promise<SnapshotOut[]>((resolve) => (arrive = resolve));
+    const whole = chunk.then((read) => [...list.slice(0, 2), ...read].map((s) => s.digest));
+    await act(async () => {
+      render(<HistoryRail rows={list.slice(0, 2)} after={list[2]} pending={[chunk]} whole={whole} chunkSize={2} headDigest={list[0].digest} historyCount={9} offset={0} pageSize={4} base="/h" />);
+    });
+    const item = (s: SnapshotOut) => document.getElementById(snapshotAnchor(s.digest));
+    const link = `a[href="#${snapshotAnchor(list[2].digest)}"]`;
+    expect(item(list[1])).toBeTruthy();
+    expect(document.querySelectorAll(".skrows")).toHaveLength(2);
+    expect(screen.getByRole("status").textContent).toContain("historyVerifying");
+    expect(screen.getAllByRole("link", { name: "historyOlderWhere" })[0].getAttribute("href")).toBe("/h?offset=4");
+    expect(item(list[1])!.querySelector(link)).toBeNull();
+    expect(item(list[1])!.textContent).not.toContain("parentFurther");
+
+    await act(async () => arrive(list.slice(2)));
+    expect(document.querySelectorAll(".skrows")).toHaveLength(0);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(item(list[1])!.querySelector(link)).toBeTruthy();
+    expect(item(list[3])!.textContent).toContain("parentFurther");
   });
 
   it("rejects an offset that is not a safe page index", () => {
