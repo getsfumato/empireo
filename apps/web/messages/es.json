@@ -747,7 +747,8 @@
     "handle_mismatch": "Ese no es tu handle, así que no cambió nada.",
     "reverification_required": "Esto pide haber entrado hace poco, así que no cambió nada. Volvé a iniciar sesión y probá de nuevo.",
     "closing_unavailable": "Este Empireo no puede cerrar cuentas, así que no cambió nada. Avisale a quien lo administra.",
-    "identity_unavailable": "El servicio de acceso no respondió, así que acá no cambió nada. Probá de nuevo en un momento."
+    "identity_unavailable": "El servicio de acceso no respondió, así que acá no cambió nada. Probá de nuevo en un momento.",
+    "closing_unsettled": "El servicio de acceso no respondió, así que todavía no se sabe si la cuenta se cerró. Empireo lo averigua en unos minutos; si después de eso todavía podés entrar, no se cerró nada."
   },
   "AccountMenu": {
     "title": "Cuenta",
@@ -813,7 +814,8 @@
     "signingOut": "Cerrando…",
     "refused": "No cambió nada. El servicio de acceso dijo: «{message}»",
     "language": "Idioma",
-    "activeNow": "activa ahora"
+    "activeNow": "activa ahora",
+    "noEmail": "Ninguno"
   },
   "CloseAccount": {
     "title": "Cerrar la cuenta",
@@ -822,10 +824,11 @@
     "losesProjects": "{projects, plural, =0 {No tenés proyectos propios.} one {Se borran tu proyecto y {brains, plural, =0 {sus brains} one {su brain} other {sus # brains}}, para todos sus miembros.} other {Se borran tus # proyectos y {brains, plural, =0 {sus brains} one {su brain} other {sus # brains}}, para todos sus miembros.}}",
     "losesKeys": "Se borran tus claves SSH, tus tokens de acceso y tus credenciales de registros. La CLI deja de funcionar con ellos en el momento.",
     "losesHandle": "@{handle} queda retirado.",
-    "keeps": "Las copias que otras personas ya descargaron quedan con ellas. Las capas guardadas quedan en el almacenamiento del registro, donde nadie puede acceder.",
+    "keeps": "Las copias que otras personas ya descargaron quedan con ellas. Las capas guardadas quedan en los servidores de Empireo, donde nadie puede acceder.",
     "type": "Escribí <handle></handle> para confirmar",
     "confirm": "Cerrar la cuenta",
     "closing": "Cerrando…",
-    "refused": "No cambió nada. El servicio de acceso dijo: «{message}»"
+    "refused": "No cambió nada. El servicio de acceso dijo: «{message}»",
+    "notConfirmed": "No confirmaste quién sos, así que no se cerró nada. Si ahí no podés, cerrá la sesión, volvé a entrar y volvé acá antes de diez minutos."
   }
 }

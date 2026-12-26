@@ -24,7 +24,7 @@ export function SignInMethods() {
   if (!isLoaded || !user) return <SkBoxRows rows={4} label={t("loading")} />;
   const accounts = user.externalAccounts.map((a) => `${a.providerTitle()}${a.username ? ` (${a.username})` : a.emailAddress ? ` (${a.emailAddress})` : ""}`);
   const rows = [
-    { name: t("email"), value: user.primaryEmailAddress?.emailAddress ?? t("none") },
+    { name: t("email"), value: user.primaryEmailAddress?.emailAddress ?? t("noEmail") },
     { name: t("connected"), value: accounts.length ? accounts.join(", ") : t("none") },
     { name: t("password"), value: user.passwordEnabled ? t("set") : t("notSet") },
     { name: t("passkeys"), value: user.passkeys.length ? t("passkeysCount", { n: user.passkeys.length }) : t("none") },

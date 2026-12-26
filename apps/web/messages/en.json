@@ -747,7 +747,8 @@
     "handle_mismatch": "That is not your handle, so nothing changed.",
     "reverification_required": "This takes a recent sign-in, so nothing changed. Sign in again and retry.",
     "closing_unavailable": "This Empireo cannot close accounts, so nothing changed. Tell whoever runs it.",
-    "identity_unavailable": "The sign-in service did not answer, so nothing changed here. Try again in a moment."
+    "identity_unavailable": "The sign-in service did not answer, so nothing changed here. Try again in a moment.",
+    "closing_unsettled": "The sign-in service did not answer, so it is not known yet whether the account was closed. Empireo finds out within a few minutes; if you can still sign in after that, nothing was closed."
   },
   "AccountMenu": {
     "title": "Account",
@@ -813,7 +814,8 @@
     "signingOut": "Signing out…",
     "refused": "Nothing changed. The sign-in service said: “{message}”",
     "language": "Language",
-    "activeNow": "active now"
+    "activeNow": "active now",
+    "noEmail": "None"
   },
   "CloseAccount": {
     "title": "Close the account",
@@ -822,10 +824,11 @@
     "losesProjects": "{projects, plural, =0 {You own no projects.} one {Your project and its {brains, plural, =0 {brains} one {# brain} other {# brains}} are deleted, for every member.} other {Your # projects and their {brains, plural, =0 {brains} one {# brain} other {# brains}} are deleted, for every member.}}",
     "losesKeys": "Your SSH keys, access tokens and registry credentials are deleted. The CLI stops working with them at once.",
     "losesHandle": "@{handle} is retired.",
-    "keeps": "Copies that other people already pulled stay with them. The stored layers stay in the registry's storage, where nobody can reach them.",
+    "keeps": "Copies that other people already pulled stay with them. The stored layers stay on Empireo’s servers, where nobody can reach them.",
     "type": "Type <handle></handle> to confirm",
     "confirm": "Close the account",
     "closing": "Closing…",
-    "refused": "Nothing changed. The sign-in service said: “{message}”"
+    "refused": "Nothing changed. The sign-in service said: “{message}”",
+    "notConfirmed": "You did not confirm who you are, so nothing was closed. If you cannot do it there, sign out, sign in again and come back within ten minutes."
   }
 }

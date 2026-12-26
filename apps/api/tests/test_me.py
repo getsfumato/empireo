@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
+import httpx
+import pytest
 from empireo_api.auth.clerk import ClerkProfile
+from empireo_api.users import service
 
 
 async def test_me_requires_session(client):
@@ -81,7 +86,7 @@ async def test_closing_an_account(client, app, signer, unique_sub):
     assert (await client.post("/api/projects", json={"slug": "p", "name": "P"}, headers=headers())).status_code == 201
     assert (await close("other", **fresh)).json()["detail"]["code"] == "handle_mismatch"
     # an old sign-in, or a token that does not say, is not enough
-    for stale in ({"fva": [11, -1]}, {"fva": [-1, -1]}, {}):
+    for stale in ({"fva": [11, -1]}, {"fva": [-1, -1]}, {"fva": [0, 11]}, {}):
         r = await close("closing", **stale)
         assert r.status_code == 403 and r.json()["detail"]["code"] == "reverification_required"
     assert unique_sub not in app.state.clerk_users.deleted
@@ -91,14 +96,40 @@ async def test_closing_an_account(client, app, signer, unique_sub):
     assert (await client.get("/api/projects/closing/p")).status_code == 404
 
 
-async def test_closing_changes_nothing_when_clerk_does_not_answer(client, app, signer, unique_sub, monkeypatch):
-    import httpx
+@pytest.mark.parametrize("deleted_at_clerk", [True, False])
+async def test_a_closing_cut_short_is_settled_later(
+    client, app, signer, unique_sub, monkeypatch, session_factory, deleted_at_clerk
+):
+    clerk = app.state.clerk_users
 
-    async def down(_):
-        raise httpx.ConnectError("down")
+    async def lost(clerk_user_id):
+        if deleted_at_clerk:
+            clerk.deleted.add(clerk_user_id)
+        raise httpx.ReadTimeout("no answer")
 
-    monkeypatch.setattr(app.state.clerk_users, "delete", down)
+    monkeypatch.setattr(clerk, "delete", lost)
+    h = {"Authorization": f"Bearer {signer.token(sub=unique_sub, fva=[0, -1])}"}
+    r = await client.request("DELETE", "/api/me", json={"handle": None}, headers=h)
+    assert r.status_code == 502 and r.json()["detail"]["code"] == "closing_unsettled"
+    async with session_factory() as session:
+        assert await service.settle_closings(session, clerk) == 0  # it may still be finishing by itself
+        monkeypatch.setattr(service, "SETTLE_AFTER", timedelta(0))
+        assert await service.settle_closings(session, clerk) == 1
+        assert await service.settle_closings(session, clerk) == 0
+    assert (await client.get("/api/me", headers=h)).status_code == (401 if deleted_at_clerk else 200)
+
+
+async def test_a_closing_clerk_refuses_changes_nothing(client, app, signer, unique_sub, monkeypatch, session_factory):
+    async def refuse(_):
+        raise httpx.HTTPStatusError(
+            "no", request=httpx.Request("DELETE", "https://clerk"), response=httpx.Response(422)
+        )
+
+    monkeypatch.setattr(app.state.clerk_users, "delete", refuse)
+    monkeypatch.setattr(service, "SETTLE_AFTER", timedelta(0))
     h = {"Authorization": f"Bearer {signer.token(sub=unique_sub, fva=[0, -1])}"}
     r = await client.request("DELETE", "/api/me", json={"handle": None}, headers=h)
     assert r.status_code == 502 and r.json()["detail"]["code"] == "identity_unavailable"
+    async with session_factory() as session:
+        assert await service.settle_closings(session, app.state.clerk_users) == 0
     assert (await client.get("/api/me", headers=h)).status_code == 200

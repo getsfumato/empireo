@@ -12,17 +12,21 @@ name. It is the first part of every repository and the subject of trust-root key
 
 - **Empireo's own page closes the account**, with `DELETE /me`. It takes the typed handle and a sign-in no older than
   ten minutes, read from `fva` in Clerk's session token. Clerk's window no longer offers it.
-- **The identity goes first, then the rows:** projects, brains, keys, tokens and credentials. If the second half fails,
-  Clerk's `user.deleted` webhook finishes it. Both use the same function.
-- **The handle goes to `retired_handles`** and nobody else gets it.
+  Someone who signed in with a second factor confirms both.
+- **The identity goes first, then the rows:** projects, brains, keys, tokens and credentials. `users.closing_at` is
+  saved before Clerk is asked. When the answer is lost, or the API stops halfway, a job asks Clerk every five minutes
+  what became of the identity: gone, the rows go too; still there, the account goes on as before. The `user.deleted`
+  webhook does the same sooner, where it is set up.
+- **`closed_accounts` remembers the Clerk id and the handle.** Nobody else gets the handle, and neither a leftover
+  session nor a webhook delivered late brings the account back.
 - **Measured usage stays, without an owner** (`usage_events.user_id` becomes null).
 - **Stored layers are not deleted.** No token is granted for a repository that no brain names, and layers may be
   shared with other brains.
 
 ## Consequences
 
-- A session token that outlives the account by a few seconds does not create it again: a user Clerk does not know is a
-  401 when a Clerk key is configured.
+- Until a closing that was cut short is settled, the account's access tokens still work: a few minutes, given a worker.
+- Unpacked brains in the API's cache stay until the cache evicts them. No route reaches them without the brain.
 - Without a Clerk secret key the API cannot close accounts and says so.
 - Storage of closed accounts is still paid for until the registry collects garbage.
 
