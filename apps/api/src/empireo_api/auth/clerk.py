@@ -61,7 +61,8 @@ class ClerkProfile:
             username=(data.get("username") or None),
             email=email,
             display_name=names or data.get("username") or None,
-            avatar_url=data.get("image_url") or None,
+            # Clerk always sends an image; without one of the person's own it is a drawing Clerk made up
+            avatar_url=(data.get("image_url") or None) if data.get("has_image", True) else None,
             github_login=github,
         )
 
@@ -191,6 +192,19 @@ class ClerkUsers:
                 return None
             response.raise_for_status()
             return ClerkProfile.from_clerk_user(response.json())
+        finally:
+            if client is not self._client:
+                await client.aclose()
+
+    async def delete(self, clerk_user_id: str) -> None:
+        """Delete the person's identity. One already gone counts as deleted: a retry then ends well."""
+        client = self._client or httpx.AsyncClient(timeout=10)
+        try:
+            response = await client.delete(
+                f"{self.api_url}/v1/users/{clerk_user_id}", headers={"Authorization": f"Bearer {self.secret_key}"}
+            )
+            if response.status_code != 404:
+                response.raise_for_status()
         finally:
             if client is not self._client:
                 await client.aclose()

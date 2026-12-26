@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.auth.clerk import AuthError, Claims, ClerkProfile, ClerkUsers, ClerkVerifier
 from empireo_api.auth.mcp import PREFIX, verify_read
-from empireo_api.db import User, get_session
+from empireo_api.db import ClosedAccount, User, get_session
 
 SESSION_COOKIE = "__session"
 
@@ -55,14 +55,18 @@ async def current_user(
         return user
     if (bearer_or_cookie(request) or "").startswith(PREFIX):
         raise HTTPException(403, "Empireo account required")
+    # a session token outlives a closed account by up to a minute: it must not bring the account back
+    if await session.get(ClosedAccount, claims.sub) is not None:
+        raise HTTPException(401, {"code": "unauthenticated", "message": "no such user"})
     # First sight of this user: the webhook may not have arrived yet. Create the row from the Backend API when
     # a secret key is configured; otherwise from the token alone (onboarding completes the rest).
     user = User(clerk_user_id=claims.sub)
     clerk_users: ClerkUsers | None = getattr(request.app.state, "clerk_users", None)
     if clerk_users is not None:
         profile = await clerk_users.get(claims.sub)
-        if profile is not None:
-            apply_profile(user, profile)
+        if profile is None:
+            raise HTTPException(401, {"code": "unauthenticated", "message": "no such user"})
+        apply_profile(user, profile)
     session.add(user)
     await session.commit()
     await session.refresh(user)

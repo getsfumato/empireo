@@ -15,6 +15,7 @@ from empireo_api.auth.clerk import ClerkProfile
 from empireo_api.auth.deps import apply_profile
 from empireo_api.db import User, get_session
 from empireo_api.settings import settings
+from empireo_api.users.service import close_account, is_closed
 
 log = logging.getLogger("empireo.clerk")
 router = APIRouter(tags=["hooks"])
@@ -42,11 +43,12 @@ async def clerk_webhook(request: Request, session: Annotated[AsyncSession, Depen
     user = (await session.execute(select(User).where(User.clerk_user_id == clerk_user_id))).scalar_one_or_none()
     if kind == "user.deleted":
         if user is not None:
-            await session.delete(user)
-            await session.commit()
+            await close_account(session, user)
         return None
     if kind in ("user.created", "user.updated"):
         profile = ClerkProfile.from_clerk_user(data)
+        if user is None and await is_closed(session, clerk_user_id):
+            return None  # an old event, delivered after the account was closed
         if user is None:
             user = User(clerk_user_id=clerk_user_id)
             session.add(user)

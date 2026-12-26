@@ -7,6 +7,7 @@ import { useRouter } from "@/i18n/navigation";
 import { projectApi, seg } from "@/lib/api-path";
 import { clientApi } from "@/lib/client-api";
 
+import { Avatar } from "./Avatar";
 import { ConfirmAction } from "./ConfirmAction";
 import { useFieldError } from "./FieldError";
 import { useApiError } from "./useApiError";
@@ -85,9 +86,7 @@ export function Members({ owner, project, initial, isOwner }: { owner: string; p
       <ul className="members">
         {members.map((m) => (
           <li key={m.handle}>
-            <span className="avatar sm" aria-hidden="true">
-              {m.handle.slice(0, 1).toUpperCase()}
-            </span>
+            <Avatar src={m.avatar_url} name={m.handle} size="sm" />
             <span className="handle">{m.handle}</span>
             <span className="muted">{t.has(`roles.${m.role}` as never) ? t(`roles.${m.role}` as never) : m.role}</span>
             {isOwner && m.role !== "owner" ? (

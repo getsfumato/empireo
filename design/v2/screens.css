@@ -242,3 +242,19 @@ ol { margin: 0; padding: 0; list-style: none; }
 .B.m .brainhead.compact .idline h1 { font-size: 26px; }
 .screen.m .items li .btn { align-self: flex-start; }
 .B.m .box .tbl .num { padding-right: 16px; }
+
+.avatar.lg { width: 88px; height: 88px; font-size: 2rem; }
+/* profile and account: blocks down the page, each with its heading, separated as the rail separates its own */
+.setblock { padding-top: 28px; border-top: 1px solid var(--border); }
+.setblock > .muted { max-width: 64ch; margin: 0; font-size: 0.9375rem; }
+.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; font-size: 0.9375rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.facts > div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 4px 16px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.facts > div:first-child { border-top: 0; }
+.facts dd { color: var(--foreground); }
+.photo { display: flex; align-items: center; gap: 20px; }
+.photoacts { display: grid; gap: 4px; }
+.form .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.formrow > .hint { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.closing { padding: 16px; background: var(--card); border: 1px solid var(--destructive-border); border-radius: var(--radius-lg); }
+.losses { display: grid; gap: 6px; padding-left: 18px; font-size: 0.9375rem; line-height: 1.45; list-style: disc; }
+.screen.m .facts > div, .screen.m .form .pair { grid-template-columns: minmax(0, 1fr); }

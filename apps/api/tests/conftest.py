@@ -87,11 +87,17 @@ def signer() -> Signer:
 class FakeClerkUsers:
     def __init__(self) -> None:
         self.profiles: dict[str, ClerkProfile] = {}
+        self.deleted: set[str] = set()
         self.calls = 0
 
     async def get(self, clerk_user_id: str) -> ClerkProfile | None:
         self.calls += 1
-        return self.profiles.get(clerk_user_id)
+        if clerk_user_id in self.deleted:
+            return None
+        return self.profiles.get(clerk_user_id) or ClerkProfile(clerk_user_id, None, None, None, None, None)
+
+    async def delete(self, clerk_user_id: str) -> None:
+        self.deleted.add(clerk_user_id)
 
 
 @pytest.fixture
