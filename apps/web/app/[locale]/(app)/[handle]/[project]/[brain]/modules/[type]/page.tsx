@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import { notFound } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Fragment } from "react";
 
 import { Chip } from "@/components/Chip";
@@ -60,6 +60,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   const data = await getBrain(handle, project, brain, tag);
   const t = await getTranslations("Modules");
   const tb = await getTranslations("Brain");
+  const format = await getFormatter();
   const base = `/${handle}/${project}/${brain}`;
   const apiPath = brainApi(handle, project, brain);
   // only a whole number is a page; anything else (1.5, -3, words) reads as the first page instead of an API error
@@ -95,7 +96,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
             <Link key={m} href={atTag(`${base}/modules/${m}`, tag)} aria-current={m === type ? "page" : undefined}>
               <i className={`sw ${m}`} aria-hidden="true" />
               <span>{m}</span>
-              <span className="count">{summary[m]?.block_count ?? "—"}</span>
+              <span className="count">{typeof summary[m]?.block_count === "number" ? format.number(summary[m].block_count) : "—"}</span>
               <LinkPending />
             </Link>
           ))}

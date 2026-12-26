@@ -1,9 +1,9 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { Suspense, use, useEffect, useRef } from "react";
+import { Suspense, use, useEffect, useRef, useTransition } from "react";
 
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { SnapshotOut } from "@/lib/api";
 import { historyHref, short, snapshotAnchor } from "@/lib/format";
 import { stateKey } from "@/lib/stamps";
@@ -37,9 +37,9 @@ export function HistoryRail({
   after?: SnapshotOut;
   /** the rest of the page, `chunkSize` rows at a time and one more to compare the last with: verifying a snapshot for the
    * first time is slow, so the page does not wait for all of them */
-  pending?: Promise<SnapshotOut[]>[];
+  pending?: Promise<SnapshotOut[] | null>[];
   /** the digests of the page once every row is here */
-  whole?: Promise<string[]>;
+  whole?: Promise<string[] | null>;
   chunkSize?: number;
   /** the snapshot a link led here for */
   aimed?: string;
@@ -103,31 +103,34 @@ export function HistoryRail({
         ))}
       </ul>
       {whole ? (
-        <Suspense
-          fallback={
-            <p className="installing" role="status">
-              <Orbit size={26} label="" />
-              <span>{t("historyVerifying")}</span>
-            </p>
-          }
-        >
-          <Settled whole={whole} />
-        </Suspense>
+        <div role="status">
+          <Suspense
+            fallback={
+              <p className="installing">
+                <Orbit size={26} label="" />
+                <span>{t("historyVerifying")}</span>
+              </p>
+            }
+          >
+            <Settled whole={whole} />
+          </Suspense>
+        </div>
       ) : null}
       {pager()}
     </>
   );
 }
 
-type Shared = { aimed?: string; headDigest: string | null; whole?: Promise<string[]> };
+type Shared = { aimed?: string; headDigest: string | null; whole?: Promise<string[] | null> };
 
 function Rows({ rows, after, aimed, headDigest, whole }: { rows: SnapshotOut[]; after?: SnapshotOut } & Shared) {
   const t = useTranslations("Brain");
   const format = useFormatter();
   // the rows arrive after the address was read, so the browser has nothing to scroll to: the row is brought in view
-  // here, and takes the focus so that reading goes on from it
+  // here, and takes the focus so that reading goes on from it, unless the reader has already gone elsewhere
   const target = useRef<HTMLLIElement>(null);
   useEffect(() => {
+    if (window.scrollY > 0 || document.activeElement !== document.body) return;
     target.current?.focus({ preventScroll: true });
     target.current?.scrollIntoView({ block: "center" });
   }, [aimed]);
@@ -195,8 +198,9 @@ function Rows({ rows, after, aimed, headDigest, whole }: { rows: SnapshotOut[]; 
   });
 }
 
-function Arriving({ chunk, size, ...shared }: { chunk: Promise<SnapshotOut[]>; size: number } & Shared) {
+function Arriving({ chunk, size, ...shared }: { chunk: Promise<SnapshotOut[] | null>; size: number } & Shared) {
   const read = use(chunk);
+  if (!read) return null;
   return <Rows rows={read.slice(0, size)} after={read[size]} {...shared} />;
 }
 
@@ -211,9 +215,21 @@ function Waiting({ rows }: { rows: number }) {
   ));
 }
 
-function Settled({ whole }: { whole: Promise<string[]> }) {
-  use(whole);
-  return null;
+/** Every row is here, or the rest could not be read and can be asked for again. */
+function Settled({ whole }: { whole: Promise<string[] | null> }) {
+  const t = useTranslations("Brain");
+  const router = useRouter();
+  const [busy, start] = useTransition();
+  const all = use(whole);
+  if (all) return <span className="sr">{t("historyWhole", { n: all.length })}</span>;
+  return (
+    <div className="formrow">
+      <p className="notice">{t("historyRestFailed")}</p>
+      <button className="btn" type="button" aria-busy={busy || undefined} disabled={busy} onClick={() => start(() => router.refresh())}>
+        {t("historyRestRetry")}
+      </button>
+    </div>
+  );
 }
 
 function Parent({ digest, here }: { digest: string; here: boolean }) {
@@ -227,6 +243,7 @@ function Parent({ digest, here }: { digest: string; here: boolean }) {
 }
 
 /** Whether the parent is on this page is known when the whole page is. */
-function ParentLater({ digest, whole }: { digest: string; whole: Promise<string[]> }) {
-  return <Parent digest={digest} here={use(whole).includes(digest)} />;
+function ParentLater({ digest, whole }: { digest: string; whole: Promise<string[] | null> }) {
+  const all = use(whole);
+  return all ? <Parent digest={digest} here={all.includes(digest)} /> : <Digest value={digest} n={8} />;
 }

@@ -8,11 +8,16 @@
 /* history: a row is a link target; the snapshot that changed the trust root is marked on the rail; parents sit in a line */
 .hist li { scroll-margin-top: 16px; }
 .hist li.skrows { display: grid; gap: 12px; padding-block: 18px; }
+@media (max-width: 767px) {
+  .hist li.skrows { align-content: start; min-height: 150px; }
+}
 /* the snapshot a link led to: marked for as long as the page stands */
 .hist li.aimed { background: var(--accent); border-radius: var(--radius-md); box-shadow: 8px 0 0 var(--accent); outline: 0; }
 .hist .dot.gov { border-color: var(--verdict-warn); }
 .hist .parents, .hist .parent { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .hist .parent { gap: 2px 4px; }
+.hist .l2 { align-items: center; }
+.hist .parent .digest { font-size: 0.8125rem; }
 
 /* a failure under a row of buttons takes its own line */
 .formrow > .error { flex-basis: 100%; }
