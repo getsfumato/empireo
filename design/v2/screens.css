@@ -272,3 +272,4 @@ ol { margin: 0; padding: 0; list-style: none; }
 .monthhead .pager > span::first-letter { text-transform: uppercase; }
 .screen.m .facts.meters > div { grid-template-columns: minmax(0, 1fr) auto; }
 .screen.m .settings, .screen.m .settings > .content, .screen.m .setblock { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.setblock .tbl td:first-child { overflow-wrap: anywhere; }

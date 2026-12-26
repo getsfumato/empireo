@@ -158,7 +158,7 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
       {busy ? (
         <span>
           {t("installing")}
-          {state.fetch_bytes ? ` · ${kb(state.fetch_bytes)}` : ""}
+          {state.fetch_bytes ? ` · ${kb(state.fetch_bytes, locale)}` : ""}
         </span>
       ) : failed ? (
         <span>{retryError ?? refused ?? failure}</span>

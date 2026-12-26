@@ -14,6 +14,12 @@ describe("months of usage", () => {
 
   it("writes gigabytes as gigabytes", () => {
     expect(kb(700 * 1024 ** 2)).toBe("700.0 MB");
-    expect(kb(2.05 * 1024 ** 3)).toBe("2.0 GB");
+    expect(kb(1.44 * 1024 ** 3)).toBe("1.4 GB");
+    expect(kb(1.44 * 1024 ** 3, "es")).toBe("1,4 GB");
+  });
+
+  it("never reads 1024 of a unit", () => {
+    expect(kb(1024 ** 2 - 1)).toBe("1.0 MB");
+    expect(kb(1024 ** 3 - 1)).toBe("1.0 GB");
   });
 });

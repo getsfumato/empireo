@@ -322,20 +322,20 @@ def account(mobile: bool, closing: bool) -> str:
 
 def billing(mobile: bool) -> str:
     meters = (
-        ("Descargado del registro", "La misma capa descargada de nuevo dentro de diez minutos cuenta una vez.", "2.1 GB", "1.4 GB de brains privados"),
-        ("Búsquedas", "Preguntas respondidas sobre tus brains.", "3", ""),
-        ("Explicaciones", "Respuestas a las que se les pidió la evidencia.", "0", ""),
+        ("Descargas del registro", "Bytes que autorizó el registro. Una capa que la misma cuenta vuelve a descargar enseguida puede contar una sola vez.", "2,1 GB", "de 5,0 GB"),
+        ("Búsquedas", "Búsquedas con ranking sobre tus brains.", "3", ""),
+        ("Planes de consulta", "Cómo se haría una búsqueda, consultado sin hacerla.", "0", ""),
     )
-    rows = "".join(f"<div><dt>{name}<small>{note}</small></dt><dd><b>{value}</b>{f'<small>{more}</small>' if more else ''}</dd></div>" for name, note, value, more in meters)
+    rows = "".join(f"<div><dt>{name}<small>{note}</small></dt><dd><b>{value}</b>{f'<small>{more}</small><progress max="5" value="2.1" aria-label="{name}"></progress>' if more else ''}</dd></div>" for name, note, value, more in meters)
     pager = f'<nav class="pager"><span>Diciembre de 2026</span><a class="btn sm sq" href="#">{icon("left", 14)}</a><button class="btn sm sq" type="button" disabled>{icon("right", 14)}</button></nav>'
     content = (
         s.pagehead("Facturación", "Tu plan, y lo que usaron tus brains cada mes, los haya usado quien los haya usado.")
-        + facts((("Plan", "Ninguno"), ("Cobros", "No se está cobrando nada. El uso se mide solo para que lo veas.")))
+        + facts((("Plan", "Ninguno"), ("Cobros", "No se está cobrando nada.")))
         + f'<section class="plain setblock"><div class="monthhead"><h2>Uso {EXAMPLE}</h2>{pager}</div><dl class="facts meters">{rows}</dl></section>'
         + block(
             "Por brain",
-            '<div class="box"><table class="tbl"><thead><tr><th>Brain</th><th class="num">Descargado</th><th class="num">Consultas</th></tr></thead>'
-            f'<tbody><tr><td><a href="#">{PROJECT}</a></td><td class="num">2.1 GB</td><td class="num">3</td></tr></tbody></table></div>',
+            '<div class="box"><table class="tbl"><thead><tr><th>Brain</th><th class="num">Descargas</th><th class="num">Consultas</th></tr></thead>'
+            f'<tbody><tr><td><a href="#">{PROJECT}</a></td><td class="num">2,1 GB</td><td class="num">3</td></tr></tbody></table></div>',
         )
     )
     return settings(mobile, "Facturación", content, "Facturación")

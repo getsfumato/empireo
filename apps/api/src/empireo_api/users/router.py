@@ -130,15 +130,17 @@ async def close(
     clerk_users: ClerkUsers | None = getattr(request.app.state, "clerk_users", None)
     if clerk_users is None:
         raise HTTPException(503, {"code": "closing_unavailable", "message": "this Empireo cannot close accounts"})
+    # an earlier closing whose end is unknown keeps its mark: only the worker, which asks Clerk, may lift it
+    first = user.closing_at is None
     user.closing_at = utcnow()
     await session.commit()
     try:
         await clerk_users.delete(user.clerk_user_id)
-    except httpx.HTTPStatusError as exc:
-        user.closing_at = None
-        await session.commit()
-        raise HTTPException(502, {"code": "identity_unavailable", "message": "Clerk refused"}) from exc
     except httpx.HTTPError as exc:
-        # it may have been deleted before the answer was lost
+        # a 4xx is a refusal; a failure on Clerk's side, or no answer, may come after the identity was deleted
+        if first and isinstance(exc, httpx.HTTPStatusError) and exc.response.is_client_error:
+            user.closing_at = None
+            await session.commit()
+            raise HTTPException(502, {"code": "identity_unavailable", "message": "Clerk refused"}) from exc
         raise HTTPException(502, {"code": "closing_unsettled", "message": "Clerk did not answer"}) from exc
     await close_account(session, user)

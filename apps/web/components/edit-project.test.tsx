@@ -27,7 +27,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 it("saves the name and the description, then closes", async () => {
-  api.mockResolvedValue({});
+  api.mockResolvedValue({ ...project, name: "Operations", description: "" });
   render(<EditProject project={project} />);
   open();
   fireEvent.change(screen.getByLabelText("name"), { target: { value: "Operations" } });
@@ -37,6 +37,9 @@ it("saves the name and the description, then closes", async () => {
   expect(JSON.parse(init.body)).toEqual({ name: "Operations", description: "" });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(router.refresh).toHaveBeenCalledOnce();
+  // opened again before the page has the new project
+  open();
+  expect(screen.getByLabelText<HTMLInputElement>("name").value).toBe("Operations");
 });
 
 it("keeps what was typed when the save fails, and forgets it when the dialog is cancelled", async () => {
@@ -50,4 +53,17 @@ it("keeps what was typed when the save fails, and forgets it when the dialog is 
   fireEvent.click(screen.getByRole("button", { name: "cancel" }));
   open();
   expect(screen.getByLabelText<HTMLInputElement>("name").value).toBe("Ops");
+});
+
+it("sends once, and stays open and unchanged while it is saving", async () => {
+  api.mockReturnValue(new Promise(() => {}));
+  render(<EditProject project={project} />);
+  open();
+  const field = screen.getByLabelText<HTMLInputElement>("name");
+  await save();
+  fireEvent.submit(field.form!);
+  fireEvent.keyDown(field, { key: "Escape" });
+  expect(api).toHaveBeenCalledOnce();
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  expect(field.readOnly).toBe(true);
 });

@@ -151,7 +151,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                               {r.media_type ?? "—"}
                             </span>
                           </td>
-                          <td className="num">{kb(r.size)}</td>
+                          <td className="num">{kb(r.size, locale)}</td>
                           <td className="c-id">
                             <Digest value={r.block_id} n={8} />
                           </td>

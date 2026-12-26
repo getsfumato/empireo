@@ -5,8 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-import httpx
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,18 +42,22 @@ async def is_closed(session: AsyncSession, clerk_user_id: str) -> bool:
 async def settle_closings(session: AsyncSession, clerk_users: ClerkUsers) -> int:
     """Finish the closings that were cut short: Clerk did not answer, or this API stopped halfway. Clerk is asked what
     became of the identity: gone, the account goes too; still there, nothing was closed and it goes on as before."""
-    late = select(User).where(User.closing_at < utcnow() - SETTLE_AFTER)
+    late = select(User.id, User.clerk_user_id, User.closing_at).where(User.closing_at < utcnow() - SETTLE_AFTER)
     settled = 0
-    for user in (await session.scalars(late)).all():
+    for user_id, clerk_user_id, since in (await session.execute(late)).all():
         try:
-            gone = await clerk_users.get(user.clerk_user_id) is None
-        except httpx.HTTPError:
-            log.warning("Clerk did not say what became of a closing account; asking again later")
+            if await clerk_users.get(clerk_user_id) is None:
+                user = await session.get(User, user_id)
+                if user is not None:
+                    await close_account(session, user)
+            else:
+                # unless the person asked again meanwhile: that closing is its own
+                same = (User.id == user_id, User.closing_at == since)
+                await session.execute(update(User).where(*same).values(closing_at=None))
+                await session.commit()
+        except Exception:  # noqa: BLE001 - one account must not hold up the others; the next run asks again
+            await session.rollback()
+            log.exception("could not settle a closing account")
             continue
-        if gone:
-            await close_account(session, user)
-        else:
-            user.closing_at = None
-            await session.commit()
         settled += 1
     return settled
