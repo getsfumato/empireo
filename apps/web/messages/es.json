@@ -862,8 +862,8 @@
     "downloaded": "Descargas",
     "queries": "Consultas",
     "deleted": "Brains borrados",
-<<<<<<< HEAD
-    "nothing": "No se midió nada en {month}."
+    "nothing": "No se midió nada en {month}.",
+    "source": "Origen: {source}"
   },
   "EditProject": {
     "edit": "Editar",
@@ -874,9 +874,5 @@
     "save": "Guardar cambios",
     "saving": "Guardando…",
     "saved": "Proyecto guardado"
-=======
-    "nothing": "No se midió nada en {month}.",
-    "source": "Origen: {source}"
->>>>>>> feat/billing
   }
 }

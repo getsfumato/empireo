@@ -862,8 +862,8 @@
     "downloaded": "Pulls",
     "queries": "Queries",
     "deleted": "Deleted brains",
-<<<<<<< HEAD
-    "nothing": "Nothing was measured in {month}."
+    "nothing": "Nothing was measured in {month}.",
+    "source": "Source: {source}"
   },
   "EditProject": {
     "edit": "Edit",
@@ -874,9 +874,5 @@
     "save": "Save changes",
     "saving": "Saving…",
     "saved": "Project saved"
-=======
-    "nothing": "Nothing was measured in {month}.",
-    "source": "Source: {source}"
->>>>>>> feat/billing
   }
 }
