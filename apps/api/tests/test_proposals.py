@@ -105,6 +105,9 @@ async def test_open_plan_and_close(client, world):
     detail = (await client.get(f"{base}/1")).json()
     assert detail["state"] == "planned" and detail["plan_summary"]["modules"]["semantic"]["added_by_them"] == 4
     assert "reconcile merge sha256:" in detail["merge_commands"] and "--brain simulacion" in detail["merge_commands"]
+    # a page waiting on the plan asks for the state alone
+    assert (await client.get(f"{base}/1/state")).json() == {"state": "planned"}
+    assert (await client.get(f"{base}/9/state")).status_code == 404
     assert [p["number"] for p in (await client.get(base)).json()] == [1]
     assert (await client.get(f"{base}?state=merged,closed")).json() == []
     # the detail says who may act, by the same rule the endpoints enforce: the opener and the target's writers
@@ -186,6 +189,7 @@ async def test_private_source_controls_results_on_a_public_target(client, world,
     for headers in ({}, world["alice"], world["carol"]):
         assert (await client.get(base, headers=headers)).json() == []
         assert (await client.get(f"{base}/1", headers=headers)).status_code == 404
+        assert (await client.get(f"{base}/1/state", headers=headers)).status_code == 404
     assert (await client.post(f"{base}/1/plan", headers=world["alice"])).status_code == 404
     assert (await client.get(f"{base}/1", headers=world["bob"])).status_code == 200
 

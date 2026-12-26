@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
-from sqlalchemy import any_, select
+from sqlalchemy import Select, any_, select
 
 from empireo_api.auth.deps import ApiUser as CurrentUser
 from empireo_api.auth.deps import DbSession
@@ -17,7 +17,7 @@ from empireo_api.brains.clients import RegistryRefused
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import get_install, run, scoped_reader, service_for
 from empireo_api.brains.reader.router import InstallOut, install_out
-from empireo_api.db import IndexedSnapshot, Signature, TrustRootKey, User
+from empireo_api.db import Brain, BrainHead, IndexedSnapshot, Signature, TrustRootKey, User
 from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
 from empireo_api.projects.service import brain_summary, head_out, require_brain, require_owner
 from empireo_api.registry_token.access import role_in
@@ -44,6 +44,10 @@ class SnapshotOut(BaseModel):
     retained: bool | None = None
     reachable: bool | None = None
     first_parent_chain: bool | None = None
+
+
+class HistoryPlace(BaseModel):
+    offset: int
 
 
 class SignatureOut(BaseModel):
@@ -229,6 +233,47 @@ HISTORY_LIMIT = 200
 HISTORY_OFFSET_MAX = 100_000
 
 
+def _indexed_history(what: Any, row: Brain, head: BrainHead) -> Select:
+    """The history of a head as the index knows it, newest first."""
+    # Walk only this head's ancestors before pagination. UNION deduplicates
+    # merge parents and terminates even for cyclic index data.
+    snapshots = select(IndexedSnapshot.digest, IndexedSnapshot.parents).where(IndexedSnapshot.brain_id == row.id)
+    graph = snapshots.where(IndexedSnapshot.digest == head.snapshot_digest).cte("ancestors", recursive=True)
+    graph = graph.union(snapshots.join(graph, IndexedSnapshot.digest == any_(graph.c.parents)))
+    return (
+        select(what)
+        .join(graph, IndexedSnapshot.digest == graph.c.digest)
+        .where(IndexedSnapshot.brain_id == row.id)
+        .order_by(IndexedSnapshot.created_at.desc().nullslast(), IndexedSnapshot.digest.asc())
+    )
+
+
+@router.get("/history/{digest}/place", response_model=HistoryPlace)
+async def history_place(
+    owner: str,
+    project: str,
+    brain: str,
+    digest: str,
+    user: OptionalUser,
+    session: DbSession,
+    tag: str | None = None,
+) -> HistoryPlace:
+    """The offset at which `/history` lists a snapshot, so a link can open the page that holds it."""
+    _, row = await require_brain(session, owner, project, brain, user, single_head=True, tag=tag)
+    head = next((h for h in row.heads if h.tag == (tag or row.default_tag)), None)
+    install = await get_install(session, head.manifest_digest) if head else None
+    if install is not None and install.state == "ready":
+        await session.close()
+        service = scoped_reader(await service_for(install), install, row, head)
+        offset = await run(service, "place", digest)
+    else:
+        listed = await session.scalars(_indexed_history(IndexedSnapshot.digest, row, head)) if head else ()
+        offset = next((i for i, known in enumerate(listed) if known == digest), None)
+    if offset is None:
+        raise HTTPException(404, {"code": "not_found", "message": "no such snapshot in this history"})
+    return HistoryPlace(offset=offset)
+
+
 @router.get("/history", response_model=list[SnapshotOut])
 async def history(
     owner: str,
@@ -280,21 +325,7 @@ async def history(
         return out
     if head is None or not head.snapshot_digest:
         return []
-    # Walk only this head's ancestors before pagination. UNION deduplicates
-    # merge parents and terminates even for cyclic index data.
-    snapshots = select(IndexedSnapshot.digest, IndexedSnapshot.parents).where(IndexedSnapshot.brain_id == row.id)
-    graph = snapshots.where(IndexedSnapshot.digest == head.snapshot_digest).cte("ancestors", recursive=True)
-    graph = graph.union(snapshots.join(graph, IndexedSnapshot.digest == any_(graph.c.parents)))
-    rows = (
-        await session.execute(
-            select(IndexedSnapshot)
-            .join(graph, IndexedSnapshot.digest == graph.c.digest)
-            .where(IndexedSnapshot.brain_id == row.id)
-            .order_by(IndexedSnapshot.created_at.desc().nullslast(), IndexedSnapshot.digest.asc())
-            .offset(offset)
-            .limit(limit)
-        )
-    ).scalars()
+    rows = await session.scalars(_indexed_history(IndexedSnapshot, row, head).offset(offset).limit(limit))
     return [
         SnapshotOut(
             digest=s.digest,

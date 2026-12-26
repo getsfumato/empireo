@@ -1,12 +1,14 @@
 "use client";
 
+import Form from "next/form";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
-import { Icon } from "./Icon";
+import { QueryInput } from "./QueryInput";
+import { SearchMark } from "./SearchMark";
 
-/** A plain GET form: the search page reads ?q=. With `shortcut`, "/" focuses it from anywhere on the page that is
+/** A GET form that navigates without reloading the page: the search page reads ?q=. With `shortcut`, "/" focuses it from anywhere on the page that is
  * not already a text field, as the mocks promise with the kbd hint. */
 export function BrainSearch({ action, initial = "", shortcut = false, id, placeholder, className = "search" }: { action: string; initial?: string; shortcut?: boolean; id?: string; placeholder?: string; className?: string }) {
   const t = useTranslations("Search");
@@ -28,11 +30,11 @@ export function BrainSearch({ action, initial = "", shortcut = false, id, placeh
     return () => window.removeEventListener("keydown", onKey);
   }, [shortcut]);
   return (
-    <form className={className} action={action} method="get" role="search">
+    <Form className={className} action={action} role="search">
       {tag ? <input type="hidden" name="tag" value={tag} /> : null}
-      <Icon name="search" size={15} />
-      <input ref={input} id={id} type="search" name="q" maxLength={500} defaultValue={initial} placeholder={placeholder ?? t("placeholder")} aria-label={placeholder ?? t("placeholder")} aria-keyshortcuts={shortcut ? "/" : undefined} />
+      <SearchMark />
+      <QueryInput inputRef={input} id={id} value={initial} maxLength={500} placeholder={placeholder ?? t("placeholder")} aria-label={placeholder ?? t("placeholder")} aria-keyshortcuts={shortcut ? "/" : undefined} />
       {shortcut ? <kbd aria-hidden="true">/</kbd> : null}
-    </form>
+    </Form>
   );
 }

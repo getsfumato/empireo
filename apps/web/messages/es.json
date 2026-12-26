@@ -181,7 +181,8 @@
     "copied": "Copiado",
     "copyWhat": "Copiar {what}",
     "cancel": "Cancelar",
-    "cancelNamed": "Cancelar: {action}"
+    "cancelNamed": "Cancelar: {action}",
+    "loading": "Cargando…"
   },
   "NewProject": {
     "title": "Proyecto nuevo",
@@ -637,7 +638,8 @@
       "unknown": "El plan falló y Empireo no dio motivo. Replanificá.",
       "reason": "Motivo:"
     },
-    "numbered": "Propuesta #{number}"
+    "numbered": "Propuesta #{number}",
+    "checkAgain": "Volver a consultar"
   },
   "Glossary": {
     "title": "Glosario",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Digest } from "@/components/Digest";
+import { LinkPending } from "@/components/LinkPending";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
@@ -75,6 +76,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                         <Link href={atTag(`${base}/catalog`, tag, { class: c.reference })} aria-current={c.reference === chosen ? "true" : undefined}>
                           <span>{c.label}</span>
                           <span className="num">{c.source_count ?? c.sources?.length ?? c.direct_sources?.length ?? 0}</span>
+                          <LinkPending />
                         </Link>
                       </li>
                     ))}

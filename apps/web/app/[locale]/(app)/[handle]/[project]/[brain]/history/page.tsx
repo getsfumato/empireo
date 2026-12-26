@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { HistoryRail } from "@/components/HistoryRail";
+import { LinkPending } from "@/components/LinkPending";
 import { TrustGloss } from "@/components/TrustGloss";
 import { Link } from "@/i18n/navigation";
-import { getBrain, getHistory } from "@/lib/brains";
+import { getBrain, getHistory, getHistoryPlace } from "@/lib/brains";
 import { historyHref, historyOffset } from "@/lib/format";
 
-/** The same cap as `HISTORY_LIMIT` on `GET /history`. */
-const PAGE_SIZE = 200;
+/** The API verifies every snapshot of a page the first time it is read, so a page is what a reader takes in at once. */
+const PAGE_SIZE = 25;
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/history">): Promise<Metadata> {
   const { locale } = await params;
@@ -23,9 +24,12 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
   const tag = typeof query.tag === "string" ? query.tag : undefined;
   const data = await getBrain(handle, project, brain, tag);
   const given = Array.isArray(query.offset) ? query.offset[0] : query.offset;
-  const requested = historyOffset(given);
+  // `at` names a snapshot: the page is the one that holds it, whatever row it is on
+  const at = typeof query.at === "string" ? await getHistoryPlace(handle, project, brain, query.at, tag) : null;
+  const requested = at === null ? historyOffset(given) : Math.floor(at / PAGE_SIZE) * PAGE_SIZE;
   const offset = requested === "past" ? null : requested;
-  const rows = offset === null ? [] : await getHistory(handle, project, brain, PAGE_SIZE, offset, tag);
+  const read = offset === null ? [] : await getHistory(handle, project, brain, PAGE_SIZE + 1, offset, tag);
+  const rows = read.slice(0, PAGE_SIZE);
   const t = await getTranslations("Brain");
   const headDigest = data.head?.snapshot_digest ?? null;
   const historyCount = data.head?.history_count ?? null;
@@ -52,10 +56,12 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
             <nav className="formrow" aria-label={t("historyPages")}>
               <Link className="btn" href={historyHref(base, 0, tag)}>
                 {t("historyNewer")}
+                <LinkPending />
               </Link>
               {lastOffset > 0 ? (
                 <Link className="btn ghost" href={historyHref(base, lastOffset, tag)}>
                   {t("historyLast")}
+                  <LinkPending />
                 </Link>
               ) : null}
             </nav>
@@ -63,6 +69,8 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
         ) : (
           <HistoryRail
             rows={rows}
+            after={read[PAGE_SIZE]}
+            aimed={at === null ? undefined : String(query.at)}
             headDigest={headDigest}
             historyCount={historyCount}
             offset={offset ?? 0}

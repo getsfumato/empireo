@@ -37,6 +37,10 @@ class ProposalOut(BaseModel):
     merged_snapshot_digest: str | None
 
 
+class ProposalState(BaseModel):
+    state: str
+
+
 class ProposalDetail(ProposalOut):
     plan: dict[str, Any] | None
     merge_commands: str

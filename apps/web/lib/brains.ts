@@ -39,6 +39,16 @@ export const getHistory = cache(async (owner: string, project: string, brain: st
   }
 });
 
+/** The row of the history a snapshot is on, or null when the history does not hold it. */
+export async function getHistoryPlace(owner: string, project: string, brain: string, digest: string, tag?: string): Promise<number | null> {
+  try {
+    return (await apiFetch<{ offset: number }>(`${brainApi(owner, project, brain)}/history/${encodeURIComponent(digest)}/place${tag ? "?tag=" + encodeURIComponent(tag) : ""}`)).offset;
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 422)) return null;
+    throw err;
+  }
+}
+
 export const canWrite = (role: ProjectOut["role"]) => role === "owner" || role === "maintainer";
 
 /** Who a signature or key reads as: the empireo handle when a registered key matches, else the subject it claims. */

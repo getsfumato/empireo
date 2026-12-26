@@ -48,7 +48,7 @@ export default async function TrustPage({ params, searchParams }: PageProps<"/[l
         {head ? (
           <section className="headbar" aria-label={t("verdicts")}>
             <div className="stamps one">
-              <AuthenticityStamp data={data} base={base} />
+              <AuthenticityStamp data={data} base={base} tag={tag} />
             </div>
           </section>
         ) : null}

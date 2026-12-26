@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { atTag } from "@/lib/format";
 
 import { Icon } from "./Icon";
+import { LinkPending } from "./LinkPending";
 
 /** What the tabs count for one tag: its blocks and the length of its history. */
 export type TabCounts = { blocks: number | null; history: number | null };
@@ -57,6 +58,7 @@ export function BrainTabs({ base, counts, defaultTag, openProposals, canWrite }:
             {item.label}
             {/* a count of zero is no information: the tab says nothing rather than "0" */}
             {item.count ? <span className="count">{item.count}</span> : null}
+            <LinkPending />
           </Link>
         ))}
         <i className="ind" aria-hidden="true" />
