@@ -112,7 +112,7 @@ def scoped_reader(service, row: BrainInstall, brain: Brain, head: BrainHead):
     """Share immutable bytes without sharing detached signature decisions."""
     if matches_evidence(row, brain, head):
         return service
-    return Reader(service.brain, trusted=False)
+    return Reader(service.brain, trusted=False, audits=service.audits)
 
 
 async def service_for(row: BrainInstall) -> Any:

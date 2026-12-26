@@ -511,8 +511,9 @@
     "unavailableHosted": "This Empireo does not run a search service. The brain itself is fine: filter a module by its text, or browse the catalog.",
     "unavailableExternal": "Search answers only for brains hosted on this registry, and this one is linked from another. The brain itself is fine: filter a module by its text, or browse the catalog.",
     "filterModules": "Filter the modules",
-    "filterFor": "Filter semantic by “{q}”",
-    "browseCatalog": "Browse the catalog"
+    "filterFor": "Filter {module} by “{q}”",
+    "browseCatalog": "Browse the catalog",
+    "tabTitle": "Search “{q}”"
   },
   "Registries": {
     "heading": "External registries",

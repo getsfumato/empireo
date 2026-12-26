@@ -1,6 +1,7 @@
 """Platform projections over a single installed SDK snapshot."""
 
 import json
+import threading
 from collections import defaultdict
 from functools import cached_property
 
@@ -16,10 +17,42 @@ from boltzmann.module.snapshot import Snapshot
 from fastapi import HTTPException
 
 
+class Audits:
+    """The history rows of one installed brain, each verified once. An install never changes, so neither does the order
+    of its history nor what verifying a row found."""
+
+    def __init__(self, brain: Brain):
+        self._brain = brain
+        self._rows = {}
+        self._size = None
+        self._lock = threading.Lock()
+
+    def page(self, *, offset, limit):
+        # one reader verifies while the others wait for the same rows instead of verifying them again
+        with self._lock:
+            end = offset + limit if self._size is None else min(offset + limit, self._size)
+            start = offset
+            while start < end:
+                if start in self._rows:
+                    start += 1
+                    continue
+                stop = next((i for i in range(start, end) if i in self._rows), end)
+                found = self._brain.audit_history(offset=start, limit=stop - start)
+                self._rows.update(enumerate(found, start))
+                if len(found) < stop - start:
+                    # an offset past the end finds nothing and says only that the history is no longer than it
+                    if found or start == 0 or start - 1 in self._rows:
+                        self._size = start + len(found)
+                    break
+                start = stop
+            return [self._rows[i] for i in range(offset, end) if i in self._rows]
+
+
 class Reader:
-    def __init__(self, brain: Brain, *, trusted=True):
+    def __init__(self, brain: Brain, *, trusted=True, audits: Audits | None = None):
         self.trusted = trusted
         self.brain = brain
+        self.audits = audits or Audits(brain)
 
     def auth_status(self, *, integrity, offered=None):
         report = self.brain.authenticate(offered, stance=SnapshotStance.OFFERED if offered else SnapshotStance.HEAD)
@@ -75,7 +108,13 @@ class Reader:
         return digest in self.canonical_blobs
 
     def related(self, block_id, *, limit):
-        records = self.records.get(block_id, [])
+        # the block's own registration names its origin, so a cut list never loses it; one that carries an origin leads
+        def place(entry):
+            record = entry["record"]
+            own = record.get("record_type") == "registration" and record.get("block") == block_id
+            return 0 if own and record.get("origin") else 1 if own else 2
+
+        records = sorted(self.records.get(block_id, []), key=place)
         return dict(block=block_id, records=records[:limit], count=len(records), truncated=len(records) > limit)
 
     def _provenance_ids(self, snapshot):
@@ -164,7 +203,7 @@ class Reader:
         ref = self.brain.snapshot().modules.get(kind)
         ids = self.brain.module(kind).block_ids if ref else []
         matches = ids
-        if contains:
+        if contains and ref:
             matches = [
                 i
                 for i in self.live_ids(kind)
@@ -183,7 +222,7 @@ class Reader:
 
     def history(self, *, offset, limit):
         commits = []
-        for entry in self.brain.audit_history(offset=offset, limit=limit):
+        for entry in self.audits.page(offset=offset, limit=limit):
             doc = entry.document
             auth = entry.authentication if self.trusted else None
             claims = entry.attribution if self.trusted else None

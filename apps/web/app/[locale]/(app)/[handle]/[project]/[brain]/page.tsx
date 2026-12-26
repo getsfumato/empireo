@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 
@@ -18,6 +19,13 @@ import { MODULES } from "@/lib/api";
 import { authenticityOf, canWrite, getBrain, getHistory, signerName } from "@/lib/brains";
 import { atTag, snapshotAnchor } from "@/lib/format";
 import { GLOSSARY_IDS, GlossAnchor } from "@/lib/glossary";
+
+/** The layout's title template reaches the pages below it, not this one beside it, so the whole title is written here. */
+export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]">): Promise<Metadata> {
+  const { locale, handle, project, brain } = await params;
+  const t = await getTranslations({ locale, namespace: "Brain.tabs" });
+  return { title: { absolute: `${t("overview")} · ${brain} · ${handle}/${project} · Empireo` } };
+}
 
 /** The overview of a brain: its head with the two verdicts, the five modules, the latest snapshots; beside them what
  * it is, who may sign it, and what it is made of. */

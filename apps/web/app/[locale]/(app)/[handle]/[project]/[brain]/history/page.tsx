@@ -7,8 +7,8 @@ import { Link } from "@/i18n/navigation";
 import { getBrain, getHistory } from "@/lib/brains";
 import { historyHref, historyOffset } from "@/lib/format";
 
-/** The same cap as `HISTORY_LIMIT` on `GET /history`. */
-const PAGE_SIZE = 200;
+/** The API verifies every snapshot of a page the first time it is read, so a page is what a reader takes in at once. */
+const PAGE_SIZE = 25;
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/history">): Promise<Metadata> {
   const { locale } = await params;

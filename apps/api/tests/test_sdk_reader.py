@@ -31,8 +31,22 @@ def test_sdk_install(tmp_path, monkeypatch):
     block = reader.blocks("semantic")["rows"][0]["block_id"]
     assert reader.resolve(block)["payload"]["statement"] == "x = 1"
     assert reader.related(block, limit=10)["count"]
+    # a cut list of records still says where a source came from
+    source_id = reader.blocks("canonical")["rows"][0]["block_id"]
+    first = reader.related(source_id, limit=1)["records"][0]["record"]
+    assert first["record_type"] == "registration" and first["block"] == source_id
+    # a module the brain does not have has nothing to filter
+    assert reader.blocks("procedural", contains="x")["rows"] == []
     assert reader.catalog_tree()["source_count"] == 1
     assert reader.history(offset=0, limit=1)["commits"][0]["digest"] == outcome.snapshot_digest
+    # every row is verified once, whichever pages ask for it
+    asked = []
+    audit = reader.brain.audit_history
+    monkeypatch.setattr(reader.brain, "audit_history", lambda **page: asked.append(page) or audit(**page))
+    whole = reader.history(offset=0, limit=50)["commits"]
+    assert reader.history(offset=0, limit=50)["commits"] == whole
+    assert reader.history(offset=len(whole), limit=5)["commits"] == []
+    assert asked == [{"offset": 1, "limit": 49}]
     from empireo_api.proposals.planner import _isolated_plan
 
     source.ingest(b"another", RegistrationRequest(media_type="text/plain", actor=actor), fixture)

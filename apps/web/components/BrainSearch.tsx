@@ -32,7 +32,7 @@ export function BrainSearch({ action, initial = "", shortcut = false, id, placeh
     <Form className={className} action={action} role="search">
       {tag ? <input type="hidden" name="tag" value={tag} /> : null}
       <SearchMark />
-      <input ref={input} id={id} type="search" name="q" defaultValue={initial} placeholder={placeholder ?? t("placeholder")} aria-label={placeholder ?? t("placeholder")} aria-keyshortcuts={shortcut ? "/" : undefined} />
+      <input ref={input} id={id} type="search" name="q" key={initial} maxLength={500} defaultValue={initial} placeholder={placeholder ?? t("placeholder")} aria-label={placeholder ?? t("placeholder")} aria-keyshortcuts={shortcut ? "/" : undefined} />
       {shortcut ? <kbd aria-hidden="true">/</kbd> : null}
     </Form>
   );

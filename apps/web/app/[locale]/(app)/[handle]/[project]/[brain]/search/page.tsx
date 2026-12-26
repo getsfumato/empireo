@@ -10,7 +10,7 @@ import { Icon } from "@/components/Icon";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
-import { payloadTitle, short, type SearchMedia, type SearchOut } from "@/lib/api";
+import { MODULES, payloadTitle, short, type SearchMedia, type SearchOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { NotInstalled, search, SearchUnavailable } from "@/lib/reader";
 import { atTag } from "@/lib/format";
@@ -34,7 +34,7 @@ const fragmentOf = (fragment: string | null | undefined) => (fragment && fragmen
 export async function generateMetadata({ params, searchParams }: PageProps<"/[locale]/[handle]/[project]/[brain]/search">): Promise<Metadata> {
   const [{ locale }, { q }] = await Promise.all([params, searchParams]);
   const t = await getTranslations({ locale, namespace: "Search" });
-  return { title: typeof q === "string" && q.trim() ? t("heading", { q: clip(q.trim(), 60) }) : t("title") };
+  return { title: typeof q === "string" && q.trim() ? t("tabTitle", { q: clip(q.trim(), 60) }) : t("title") };
 }
 
 /** Search answers with evidence: every match carries its module, its score, the canonical sources it rests on and
@@ -46,9 +46,10 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const tag = typeof query.tag === "string" ? query.tag : undefined;
   const data = await getBrain(handle, project, brain, tag);
   const t = await getTranslations("Search");
+  const tb = await getTranslations("Brain");
   const base = `/${handle}/${project}/${brain}`;
   const apiPath = brainApi(handle, project, brain);
-  const q = typeof query.q === "string" ? query.q.trim() : "";
+  const q = typeof query.q === "string" ? query.q.trim().slice(0, 500) : ""; // the API searches at most 500 characters
   let result: (SearchOut & { plan?: Plan | null }) | null = null;
   let state: string | null = null;
   // hosted search reads only the brains this registry keeps
@@ -63,23 +64,28 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
     }
   }
 
+  // the module a reader is sent to filter instead: the one that states things, else the first that holds any
+  const summary = data.head?.module_summary ?? {};
+  const filterable = (["semantic", ...MODULES] as const).find((m) => summary[m]?.block_count) ?? null;
   const plan = result?.plan ?? null;
   const consulted = Object.entries(plan?.indices_consulted ?? {});
 
   return (
     <main id="main" className={unavailable ? "forge norail" : "forge"}>
       <div className="content">
-        <h2 className="sr">{q ? t("heading", { q }) : t("title")}</h2>
+        <h2 className="sr">{q && result ? t("heading", { q }) : t("title")}</h2>
         {unavailable ? null : <BrainSearch action={`/${locale}${base}/search`} initial={q} className="search big" shortcut />}
         {unavailable ? (
           <div className="emptystate">
             <h3 className="title">{t("unavailableTitle")}</h3>
             <p className="read">{data.brain.provider === "hosted" ? t("unavailableHosted") : t("unavailableExternal")}</p>
             <div className="formrow">
-              <Link className="btn" href={atTag(`${base}/modules/semantic`, tag, { q })}>
-                <Icon name="layers" size={15} />
-                <span>{q ? t("filterFor", { q: clip(q, 40) }) : t("filterModules")}</span>
-              </Link>
+              {filterable ? (
+                <Link className="btn" href={atTag(`${base}/modules/${filterable}`, tag, { q: q.slice(0, 200) })}>
+                  <Icon name="layers" size={15} />
+                  <span>{q ? t("filterFor", { module: filterable, q: clip(q, 40) }) : t("filterModules")}</span>
+                </Link>
+              ) : null}
               <Link className="btn ghost" href={atTag(`${base}/catalog`, tag)}>
                 <Icon name="grid" size={15} />
                 <span>{t("browseCatalog")}</span>
@@ -154,62 +160,64 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
               </ol>
             )}
           </>
+        ) : q && !data.head ? (
+          <p className="notice">{tb("emptyTitle")}</p>
         ) : null}
       </div>
-      <aside className="rail">
-        {unavailable ? null : (
+      {unavailable ? null : (
+        <aside className="rail">
           <section>
             <h2>{t("how")}</h2>
             <p className="muted small">{t("lede")}</p>
           </section>
-        )}
-        {result?.verified_against ? (
-          <section>
-            <h2>{t("verifiedAgainst")}</h2>
-            <dl className="kv">
-              {Object.entries(result.verified_against).map(([k, v]) => (
-                <Fragment key={k}>
-                  <dt>
-                    <i className={`sw ${k}`} aria-hidden="true" />
-                    {k}
-                  </dt>
-                  <dd>
-                    <Digest value={v} n={10} />
-                  </dd>
-                </Fragment>
-              ))}
-            </dl>
-          </section>
-        ) : null}
-        {plan ? (
-          <section>
-            <h2>{t("plan")}</h2>
-            <dl>
-              <dt>{t("intent")}</dt>
-              <dd className="mono">{plan.intent ?? "—"}</dd>
-              <dt>{t("signature")}</dt>
-              <dd className="mono">{plan.signature ?? "—"}</dd>
-            </dl>
-            {consulted.length > 0 ? (
-              <dl className="stack">
-                {consulted.map(([k, v]) => (
+          {result?.verified_against ? (
+            <section>
+              <h2>{t("verifiedAgainst")}</h2>
+              <dl className="kv">
+                {Object.entries(result.verified_against).map(([k, v]) => (
                   <Fragment key={k}>
                     <dt>
                       <i className={`sw ${k}`} aria-hidden="true" />
                       {k}
                     </dt>
-                    <dd className="chips">
-                      {v.map((index) => (
-                        <Chip key={index}>{index}</Chip>
-                      ))}
+                    <dd>
+                      <Digest value={v} n={10} />
                     </dd>
                   </Fragment>
                 ))}
               </dl>
-            ) : null}
-          </section>
-        ) : null}
-      </aside>
+            </section>
+          ) : null}
+          {plan ? (
+            <section>
+              <h2>{t("plan")}</h2>
+              <dl>
+                <dt>{t("intent")}</dt>
+                <dd className="mono">{plan.intent ?? "—"}</dd>
+                <dt>{t("signature")}</dt>
+                <dd className="mono">{plan.signature ?? "—"}</dd>
+              </dl>
+              {consulted.length > 0 ? (
+                <dl className="stack">
+                  {consulted.map(([k, v]) => (
+                    <Fragment key={k}>
+                      <dt>
+                        <i className={`sw ${k}`} aria-hidden="true" />
+                        {k}
+                      </dt>
+                      <dd className="chips">
+                        {v.map((index) => (
+                          <Chip key={index}>{index}</Chip>
+                        ))}
+                      </dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              ) : null}
+            </section>
+          ) : null}
+        </aside>
+      )}
     </main>
   );
 }

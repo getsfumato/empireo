@@ -85,6 +85,9 @@ export default async function TrustPage({ params, searchParams }: PageProps<"/[l
                           {k.scopes.map((s) => (
                             <Chip key={s}>{s}</Chip>
                           ))}
+                          <span>
+                            {t("since")} {k.since}
+                          </span>
                         </span>
                       </td>
                       <td>
@@ -156,6 +159,9 @@ export default async function TrustPage({ params, searchParams }: PageProps<"/[l
                             {s.scopes.map((x) => (
                               <Chip key={x}>{x}</Chip>
                             ))}
+                            <span>
+                              {t("heldScopes")}: {key ? key.scopes.join(", ") : "—"}
+                            </span>
                           </span>
                         </td>
                         <td>
