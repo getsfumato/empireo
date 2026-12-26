@@ -105,7 +105,7 @@ export function SkRail({ sections = 2 }: { sections?: number }) {
 /** A whole page while it loads: `className` is the page's own frame, so nothing moves when it arrives. */
 export function SkPage({ className = "forge", rail = 2, brain = false, children }: { className?: string; rail?: number; brain?: boolean; children: ReactNode }) {
   return (
-    <main id="main" className={`${className} loading`} aria-busy="true">
+    <main id="main" className={`${className} loading`}>
       <div className="content">
         {children}
         <LoadingLine brain={brain} />

@@ -46,7 +46,9 @@ def test_sdk_install(tmp_path, monkeypatch):
     whole = reader.history(offset=0, limit=50)["commits"]
     assert reader.history(offset=0, limit=50)["commits"] == whole
     assert reader.history(offset=len(whole), limit=5)["commits"] == []
-    assert asked == [{"offset": 1, "limit": 49}]
+    assert sum(page["limit"] for page in asked) == len(whole) - 1
+    assert [reader.place(row["digest"]) for row in whole] == list(range(len(whole)))
+    assert reader.place("sha256:" + "0" * 64) is None
     from empireo_api.proposals.planner import _isolated_plan
 
     source.ingest(b"another", RegistrationRequest(media_type="text/plain", actor=actor), fixture)
@@ -294,3 +296,40 @@ def test_registration_origin_and_actor_verification(tmp_path):
         "manual.pdf": True,
         "other.pdf": False,
     }
+
+
+def test_audits_follow_the_sdk_order_and_recover_from_a_fault(tmp_path, monkeypatch):
+    import threading
+
+    from empireo_api.brains.reader import sdk
+
+    actor = Actor(id="author@example.org", kind=ActorKind.HUMAN)
+    brain = Brain.open(tmp_path, actor=actor)
+    for i in range(12):
+        brain.register(f"source {i}".encode(), RegistrationRequest(media_type="text/plain", actor=actor))
+    expected = [row.digest for row in brain.audit_history(limit=200)]
+    assert len(expected) >= 12
+    real = type(brain.store).get_bytes
+    unreadable = expected[4]
+
+    def faulty(store, digest):
+        if digest == unreadable:
+            raise OSError("too many open files")
+        return real(store, digest)
+
+    audits = sdk.Audits(brain)
+    monkeypatch.setattr(type(brain.store), "get_bytes", faulty)
+    during = [row.digest for row in audits.page(offset=0, limit=6)]
+    assert unreadable not in during
+    monkeypatch.setattr(type(brain.store), "get_bytes", real)
+    # what a fault left behind stands for a minute, then is asked again
+    clock = sdk.time.monotonic
+    monkeypatch.setattr(sdk.time, "monotonic", lambda: clock() + sdk.RETRY_SECONDS + 1)
+    pages = [row for start in range(0, len(expected), 5) for row in audits.page(offset=start, limit=5)]
+    assert [row.digest for row in pages] == expected
+    assert all(row.integrity and not row.gaps for row in pages)
+    # a page already verified does not wait for one that is being verified
+    done = threading.Event()
+    with audits._lock:
+        threading.Thread(target=lambda: (audits.page(offset=0, limit=3), done.set())).start()
+        assert done.wait(5)

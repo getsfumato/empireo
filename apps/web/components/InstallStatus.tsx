@@ -36,6 +36,8 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
+  // the install that was asked for never began
+  const [gone, setGone] = useState(false);
   const apiErrorRef = useRef(apiError);
   useEffect(() => {
     apiErrorRef.current = apiError;
@@ -62,6 +64,7 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
         setState(next);
         if (next.state === "ready") router.refresh();
         else if (next.state === "installing" || next.state === "planned") again();
+        else if (next.state === "absent" || next.state === "evicted") setGone(true);
       } catch (err) {
         failed(err);
       }
@@ -101,9 +104,11 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
     if (retrying) return;
     setRetrying(true);
     setRetryError(null);
-    setRefused(null);
+    // the row stays failed, with its button, until the API takes the retry
     try {
       const next = await clientApi<InstallOut>(endpoint, { method: "POST" });
+      setRefused(null);
+      setGone(false);
       setState(next);
       if (next.state === "ready") router.refresh();
       else setRetries((n) => n + 1);
@@ -116,7 +121,7 @@ export function InstallStatus({ path, tag, initial, canStart }: { path: string; 
       setRetrying(false);
     }
   };
-  const failed = refused !== null || state.state === "failed";
+  const failed = refused !== null || gone || state.state === "failed";
   const busy = !failed && (state.state === "installing" || state.state === "planned");
   // a failure the API names is said in the reader's language; any other quotes the API, in its own English
   const f = describeFailure("install", state.error);
