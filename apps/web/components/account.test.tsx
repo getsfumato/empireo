@@ -81,4 +81,21 @@ describe("the profile", () => {
     expect(mocks.user.setProfileImage).toHaveBeenCalledOnce();
     expect(mocks.api).toHaveBeenCalledWith("/me/refresh", { method: "POST" });
   });
+
+  it("does not say saved when the connection is lost while Clerk answers", async () => {
+    const line = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    mocks.user.update = vi.fn(async () => {
+      line.mockReturnValue(false);
+      return {};
+    });
+    render(<ProfileForm handle="ana" />);
+    const name = document.querySelector<HTMLInputElement>("input[name=given-name]")!;
+    fireEvent.change(name, { target: { value: "Anita" } });
+    fireEvent.submit(name.form!);
+    await settle();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(name.value).toBe("Anita");
+    expect(mocks.api).not.toHaveBeenCalled();
+    line.mockRestore();
+  });
 });

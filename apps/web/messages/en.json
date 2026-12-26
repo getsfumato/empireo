@@ -860,7 +860,7 @@
     "private": "{amount} from private brains",
     "byBrain": "By brain",
     "brain": "Brain",
-    "downloaded": "Pulls",
+    "downloaded": "Pulled",
     "queries": "Queries",
     "deleted": "Deleted brains",
     "nothing": "Nothing was measured in {month}.",

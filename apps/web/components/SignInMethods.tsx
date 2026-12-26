@@ -4,7 +4,7 @@ import { useClerk, useReverification, useUser } from "@clerk/nextjs";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-import { cancelled, clerkMessage } from "@/lib/clerk-errors";
+import { atClerk, cancelled, clerkMessage } from "@/lib/clerk-errors";
 
 import { Chip } from "./Chip";
 import { ConfirmAction } from "./ConfirmAction";
@@ -85,7 +85,7 @@ export function Sessions() {
   async function end(session: Session) {
     setError(null);
     try {
-      await revoke(session);
+      await atClerk(() => revoke(session));
       setSessions((all) => all?.filter((s) => s.id !== session.id) ?? null);
     } catch (err) {
       if (!cancelled(err)) {
