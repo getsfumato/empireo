@@ -97,14 +97,18 @@ async def test_closing_an_account(client, app, signer, unique_sub):
 
 
 @pytest.mark.parametrize("deleted_at_clerk", [True, False])
+@pytest.mark.parametrize("answer", [None, 503])
 async def test_a_closing_cut_short_is_settled_later(
-    client, app, signer, unique_sub, monkeypatch, session_factory, deleted_at_clerk
+    client, app, signer, unique_sub, monkeypatch, session_factory, deleted_at_clerk, answer
 ):
     clerk = app.state.clerk_users
 
     async def lost(clerk_user_id):
         if deleted_at_clerk:
             clerk.deleted.add(clerk_user_id)
+        if answer:
+            request = httpx.Request("DELETE", "https://clerk")
+            raise httpx.HTTPStatusError("failed", request=request, response=httpx.Response(answer))
         raise httpx.ReadTimeout("no answer")
 
     monkeypatch.setattr(clerk, "delete", lost)
@@ -133,3 +137,27 @@ async def test_a_closing_clerk_refuses_changes_nothing(client, app, signer, uniq
     async with session_factory() as session:
         assert await service.settle_closings(session, app.state.clerk_users) == 0
     assert (await client.get("/api/me", headers=h)).status_code == 200
+
+
+async def test_a_refusal_does_not_lift_the_mark_of_a_lost_closing(
+    client, app, signer, unique_sub, monkeypatch, session_factory
+):
+    clerk = app.state.clerk_users
+    answers = [httpx.ReadTimeout("no answer")]
+
+    async def answer(clerk_user_id):
+        clerk.deleted.add(clerk_user_id)
+        if answers:
+            raise answers.pop()
+        request = httpx.Request("DELETE", "https://clerk")
+        raise httpx.HTTPStatusError("slow down", request=request, response=httpx.Response(429))
+
+    monkeypatch.setattr(clerk, "delete", answer)
+    monkeypatch.setattr(service, "SETTLE_AFTER", timedelta(0))
+    h = {"Authorization": f"Bearer {signer.token(sub=unique_sub, fva=[0, -1])}"}
+    for _ in range(2):
+        r = await client.request("DELETE", "/api/me", json={"handle": None}, headers=h)
+        assert r.json()["detail"]["code"] == "closing_unsettled"
+    async with session_factory() as session:
+        assert await service.settle_closings(session, clerk) == 1
+    assert (await client.get("/api/me", headers=h)).status_code == 401
