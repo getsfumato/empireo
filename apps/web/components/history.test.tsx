@@ -6,12 +6,15 @@ import type { ComponentProps } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const refresh = vi.hoisted(() => vi.fn());
+
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
   useFormatter: () => ({ dateTime: () => "", relativeTime: () => "" }),
 }));
 
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ refresh }),
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; className?: string }) => (
     <a href={href} {...rest}>
       {children}
@@ -109,9 +112,19 @@ describe("history", () => {
 
     await act(async () => arrive(list.slice(2)));
     expect(document.querySelectorAll(".skrows")).toHaveLength(0);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("historyWhole");
     expect(item(list[1])!.querySelector(link)).toBeTruthy();
     expect(item(list[3])!.textContent).toContain("parentFurther");
+  });
+
+  it("keeps the rows it has when the rest cannot be read, and offers to read again", async () => {
+    await act(async () => {
+      render(<HistoryRail rows={rows.slice(0, 2)} pending={[Promise.resolve(null)]} whole={Promise.resolve(null)} chunkSize={2} headDigest={rows[0].digest} historyCount={9} offset={0} pageSize={4} base="/h" />);
+    });
+    expect(document.querySelectorAll(".hist li")).toHaveLength(2);
+    expect(screen.getByRole("status").textContent).toContain("historyRestFailed");
+    screen.getByRole("button", { name: "historyRestRetry" }).click();
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("rejects an offset that is not a safe page index", () => {

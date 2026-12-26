@@ -65,7 +65,7 @@ body.ui { min-height: 100dvh; }
 
 /* digests: the cut copies itself; beside a link the copy is its own small button */
 .digest.linked { display: inline-flex; align-items: center; gap: 2px; }
-.digest.linked a { color: inherit; }
+.digest.linked a { display: inline-flex; align-items: center; min-height: 24px; color: inherit; }
 .digest.linked a:hover { color: var(--foreground); }
 .digcopy { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--muted-foreground); background: none; border: 0; border-radius: var(--radius-sm); opacity: 0; transition: opacity var(--dur) var(--ease-out), color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out); }
 :is(.digest.linked:hover, li:hover, tr:hover, .who:hover) .digcopy, .digcopy:focus-visible, .digcopy.done { opacity: 1; }

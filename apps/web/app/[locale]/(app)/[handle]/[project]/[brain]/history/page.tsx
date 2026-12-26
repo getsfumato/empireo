@@ -40,16 +40,23 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
   const size = historyCount === null ? PAGE_SIZE : CHUNK;
   const read = offset === null ? [] : await ask(size, offset);
   const rows = read.slice(0, size);
-  const pending: Promise<SnapshotOut[]>[] = [];
+  const pending: Promise<SnapshotOut[] | null>[] = [];
   const end = Math.min(historyCount ?? 0, (offset ?? 0) + PAGE_SIZE);
-  // one after the other: the API verifies one snapshot at a time, and the top of the page goes first
-  let last: Promise<unknown> = Promise.resolve();
+  // one after the other: the API verifies one snapshot at a time, and the top of the page goes first. A chunk that
+  // cannot be read, or that no longer follows the one before because the head moved, is null and so are the next ones:
+  // the rows already shown stay, and the page offers to read the rest again
+  let last: Promise<SnapshotOut[] | null> = Promise.resolve(read);
   for (let from = (offset ?? 0) + size; rows.length > 0 && from < end; from += size) {
-    const chunk = last.then(() => ask(size, from));
-    pending.push(chunk);
-    last = chunk;
+    last = last.then(async (before) => {
+      if (!before) return null;
+      const chunk = await ask(size, from).catch(() => null);
+      return chunk && chunk[0]?.digest === before[size]?.digest ? chunk : null;
+    });
+    pending.push(last);
   }
-  const whole = pending.length ? Promise.all(pending).then((chunks) => [rows, ...chunks.map((c) => c.slice(0, size))].flat().map((s) => s.digest)) : undefined;
+  const whole = pending.length
+    ? Promise.all(pending).then((chunks) => (chunks.includes(null) ? null : [rows, ...chunks.map((c) => c!.slice(0, size))].flat().map((s) => s.digest)))
+    : undefined;
   const base = `/${handle}/${project}/${brain}/history`;
   const count = historyCount ?? (offset === 0 ? rows.length : null);
   const lastOffset = historyCount !== null && historyCount > 0 ? Math.floor((historyCount - 1) / PAGE_SIZE) * PAGE_SIZE : 0;

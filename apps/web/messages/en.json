@@ -267,8 +267,8 @@
     "parents": "parents",
     "integrity": "Integrity",
     "authenticity": "Authenticity",
-    "unverifiedWhy": "integrity is recomputed from the bytes when the brain is installed; the registry alone cannot vouch for it",
-    "signedOverHead": "signed over the head by",
+    "unverifiedWhy": "Integrity is recomputed from the bytes when the brain is installed; the registry alone cannot vouch for it",
+    "signedOverHead": "Signed over the head by",
     "noSignatures": "no signature refers to the head",
     "module": "Module",
     "root": "Merkle root",
@@ -324,7 +324,7 @@
     "intactWhy": "Every one of the {n, number} blocks hashes to its id and every module recomputes to its Merkle root",
     "intactWhyUnknown": "Every block hashes to its id and every module recomputes to its Merkle root",
     "integrityFailed": "failed",
-    "integrityFailedWhy": "a block or a module root does not recompute; the registry's bytes are not the snapshot's",
+    "integrityFailedWhy": "A block or a module root does not recompute; the registry's bytes are not the snapshot's",
     "required": "required",
     "external": "external",
     "emptyExternal": "Nothing published under this tag in that registry yet, or the registry refused the read. Re-read it from <settings>Settings</settings>.",
@@ -393,7 +393,10 @@
     "snapshotsN": "{n, plural, one {# snapshot} other {# snapshots}}",
     "pullButton": "Pull",
     "commandUnavailable": "This brain’s repository or tag is not a plain OCI name, so no command is offered. A maintainer can set a plain default tag in Settings.",
-    "historyVerifying": "Verifying the rest of this page…"
+    "historyVerifying": "Verifying the rest of this page…",
+    "historyWhole": "{n, plural, one {# snapshot} other {# snapshots}} on this page, all verified",
+    "historyRestFailed": "The rest of this page could not be read, or the brain changed meanwhile.",
+    "historyRestRetry": "Read it again"
   },
   "BrainSettings": {
     "title": "Settings",
