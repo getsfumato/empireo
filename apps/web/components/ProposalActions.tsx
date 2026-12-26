@@ -87,6 +87,7 @@ export function ProposalActions({ apiPath, number, state, canAct }: { apiPath: s
           onClick={() => {
             setRefused(null);
             setChecks((n) => n + 1);
+            focusHeading(); // the button goes with the message
           }}
         >
           {t("checkAgain")}

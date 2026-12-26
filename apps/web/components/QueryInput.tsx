@@ -16,7 +16,11 @@ export function QueryInput({ value, inputRef, ...props }: { value: string; input
     form?.addEventListener("submit", sent);
     return () => form?.removeEventListener("submit", sent);
   }, [ref]);
+  const shown = useRef(value);
   useEffect(() => {
+    // only a change of address writes: what was typed before the page came alive stays
+    if (shown.current === value) return;
+    shown.current = value;
     if (ref.current && !typed.current) ref.current.value = value;
   }, [ref, value]);
   return <input ref={ref} type="search" name="q" defaultValue={value} onInput={() => (typed.current = true)} {...props} />;
