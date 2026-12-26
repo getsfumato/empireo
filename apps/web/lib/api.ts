@@ -307,10 +307,25 @@ export type PlanSummary = {
   attribution: Record<string, Strategy> | null;
   offered: { state: string | null; integrity: boolean | null; required_scopes: string[] | null; findings: string[]; signatures: { key: string; subject: string | null; claimed_scopes: string[] | null; outcome: string | null }[]; trust_root: string | null };
 };
+export type SubscriptionOut = {
+  plan: string;
+  /** Polar's own word: active, trialing, past_due, paused… */
+  status: string;
+  /** it can be cancelled, or resumed */
+  charging: boolean;
+  cancel_at_period_end: boolean;
+  period_end: string | null;
+  /** it ended, and nothing more will be charged */
+  over: boolean;
+};
+
 export type BillingOut = {
   enabled: boolean;
   plan: string | null;
   source: string | null;
+  subscription: SubscriptionOut | null;
+  /** the plans one can subscribe to */
+  offers: string[];
   month: string;
   since: string | null;
   meters: { name: string; unit: string; quantity: number; billable: number; limit: number | null }[];

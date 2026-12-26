@@ -6,10 +6,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Orbit } from "./brand/Orbit";
 
 /** The question an irreversible action asks before it runs, in place: what will happen, then a red confirm and a quiet
- * cancel. Focus goes to the confirm, which is described by the consequence, so a screen reader says both. While the
+ * cancel (`cancelLabel` when the action itself is called cancelling). Focus goes to the confirm, which is described by the consequence, so a screen reader says both. While the
  * request is out the confirm only marks itself busy (aria-disabled): it keeps the focus and ignores presses, so a
  * double press cannot send it twice. Escape or cancel leave, and the caller puts the focus back. */
-export function ConfirmPanel({ why, confirmLabel, busyLabel, cancelNamed, busy, onConfirm, onCancel }: { why: ReactNode; confirmLabel: string; busyLabel: string; cancelNamed?: string; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
+export function ConfirmPanel({ why, confirmLabel, busyLabel, cancelLabel, cancelNamed, busy, onConfirm, onCancel }: { why: ReactNode; confirmLabel: string; busyLabel: string; cancelLabel?: string; cancelNamed?: string; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
   const t = useTranslations("Common");
   const confirm = useRef<HTMLButtonElement>(null);
   const whyId = useId();
@@ -40,7 +40,7 @@ export function ConfirmPanel({ why, confirmLabel, busyLabel, cancelNamed, busy, 
           <span>{busy ? busyLabel : confirmLabel}</span>
         </button>
         <button className="btn sm quiet" type="button" onClick={onCancel} disabled={busy} aria-label={cancelNamed}>
-          {t("cancel")}
+          {cancelLabel ?? t("cancel")}
         </button>
       </span>
     </div>
@@ -52,7 +52,7 @@ export function ConfirmPanel({ why, confirmLabel, busyLabel, cancelNamed, busy, 
  * success the button may be gone with its row, so `focusAfter` says where the reader continues. `onAsking` lets a
  * caller hold back other actions while the question is open; with `asking` the caller also decides which question is
  * open, so a list can keep to one at a time. */
-export function ConfirmAction({ label, labelNamed, why, confirmLabel, busyLabel, onConfirm, focusAfter, asking: controlled, onAsking, disabled }: { label: string; labelNamed?: string; why: ReactNode; confirmLabel: string; busyLabel: string; onConfirm: () => Promise<void>; focusAfter?: () => void; asking?: boolean; onAsking?: (asking: boolean) => void; disabled?: boolean }) {
+export function ConfirmAction({ label, labelNamed, why, confirmLabel, busyLabel, cancelLabel, onConfirm, focusAfter, asking: controlled, onAsking, disabled }: { label: string; labelNamed?: string; why: ReactNode; confirmLabel: string; busyLabel: string; cancelLabel?: string; onConfirm: () => Promise<void>; focusAfter?: () => void; asking?: boolean; onAsking?: (asking: boolean) => void; disabled?: boolean }) {
   const t = useTranslations("Common");
   const [own, setOwn] = useState(false);
   const asking = controlled ?? own;
@@ -77,6 +77,7 @@ export function ConfirmAction({ label, labelNamed, why, confirmLabel, busyLabel,
         why={why}
         confirmLabel={confirmLabel}
         busyLabel={busyLabel}
+        cancelLabel={cancelLabel}
         cancelNamed={labelNamed ? t("cancelNamed", { action: labelNamed }) : undefined}
         busy={busy}
         onConfirm={async () => {

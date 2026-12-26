@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PagerStep } from "@/components/PagerStep";
+import { Subscription } from "@/components/Subscription";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { apiFetch, type BillingOut } from "@/lib/api";
@@ -13,13 +14,14 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/settings
   return { title: (await getTranslations({ locale, namespace: "Billing" }))("heading") };
 }
 
-/** The plan and what a month measured, by meter and by brain. It states what the API knows: no price, and no way to pay
- * or cancel while there is nothing to pay or cancel. */
+/** The plan, the subscription when billing is on, and what a month measured, by meter and by brain. It states what the
+ * API knows: a price is Polar's, and is shown there. */
 export default async function BillingPage({ params, searchParams }: PageProps<"/[locale]/settings/billing">) {
   const { locale } = await params;
   setRequestLocale(locale);
   const me = await requireOnboarded(locale as Locale);
-  const asked = (await searchParams).month;
+  const query = await searchParams;
+  const asked = query.month;
   const now = new Date().toISOString().slice(0, 7);
   // a month that has not come is this one
   const data = await apiFetch<BillingOut>(`/me/billing${isMonth(asked) && asked < now ? `?month=${asked}` : ""}`);
@@ -51,9 +53,10 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         </div>
         <div>
           <dt>{t("charges")}</dt>
-          <dd>{data.enabled ? t("chargesOn") : t("chargesOff")}</dd>
+          <dd>{t(data.enabled ? "chargesOn" : data.subscription?.charging && !data.subscription.cancel_at_period_end ? "chargesHeld" : "chargesOff")}</dd>
         </div>
       </dl>
+      {data.enabled ? <Subscription subscription={data.subscription} offers={data.offers} given={data.plan !== null && data.source !== "polar"} paid={query.paid === "1"} /> : null}
       <section className="plain setblock">
         <div className="monthhead">
           <h2>{t("usage")}</h2>
