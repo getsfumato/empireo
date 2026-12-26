@@ -763,7 +763,7 @@
     "subscription_held": "Your subscription is still open at Polar and billing is off in this Empireo, so it cannot be cancelled and the account was not closed. Ask whoever runs this Empireo.",
     "plan_given": "Your plan was given to you, so there is nothing to subscribe to and nothing was started.",
     "email_needed": "Your account has no email address, and Polar needs one, so nothing was started. Add one in Account.",
-    "email_in_use": "Polar already has another customer with your email address, so nothing was started. Use another address, or ask whoever runs this Empireo."
+    "email_in_use": "Polar did not take your email address: another customer may have it already. Nothing was started. Use another address, or ask whoever runs this Empireo."
   },
   "AccountMenu": {
     "title": "Account",

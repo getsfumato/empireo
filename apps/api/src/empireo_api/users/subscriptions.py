@@ -11,7 +11,7 @@ from typing import Annotated, Literal, TypeVar
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from polar.base import PolarClientError, PolarError
+from polar.base import PolarClientError, PolarDeserializationError, PolarError
 from polar.v2026_10 import PolarAsync
 from polar.v2026_10.outputs import CustomerStateSubscription
 from polar.v2026_10.outputs import Subscription as PolarSubscription
@@ -36,6 +36,8 @@ hook = APIRouter(tags=["hooks"])
 LIVE = frozenset({"active", "trialing"})
 CHARGING = LIVE | {"past_due"}
 OVER = frozenset({"canceled", "unpaid", "incomplete_expired", "trial_ended"})
+# the plan of a subscription to a product Empireo does not know
+NO_PLAN = "-"
 T = TypeVar("T")
 
 
@@ -98,7 +100,7 @@ async def _entitle(session: AsyncSession, row: Subscription) -> None:
     given = await session.get(Entitlement, row.user_id)
     if given is not None and given.source != "polar":
         return
-    if row.status not in LIVE:
+    if row.status not in LIVE or row.plan == NO_PLAN:
         if given is not None:
             await session.delete(given)
     elif given is None:
@@ -137,13 +139,12 @@ async def apply(
     when Polar said it, for events, which can arrive out of order. False when it was left out: an event already applied,
     something newer known, or no such account."""
     plans = {product: plan for plan, product in settings.polar_products.items()}
-    known = [s for s in active if s.product_id in plans]
-    if len(known) < len(active):
-        log.error("a subscription to a product that is not in EMPIREO_POLAR_PRODUCTS was left out")
-    if len(known) > 1:
+    if any(s.product_id not in plans for s in active):
+        log.error("a subscription to a product that is not in EMPIREO_POLAR_PRODUCTS: it gives no plan")
+    if len(active) > 1:
         log.error("an account has more than one active subscription at Polar: one is shown at a time")
     polar_id, ended = seen[0], None
-    if not known and polar_id is not None:
+    if not active and polar_id is not None:
         # the state lists only the active ones: ask what became of this one, which may be a payment that failed
         ended = await _or_none(polar.subscriptions.get(polar_id))
     if await session.scalar(select(User.id).where(User.id == user_id).with_for_update()) is None:
@@ -163,23 +164,24 @@ async def apply(
         stale = (now_id, now_at) != seen
     else:
         stale = now_at is not None and at < now_at
-        if not stale and not known and now_id != polar_id:
+        if not stale and not active and now_id != polar_id:
             # what became of another one was asked: Polar tries the event again
             await session.rollback()
             raise HTTPException(503, {"code": "billing_busy", "message": "the subscription changed meanwhile"})
-    if stale or (row is None and not known):
+    if stale or (row is None and not active):
         await session.commit()
         return False
-    if known:
+    if active:
         # one that renews first, so it can be cancelled; then the one already shown; then the newest
         now = max(
-            known, key=lambda s: (not s.cancel_at_period_end, s.id == now_id, datetime.fromisoformat(s.created_at))
+            active, key=lambda s: (not s.cancel_at_period_end, s.id == now_id, datetime.fromisoformat(s.created_at))
         )
         if row is None:
             row = Subscription(user_id=user_id)
             session.add(row)
         _write(row, now)
-        row.plan = plans[now.product_id]
+        # an unknown product is kept all the same, so that it can be cancelled; one taken off the offer keeps its plan
+        row.plan = plans.get(now.product_id) or (row.plan if now.id == now_id else NO_PLAN)
     elif ended is not None:
         _write(row, ended)
     else:
@@ -309,8 +311,8 @@ async def _set_cancel(session: AsyncSession, polar: PolarAsync, user: User, canc
     await session.commit()
     try:
         now = await polar.subscriptions.update(polar_id, cancel_at_period_end=cancel)
-    except PolarClientError as exc:
-        # refused: it may be so already, from Polar's own pages or from a try whose answer was lost
+    except (PolarClientError, PolarDeserializationError) as exc:
+        # refused, in a way the SDK knows or not. It may be so already: from the portal, or a try whose answer was lost
         found = await _or_none(polar.subscriptions.get(polar_id))
         if found is None:
             raise _unavailable(exc) from exc
@@ -327,6 +329,8 @@ async def _set_cancel(session: AsyncSession, polar: PolarAsync, user: User, canc
             await _entitle(session, row)
     out = SubscriptionOut.of(row)
     await session.commit()
+    if not cancel and now.status not in CHARGING:
+        raise HTTPException(409, {"code": "not_subscribed", "message": "the subscription is over"})
     if now.status in CHARGING and now.cancel_at_period_end != cancel:
         raise HTTPException(502, {"code": "billing_unavailable", "message": "Polar refused"})
     return out

@@ -763,7 +763,7 @@
     "subscription_held": "Tu suscripción sigue abierta en Polar y la facturación está apagada en este Empireo, así que no se puede cancelar y la cuenta no se cerró. Pedíselo a quien administra este Empireo.",
     "plan_given": "Tu plan te lo dieron, así que no hay nada a qué suscribirse y no se inició nada.",
     "email_needed": "Tu cuenta no tiene dirección de email y Polar necesita una, así que no se inició nada. Agregala en Cuenta.",
-    "email_in_use": "Polar ya tiene otro cliente con tu dirección de email, así que no se inició nada. Usá otra dirección o pedile ayuda a quien administra este Empireo."
+    "email_in_use": "Polar no aceptó tu dirección de email: puede que ya la tenga otro cliente. No se inició nada. Usá otra dirección o pedile ayuda a quien administra este Empireo."
   },
   "AccountMenu": {
     "title": "Cuenta",

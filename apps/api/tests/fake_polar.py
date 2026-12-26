@@ -135,8 +135,14 @@ class FakePolar:
                 if found is None:
                     return 404, {"error": "ResourceNotFound", "detail": "Not found"}
                 if how == "PATCH":
+                    if found["status"] == "canceled":
+                        return 410, {"error": "ResourceUnavailable", "detail": ""}
                     if sent["cancel_at_period_end"] == found["cancel_at_period_end"]:
-                        refused = "AlreadyCanceledSubscription" if sent["cancel_at_period_end"] else "NotCanceled"
+                        refused = (
+                            "AlreadyCanceledSubscription"
+                            if sent["cancel_at_period_end"]
+                            else "SubscriptionNotScheduledToCancel"
+                        )
                         return 403 if sent["cancel_at_period_end"] else 409, {"error": refused, "detail": ""}
                     ends = found["current_period_end"] if sent["cancel_at_period_end"] else None
                     found.update(sent, ends_at=ends, modified_at=datetime.now(UTC).isoformat())

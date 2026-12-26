@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Link, useRouter } from "@/i18n/navigation";
 import type { SubscriptionOut } from "@/lib/api";
-import { clientApi } from "@/lib/client-api";
+import { ClientApiError, clientApi } from "@/lib/client-api";
 
 import { Orbit } from "./brand/Orbit";
 import { Chip } from "./Chip";
@@ -64,6 +64,8 @@ export function Subscription({ subscription, offers, given, paid }: { subscripti
       router.refresh();
     } catch (err) {
       setError(apiError(err));
+      // Polar knew something this page did not: show it, under the reason
+      if (err instanceof ClientApiError && err.code === "not_subscribed") router.refresh();
       throw err;
     } finally {
       setBusy(null);
@@ -86,7 +88,7 @@ export function Subscription({ subscription, offers, given, paid }: { subscripti
         {t("heading")}
       </h2>
       {paid && open === null ? (
-        <Confirming />
+        <Confirming onLeave={() => section.current?.focus()} />
       ) : open === null ? (
         <>
           {offers.length === 0 ? (
@@ -154,7 +156,7 @@ export function Subscription({ subscription, offers, given, paid }: { subscripti
 
 /** Back from paying: Polar is asked until it says so, or until waiting longer would tell nothing new. The button stays
  * where it was while it asks again, so the reader keeps their place. */
-function Confirming() {
+function Confirming({ onLeave }: { onLeave: () => void }) {
   const t = useTranslations("Subscription");
   const apiError = useApiError();
   const router = useRouter();
@@ -221,7 +223,7 @@ function Confirming() {
           >
             {t("askAgain")}
           </button>
-          <Link className="btn quiet" href="/settings/billing">
+          <Link className="btn quiet" href="/settings/billing" onClick={onLeave}>
             {t("notPaid")}
           </Link>
         </div>

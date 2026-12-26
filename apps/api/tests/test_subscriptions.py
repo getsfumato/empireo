@@ -310,3 +310,34 @@ async def test_with_billing_switched_off_it_says_it_cannot_cancel(client, alice,
     body = await billing(client, alice)
     assert body["enabled"] is False and body["subscription"]["charging"] is True
     assert code(await close(client, auth, alice)) == (409, "subscription_held")
+
+
+async def test_a_subscription_that_ended_is_not_resumed(client, alice, polar):
+    user = await me(client, alice)
+    polar.pay(user, cancel_at_period_end=True)
+    await hook(client, polar.event(user, id="evt_1"))
+    polar.subscriptions[user].update(
+        status="canceled", cancel_at_period_end=False, modified_at=datetime.now(UTC).isoformat()
+    )
+    assert code(await client.post("/api/me/billing/resume", headers=alice)) == (409, "not_subscribed")
+    assert (await billing(client, alice))["subscription"]["over"] is True
+
+
+async def test_an_unknown_product_gives_no_plan_and_can_be_cancelled(client, alice, auth, polar):
+    user = await me(client, alice)
+    polar.pay(user, product_id="another")
+    await hook(client, polar.event(user, id="evt_1"))
+    body = await billing(client, alice)
+    assert body["plan"] is None and body["subscription"]["charging"] is True
+    assert code(await close(client, auth, alice)) == (409, "subscription_active")
+    assert (await client.post("/api/me/billing/cancel", headers=alice)).status_code == 200
+    assert (await close(client, auth, alice)).status_code == 204
+
+
+async def test_a_plan_taken_off_the_offer_stays_with_whoever_has_it(client, alice, polar, monkeypatch):
+    user = await me(client, alice)
+    polar.pay(user)
+    await hook(client, polar.event(user, id="evt_1"))
+    monkeypatch.setattr(settings, "polar_products", {"team": "another"})
+    await hook(client, polar.event(user, id="evt_2"))
+    assert (await billing(client, alice))["plan"] == "registry"
