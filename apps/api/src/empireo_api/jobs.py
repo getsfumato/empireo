@@ -22,8 +22,9 @@ from empireo_api.brains.reader.service import InstallRefused, install
 from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
 from empireo_api.locks import JobLock, lock_held
 from empireo_api.registry_token.keys import SigningKey
-from empireo_api.settings import enforce_hook_secret, scrub_environment, settings
-from empireo_api.users.service import settle_closings
+from empireo_api.settings import enforce_billing, enforce_hook_secret, scrub_environment, settings
+from empireo_api.users.service import settle_closings, settle_customers
+from empireo_api.users.subscriptions import polar_client
 
 log = logging.getLogger("empireo.jobs")
 
@@ -229,6 +230,7 @@ async def recover_stranded() -> list[str]:
 async def startup(ctx: dict[str, Any]) -> None:
     """Same hook-secret rule and credential scrub as the API. Then pick up stranded rows and trim the cache."""
     enforce_hook_secret(settings.env, settings.registry_hook_secret)
+    enforce_billing(settings)
     removed = scrub_environment()
     if removed:
         log.warning("scrubbed process-global registry variables: %s", ", ".join(removed))
@@ -254,9 +256,18 @@ async def job_settle_closings(ctx: dict[str, Any]) -> int:
         return await settle_closings(session, clerk_users)
 
 
+async def job_settle_customers(ctx: dict[str, Any]) -> int:
+    """End at Polar what closed accounts were paying."""
+    async with polar_client(settings) as polar, SessionLocal() as session:
+        return await settle_customers(session, polar) if polar is not None else 0
+
+
 class WorkerSettings:
     functions = [job_index, job_install, job_plan]
-    cron_jobs = [cron(job_settle_closings, minute=set(range(0, 60, 5)))]
+    cron_jobs = [
+        cron(job_settle_closings, minute=set(range(0, 60, 5))),
+        cron(job_settle_customers, minute=set(range(2, 60, 5))),
+    ]
     on_startup = startup
     redis_settings = redis_settings()
     job_timeout = 30 * 60

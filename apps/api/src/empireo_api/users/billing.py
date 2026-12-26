@@ -10,8 +10,9 @@ from sqlalchemy import String, cast, func, select
 
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.db import Brain, Project
-from empireo_api.db.models import Entitlement, UsageEvent
+from empireo_api.db.models import Entitlement, Subscription, UsageEvent
 from empireo_api.settings import settings
+from empireo_api.users.subscriptions import SubscriptionOut
 
 router = APIRouter(prefix="/me/billing", tags=["users"])
 
@@ -40,6 +41,9 @@ class BillingOut(BaseModel):
     enabled: bool
     plan: str | None
     source: str | None
+    subscription: SubscriptionOut | None
+    # the plans one can subscribe to; none with billing off
+    offers: list[str]
     month: str
     since: datetime | None
     meters: list[MeterOut]
@@ -87,10 +91,13 @@ async def billing(
         .group_by(Project.slug, Brain.slug)
         .order_by(Project.slug.nullslast(), Brain.slug)
     )
+    given = entitlement is not None and entitlement.source != "polar"
     return BillingOut(
         enabled=settings.billing_enabled,
         plan=entitlement.plan if entitlement else None,
         source=entitlement.source if entitlement else None,
+        subscription=SubscriptionOut.of(await session.get(Subscription, user.id)),
+        offers=list(settings.polar_products) if settings.billing_enabled and not given else [],
         month=f"{start:%Y-%m}",
         since=await session.scalar(select(func.min(UsageEvent.occurred_at)).where(UsageEvent.user_id == user.id)),
         meters=[
