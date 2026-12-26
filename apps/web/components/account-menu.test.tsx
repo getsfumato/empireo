@@ -25,6 +25,7 @@ class Channel {
     Channel.all.add(this);
   }
   postMessage() {
+    if (!Channel.all.has(this)) throw new Error("InvalidStateError");
     mocks.told();
     for (const other of Channel.all) if (other !== this) other.onmessage?.();
   }
@@ -85,4 +86,15 @@ it("asks the server again when another tab signed out", () => {
   render(<AccountMenu handle="ana" />);
   new Channel().postMessage();
   expect(mocks.reload).toHaveBeenCalledOnce();
+});
+
+it("finishes when the reader goes to another page before the answer", async () => {
+  let answer = () => {};
+  mocks.client.removeSessions.mockImplementation(() => new Promise<void>((done) => (answer = done)));
+  await leave();
+  cleanup();
+  mocks.client.sessions = [];
+  await act(async () => answer());
+  expect(mocks.told).toHaveBeenCalledOnce();
+  expect(mocks.assign).toHaveBeenCalledWith("/en");
 });

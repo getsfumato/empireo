@@ -29,7 +29,10 @@ export function AccountMenu({ handle }: { handle: string | null }) {
     const channel = new BroadcastChannel(SIGNED_OUT);
     channel.onmessage = () => window.location.reload();
     tabs.current = channel;
-    return () => channel.close();
+    return () => {
+      tabs.current = null;
+      channel.close();
+    };
   }, []);
 
   /** Clerk's own signOut leaves the page whether or not the session ended. Here Clerk's client decides: a lost call can
@@ -40,7 +43,9 @@ export function AccountMenu({ handle }: { handle: string | null }) {
     await clerk.client?.removeSessions().catch(() => {});
     if (clerk.client?.sessions.length === 0) {
       // on the channel it listens to, which does not hear itself: a second one would reload this tab too
-      tabs.current?.postMessage(null);
+      const gone = tabs.current ? null : new BroadcastChannel(SIGNED_OUT); // the reader left this page meanwhile
+      (tabs.current ?? gone)?.postMessage(null);
+      gone?.close();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a client navigation would keep pages read as this person
       window.location.assign(`/${locale}`);
       return;
