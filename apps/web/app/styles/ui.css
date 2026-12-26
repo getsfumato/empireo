@@ -27,7 +27,7 @@
 .input::placeholder { color: var(--muted-foreground); }
 :is(.input, .field input[type="text"], .field textarea, .sel.wide):is(:hover) { border-color: var(--border-strong); }
 :is(.input, .field input[type="text"], .field textarea, .sel.wide):is(:focus), .search:is(:focus-within) { outline: 0; border-color: var(--ring); box-shadow: 0 0 0 3px var(--ring-soft); }
-:is(.input, .field input[type="text"], .field textarea)[aria-invalid="true"] { border-color: var(--destructive-border); }
+:is(.input, .field input[type="text"], .field textarea):is([aria-invalid="true"], [pattern]:user-invalid) { border-color: var(--destructive-border); }
 :is(.input, .field input[type="text"], .field textarea):disabled { color: var(--muted-foreground); background: var(--muted); border-style: dashed; cursor: not-allowed; }
 .input.mono { font-family: var(--font-mono); font-size: 0.8125rem; }
 .field .error { display: flex; align-items: center; gap: 6px; font-size: 0.8438rem; color: var(--destructive); }

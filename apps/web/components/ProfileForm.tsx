@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
-import { clerkMessage } from "@/lib/clerk-errors";
+import { atClerk, clerkMessage } from "@/lib/clerk-errors";
 import { clientApi } from "@/lib/client-api";
 
 import { Avatar } from "./Avatar";
@@ -64,7 +64,7 @@ function Fields({ user, handle }: { user: NonNullable<ReturnType<typeof useUser>
     setBusy(what);
     fail(null);
     try {
-      await change();
+      await atClerk(change);
     } catch (err) {
       const said = clerkMessage(err);
       fail(said ? t("refused", { message: said }) : apiError(err));

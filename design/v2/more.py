@@ -334,7 +334,7 @@ def billing(mobile: bool) -> str:
         + f'<section class="plain setblock"><div class="monthhead"><h2>Uso {EXAMPLE}</h2>{pager}</div><dl class="deflist meters">{rows}</dl></section>'
         + block(
             "Por brain",
-            '<div class="box"><table class="tbl"><thead><tr><th>Brain</th><th class="num">Descargas</th><th class="num">Consultas</th></tr></thead>'
+            '<div class="box"><table class="tbl"><thead><tr><th>Brain</th><th class="num">Descargado</th><th class="num">Consultas</th></tr></thead>'
             f'<tbody><tr><td><a href="#">{PROJECT}</a></td><td class="num">2,1 GB</td><td class="num">3</td></tr></tbody></table></div>',
         )
     )

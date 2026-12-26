@@ -762,7 +762,9 @@
     "profile": "Profile",
     "settings": "Account settings",
     "signOut": "Sign out",
-    "billing": "Billing"
+    "billing": "Billing",
+    "stillIn": "You are still signed in",
+    "stillInWhy": "There is no connection. Sign out again when it is back."
   },
   "Profile": {
     "heading": "Profile",
@@ -863,7 +865,7 @@
     "private": "{amount} from private brains",
     "byBrain": "By brain",
     "brain": "Brain",
-    "downloaded": "Pulls",
+    "downloaded": "Pulled",
     "queries": "Queries",
     "deleted": "Deleted brains",
     "nothing": "Nothing was measured in {month}.",

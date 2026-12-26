@@ -762,7 +762,9 @@
     "profile": "Perfil",
     "settings": "Configuración de la cuenta",
     "signOut": "Cerrar sesión",
-    "billing": "Facturación"
+    "billing": "Facturación",
+    "stillIn": "Tu sesión sigue abierta",
+    "stillInWhy": "No hay conexión. Cerrala de nuevo cuando vuelva."
   },
   "Profile": {
     "heading": "Perfil",
@@ -863,7 +865,7 @@
     "private": "{amount} de brains privados",
     "byBrain": "Por brain",
     "brain": "Brain",
-    "downloaded": "Descargas",
+    "downloaded": "Descargado",
     "queries": "Consultas",
     "deleted": "Brains borrados",
     "nothing": "No se midió nada en {month}.",

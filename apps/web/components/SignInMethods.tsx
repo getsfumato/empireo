@@ -4,7 +4,8 @@ import { useClerk, useReverification, useUser } from "@clerk/nextjs";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-import { cancelled, clerkMessage } from "@/lib/clerk-errors";
+import { atClerk, cancelled, clerkMessage } from "@/lib/clerk-errors";
+import { ClientApiError } from "@/lib/client-api";
 
 import { Chip } from "./Chip";
 import { ConfirmAction } from "./ConfirmAction";
@@ -64,17 +65,23 @@ export function Sessions() {
   const list = useRef<HTMLUListElement>(null);
   const revoke = useReverification((session: Session) => session.revoke());
 
+  const currentId = current?.id;
   useEffect(() => {
-    if (!user) return;
+    if (!user || !currentId) return;
     let gone = false;
     user
       .getSessions()
-      .then((all) => !gone && setSessions(all.filter((s) => s.status === "active")))
+      .then((all) => {
+        if (gone) return;
+        // Clerk answers a read that failed with an empty list; the one being used is always in a true one
+        if (all.some((s) => s.id === currentId)) setSessions(all.filter((s) => s.status === "active"));
+        else setFailed(true);
+      })
       .catch(() => !gone && setFailed(true));
     return () => {
       gone = true;
     };
-  }, [user]);
+  }, [user, currentId]);
 
   if (failed) return <p className="notice">{t("sessionsFailed")}</p>;
   if (!isLoaded || !sessions) return <SkBoxRows rows={2} label={t("loading")} />;
@@ -85,7 +92,9 @@ export function Sessions() {
   async function end(session: Session) {
     setError(null);
     try {
-      await revoke(session);
+      const ended = await atClerk(() => revoke(session));
+      // refused again after the reader confirmed who they are, Clerk's hook hands back the refusal instead of throwing
+      if (ended?.status !== "revoked") throw new ClientApiError(403, "reverification_required", "the session is still open");
       setSessions((all) => all?.filter((s) => s.id !== session.id) ?? null);
     } catch (err) {
       if (!cancelled(err)) {

@@ -5,15 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const t = Object.assign((key: string) => key, { rich: (key: string) => key, has: () => true });
 const router = { refresh: vi.fn() };
 const mocks = vi.hoisted(() => ({ api: vi.fn(), signOut: vi.fn(async () => {}), user: {} as Record<string, unknown>, asked: false }));
-vi.mock("next-intl", () => ({ useTranslations: () => t, useLocale: () => "en" }));
+vi.mock("next-intl", () => ({ useTranslations: () => t, useLocale: () => "en", useFormatter: () => ({ relativeTime: () => "" }), useNow: () => new Date() }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/image", () => ({ default: () => <i data-testid="photo" /> }));
 vi.mock("@clerk/nextjs", () => ({
-  useClerk: () => ({ signOut: mocks.signOut }),
+  useClerk: () => ({ signOut: mocks.signOut, session: { id: "here" } }),
   useUser: () => ({ isLoaded: true, user: mocks.user }),
   // Clerk's hook asks the reader who they are when the call answers this, and hands it back when it is refused again
-  useReverification: (call: () => Promise<unknown>) => async () => {
-    const out = (await call()) as { clerk_error?: unknown } | undefined;
+  useReverification: (call: (...args: unknown[]) => Promise<unknown>) => async (...args: unknown[]) => {
+    const out = (await call(...args)) as { clerk_error?: unknown } | undefined;
     mocks.asked = Boolean(out?.clerk_error);
     return out;
   },
@@ -24,6 +24,7 @@ import { ClientApiError } from "@/lib/client-api";
 
 import { CloseAccount } from "./CloseAccount";
 import { ProfileForm } from "./ProfileForm";
+import { Sessions } from "./SignInMethods";
 
 const settle = () => act(async () => {});
 
@@ -80,5 +81,60 @@ describe("the profile", () => {
     await settle();
     expect(mocks.user.setProfileImage).toHaveBeenCalledOnce();
     expect(mocks.api).toHaveBeenCalledWith("/me/refresh", { method: "POST" });
+  });
+
+  it("does not say saved when the connection is lost while Clerk answers", async () => {
+    const line = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    mocks.user.update = vi.fn(async () => {
+      line.mockReturnValue(false);
+      return {};
+    });
+    render(<ProfileForm handle="ana" />);
+    const name = document.querySelector<HTMLInputElement>("input[name=given-name]")!;
+    fireEvent.change(name, { target: { value: "Anita" } });
+    fireEvent.submit(name.form!);
+    await settle();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(name.value).toBe("Anita");
+    expect(mocks.api).not.toHaveBeenCalled();
+    line.mockRestore();
+  });
+});
+
+describe("the open sessions", () => {
+  const session = (id: string, revoke = vi.fn()) => ({ id, status: "active", lastActiveAt: new Date(), latestActivity: { browserName: id }, revoke });
+  const show = async (all: unknown[]) => {
+    mocks.user.getSessions = vi.fn(async () => all);
+    render(<Sessions />);
+    await settle();
+  };
+  const end = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "signOutNamed" }));
+    fireEvent.click(screen.getByRole("button", { name: "signOutDevice" }));
+    await settle();
+  };
+
+  it("says a read failed when the one being used is not in it", async () => {
+    await show([]);
+    expect(screen.getByText("sessionsFailed")).toBeTruthy();
+  });
+
+  it("drops a session that ended", async () => {
+    await show([session("here"), session("other", vi.fn(async () => ({ status: "revoked" })))]);
+    await end();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("keeps a session Clerk refused to end, and asks nothing of Clerk offline", async () => {
+    const revoke = vi.fn(async () => ({ clerk_error: {} }));
+    await show([session("here"), session("other", revoke)]);
+    await end();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByRole("alert")).toBeTruthy();
+    const line = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await end();
+    expect(revoke).toHaveBeenCalledOnce();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    line.mockRestore();
   });
 });
