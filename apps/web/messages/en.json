@@ -774,7 +774,7 @@
     "signOut": "Sign out",
     "billing": "Billing",
     "stillIn": "You are still signed in",
-    "stillInWhy": "There is no connection. Sign out again when it is back."
+    "stillInWhy": "Signing out did not go through. Check your connection and try again."
   },
   "Profile": {
     "heading": "Profile",

@@ -52,7 +52,7 @@ aside.rail .digest { white-space: normal; overflow-wrap: anywhere; text-align: l
 /* block: the payload fields the statement does not cover, and a source read as the characters it is */
 .payload { gap: 10px 20px; font-size: 0.9375rem; line-height: 1.5; }
 .payload dd { min-width: 0; color: var(--foreground); overflow-wrap: anywhere; }
-.payload pre { margin: 0; font: 400 0.7812rem/1.55 var(--font-mono); color: var(--foreground-veiled); white-space: pre-wrap; overflow-wrap: anywhere; }
+.payload pre { margin: 0; font: 400 0.8125rem/1.55 var(--font-mono); color: var(--foreground-veiled); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cite .note { color: var(--foreground-veiled); }
 .cite .more { vertical-align: baseline; }
 .box.source { overflow: hidden; }

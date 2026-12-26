@@ -52,14 +52,14 @@
 :is(.input, .field input[type="text"], .field textarea)[aria-invalid="true"] { border-color: var(--destructive-border); }
 :is(.input, .field input[type="text"], .field textarea):disabled { color: var(--muted-foreground); background: var(--muted); border-style: dashed; cursor: not-allowed; }
 .input.mono { font-family: var(--mono); font-size: 13px; }
-.field .error { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--destructive); }
-.field .desc { font-size: 13.5px; color: var(--muted-foreground); }
+.field .error { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--destructive); }
+.field .desc { font-size: 14px; color: var(--muted-foreground); }
 .sel[aria-expanded="true"] { color: var(--foreground); border-color: var(--border-strong); background: var(--muted); }
 .sel[aria-expanded="true"] .ic:last-child { rotate: 180deg; }
 .screen.m .input { height: 44px; }
 
 /* Checkbox, Radio, Switch */
-input.cbx, .check input[type="checkbox"]:not(.switch) { appearance: none; display: inline-grid; place-content: center; flex: none; width: 18px; height: 18px; margin: 0; background: var(--card); border: 1px solid var(--border-strong); border-radius: 3px; cursor: pointer; transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
+input.cbx, .check input[type="checkbox"]:not(.switch) { appearance: none; display: inline-grid; place-content: center; flex: none; width: 18px; height: 18px; margin: 0; background: var(--card); border: 1px solid var(--border-strong); border-radius: 4px; cursor: pointer; transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
 input.cbx::before, .check input[type="checkbox"]:not(.switch)::before { content: ""; width: 10px; height: 10px; background: var(--primary-foreground); clip-path: polygon(13% 50%, 0 64%, 38% 100%, 100% 24%, 86% 12%, 37% 70%); transform: scale(0); transition: transform var(--dur-fast) var(--ease-out); }
 :where(.cbx, .check input[type="checkbox"]:not(.switch)):is(:hover, .is-hover) { border-color: var(--foreground-faint); }
 input.cbx:checked, .check input[type="checkbox"]:not(.switch):checked { background: var(--primary); border-color: var(--primary); }
@@ -76,7 +76,7 @@ input.switch:disabled { opacity: .45; cursor: not-allowed; }
 .choice:is(:hover, .is-hover) > span { border-color: var(--border-strong); }
 
 /* Badge */
-.chip.count { height: 20px; padding: 0 7px; font: 400 11.5px/1 var(--mono); color: var(--foreground-veiled); background: var(--muted); border-color: transparent; }
+.chip.count { height: 20px; padding: 0 7px; font: 400 12px/1 var(--mono); color: var(--foreground-veiled); background: var(--muted); border-color: transparent; }
 a.chip:is(:hover, .is-hover) { color: var(--foreground); text-decoration: none; border-color: var(--foreground-faint); }
 
 /* Tabs, Segmented, Sidenav, Pagination */
@@ -106,7 +106,7 @@ a.chip:is(:hover, .is-hover) { color: var(--foreground); text-decoration: none; 
 .menu :is([role="menuitem"], [role="option"]) { white-space: nowrap; }
 .menu .end { margin-left: auto; padding-left: 16px; font: 400 12px/1 var(--mono); color: var(--muted-foreground); }
 .menu hr { margin: 4px -5px; border: 0; border-top: 1px solid var(--border); }
-.menu .group { padding: 8px 9px 4px; font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); }
+.menu .group { padding: 8px 9px 4px; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
 .menu .danger { color: var(--destructive); }
 .menu .danger:is(:hover, .is-hover, [data-active]) { color: var(--destructive); background: var(--destructive-bg); }
 .menu [aria-disabled="true"] { opacity: .45; pointer-events: none; }
@@ -117,7 +117,7 @@ a.chip:is(:hover, .is-hover) { color: var(--foreground); text-decoration: none; 
 .popover { display: grid; gap: 10px; width: min(440px, 100%); padding: 14px; font-size: 14px; color: var(--foreground-veiled); background: var(--popover); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); }
 
 /* Tooltip */
-.tip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 9px; font-size: 12.5px; line-height: 1.3; color: var(--pitch); background: var(--lit); border-radius: var(--radius-md); box-shadow: 0 6px 18px -6px rgb(0 0 0 / .7); }
+.tip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 9px; font-size: 13px; line-height: 1.3; color: var(--pitch); background: var(--lit); border-radius: var(--radius-md); box-shadow: 0 6px 18px -6px rgb(0 0 0 / .7); }
 .tip kbd { color: var(--ash); border-color: var(--veiled); }
 
 /* Dialog */
@@ -127,7 +127,7 @@ a.chip:is(:hover, .is-hover) { color: var(--foreground); text-decoration: none; 
 .dialog p { font-size: 15px; color: var(--foreground-veiled); }
 .dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .screen.m .scrim { place-items: end stretch; }
-.screen.m .dialog { width: auto; padding: 20px 16px 16px; border-width: 1px 0 0; border-radius: 14px 14px 0 0; }
+.screen.m .dialog { width: auto; padding: 20px 16px 16px; border-width: 1px 0 0; border-radius: 12px 12px 0 0; }
 .screen.m .dialog footer { flex-direction: column-reverse; }
 .screen.m .dialog footer .btn { justify-content: center; }
 
@@ -135,7 +135,7 @@ a.chip:is(:hover, .is-hover) { color: var(--foreground); text-decoration: none; 
 .toast { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; align-items: start; width: min(360px, 100%); padding: 12px 12px 12px 14px; font-size: 14px; background: var(--popover); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); }
 .toast > .ic { margin-top: 2px; color: var(--foreground-veiled); }
 .toast b { font-weight: 500; }
-.toast p { grid-column: 2; font-size: 13.5px; color: var(--foreground-veiled); }
+.toast p { grid-column: 2; font-size: 14px; color: var(--foreground-veiled); }
 .toast .btn { grid-row: 1 / span 2; grid-column: 3; align-self: center; }
 .toast.bad { border-color: var(--destructive-border); }
 .toast.bad > .ic { color: var(--destructive); }
@@ -148,7 +148,7 @@ a.chip:is(:hover, .is-hover) { color: var(--foreground); text-decoration: none; 
 .command .menu { grid-template-columns: minmax(0, 1fr); min-width: 0; padding: 6px; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .command .menu [role="option"] > span:not(.end) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .command .menu [role="option"] > .ic { flex: none; }
-.command footer { display: flex; gap: 18px; padding: 9px 16px; font-size: 12.5px; color: var(--muted-foreground); border-top: 1px solid var(--border); }
+.command footer { display: flex; gap: 18px; padding: 9px 16px; font-size: 13px; color: var(--muted-foreground); border-top: 1px solid var(--border); }
 .command footer span { display: inline-flex; align-items: center; gap: 6px; }
 .screen.m .command { width: auto; }
 
@@ -183,7 +183,7 @@ a.chip:is(:hover, .is-hover) { color: var(--foreground); text-decoration: none; 
 .anchor > .menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 10; animation: pop var(--dur-slow) var(--ease-out); }
 
 /* Parts the later screens needed */
-.field input[type="text"].mono { font-family: var(--mono); font-size: 13.5px; }
+.field input[type="text"].mono { font-family: var(--mono); font-size: 14px; }
 .form > .muted { max-width: 62ch; }
 .form.tight { gap: 12px; margin-top: 14px; }
 .form.tight .btn { justify-self: start; }

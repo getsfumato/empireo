@@ -34,7 +34,7 @@ body.ui { min-height: 100dvh; }
 .search.asbutton { cursor: pointer; text-align: left; font: inherit; }
 .search.asbutton span { flex: 1; color: var(--muted-foreground); }
 .search.asbutton:hover { border-color: var(--border-strong); }
-.command [cmdk-group-heading] { padding: 8px 9px 4px; font-size: 0.7812rem; font-weight: 500; color: var(--muted-foreground); }
+.command [cmdk-group-heading] { padding: 8px 9px 4px; font-size: 0.8125rem; font-weight: 500; color: var(--muted-foreground); }
 .command [cmdk-list] { max-height: min(52vh, 420px); overflow-y: auto; }
 .command .none { padding: 18px 9px; color: var(--muted-foreground); }
 
@@ -85,13 +85,13 @@ body.ui { min-height: 100dvh; }
 @media (max-width: 767px) {
   .ui.ui .lone.inbrain .title { font-size: 1.875rem; }
 }
-.chip.mono { font-family: var(--font-mono); font-size: 0.7188rem; letter-spacing: 0; }
+.chip.mono { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0; }
 .app .headbar .who { flex-wrap: wrap; row-gap: 4px; }
 .app .headbar .count { white-space: nowrap; }
 .app .headbar .facts { min-width: 0; }
 .headbar .who .facts a { color: var(--link); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .remedy { display: grid; gap: 10px; padding: 14px 16px; font-size: 0.875rem; color: var(--foreground-veiled); background: var(--card); border: 1px solid var(--verdict-warn-border); border-radius: var(--radius-lg); }
-.note { font-size: 0.8438rem; color: var(--muted-foreground); }
+.note { font-size: 0.875rem; color: var(--muted-foreground); }
 .note a, .remedy a, .read a { color: var(--link); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 :is(.note, .remedy, .read) a:hover { text-decoration-color: currentColor; }
 .box .scroll { overflow-x: auto; }
@@ -108,7 +108,7 @@ body.ui { min-height: 100dvh; }
 :target { animation: m-fade var(--dur-page) var(--ease-out); }
 
 /* a form error reads the same inside a field and under a whole form */
-.error { display: flex; align-items: flex-start; gap: 6px; max-width: 64ch; font-size: 0.8438rem; color: var(--destructive); }
+.error { display: flex; align-items: flex-start; gap: 6px; max-width: 64ch; font-size: 0.875rem; color: var(--destructive); }
 .error .ic { margin-top: 3px; }
 
 /* overlays belong to the window, not to a frame; Radix portals them into the body, which carries `.ui` */
@@ -135,7 +135,7 @@ body.ui { min-height: 100dvh; }
   .scrim[data-state="open"] { animation: m-fade var(--dur) var(--ease-out); }
   .scrim[data-state="open"] > :is(.dialog, .command) { animation: m-rise var(--dur-slow) var(--ease-out); }
   .tip { animation: m-fade var(--dur-fast) var(--ease-out); }
-  .toast { animation: m-toast both; }
+  .toast { animation: m-toast-in var(--dur-slow) var(--ease-out) both, m-toast-out var(--dur) var(--ease-in) calc(var(--life) - var(--dur)) forwards; }
 }
 
 /* waiting: a skeleton keeps the measures of what it stands for; a pressed link says it was heard */

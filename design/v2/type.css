@@ -20,15 +20,15 @@
 .screen .blockhead .title { max-width: 30ch; font-size: 32px; }
 .screen .lone h1 { font-size: 32px; }
 .screen.d .idline h1 { font-size: 22px; }
-.screen.m .title { font-size: 23px; }
+.screen.m .title { font-size: 22px; }
 .screen.m .blockhead .title { font-size: 26px; }
-.screen.m .lone h1 { font-size: 27px; }
+.screen.m .lone h1 { font-size: 26px; }
 .screen.B.m .idline h1 { font-size: 20px; }
 .screen.B.m .brainhead.compact .idline h1 { font-size: 18px; }
 
 /* heading: titles inside a page, one step down */
 .screen :is(.rtitle, .pname, .sourceview h3), .set > h2, .notes h2, .doc .sec { font-family: var(--font-display); font-weight: var(--heading-weight); font-stretch: var(--heading-stretch); letter-spacing: var(--heading-track); line-height: var(--heading-leading); }
-.screen .rtitle { font-size: 19px; }
+.screen .rtitle { font-size: 20px; }
 .screen .pname { font-size: 18px; }
 .screen .sourceview h3 { font-size: 18px; }
 .screen.m .rtitle { font-size: 18px; }
@@ -36,12 +36,12 @@
 /* label: what a group of facts is */
 .screen :is(section > h2:not(.title), .rail h2, .activity h2, .stamp .k, .tbl th, .rtype) { font-size: var(--label-size); font-weight: var(--label-weight); font-stretch: var(--label-stretch); letter-spacing: var(--label-track); color: var(--muted-foreground); }
 .screen :is(section > h2:not(.title), .rail h2, .activity h2, .tbl th, .rtype)::first-letter { text-transform: uppercase; }
-.screen .stamp .seal { font-size: 12.5px; font-weight: var(--label-weight); }
+.screen .stamp .seal { font-size: 13px; font-weight: var(--label-weight); }
 
 /* text: a sans reads larger than the serif it replaces, so long text steps down */
-.screen .read.big { font-size: 19.5px; }
-.screen .sourceview { font-size: 15.5px; line-height: 1.55; }
-.screen.B .rail .read { font-size: 15.5px; }
+.screen .read.big { font-size: 20px; }
+.screen .sourceview { font-size: 15px; line-height: 1.55; }
+.screen.B .rail .read { font-size: 15px; }
 .screen :is(.pagehead, .emptystate, .lone) .read, .doc .lede { font-size: 16px; }
 .screen.B.m .lead { font-size: 16px; }
 .screen .field textarea:not([placeholder]) { font-size: 15px; }

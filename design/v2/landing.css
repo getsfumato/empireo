@@ -11,7 +11,7 @@
 .L .plate .pair { background: var(--lit); }
 .L .lang .abbr { display: none; }
 .L .nav { position: relative; z-index: 3; display: flex; align-items: center; gap: 26px; height: 64px; padding: 0 var(--inset); border-bottom: 1px solid var(--border); }
-.L .nav a:not(.btn, .wordmark) { font-size: 14.4992px; color: var(--foreground-veiled); }
+.L .nav a:not(.btn, .wordmark) { font-size: 15px; color: var(--foreground-veiled); }
 .L .nav a:not(.btn, .wordmark):hover { color: var(--foreground); text-decoration: none; }
 .L .nav .wordmark:hover { text-decoration: none; }
 .L .hero { position: relative; padding: 83.5px var(--inset) 0; }
@@ -21,7 +21,7 @@
 .L .hero .plate { --pw: var(--hpw); left: auto; top: auto; right: -40px; bottom: calc(-1 * (var(--tuck) + var(--pw) * .178)); }
 .L .hero .copy { position: relative; z-index: 2; max-width: min(620px, 56%); }
 .L .tag { font-family: var(--font-display); font-weight: 600; font-size: 68px; line-height: 1.02; letter-spacing: -.035em; max-width: 9.6ch; }
-.L .hero .lede { margin-top: 20px; max-width: 31em; font-size: 19px; line-height: 1.5; color: var(--foreground-veiled); text-wrap: pretty; }
+.L .hero .lede { margin-top: 20px; max-width: 31em; font-size: 20px; line-height: 1.5; color: var(--foreground-veiled); text-wrap: pretty; }
 .L .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
 .L .demotabs { display: flex; gap: 22px; padding: 0 18px; border-bottom: 1px solid var(--border); }
 .L .demotabs button { padding: 11px 0; font-size: 14px; color: var(--muted-foreground); background: none; border: 0; border-radius: 0; transition: color var(--dur-fast) var(--ease-out); }
@@ -29,10 +29,10 @@
 .L .demotabs button[aria-selected="true"] { font-weight: 500; color: var(--foreground); box-shadow: inset 0 -2px var(--brand); }
 .L .demotabs button:focus-visible { outline-offset: -2px; }
 .L .demo { position: relative; z-index: 2; margin: var(--tuck) 0 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-2xl); overflow: hidden; }
-.L .demohead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 46px; padding: 8px 18px; border-bottom: 1px solid var(--border); font-size: 14.4992px; color: var(--muted-foreground); }
+.L .demohead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 46px; padding: 8px 18px; border-bottom: 1px solid var(--border); font-size: 15px; color: var(--muted-foreground); }
 .L .demohead .path b { font-weight: 600; color: var(--foreground); }
 .L .demohead .path i { font-style: normal; color: var(--foreground-faint); }
-.L .demonote { font-family: var(--font-mono); font-size: 12.4992px; }
+.L .demonote { font-family: var(--font-mono); font-size: 13px; }
 .L .view { display: none; min-height: 304px; flex-direction: column; }
 .L .viewnote { margin-top: auto; }
 .L[data-show="brain"] .view.brain, .L[data-show="history"] .view.history, .L[data-show="block"] .view.fact { display: flex; }
@@ -45,7 +45,7 @@
 .L .rows li:last-child { border-bottom: 0; }
 .L .rows b { font-weight: 500; }
 .L .rows li > span { display: flex; gap: 6px; font-size: 14px; color: var(--foreground-veiled); }
-.L .rows .num, .L .demo .mono { font-family: var(--font-mono); font-size: 12.4992px; font-variant-numeric: tabular-nums; }
+.L .rows .num, .L .demo .mono { font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
 .L .rows .num { color: var(--muted-foreground); white-space: nowrap; }
 .L .viewnote { padding: 14px 18px; border-top: 1px solid var(--border); font-size: 14px; color: var(--foreground-veiled); }
 .L .evidence { padding: 18px; }
@@ -54,7 +54,7 @@
 .L .statement { margin: 12px 0 10px; max-width: 62ch; font-size: 17px; line-height: 1.5; }
 .L .demo figcaption { padding: 10px 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted-foreground); }
 .L .steps { padding: 119.5px var(--inset) 0; }
-.L .sect { font-size: 34px; line-height: 1.15; letter-spacing: -.028em; color: var(--foreground); }
+.L .sect { font-size: 32px; line-height: 1.15; letter-spacing: -.028em; color: var(--foreground); }
 .L .sectlede { margin-top: 10px; max-width: 62ch; font-size: 17px; line-height: 1.5; color: var(--foreground-veiled); text-wrap: pretty; }
 .L .steps ul { margin: 28px 0 0; padding: 0; list-style: none; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-2xl); overflow: hidden; }
 .L .step { display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 240px); align-items: center; gap: 40px; padding: 24px 31.7px; }
@@ -85,7 +85,7 @@
 .L .close .plate { --pw: 800px; left: 50%; top: 250px; translate: -48.94% 0; }
 .L .close .plate .pair { display: none; }
 .L .close .plate > i { animation: none; will-change: auto; }
-.L .foot { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 20px var(--inset) 24px; border-top: 1px solid var(--border); background: var(--background); font-size: 13.5008px; color: var(--muted-foreground); }
+.L .foot { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 20px var(--inset) 24px; border-top: 1px solid var(--border); background: var(--background); font-size: 14px; color: var(--muted-foreground); }
 .L .foot .lockup-d { --mk: 22px; }
 .L .foot .spacer { display: none; }
 .L .foot .lang { margin-left: auto; }
@@ -151,11 +151,11 @@
 .L.signin .side .plate { --pw: 700px; left: 50%; top: 50%; translate: -48.94% -43.9%; }
 .L.signin .door { display: grid; align-content: center; justify-items: center; padding: 48px; }
 .L .clerk { width: min(380px, 100%); }
-.L .clerk h1 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 28px; line-height: 1.15; letter-spacing: var(--display-track); }
+.L .clerk h1 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 30px; line-height: 1.15; letter-spacing: var(--display-track); }
 .L .clerk > p { margin-top: 10px; color: var(--foreground-veiled); }
 .L .clerk .form { margin-top: 28px; }
 .L .clerk .btn { width: 100%; justify-content: center; }
-.L .clerk .alt { margin-top: 22px; font-size: 14.5px; color: var(--muted-foreground); }
+.L .clerk .alt { margin-top: 22px; font-size: 15px; color: var(--muted-foreground); }
 .L .clerk .alt a { color: var(--link); }
 .L.signin.m { grid-template-columns: 1fr; min-height: 0; }
 .L.signin.m .side { height: 250px; border-right: 0; border-bottom: 1px solid var(--border); }
@@ -163,4 +163,4 @@
 .L.signin.m .side::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 72px; background: linear-gradient(var(--background) 30%, transparent); }
 .L.signin.m .side .plate { --pw: 520px; translate: -48.94% -36%; }
 .L.signin.m .door { padding: 36px 20px 48px; }
-.L.signin.m .clerk h1 { font-size: 24px; }
+.L.signin.m .clerk h1 { font-size: 30px; }

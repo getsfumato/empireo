@@ -128,7 +128,7 @@ def moments() -> str:
         + comp("Riel de history", "La línea se dibuja hacia abajo y cada snapshot aparece con su tramo.", c.spec("al abrir History", demo(f'<div class="B d">{rail}</div>')))
         + comp("Digest", "Al calcularse, los caracteres se fijan de izquierda a derecha en 420 ms. El ancho no cambia: es monoespaciada.", c.spec("al calcularse", demo(f'<span class="digest" data-scramble="{digest}">{digest}</span>')))
         + comp("Copiado", "Tocá «Copiar». El botón confirma en su lugar y vuelve solo. No dispara un toast.", c.spec("en vivo", copy_button(b.PULL)), replay=False)
-        + comp("Toast", "Entra desde abajo en 280 ms, se queda 3,5 s y se va en 180 ms. Solo para lo que terminó fuera de la vista.", c.spec("al guardar", demo(toast, "m-toast"))),
+        + comp("Toast", "Entra desde abajo en 280 ms, se queda 3,5 s (8 si algo falló) y se va en 180 ms. Solo para lo que terminó fuera de la vista.", c.spec("al guardar", demo(toast, "m-toast"))),
     )
 
 

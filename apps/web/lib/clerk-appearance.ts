@@ -146,7 +146,7 @@ export const doorAppearance = {
     header: { alignItems: "flex-start", textAlign: "start" },
     headerTitle: {
       fontFamily: "var(--font-display)",
-      fontSize: "1.75rem",
+      fontSize: "1.875rem",
       fontWeight: 600, // --display-weight
       lineHeight: 1.15, // --display-leading
       letterSpacing: "-0.022em", // --display-track

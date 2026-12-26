@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { atTag } from "@/lib/format";
 
 import { Icon } from "./Icon";
+import { centreInRow } from "./KeepCurrentInView";
 import { LinkPending } from "./LinkPending";
 
 /** What the tabs count for one tag: its blocks and the length of its history. */
@@ -42,7 +43,7 @@ export function BrainTabs({ base, counts, defaultTag, openProposals, canWrite }:
       const current = row.querySelector<HTMLElement>("a[aria-current]");
       row.style.setProperty("--x", `${current ? current.offsetLeft : 0}px`);
       row.style.setProperty("--w", `${current ? current.offsetWidth : 0}`);
-      current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (current) centreInRow(row, current);
     };
     place();
     const observer = new ResizeObserver(place);
