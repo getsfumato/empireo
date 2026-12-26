@@ -138,7 +138,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                         <tr key={r.block_id}>
                           <td className="t">
                             <Link href={atTag(`${base}/blocks/${r.block_id}`, tag)}>{sourceName(r) ?? r.media_type ?? short(r.block_id)}</Link>
-                            {r.origin ? <span className="detail origin">{r.origin.length > 70 ? r.origin.slice(0, 70) + "…" : r.origin}</span> : null}
+                            {r.origin && r.origin !== sourceName(r) ? <span className="detail origin">{r.origin.length > 70 ? r.origin.slice(0, 70) + "…" : r.origin}</span> : null}
                           </td>
                           <td className="c-kind muted">
                             <span className="media" title={r.media_type ?? undefined}>

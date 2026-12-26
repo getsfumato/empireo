@@ -60,7 +60,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
   const apiPath = brainApi(handle, project, brain);
   // only a whole number is a page; anything else (1.5, -3, words) reads as the first page instead of an API error
   const offset = typeof query.offset === "string" && /^\d{1,9}$/.test(query.offset) ? Number(query.offset) : 0;
-  const q = typeof query.q === "string" ? query.q : "";
+  const q = typeof query.q === "string" ? query.q.slice(0, 200) : ""; // the API filters by at most 200 characters
   let blocks: BlocksOut | null = null;
   let state: string | null = null;
   if (data.head) {
@@ -117,7 +117,7 @@ export default async function ModulePage({ params, searchParams }: PageProps<"/[
             <form className="toolbar" method="get">
               <label className="search grow">
                 <Icon name="search" size={15} />
-                <input type="search" name="q" defaultValue={q} placeholder={t("filter")} aria-label={t("filter")} />
+                <input type="search" name="q" maxLength={200} defaultValue={q} placeholder={t("filter")} aria-label={t("filter")} />
                 {tag ? <input type="hidden" name="tag" value={tag} /> : null}
               </label>
               <span className="pager">

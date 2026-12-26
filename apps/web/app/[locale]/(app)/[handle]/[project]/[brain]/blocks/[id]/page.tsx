@@ -64,7 +64,10 @@ export default async function BlockPage({ params, searchParams }: PageProps<"/[l
       ? record.record_type
       : t("titled", { id: short(id, 8) });
   const title = block ? payloadTitle(payload, fallback) : t("titled", { id: short(id, 8) });
-  const contentQuery = `tag=${encodeURIComponent(tag ?? "")}&media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(title.replace(/[^\w.-]+/g, "_").slice(0, 60))}`;
+  // sources without a name of their own would all download as the same file
+  const named = payloadTitle(payload, origin ? title : `${title} ${short(id, 8)}`);
+  const fileName = named.replace(/[^\w.-]+/g, "_").slice(0, 60);
+  const contentQuery = `tag=${encodeURIComponent(tag ?? "")}&media_type=${encodeURIComponent(mediaType)}&name=${encodeURIComponent(fileName)}`;
   const contentHref = blob ? `/api${apiPath}/content/${blob}?${contentQuery}` : null;
   const size = typeof payload.size === "number" ? payload.size : null;
   let mode: SourceMode = sourceMode(mediaType, size);

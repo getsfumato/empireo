@@ -177,3 +177,16 @@ async def test_malformed_explanation(monkeypatch, plan):
     with pytest.raises(HTTPException) as exc:
         await gateway.explain(None, head, None)
     assert exc.value.status_code == 502
+
+
+def test_missing_service_is_told_from_a_broken_one(monkeypatch):
+    from empireo_api.brains.reader.gateway import check_endpoint
+
+    monkeypatch.setattr(settings, "runtime_token", "")
+    for url, detail in (
+        ("", {"code": "RUNTIME_UNAVAILABLE"}),
+        ("https://runtime.example/v1/search", {"code": "RUNTIME_UNAVAILABLE", "retryable": False}),
+    ):
+        with pytest.raises(HTTPException) as caught:
+            check_endpoint(url)
+        assert (caught.value.status_code, caught.value.detail) == (503, detail)
