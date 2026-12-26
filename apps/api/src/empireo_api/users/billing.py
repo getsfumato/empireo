@@ -91,12 +91,13 @@ async def billing(
         .group_by(Project.slug, Brain.slug)
         .order_by(Project.slug.nullslast(), Brain.slug)
     )
+    given = entitlement is not None and entitlement.source != "polar"
     return BillingOut(
         enabled=settings.billing_enabled,
         plan=entitlement.plan if entitlement else None,
         source=entitlement.source if entitlement else None,
         subscription=SubscriptionOut.of(await session.get(Subscription, user.id)),
-        offers=list(settings.polar_products) if settings.billing_enabled else [],
+        offers=list(settings.polar_products) if settings.billing_enabled and not given else [],
         month=f"{start:%Y-%m}",
         since=await session.scalar(select(func.min(UsageEvent.occurred_at)).where(UsageEvent.user_id == user.id)),
         meters=[

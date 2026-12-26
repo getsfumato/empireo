@@ -17,6 +17,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    op.add_column("closed_accounts", sa.Column("polar_customer", sa.Uuid(), nullable=True))
     op.create_table(
         "subscriptions",
         sa.Column("user_id", sa.Uuid(), nullable=False),
@@ -41,3 +42,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("billing_events")
     op.drop_table("subscriptions")
+    op.drop_column("closed_accounts", "polar_customer")

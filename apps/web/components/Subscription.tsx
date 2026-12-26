@@ -3,7 +3,7 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { SubscriptionOut } from "@/lib/api";
 import { clientApi } from "@/lib/client-api";
 
@@ -22,7 +22,7 @@ const PAUSE_MS = 2500;
 
 /** The subscription, which Polar holds: choosing a plan and paying happen there, and so do the card and the invoices.
  * Cancelling and resuming are here. No price is written on this page: it is Polar's, and it is shown before paying. */
-export function Subscription({ subscription, offers, paid }: { subscription: SubscriptionOut | null; offers: string[]; paid: boolean }) {
+export function Subscription({ subscription, offers, given, paid }: { subscription: SubscriptionOut | null; offers: string[]; given: boolean; paid: boolean }) {
   const t = useTranslations("Subscription");
   const locale = useLocale();
   const router = useRouter();
@@ -77,6 +77,7 @@ export function Subscription({ subscription, offers, paid }: { subscription: Sub
     </button>
   );
   const portal = (label: string) => leave("portal", label, () => void go("portal", "portal", {}));
+  const open = subscription?.over ? null : subscription;
   const until = subscription?.period_end ? format.dateTime(new Date(subscription.period_end), { dateStyle: "long" }) : null;
 
   return (
@@ -84,12 +85,12 @@ export function Subscription({ subscription, offers, paid }: { subscription: Sub
       <h2 ref={section} tabIndex={-1}>
         {t("heading")}
       </h2>
-      {paid && !live(subscription) ? (
+      {paid && open === null ? (
         <Confirming />
-      ) : subscription === null || subscription.over ? (
+      ) : open === null ? (
         <>
           {offers.length === 0 ? (
-            <p className="muted">{t("noOffers")}</p>
+            <p className="muted">{t(given ? "given" : "noOffers")}</p>
           ) : (
             <>
               <p className="muted">{t("offersWhy")}</p>
@@ -113,35 +114,35 @@ export function Subscription({ subscription, offers, paid }: { subscription: Sub
             <div>
               <dt>{t("status")}</dt>
               <dd>
-                {live(subscription) ? (
-                  <Chip kind={subscription.cancel_at_period_end ? undefined : "ok"}>{subscription.cancel_at_period_end ? t("ending") : subscription.status === "trialing" ? t("trial") : t("active")}</Chip>
+                {live(open) ? (
+                  <Chip kind={open.cancel_at_period_end ? undefined : "ok"}>{open.cancel_at_period_end ? t("ending") : open.status === "trialing" ? t("trial") : t("active")}</Chip>
                 ) : (
                   <>
                     <Chip kind="warn">{t("attention")}</Chip>
-                    <small>{t("attentionWhy", { status: subscription.status })}</small>
+                    <small>{t(open.status === "past_due" ? "pastDue" : "attentionWhy", { status: open.status })}</small>
                   </>
                 )}
               </dd>
             </div>
-            {until && live(subscription) ? (
+            {until && open.charging ? (
               <div>
-                <dt>{subscription.cancel_at_period_end ? t("ends") : t("renews")}</dt>
+                <dt>{open.cancel_at_period_end ? t("ends") : t("renews")}</dt>
                 <dd>
                   {until}
-                  {subscription.cancel_at_period_end ? <small>{t("endsWhy")}</small> : null}
+                  {open.cancel_at_period_end && live(open) ? <small>{t("endsWhy")}</small> : null}
                 </dd>
               </div>
             ) : null}
           </dl>
           <div className="formrow">
             {portal(t("manage"))}
-            {!live(subscription) ? null : subscription.cancel_at_period_end ? (
+            {!open.charging ? null : open.cancel_at_period_end ? (
               <button className="btn" type="button" onClick={() => void renew(true).then(() => section.current?.focus(), () => {})} disabled={busy !== null && busy !== "renew"} aria-busy={busy === "renew" || undefined}>
                 {busy === "renew" ? <Orbit size={18} label="" /> : null}
                 <span>{busy === "renew" ? t("resuming") : t("resume")}</span>
               </button>
             ) : (
-              <ConfirmAction label={t("cancel")} why={until ? t("cancelWhy", { date: until }) : t("cancelWhyBare")} confirmLabel={t("cancelConfirm")} busyLabel={t("cancelling")} cancelLabel={t("keep")} onConfirm={() => renew(false)} focusAfter={() => section.current?.focus()} disabled={busy !== null} />
+              <ConfirmAction label={t("cancel")} why={!live(open) ? t("cancelWhyUnpaid") : until ? t("cancelWhy", { date: until }) : t("cancelWhyBare")} confirmLabel={t("cancelConfirm")} busyLabel={t("cancelling")} cancelLabel={t("keep")} onConfirm={() => renew(false)} focusAfter={() => section.current?.focus()} disabled={busy !== null} />
             )}
           </div>
         </>
@@ -151,26 +152,40 @@ export function Subscription({ subscription, offers, paid }: { subscription: Sub
   );
 }
 
-/** Back from paying: Polar is asked until it says so, or until waiting longer would tell nothing new. */
+/** Back from paying: Polar is asked until it says so, or until waiting longer would tell nothing new. The button stays
+ * where it was while it asks again, so the reader keeps their place. */
 function Confirming() {
   const t = useTranslations("Subscription");
+  const apiError = useApiError();
   const router = useRouter();
   const [round, setRound] = useState(0);
-  const [late, setLate] = useState(false);
+  const [asking, setAsking] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const said = useRef(apiError);
+  useEffect(() => {
+    said.current = apiError;
+  });
 
   useEffect(() => {
     let gone = false;
     let timer = 0;
     let tries = 0;
     const ask = async () => {
+      let failed: string | null = null;
       // a failed try is one more try: the payment does not depend on it
-      const now = await clientApi<SubscriptionOut | null>("/me/billing/refresh", { method: "POST" }).catch(() => null);
+      const now = await clientApi<SubscriptionOut | null>("/me/billing/refresh", { method: "POST" }).catch((err: unknown) => {
+        failed = said.current(err);
+        return null;
+      });
       if (gone) return;
-      if (live(now)) {
-        toast({ title: t("confirmed") });
+      if (now && !now.over) {
+        if (live(now)) toast({ title: t("confirmed") });
         router.replace("/settings/billing");
       } else if (++tries < TRIES) timer = window.setTimeout(ask, PAUSE_MS);
-      else setLate(true);
+      else {
+        setError(failed);
+        setAsking(false);
+      }
     };
     void ask();
     return () => {
@@ -179,28 +194,38 @@ function Confirming() {
     };
   }, [round, router, t]);
 
-  if (!late)
-    return (
-      <p className="installing" role="status">
-        <Orbit size={26} label="" />
-        <span>{t("confirming")}</span>
-      </p>
-    );
   return (
-    <div className="formrow">
-      <p className="notice" role="status">
-        {t("late")}
-      </p>
-      <button
-        className="btn"
-        type="button"
-        onClick={() => {
-          setLate(false);
-          setRound((n) => n + 1);
-        }}
-      >
-        {t("askAgain")}
-      </button>
-    </div>
+    <>
+      <div role="status">
+        {asking ? (
+          <p className="installing">
+            <Orbit size={26} label="" />
+            <span>{t("confirming")}</span>
+          </p>
+        ) : (
+          <p className="notice">{error ? t("lateFailed") : t("late")}</p>
+        )}
+      </div>
+      {asking && round === 0 ? null : (
+        <div className="formrow">
+          <button
+            className="btn"
+            type="button"
+            aria-disabled={asking || undefined}
+            aria-busy={asking || undefined}
+            onClick={() => {
+              if (asking) return;
+              setAsking(true);
+              setRound((n) => n + 1);
+            }}
+          >
+            {t("askAgain")}
+          </button>
+          <Link className="btn quiet" href="/settings/billing">
+            {t("notPaid")}
+          </Link>
+        </div>
+      )}
+    </>
   );
 }

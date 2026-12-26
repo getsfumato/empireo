@@ -311,6 +311,8 @@ export type SubscriptionOut = {
   plan: string;
   /** Polar's own word: active, trialing, past_due, paused… */
   status: string;
+  /** it can be cancelled, or resumed */
+  charging: boolean;
   cancel_at_period_end: boolean;
   period_end: string | null;
   /** it ended, and nothing more will be charged */

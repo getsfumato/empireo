@@ -343,6 +343,8 @@ class ClosedAccount(Base):
     clerk_user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     handle: Mapped[str | None] = mapped_column(String(39), unique=True)
     closed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # the account's id while its customer at Polar is still to be deleted (settle_customers); null once it is
+    polar_customer: Mapped[uuid.UUID | None] = mapped_column()
 
 
 class UsageEvent(Base):

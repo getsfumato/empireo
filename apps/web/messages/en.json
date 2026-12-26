@@ -759,7 +759,11 @@
     "already_subscribed": "You already have a subscription, so no other was started. Change it from Payment and invoices.",
     "not_subscribed": "There is no active subscription, so nothing changed. Reload to see where it stands.",
     "unknown_plan": "That plan is no longer on offer, so nothing was started. Reload to see the current ones.",
-    "subscription_active": "Your subscription would go on charging, so the account was not closed. Cancel it in Billing first."
+    "subscription_active": "Your subscription would go on charging, so the account was not closed. Cancel it in Billing first.",
+    "subscription_held": "Your subscription is still open at Polar and billing is off in this Empireo, so it cannot be cancelled and the account was not closed. Ask whoever runs this Empireo.",
+    "plan_given": "Your plan was given to you, so there is nothing to subscribe to and nothing was started.",
+    "email_needed": "Your account has no email address, and Polar needs one, so nothing was started. Add one in Account.",
+    "email_in_use": "Polar already has another customer with your email address, so nothing was started. Use another address, or ask whoever runs this Empireo."
   },
   "AccountMenu": {
     "title": "Account",
@@ -875,7 +879,8 @@
     "queries": "Queries",
     "deleted": "Deleted brains",
     "nothing": "Nothing was measured in {month}.",
-    "source": "Source: {source}"
+    "source": "Source: {source}",
+    "chargesHeld": "Billing is off in this Empireo, but your subscription is still open at Polar and may go on charging. It cannot be cancelled from here: ask whoever runs this Empireo."
   },
   "EditProject": {
     "edit": "Edit",
@@ -890,7 +895,7 @@
   "Subscription": {
     "heading": "Subscription",
     "noOffers": "There are no plans on offer yet.",
-    "offersWhy": "Payment is handled by Polar, which shows the price and the taxes before you pay.",
+    "offersWhy": "Payment is handled by Polar, which receives your email address and shows the price and the taxes before you pay.",
     "subscribe": "Subscribe",
     "opening": "Opening Polar…",
     "invoices": "See invoices",
@@ -900,7 +905,7 @@
     "trial": "trial",
     "ending": "will not renew",
     "attention": "needs attention",
-    "attentionWhy": "Polar reports it as “{status}”. Check the payment method.",
+    "attentionWhy": "Polar reports it as “{status}”. It is managed on Polar's page.",
     "renews": "Renews on",
     "ends": "Ends on",
     "endsWhy": "Until then you keep the plan.",
@@ -915,8 +920,13 @@
     "resumed": "The subscription will renew",
     "confirming": "Confirming your payment with Polar…",
     "confirmed": "Subscription active",
-    "late": "Polar has not confirmed the payment yet. If you paid, it will show here on its own.",
+    "late": "Polar has not confirmed the payment. If you paid, check again in a few minutes.",
     "askAgain": "Check again",
-    "keep": "Keep it"
+    "keep": "Keep it",
+    "given": "Your plan was given to you: there is nothing to pay.",
+    "pastDue": "The last payment failed. Update your payment method, or cancel.",
+    "cancelWhyUnpaid": "Polar will not renew it. The failed payment may still be tried until then.",
+    "lateFailed": "We could not ask Polar about the payment. If you paid, it is not lost: check again in a few minutes.",
+    "notPaid": "I did not pay"
   }
 }

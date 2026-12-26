@@ -148,10 +148,13 @@ def enforce_billing(config: Settings) -> None:
         return
     if config.polar_server != "sandbox":
         raise RuntimeError("EMPIREO_POLAR_SERVER must be 'sandbox': no other Polar server is allowed yet (ADR-0010)")
-    if not config.polar_access_token or not config.polar_webhook_secret:
+    if not (config.polar_access_token or "").strip() or not (config.polar_webhook_secret or "").strip():
         raise RuntimeError("EMPIREO_BILLING_ENABLED needs EMPIREO_POLAR_ACCESS_TOKEN and EMPIREO_POLAR_WEBHOOK_SECRET")
-    if any(not plan or len(plan) > 32 for plan in config.polar_products):
+    plans, products = list(config.polar_products), list(config.polar_products.values())
+    if any(not plan.strip() or len(plan) > 32 for plan in plans):
         raise RuntimeError("EMPIREO_POLAR_PRODUCTS: a plan's name has 1 to 32 characters")
+    if any(not product.strip() for product in products) or len(set(products)) < len(products):
+        raise RuntimeError("EMPIREO_POLAR_PRODUCTS: each plan needs a product of its own")
 
 
 def issuer_from_publishable_key(key: str) -> str | None:

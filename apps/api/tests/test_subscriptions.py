@@ -5,10 +5,15 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
+from empireo_api.db import ClosedAccount, User
 from empireo_api.db.models import Entitlement
+from empireo_api.main import app as real_app
+from empireo_api.main import lifespan
 from empireo_api.settings import Settings, enforce_billing, settings
+from empireo_api.users.service import close_account, settle_customers
 from empireo_api.users.subscriptions import polar_from_settings
 from polar.v2026_10 import PolarAsync
+from sqlalchemy import select, update
 
 from tests.fake_polar import PRODUCT, SECRET, FakePolar
 from tests.test_projects import onboard
@@ -26,9 +31,17 @@ async def polar(app, monkeypatch):
     fake.close()
 
 
+async def person(client, auth, session_factory, handle: str) -> dict[str, str]:
+    headers = await onboard(client, auth, handle)
+    async with session_factory() as session:
+        await session.execute(update(User).where(User.handle == handle).values(email=f"{handle}@example.com"))
+        await session.commit()
+    return headers
+
+
 @pytest.fixture
-async def alice(client, auth):
-    return await onboard(client, auth, "alice")
+async def alice(client, auth, session_factory):
+    return await person(client, auth, session_factory, "alice")
 
 
 async def me(client, headers) -> str:
@@ -64,7 +77,14 @@ def test_only_a_complete_sandbox_starts():
     assert polar_from_settings(config) is not None
     assert polar_from_settings(Settings(_env_file=None, polar_access_token="t")) is None
     enforce_billing(Settings(_env_file=None, polar_server="production"))
-    for wrong in ({"polar_server": "production"}, {"polar_access_token": None}, {"polar_webhook_secret": ""}):
+    for wrong in (
+        {"polar_server": "production"},
+        {"polar_access_token": None},
+        {"polar_access_token": " "},
+        {"polar_webhook_secret": ""},
+        {"polar_products": {"registry": ""}},
+        {"polar_products": {"registry": "same", "team": "same"}},
+    ):
         with pytest.raises(RuntimeError):
             enforce_billing(Settings(_env_file=None, **{**ready, **wrong}))
 
@@ -83,10 +103,10 @@ async def test_subscribe_cancel_and_resume(client, alice, polar):
     sent = polar.asked[-1][2]
     assert (sent["products"], sent["external_customer_id"]) == ([PRODUCT], user)
     assert sent["success_url"] == "http://localhost:3000/es/settings/billing?paid=1"
-    # who pays types their address at Polar: Empireo hands over none
-    assert not {"customer_email", "customer_name"} & set(sent)
+    # the customer was there before the checkout, so what is paid is this account's whatever address is typed
+    assert polar.customers == {user: "alice@example.com"}
 
-    polar.pay(user)
+    assert polar.checkout(user, "alice@example.com") == user
     assert (await client.post(f"{url}/refresh", headers=alice)).json()["status"] == "active"
     body = await billing(client, alice)
     assert (body["plan"], body["source"], body["subscription"]["over"]) == ("registry", "polar", False)
@@ -160,7 +180,10 @@ async def test_a_plan_given_by_hand_stays(client, alice, polar, session_factory)
     await hook(client, polar.event(user, id="evt_1"))
     polar.subscriptions[user]["status"] = "canceled"
     await hook(client, polar.event(user, id="evt_2"))
-    assert (await billing(client, alice))["plan"] == "team"
+    body = await billing(client, alice)
+    assert body["plan"] == "team" and body["offers"] == []
+    refused = await client.post("/api/me/billing/checkout", json={"plan": "registry"}, headers=alice)
+    assert code(refused) == (409, "plan_given")
 
 
 async def test_an_account_that_would_go_on_paying_is_not_closed(client, alice, auth, polar):
@@ -175,3 +198,115 @@ async def test_an_account_that_would_go_on_paying_is_not_closed(client, alice, a
     )
     await client.post("/api/me/billing/cancel", headers=alice)
     assert (await client.request("DELETE", "/api/me", json={"handle": "alice"}, headers=fresh)).status_code == 204
+
+
+async def test_the_api_does_not_start_outside_the_sandbox(monkeypatch):
+    monkeypatch.setattr(settings, "billing_enabled", True)
+    monkeypatch.setattr(settings, "polar_server", "production")
+    with pytest.raises(RuntimeError, match="EMPIREO_POLAR_SERVER"):
+        async with lifespan(real_app):
+            pass
+
+
+async def close(client, auth, headers, handle: str = "alice"):
+    sub = (await client.get("/api/me", headers=headers)).json()["clerk_user_id"]
+    return await client.request("DELETE", "/api/me", json={"handle": handle}, headers=auth(sub, fva=[0, -1]))
+
+
+async def test_an_account_is_not_closed_over_a_payment_nobody_told_us_of(client, alice, auth, polar):
+    user = await me(client, alice)
+    polar.customers[user] = "alice@example.com"
+    polar.pay(user)
+    polar.down = True
+    assert code(await close(client, auth, alice)) == (502, "billing_unavailable")
+    polar.down = False
+    assert code(await close(client, auth, alice)) == (409, "subscription_active")
+    # and now it shows, so that it can be cancelled
+    assert (await billing(client, alice))["subscription"]["charging"] is True
+
+
+async def test_a_closed_account_leaves_no_customer_at_polar(client, alice, auth, app, polar, session_factory):
+    user = await me(client, alice)
+    await client.post("/api/me/billing/checkout", json={"plan": "registry"}, headers=alice)
+    async with session_factory() as session:
+        # closed at Clerk, by a way that asks nobody, with the checkout still open; then it is paid
+        await close_account(session, await session.get(User, UUID(user)))
+    assert polar.checkout(user, "alice@example.com") == user
+    assert await hook(client, polar.event(user, id="evt_1")) == {"applied": False}
+    async with session_factory() as session:
+        polar.down = True
+        assert await settle_customers(session, app.state.polar) == 0
+        polar.down = False
+        assert await settle_customers(session, app.state.polar) == 1
+        assert (await session.scalars(select(ClosedAccount.polar_customer))).all() == [None]
+        assert await settle_customers(session, app.state.polar) == 0
+    assert polar.customers == {} and polar.subscriptions == {}
+
+
+async def test_an_address_another_customer_has_is_refused_before_paying(client, alice, polar):
+    polar.customers["somebody-else"] = "alice@example.com"
+    refused = await client.post("/api/me/billing/checkout", json={"plan": "registry"}, headers=alice)
+    assert code(refused) == (409, "email_in_use")
+    assert not [path for _, path, _ in polar.asked if "checkouts" in path]
+
+
+async def test_a_payment_already_made_opens_no_second_checkout(client, alice, polar):
+    user = await me(client, alice)
+    polar.pay(user)
+    again = await client.post("/api/me/billing/checkout", json={"plan": "registry"}, headers=alice)
+    assert code(again) == (409, "already_subscribed")
+
+
+async def test_what_was_cancelled_at_polar_is_cancelled_here_too(client, alice, polar):
+    user = await me(client, alice)
+    polar.pay(user)
+    await hook(client, polar.event(user, id="evt_1"))
+    polar.subscriptions[user].update(cancel_at_period_end=True, modified_at=datetime.now(UTC).isoformat())
+    cancelled = await client.post("/api/me/billing/cancel", headers=alice)
+    assert cancelled.status_code == 200 and cancelled.json()["cancel_at_period_end"] is True
+
+
+async def test_a_failed_payment_can_be_cancelled(client, alice, auth, polar):
+    user = await me(client, alice)
+    polar.pay(user)
+    await hook(client, polar.event(user, id="evt_1"))
+    polar.subscriptions[user]["status"] = "past_due"
+    await hook(client, polar.event(user, id="evt_2"))
+    assert code(await close(client, auth, alice)) == (409, "subscription_active")
+    assert (await client.post("/api/me/billing/cancel", headers=alice)).status_code == 200
+    assert (await close(client, auth, alice)).status_code == 204
+
+
+async def test_a_slow_refresh_does_not_undo_what_came_after(client, alice, polar, app, monkeypatch):
+    user = await me(client, alice)
+    polar.pay(user, cancel_at_period_end=True)
+    await hook(client, polar.event(user, id="evt_1"))
+    ask = app.state.polar.customers.get_state_external
+
+    async def slow(external_id, **kw):
+        old = await ask(external_id, **kw)
+        assert (await client.post("/api/me/billing/resume", headers=alice)).status_code == 200
+        return old
+
+    monkeypatch.setattr(app.state.polar.customers, "get_state_external", slow)
+    assert (await client.post("/api/me/billing/refresh", headers=alice)).json()["cancel_at_period_end"] is False
+
+
+async def test_a_customer_deleted_at_polar_has_no_plan(client, alice, polar):
+    user = await me(client, alice)
+    polar.pay(user)
+    await hook(client, polar.event(user, id="evt_1"))
+    polar.subscriptions.clear()
+    assert (await client.post("/api/me/billing/refresh", headers=alice)).json()["over"] is True
+    assert (await billing(client, alice))["plan"] is None
+
+
+async def test_with_billing_switched_off_it_says_it_cannot_cancel(client, alice, auth, app, polar, monkeypatch):
+    user = await me(client, alice)
+    polar.pay(user)
+    await hook(client, polar.event(user, id="evt_1"))
+    monkeypatch.setattr(app.state, "polar", None)
+    monkeypatch.setattr(settings, "billing_enabled", False)
+    body = await billing(client, alice)
+    assert body["enabled"] is False and body["subscription"]["charging"] is True
+    assert code(await close(client, auth, alice)) == (409, "subscription_held")

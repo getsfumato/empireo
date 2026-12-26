@@ -41,6 +41,7 @@ def sample(kind: typing.Any, **given: typing.Any) -> typing.Any:
 class FakePolar:
     def __init__(self) -> None:
         self.asked: list[tuple[str, str, dict]] = []
+        self.customers: dict[str, str] = {}  # external customer id -> email, unique as at Polar
         self.subscriptions: dict[str, dict] = {}  # external customer id -> subscription
         self.down = False
         fake = self
@@ -51,7 +52,7 @@ class FakePolar:
                 sent = json.loads(body) if body else {}
                 fake.asked.append((self.command, self.path, sent))
                 code, out = (500, {}) if fake.down else fake.route(self.command, self.path.split("?")[0], sent)
-                data = json.dumps(out).encode()
+                data = b"" if code == 204 else json.dumps(out).encode()
                 self.send_response(code)
                 self.send_header("content-type", "application/json")
                 self.send_header("content-length", str(len(data)))
@@ -79,6 +80,7 @@ class FakePolar:
             "status": "active",
             "recurring_interval": "month",
             "created_at": now.isoformat(),
+            "modified_at": now.isoformat(),
             "current_period_start": now.isoformat(),
             "current_period_end": (now + timedelta(days=30)).isoformat(),
             "cancel_at_period_end": False,
@@ -86,6 +88,15 @@ class FakePolar:
             **given,
         }
         return self.subscriptions[customer]
+
+    def checkout(self, external_id: str, email: str) -> str:
+        """Pay as Polar's checkout does: on the customer with that external id, or else on whoever has the address.
+        Returns whose it was."""
+        if external_id not in self.customers:
+            external_id = next((c for c, theirs in self.customers.items() if theirs == email), external_id)
+            self.customers.setdefault(external_id, email)
+        self.pay(external_id)
+        return external_id
 
     def state(self, customer: str) -> dict:
         found = self.subscriptions.get(customer)
@@ -104,8 +115,19 @@ class FakePolar:
             case ["POST", "v1", "customer-sessions"]:
                 customer = sample(outputs.CustomerIndividual)
                 return 201, sample(outputs.CustomerSession, customer_portal_url=f"{self.url}/portal", customer=customer)
+            case ["POST", "v1", "customers"]:
+                if sent["email"] in self.customers.values() or sent["external_id"] in self.customers:
+                    return 422, {"detail": []}
+                self.customers[sent["external_id"]] = sent["email"]
+                return 201, sample(outputs.CustomerIndividual, external_id=sent["external_id"])
+            case ["GET", "v1", "customers", "external", customer] if customer in self.customers:
+                return 200, sample(outputs.CustomerIndividual, external_id=customer)
+            case ["DELETE", "v1", "customers", "external", customer] if customer in self.customers:
+                del self.customers[customer]
+                self.subscriptions.pop(customer, None)
+                return 204, {}
             case ["GET", "v1", "customers", "external", customer, "state"]:
-                if customer not in self.subscriptions:
+                if customer not in self.customers and customer not in self.subscriptions:
                     return 404, {"error": "ResourceNotFound", "detail": "Not found"}
                 return 200, self.state(customer)
             case [("GET" | "PATCH") as how, "v1", "subscriptions", wanted]:
@@ -113,7 +135,11 @@ class FakePolar:
                 if found is None:
                     return 404, {"error": "ResourceNotFound", "detail": "Not found"}
                 if how == "PATCH":
-                    found.update(sent, ends_at=found["current_period_end"] if sent["cancel_at_period_end"] else None)
+                    if sent["cancel_at_period_end"] == found["cancel_at_period_end"]:
+                        refused = "AlreadyCanceledSubscription" if sent["cancel_at_period_end"] else "NotCanceled"
+                        return 403 if sent["cancel_at_period_end"] else 409, {"error": refused, "detail": ""}
+                    ends = found["current_period_end"] if sent["cancel_at_period_end"] else None
+                    found.update(sent, ends_at=ends, modified_at=datetime.now(UTC).isoformat())
                 return 200, sample(outputs.Subscription, **found)
         return 404, {"error": "ResourceNotFound", "detail": "Not found"}
 

@@ -759,7 +759,11 @@
     "already_subscribed": "Ya tenés una suscripción, así que no se inició otra. Cambiala desde Pago y facturas.",
     "not_subscribed": "No hay una suscripción activa, así que no cambió nada. Recargá para ver cómo está.",
     "unknown_plan": "Ese plan ya no se ofrece, así que no se inició nada. Recargá para ver los actuales.",
-    "subscription_active": "Tu suscripción seguiría cobrando, así que la cuenta no se cerró. Cancelala primero en Facturación."
+    "subscription_active": "Tu suscripción seguiría cobrando, así que la cuenta no se cerró. Cancelala primero en Facturación.",
+    "subscription_held": "Tu suscripción sigue abierta en Polar y la facturación está apagada en este Empireo, así que no se puede cancelar y la cuenta no se cerró. Pedíselo a quien administra este Empireo.",
+    "plan_given": "Tu plan te lo dieron, así que no hay nada a qué suscribirse y no se inició nada.",
+    "email_needed": "Tu cuenta no tiene dirección de email y Polar necesita una, así que no se inició nada. Agregala en Cuenta.",
+    "email_in_use": "Polar ya tiene otro cliente con tu dirección de email, así que no se inició nada. Usá otra dirección o pedile ayuda a quien administra este Empireo."
   },
   "AccountMenu": {
     "title": "Cuenta",
@@ -875,7 +879,8 @@
     "queries": "Consultas",
     "deleted": "Brains borrados",
     "nothing": "No se midió nada en {month}.",
-    "source": "Origen: {source}"
+    "source": "Origen: {source}",
+    "chargesHeld": "La facturación está apagada en este Empireo, pero tu suscripción sigue abierta en Polar y puede seguir cobrando. No se puede cancelar desde acá: pedíselo a quien administra este Empireo."
   },
   "EditProject": {
     "edit": "Editar",
@@ -890,7 +895,7 @@
   "Subscription": {
     "heading": "Suscripción",
     "noOffers": "Todavía no hay planes para elegir.",
-    "offersWhy": "El pago lo maneja Polar, que te muestra el precio y los impuestos antes de pagar.",
+    "offersWhy": "El pago lo maneja Polar, que recibe tu dirección de email y te muestra el precio y los impuestos antes de pagar.",
     "subscribe": "Suscribirme",
     "opening": "Abriendo Polar…",
     "invoices": "Ver facturas",
@@ -900,7 +905,7 @@
     "trial": "en prueba",
     "ending": "no se renueva",
     "attention": "necesita atención",
-    "attentionWhy": "Polar la informa como «{status}». Revisá el medio de pago.",
+    "attentionWhy": "Polar la informa como «{status}». Se maneja en la página de Polar.",
     "renews": "Se renueva el",
     "ends": "Termina el",
     "endsWhy": "Hasta entonces conservás el plan.",
@@ -915,8 +920,13 @@
     "resumed": "La suscripción se va a renovar",
     "confirming": "Confirmando tu pago con Polar…",
     "confirmed": "Suscripción activa",
-    "late": "Polar todavía no confirmó el pago. Si pagaste, va a aparecer acá solo.",
+    "late": "Polar no confirmó el pago. Si pagaste, consultá de nuevo en unos minutos.",
     "askAgain": "Consultar de nuevo",
-    "keep": "Conservarla"
+    "keep": "Conservarla",
+    "given": "Tu plan te lo dieron: no hay nada que pagar.",
+    "pastDue": "El último pago falló. Actualizá el medio de pago o cancelá.",
+    "cancelWhyUnpaid": "Polar no la va a renovar. Hasta entonces puede volver a intentar el pago que falló.",
+    "lateFailed": "No pudimos preguntarle a Polar por el pago. Si pagaste, no se perdió: consultá de nuevo en unos minutos.",
+    "notPaid": "No pagué"
   }
 }
