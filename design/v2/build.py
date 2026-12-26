@@ -69,6 +69,7 @@ def index_of(module: dict) -> str:
 
 
 ICONS = {
+    "card": '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M3.5 10h17M7 14.5h4"/>',
     "user": '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-3.8 3.7-6 7.5-6s6.7 2.2 7.5 6"/>',
     "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
     "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/>',

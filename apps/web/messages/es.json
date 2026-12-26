@@ -129,7 +129,8 @@
     "tokens": "Tokens de acceso",
     "registries": "Registros",
     "profile": "Perfil",
-    "account": "Cuenta"
+    "account": "Cuenta",
+    "billing": "Facturación"
   },
   "Keys": {
     "heading": "Claves SSH",
@@ -756,7 +757,8 @@
     "projects": "Proyectos",
     "profile": "Perfil",
     "settings": "Configuración de la cuenta",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "billing": "Facturación"
   },
   "Profile": {
     "heading": "Perfil",
@@ -830,5 +832,37 @@
     "closing": "Cerrando…",
     "refused": "No cambió nada. El servicio de acceso dijo: «{message}»",
     "notConfirmed": "No confirmaste quién sos, así que no se cerró nada. Si ahí no podés, cerrá la sesión, volvé a entrar y volvé acá antes de diez minutos."
+  },
+  "Billing": {
+    "heading": "Facturación",
+    "lede": "Tu plan, y lo que usaron tus brains cada mes, los haya usado quien los haya usado.",
+    "plan": "Plan",
+    "noPlan": "Ninguno",
+    "charges": "Cobros",
+    "chargesOff": "No se está cobrando nada.",
+    "chargesOn": "La facturación está activada.",
+    "usage": "Uso",
+    "months": "Mes",
+    "previous": "Mes anterior",
+    "next": "Mes siguiente",
+    "meter": {
+      "registry_egress": "Descargas del registro",
+      "query_search": "Búsquedas",
+      "query_explain": "Planes de consulta"
+    },
+    "meterNote": {
+      "registry_egress": "Bytes que autorizó el registro. Una capa que la misma cuenta vuelve a descargar enseguida puede contar una sola vez.",
+      "query_search": "Búsquedas con ranking sobre tus brains.",
+      "query_explain": "Cómo se haría una búsqueda, consultado sin hacerla."
+    },
+    "ofLimit": "de {limit}",
+    "private": "{amount} de brains privados",
+    "byBrain": "Por brain",
+    "brain": "Brain",
+    "downloaded": "Descargas",
+    "queries": "Consultas",
+    "deleted": "Brains borrados",
+    "nothing": "No se midió nada en {month}.",
+    "source": "Origen: {source}"
   }
 }

@@ -45,12 +45,28 @@ export function snapshotHref(base: string, digest: string, tag?: string): string
   return `${base}?${params}#${snapshotAnchor(digest)}`;
 }
 
-export function kb(size: number | null | undefined): string {
+const UNITS = ["B", "KB", "MB", "GB", "TB"];
+
+/** A size in the reader's own way of writing numbers. Whole up to KB, one decimal after that. */
+export function kb(size: number | null | undefined, locale = "en"): string {
   if (!size) return "—";
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
-  return `${(size / 1024 / 1024).toFixed(1)} MB`;
+  const digits = (unit: number) => (unit < 2 ? 0 : 1);
+  let unit = 0;
+  // the next unit as soon as this one would read 1024
+  while (unit < UNITS.length - 1 && Number((size / 1024 ** unit).toFixed(digits(unit))) >= 1024) unit++;
+  const shown = new Intl.NumberFormat(locale, { minimumFractionDigits: digits(unit), maximumFractionDigits: digits(unit) }).format(size / 1024 ** unit);
+  return `${shown} ${UNITS[unit]}`;
 }
+
+const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/** The month before or after one written YYYY-MM. */
+export function monthBeside(month: string, step: 1 | -1): string {
+  const [, year, number] = MONTH.exec(month) ?? [];
+  return new Date(Date.UTC(Number(year), Number(number) - 1 + step, 1)).toISOString().slice(0, 7);
+}
+
+export const isMonth = (value: unknown): value is string => typeof value === "string" && MONTH.test(value) && value >= "2000";
 
 /** A readable title for a block payload: the label, title, name or statement it carries, else its id. */
 export function payloadTitle(payload: Record<string, unknown>, fallback: string): string {
