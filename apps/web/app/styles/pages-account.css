@@ -4,13 +4,13 @@
 .form > .field + .error { margin-top: -12px; }
 .form.tight > .field + .error { margin-top: -6px; }
 .form.tight > .field + .hint { margin-top: -4px; }
-.dialog .error { font-size: 0.8438rem; color: var(--destructive); }
+.dialog .error { font-size: 0.875rem; color: var(--destructive); }
 /* in a row of a list, a failure takes its own line under the row */
 .items li:has(> .error) { flex-wrap: wrap; }
 .items li > .error, .members li > .error { flex-basis: 100%; }
 
 /* a native select wearing the design's select: the control fills the frame, the chevron is the design's */
-.field > .sel.wide { font: 400 0.7812rem/1 var(--font-mono); }
+.field > .sel.wide { font: 400 0.8125rem/1 var(--font-mono); }
 .sel.wide select { flex: 1; min-width: 0; align-self: stretch; appearance: none; outline: 0; cursor: pointer; }
 .sel.wide select option { color: var(--foreground); background: var(--popover); }
 .sel.wide:focus-within { border-color: var(--ring); box-shadow: 0 0 0 3px var(--ring-soft); }

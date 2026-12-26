@@ -23,6 +23,7 @@ colors:
   ochre: "#ae8554"
   ochre-lit: "#c99e6c"
   ochre-ground: "#2a2117"
+  black: "#000000"
 typography:
   display:
     fontFamily: "Geist, system-ui, sans-serif"
@@ -56,11 +57,43 @@ typography:
     fontFamily: "Geist Mono, ui-monospace, monospace"
     fontSize: "0.86em"
     fontFeature: "tnum"
+  micro:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "0.75rem"
+  small:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "0.875rem"
+  reading:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "1rem"
+  lede:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "1.0625rem"
+  lead:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "1.25rem"
+  name:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "1.375rem"
+  figure:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "1.875rem"
+  page:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "2rem"
+  poster:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "2.25rem"
+  section:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "clamp(2rem, 3.34vw, 3rem)"
 rounded:
+  xs: "2px"
   sm: "4px"
   md: "6px"
   lg: "8px"
   2xl: "12px"
+  pill: "999px"
 components:
   button:
     backgroundColor: "{colors.smoke}"
@@ -179,14 +212,17 @@ sentence case. Nothing is condensed and nothing is set in capitals.
 - **Landing headline**: weight 600, 44 to 68 px, tight (1.02, −0.035em), balanced.
 - **Titles** (a page's title, the brain's name): weight 600, −0.022em, line height 1.15; 26 px for a page title,
   32 px on a block or a standalone page, 22 px for the brain's name in its header.
-- **Headings inside a page**: weight 600, 18 to 19 px, −0.012em, line height 1.25.
+- **Headings inside a page**: weight 600, 18 px, −0.012em, line height 1.25.
 - **Text**: 15 px on 1.5, weight 400. Reading text (a description, a source) is 16 to 17 px.
 - **Labels** (section heads in the rail, table heads, the names of the verdicts): 13 px, weight 500, muted, no
   tracking. Sentence case comes from the words; CSS only capitalises the first letter.
+- **The scale**: 12, 13, 14, 15, 16, 17, 18, 20, 22, 26, 30, 32 and 36 px, and nothing between. Rows, buttons and notes
+  beside a control are 14 px; 12 px is for counts and key hints only. A new size is a new line in the frontmatter.
 - **Mono**: 0.86em of its context, tabular numerals. A digest's short prefix is paper white at weight 500.
 
 ## Shape
 
+- Black is for masks and shadows, never for a surface or text.
 - Radii are 4, 6, 8 and 12 px (`--radius-sm`, `-md`, `-lg`, `-2xl`): 4 for the focus ring and the smallest
   targets; 6 for controls (buttons, inputs, the command row, menu items, notices); 8 for boxes, menus, popovers
   and toasts; 12 for dialogs, the command palette and the landing's panels (the example, the host list, the

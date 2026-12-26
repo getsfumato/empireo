@@ -5,7 +5,7 @@
 .site .plate .pair { background: var(--lit); }
 .site .lang .abbr { display: none; }
 .site .nav { position: relative; z-index: 3; display: flex; align-items: center; gap: 26px; height: 64px; padding: 0 var(--inset); border-bottom: 1px solid var(--border); }
-.site .nav a:not(.btn, .wordmark) { font-size: 0.9062rem; color: var(--foreground-veiled); }
+.site .nav a:not(.btn, .wordmark) { font-size: 0.9375rem; color: var(--foreground-veiled); }
 .site .nav a:not(.btn, .wordmark):hover { color: var(--foreground); text-decoration: none; }
 .site .nav .wordmark:hover { text-decoration: none; }
 
@@ -17,7 +17,7 @@
 .site .hero .plate { --pw: var(--hpw); left: auto; top: auto; right: clamp(-40px, -2.8vw, 0px); bottom: calc(-1 * (var(--tuck) + var(--pw) * .178)); }
 .site .hero .copy { position: relative; z-index: 2; max-width: min(620px, 56%); }
 .site .tag { font-family: var(--font-display); font-weight: 600; font-size: clamp(2.75rem, 4.72vw, 4.25rem); line-height: 1.02; letter-spacing: -.035em; max-width: 9.6ch; }
-.site .hero .lede { margin-top: 20px; max-width: 31em; font-size: clamp(1.0625rem, 1.32vw, 1.1875rem); line-height: 1.5; color: var(--foreground-veiled); text-wrap: pretty; }
+.site .hero .lede { margin-top: 20px; max-width: 31em; font-size: clamp(1.0625rem, 1.32vw, 1.25rem); line-height: 1.5; color: var(--foreground-veiled); text-wrap: pretty; }
 .site .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
 
 .site .demotabs { display: flex; gap: 22px; padding: 0 18px; border-bottom: 1px solid var(--border); }
@@ -27,10 +27,10 @@
 .site .demotabs button:focus-visible { outline-offset: -2px; }
 
 .site .demo { position: relative; z-index: 2; margin: var(--tuck) 0 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-2xl); overflow: hidden; }
-.site .demohead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 46px; padding: 8px 18px; border-bottom: 1px solid var(--border); font-size: 0.9062rem; color: var(--muted-foreground); }
+.site .demohead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 46px; padding: 8px 18px; border-bottom: 1px solid var(--border); font-size: 0.9375rem; color: var(--muted-foreground); }
 .site .demohead .path b { font-weight: 600; color: var(--foreground); }
 .site .demohead .path i { font-style: normal; color: var(--foreground-faint); }
-.site .demonote { font-family: var(--font-mono); font-size: 0.7812rem; }
+.site .demonote { font-family: var(--font-mono); font-size: 0.8125rem; }
 .site .view { display: none; min-height: 19rem; flex-direction: column; }
 .site .viewnote { margin-top: auto; }
 .site[data-show="brain"] .view.brain, .site[data-show="history"] .view.history, .site[data-show="block"] .view.fact { display: flex; }
@@ -43,7 +43,7 @@
 .site .rows li:last-child { border-bottom: 0; }
 .site .rows b { font-weight: 500; }
 .site .rows li > span { display: flex; gap: 6px; font-size: 0.875rem; color: var(--foreground-veiled); }
-.site .rows .num, .site .demo .mono { font-family: var(--font-mono); font-size: 0.7812rem; font-variant-numeric: tabular-nums; }
+.site .rows .num, .site .demo .mono { font-family: var(--font-mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .site .rows .num { color: var(--muted-foreground); white-space: nowrap; }
 .site .viewnote { padding: 14px 18px; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--foreground-veiled); }
 .site .evidence { padding: 18px; }
@@ -53,7 +53,7 @@
 .site .demo figcaption { padding: 10px 18px; border-top: 1px solid var(--border); font-size: 0.8125rem; color: var(--muted-foreground); }
 
 .site .steps { padding: clamp(72px, 8.3vw, 120px) var(--inset) 0; }
-.site .sect { font-size: clamp(1.625rem, 2.36vw, 2.125rem); line-height: 1.15; letter-spacing: -.028em; color: var(--foreground); }
+.site .sect { font-size: clamp(1.625rem, 2.36vw, 2rem); line-height: 1.15; letter-spacing: -.028em; color: var(--foreground); }
 .site .sectlede { margin-top: 10px; max-width: 62ch; font-size: 1.0625rem; line-height: 1.5; color: var(--foreground-veiled); text-wrap: pretty; }
 .site .steps ul { margin: 28px 0 0; padding: 0; list-style: none; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-2xl); overflow: hidden; }
 .site .step { display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 240px); align-items: center; gap: clamp(20px, 2.8vw, 40px); padding: 24px clamp(20px, 2.2vw, 32px); }
@@ -89,7 +89,7 @@ html:has(.site) { scroll-behavior: smooth; }
 .site .close .plate .pair { display: none; }
 .site .close .plate > i { animation: none; will-change: auto; }
 
-.site .foot { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 20px var(--inset) 24px; border-top: 1px solid var(--border); background: var(--background); font-size: 0.8438rem; color: var(--muted-foreground); }
+.site .foot { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 20px var(--inset) 24px; border-top: 1px solid var(--border); background: var(--background); font-size: 0.875rem; color: var(--muted-foreground); }
 .site .foot .lockup-d { --mk: 22px; }
 .site .foot .spacer { display: none; }
 .site .foot .lang { margin-left: auto; }
@@ -135,12 +135,12 @@ html:has(.site) { scroll-behavior: smooth; }
 .site.signin { display: grid; grid-template-columns: 1fr 1fr; min-height: 760px; }
 .site.signin .side { position: relative; overflow: hidden; border-right: 1px solid var(--border); }
 .site.signin .side .wordmark { position: absolute; z-index: 2; left: 48px; top: 26px; }
-.site.signin .side .lang { position: absolute; z-index: 2; right: 28px; top: 30px; font-size: 0.9062rem; }
+.site.signin .side .lang { position: absolute; z-index: 2; right: 28px; top: 30px; font-size: 0.9375rem; }
 .site.signin .side .plate { --pw: 700px; left: 50%; top: 50%; translate: -48.94% -43.9%; }
 .site.signin .door { display: grid; align-content: center; justify-items: center; padding: 48px; }
 .site .clerk { width: min(380px, 100%); }
 .site .clerk .btn { width: 100%; justify-content: center; }
-.site .clerk .alt { margin-top: 22px; font-size: 0.9062rem; color: var(--muted-foreground); }
+.site .clerk .alt { margin-top: 22px; font-size: 0.9375rem; color: var(--muted-foreground); }
 .site .clerk .alt a { color: var(--link); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 @media (max-width: 767px) {
   .site.signin.signin { grid-template-columns: 1fr; min-height: 0; }

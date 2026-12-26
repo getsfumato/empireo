@@ -39,14 +39,14 @@
 .demo { width: 100%; min-width: 0; }
 .m-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .m-table :is(th, td) { padding: 9px 16px 9px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--border); }
-.m-table thead th { font: 600 11.5px/1.3 var(--font-sans, inherit); font-stretch: 88%; letter-spacing: .09em; text-transform: uppercase; color: var(--muted-foreground); border-top: 0; }
+.m-table thead th { font: 600 12px/1.3 var(--font-sans, inherit); font-stretch: 88%; letter-spacing: .09em; text-transform: uppercase; color: var(--muted-foreground); border-top: 0; }
 .m-table tbody th { font-weight: 500; white-space: nowrap; }
 .m-table td { color: var(--foreground-veiled); }
-.m-table code { font-size: 12.5px; color: var(--foreground); white-space: nowrap; }
+.m-table code { font-size: 13px; color: var(--foreground); white-space: nowrap; }
 
 /* tokens: a point crossing a track in each duration and curve */
-.m-tracks { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 12px 18px; align-items: center; font-size: 13.5px; }
-.m-tracks code { font-size: 12.5px; }
+.m-tracks { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 12px 18px; align-items: center; font-size: 14px; }
+.m-tracks code { font-size: 13px; }
 .m-tracks .muted { font-variant-numeric: tabular-nums; }
 .m-track { position: relative; height: 12px; border-radius: 6px; background: var(--muted); }
 .m-track i { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--foreground); }
@@ -117,7 +117,7 @@
 
 /* loaders */
 .m-loaders { display: flex; flex-wrap: wrap; align-items: center; gap: 28px 40px; }
-.m-loaders > span { display: grid; justify-items: center; gap: 10px; font: 400 11.5px/1.3 var(--font-mono); color: var(--muted-foreground); }
+.m-loaders > span { display: grid; justify-items: center; gap: 10px; font: 400 12px/1.3 var(--font-mono); color: var(--muted-foreground); }
 .m-skel { display: grid; gap: 12px; }
 
 /* the shader: when the canvas is up it replaces the masked layers */

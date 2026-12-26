@@ -1,16 +1,16 @@
 
 /* ——— components.css: the layout of the component sheet only; nothing a screen uses lives here ——— */
 .sheet .grp { max-width: 1440px; padding: 48px 48px 8px; scroll-margin-top: 48px; }
-.sheet .grp > h2 { margin: 0; font-family: var(--font-display); font-size: 34px; font-weight: 800; font-stretch: 68%; line-height: 1.02; letter-spacing: -.012em; text-transform: none; color: var(--foreground); }
+.sheet .grp > h2 { margin: 0; font-family: var(--font-display); font-size: 32px; font-weight: 800; font-stretch: 68%; line-height: 1.02; letter-spacing: -.012em; text-transform: none; color: var(--foreground); }
 .sheet .grp > .muted { margin-top: 8px; max-width: 72ch; font-size: 16px; }
 .comp { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 40px; align-items: start; padding: 28px 0; border-top: 1px solid var(--border); }
 .grp > .muted + .comp { margin-top: 28px; }
 .comp > header { display: grid; gap: 8px; position: sticky; top: 64px; }
-.comp h3 { margin: 0; font-family: var(--font-display); font-size: 23px; font-weight: 700; font-stretch: 76%; line-height: 1.12; }
-.comp .maps { font-size: 12.5px; color: var(--muted-foreground); }
+.comp h3 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; font-stretch: 76%; line-height: 1.12; }
+.comp .maps { font-size: 13px; color: var(--muted-foreground); }
 .comp .maps code { color: var(--foreground-veiled); }
 .comp .rule { font-size: 14px; line-height: 1.5; color: var(--foreground-veiled); }
-.comp .rule kbd { font-size: 11.5px; }
+.comp .rule kbd { font-size: 12px; }
 .comp .rule .chip { margin-left: 4px; vertical-align: 1px; }
 .specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
 .specs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -28,7 +28,7 @@
 .spec > .sp > :is(.field, .w100, .cmd, .search, .notice, .tabs, .seg, .hist, .B, .items, .stamp, fieldset, .sidenav, .records, dl) { width: 100%; }
 .spec > .sp:has(> .mframe) { place-items: start center; padding: 20px 12px; }
 .spec > .sp:has(> .scrim) { padding: 0; }
-.spec figcaption { padding: 7px 12px; font: 400 11.5px/1.3 var(--font-mono); color: var(--muted-foreground); border-top: 1px solid var(--border); }
+.spec figcaption { padding: 7px 12px; font: 400 12px/1.3 var(--font-mono); color: var(--muted-foreground); border-top: 1px solid var(--border); }
 .stack { display: grid; gap: 10px; justify-items: start; }
 .w100 { width: 100%; }
 .mframe { padding: 16px; }
@@ -44,10 +44,10 @@
 
 .matrix { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .matrix th, .matrix td { padding: 14px 16px; text-align: left; vertical-align: middle; border-top: 1px solid var(--border); }
-.matrix thead th { padding: 9px 16px; font: 400 11.5px/1.3 var(--font-mono); color: var(--muted-foreground); border-top: 0; }
+.matrix thead th { padding: 9px 16px; font: 400 12px/1.3 var(--font-mono); color: var(--muted-foreground); border-top: 0; }
 .matrix tbody th { width: 128px; font-weight: 400; }
 .matrix tbody th code { display: block; font-size: 13px; color: var(--foreground); }
-.matrix tbody th small { font: 400 11.5px/1.4 var(--font-mono); color: var(--muted-foreground); }
+.matrix tbody th small { font: 400 12px/1.4 var(--font-mono); color: var(--muted-foreground); }
 .spec.mob { grid-column: span 2; }
 .specs.two .spec.mob { grid-column: span 1; }
 .spec > .sp > .mframe { max-width: none; }
