@@ -14,11 +14,11 @@
 .tbl.blocks .c-id { width: 118px; }
 .tbl.blocks td { overflow-wrap: anywhere; }
 /* a long label in the rail yields to its value, and a long name breaks instead of widening the page */
-.rail dl:not(.kv, .stack, .glossary dl) { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
+aside.rail dl:not(.kv, .stack, .glossary dl) { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
 .title { overflow-wrap: anywhere; }
 .app .idline { flex-wrap: wrap; }
 .app .seg { overflow-x: auto; scrollbar-width: none; }
-.rail .digest { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+aside.rail .digest { white-space: normal; overflow-wrap: anywhere; text-align: left; }
 @container box (max-width: 760px) {
   .tbl.blocks :is(.c-kind, .c-subject, .c-ev, .c-who, .c-id) { display: none; }
   .tbl.blocks .rowmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; font-size: 0.8125rem; color: var(--muted-foreground); }
