@@ -19,3 +19,4 @@ One file per decision, numbered, never edited after acceptance except to mark it
 - [0011 The second design system: a forge, drawn first, on Tailwind and shadcn/ui](0011-design-system-v2.md)
 - [0012 Strict registry expiry](0012-strict-registry-expiry.md)
 - [0013 Structural reads and optional knowledge execution](0013-runtime-boundary.md) (proposed)
+- [0014 Closing an account deletes the person and retires the handle](0014-closing-an-account.md) (proposed)

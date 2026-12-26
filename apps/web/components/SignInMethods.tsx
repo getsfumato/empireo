@@ -105,7 +105,7 @@ export function Sessions() {
             <span className="name">
               <b>{nameOf(s)}</b>
               {here(s) ? <Chip>{t("thisDevice")}</Chip> : null}
-              <span className="detail">{[place, t("active", { when: format.relativeTime(s.lastActiveAt, now) })].filter(Boolean).join(" · ")}</span>
+              <span className="detail">{[place, here(s) ? t("activeNow") : t("active", { when: format.relativeTime(s.lastActiveAt, now) })].filter(Boolean).join(" · ")}</span>
             </span>
             {here(s) ? null : (
               <ConfirmAction

@@ -812,7 +812,8 @@
     "signOutWhy": "Ese navegador va a tener que volver a entrar para usar tu cuenta.",
     "signingOut": "Cerrando…",
     "refused": "No cambió nada. El servicio de acceso dijo: «{message}»",
-    "language": "Idioma"
+    "language": "Idioma",
+    "activeNow": "activa ahora"
   },
   "CloseAccount": {
     "title": "Cerrar la cuenta",

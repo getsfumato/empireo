@@ -203,7 +203,7 @@ def proposals_empty() -> tuple[str, str]:
 def settings(mobile: bool, current: str, content: str, label: str) -> str:
     nav = "".join(
         f'<a href="#"{" aria-current=page" if name == current else ""}>{icon(ic, 15)}{name}</a>'
-        for name, ic in (("Claves SSH", "key"), ("Tokens de acceso", "lock"), ("Registries", "layers"))
+        for name, ic in (("Perfil", "user"), ("Cuenta", "sliders"), ("Claves SSH", "key"), ("Tokens de acceso", "lock"), ("Registries", "layers"))
     )
     body = f'<main class="forge page settings"><nav class="sidenav" aria-label="Configuración">{nav}</nav><div class="content">{content}</div></main>'
     return s.plain_shell(mobile, label, body)
@@ -269,6 +269,55 @@ def registries(mobile: bool) -> str:
         + f'<div class="formrow">{primary("Guardar credencial")}</div></form>'
     )
     return settings(mobile, "Registries", content, "Registries")
+
+
+def facts(rows: tuple[tuple[str, str], ...], mono: bool = False) -> str:
+    cls = ' class="mono"' if mono else ""
+    return '<dl class="facts">' + "".join(f"<div><dt>{name}</dt><dd{cls}>{value}</dd></div>" for name, value in rows) + "</dl>"
+
+
+def block(title: str, content: str) -> str:
+    return f'<section class="plain setblock"><h2>{title}</h2>{content}</section>'
+
+
+def profile(mobile: bool) -> str:
+    content = (
+        s.pagehead("Perfil", "Cómo te ven las personas con las que compartís proyectos.")
+        + '<form class="form" onsubmit="return false"><div class="field"><span>Foto</span><div class="photo"><span class="avatar lg">A</span>'
+        '<div class="photoacts"><div class="formrow"><button class="btn" type="button">Subir una foto</button></div>'
+        '<p class="hint">PNG, JPEG, WebP o GIF, hasta 10 MB. Se recorta en círculo.</p></div></div></div>'
+        f'<div class="pair">{field("Nombre", text("Ana", ""))}{field("Apellido", text("", ""))}</div>'
+        f'<div class="formrow">{primary("Guardar nombre")}</div></form>'
+        + block(
+            "Handle",
+            '<p class="muted">Se elige una vez. Los repositorios y los trust roots lo nombran, así que no puede cambiar.</p>'
+            + facts((("Handle", f"@{HANDLE}"), ("Espacio de nombres en el registro", f"{REGISTRY}/{HANDLE}"), ("Sujeto del trust root", f"empireo.studio/{HANDLE}")), True),
+        )
+    )
+    return settings(mobile, "Perfil", content, "Perfil")
+
+
+def account(mobile: bool, closing: bool) -> str:
+    leave = '<button class="btn" type="button">Cerrar mi cuenta…</button>'
+    if closing:
+        leave = (
+            '<form class="form closing" onsubmit="return false"><ul class="losses"><li>Se borran tu proyecto y su brain, para todos sus miembros.</li>'
+            f"<li>Se borran tus claves SSH, tus tokens de acceso y tus credenciales de registros.</li><li>@{HANDLE} queda retirado.</li></ul>"
+            + field(f"Escribí <code>{HANDLE}</code> para confirmar", text("", "", cls="mono"), cls="short")
+            + '<div class="formrow"><button class="btn danger" type="submit">Cerrar la cuenta</button><button class="btn quiet" type="button">Cancelar</button></div></form>'
+        )
+    content = (
+        s.pagehead("Cuenta", "Cómo entrás, dónde tenés la sesión abierta y tu idioma.")
+        + block(
+            "Formas de entrar",
+            facts((("Correo", "vos@example.org"), ("Cuentas conectadas", "GitHub"), ("Contraseña", "Definida"), ("Claves de acceso", "Ninguna"), ("Verificación en dos pasos", "Desactivada")))
+            + '<div class="formrow"><button class="btn" type="button">Administrar el acceso</button></div>',
+        )
+        + block("Sesiones activas", f'<ul class="items"><li><span class="name"><b>Chrome · Macintosh</b> {chip("este dispositivo")}<span class="detail">activa ahora</span></span></li></ul>')
+        + block("Idioma", '<nav class="seg two"><a href="#">English</a><a href="#" aria-current="true">Español</a></nav>')
+        + block("Cerrar la cuenta", '<p class="muted">Es definitivo: una cuenta cerrada no se reabre, y su handle no se le da a nadie más.</p>' + leave)
+    )
+    return settings(mobile, "Cuenta", content, "Cuenta, cerrándola" if closing else "Cuenta")
 
 
 # ——— Errors ———
@@ -361,8 +410,8 @@ def sets() -> list[tuple[str, str, str, list[str]]]:
             [onboarding(False, "rest"), onboarding(True, "rest"), onboarding(False, "invalid"), onboarding(False, "confirm"), onboarding(True, "confirm")],
         ),
         (
-            "account", "Account settings", "Claves SSH, tokens de acceso (con el token recién creado) y credenciales de registries externos.",
-            [keys(False), keys(True), tokens(False, True), tokens(True, True), tokens(False, False), registries(False), registries(True)],
+            "account", "Account settings", "Perfil, cuenta, claves SSH, tokens de acceso (con el token recién creado) y credenciales de registries externos.",
+            [profile(False), profile(True), account(False, False), account(True, True), keys(False), keys(True), tokens(False, True), tokens(True, True), tokens(False, False), registries(False), registries(True)],
         ),
         (
             "errors", "Errores", "Cuando algo falla: el brain, la app o la instalación. Cada uno dice qué pasó y qué hacer. La lámina sale fuera de registro: la segunda tinta corrida.",

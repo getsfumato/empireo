@@ -812,7 +812,8 @@
     "signOutWhy": "That browser has to sign in again to use your account.",
     "signingOut": "Signing out…",
     "refused": "Nothing changed. The sign-in service said: “{message}”",
-    "language": "Language"
+    "language": "Language",
+    "activeNow": "active now"
   },
   "CloseAccount": {
     "title": "Close the account",
