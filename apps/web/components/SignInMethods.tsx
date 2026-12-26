@@ -5,6 +5,7 @@ import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { atClerk, cancelled, clerkMessage } from "@/lib/clerk-errors";
+import { ClientApiError } from "@/lib/client-api";
 
 import { Chip } from "./Chip";
 import { ConfirmAction } from "./ConfirmAction";
@@ -93,7 +94,7 @@ export function Sessions() {
     try {
       const ended = await atClerk(() => revoke(session));
       // refused again after the reader confirmed who they are, Clerk's hook hands back the refusal instead of throwing
-      if (ended?.status !== "revoked") throw new Error("the session is still open");
+      if (ended?.status !== "revoked") throw new ClientApiError(403, "reverification_required", "the session is still open");
       setSessions((all) => all?.filter((s) => s.id !== session.id) ?? null);
     } catch (err) {
       if (!cancelled(err)) {
