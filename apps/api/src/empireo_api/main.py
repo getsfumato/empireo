@@ -30,6 +30,7 @@ from empireo_api.ssh_keys.router import router as ssh_keys_router
 from empireo_api.tokens.cli import discovery
 from empireo_api.tokens.cli import router as cli_router
 from empireo_api.tokens.router import router as tokens_router
+from empireo_api.users.billing import router as billing_router
 from empireo_api.users.router import router as users_router
 
 log = logging.getLogger("empireo")
@@ -132,6 +133,7 @@ def create_app() -> FastAPI:
     app.get("/.well-known/empireo.json")(discovery)
     api.include_router(cli_router)
     api.include_router(users_router)
+    api.include_router(billing_router)
     api.include_router(ssh_keys_router)
     api.include_router(tokens_router)
     api.include_router(registries_router)

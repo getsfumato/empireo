@@ -307,6 +307,16 @@ export type PlanSummary = {
   attribution: Record<string, Strategy> | null;
   offered: { state: string | null; integrity: boolean | null; required_scopes: string[] | null; findings: string[]; signatures: { key: string; subject: string | null; claimed_scopes: string[] | null; outcome: string | null }[]; trust_root: string | null };
 };
+export type BillingOut = {
+  enabled: boolean;
+  plan: string | null;
+  source: string | null;
+  month: string;
+  since: string | null;
+  meters: { name: string; unit: string; quantity: number; billable: number; limit: number | null }[];
+  brains: { project: string | null; brain: string | null; egress: number; queries: number }[];
+};
+
 export type ProposalOut = {
   id: string;
   number: number;

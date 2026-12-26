@@ -258,3 +258,17 @@ ol { margin: 0; padding: 0; list-style: none; }
 .closing { padding: 16px; background: var(--card); border: 1px solid var(--destructive-border); border-radius: var(--radius-lg); }
 .losses { display: grid; gap: 6px; padding-left: 18px; font-size: 0.9375rem; line-height: 1.45; list-style: disc; }
 .screen.m .facts > div, .screen.m .form .pair { grid-template-columns: minmax(0, 1fr); }
+.facts small { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; color: var(--muted-foreground); }
+.facts b { font-weight: 500; }
+.facts.meters > div { grid-template-columns: minmax(0, 1fr) 200px; }
+.facts.meters dd { text-align: right; }
+.facts.meters :is(b, small), .setblock .tbl .num { font-variant-numeric: tabular-nums; }
+.facts progress { width: 100%; height: 4px; margin-top: 8px; appearance: none; background: var(--muted); border: 0; border-radius: var(--radius-sm); overflow: hidden; }
+.facts progress::-webkit-progress-bar { background: var(--muted); }
+.facts progress::-webkit-progress-value { background: var(--foreground-veiled); }
+.facts progress::-moz-progress-bar { background: var(--foreground-veiled); }
+.monthhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.monthhead h2 { font: 500 0.8125rem/1.2 var(--font-sans); color: var(--foreground-veiled); }
+.monthhead .pager > span::first-letter { text-transform: uppercase; }
+.screen.m .facts.meters > div { grid-template-columns: minmax(0, 1fr) auto; }
+.screen.m .settings, .screen.m .settings > .content, .screen.m .setblock { grid-template-columns: minmax(0, 1fr); min-width: 0; }

@@ -49,8 +49,19 @@ export function kb(size: number | null | undefined): string {
   if (!size) return "—";
   if (size < 1024) return `${size} B`;
   if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
-  return `${(size / 1024 / 1024).toFixed(1)} MB`;
+  if (size < 1024 ** 3) return `${(size / 1024 / 1024).toFixed(1)} MB`;
+  return `${(size / 1024 ** 3).toFixed(1)} GB`;
 }
+
+const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/** The month before or after one written YYYY-MM. */
+export function monthBeside(month: string, step: 1 | -1): string {
+  const [, year, number] = MONTH.exec(month) ?? [];
+  return new Date(Date.UTC(Number(year), Number(number) - 1 + step, 1)).toISOString().slice(0, 7);
+}
+
+export const isMonth = (value: unknown): value is string => typeof value === "string" && MONTH.test(value) && value >= "2000";
 
 /** A readable title for a block payload: the label, title, name or statement it carries, else its id. */
 export function payloadTitle(payload: Record<string, unknown>, fallback: string): string {

@@ -129,7 +129,8 @@
     "tokens": "Access tokens",
     "registries": "Registries",
     "profile": "Profile",
-    "account": "Account"
+    "account": "Account",
+    "billing": "Billing"
   },
   "Keys": {
     "heading": "SSH keys",
@@ -755,7 +756,8 @@
     "projects": "Projects",
     "profile": "Profile",
     "settings": "Account settings",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "billing": "Billing"
   },
   "Profile": {
     "heading": "Profile",
@@ -827,5 +829,36 @@
     "confirm": "Close the account",
     "closing": "Closing…",
     "refused": "Nothing changed. The sign-in service said: “{message}”"
+  },
+  "Billing": {
+    "heading": "Billing",
+    "lede": "Your plan, and what your brains used each month, whoever used them.",
+    "plan": "Plan",
+    "noPlan": "None",
+    "charges": "Charges",
+    "chargesOff": "Nothing is being charged. Usage is measured only so that you can see it.",
+    "chargesOn": "Billing is on.",
+    "usage": "Usage",
+    "months": "Month",
+    "previous": "Previous month",
+    "next": "Next month",
+    "meter": {
+      "registry_egress": "Downloaded from the registry",
+      "query_search": "Searches",
+      "query_explain": "Explanations"
+    },
+    "meterNote": {
+      "registry_egress": "The same layer pulled again within ten minutes counts once.",
+      "query_search": "Questions answered over your brains.",
+      "query_explain": "Answers asked to show their evidence."
+    },
+    "ofLimit": "of {limit}",
+    "private": "{amount} from private brains",
+    "byBrain": "By brain",
+    "brain": "Brain",
+    "downloaded": "Downloaded",
+    "queries": "Queries",
+    "deleted": "Deleted brains",
+    "nothing": "Nothing was measured in {month}."
   }
 }

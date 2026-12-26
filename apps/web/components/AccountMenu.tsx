@@ -54,6 +54,12 @@ export function AccountMenu({ handle }: { handle: string | null }) {
                 {t("settings")}
               </Link>
             </MenuItem>
+            <MenuItem asChild>
+              <Link href="/settings/billing">
+                <Icon name="card" size={15} />
+                {t("billing")}
+              </Link>
+            </MenuItem>
             <MenuSeparator />
           </>
         ) : null}

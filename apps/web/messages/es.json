@@ -129,7 +129,8 @@
     "tokens": "Tokens de acceso",
     "registries": "Registros",
     "profile": "Perfil",
-    "account": "Cuenta"
+    "account": "Cuenta",
+    "billing": "Facturación"
   },
   "Keys": {
     "heading": "Claves SSH",
@@ -755,7 +756,8 @@
     "projects": "Proyectos",
     "profile": "Perfil",
     "settings": "Configuración de la cuenta",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "billing": "Facturación"
   },
   "Profile": {
     "heading": "Perfil",
@@ -827,5 +829,36 @@
     "confirm": "Cerrar la cuenta",
     "closing": "Cerrando…",
     "refused": "No cambió nada. El servicio de acceso dijo: «{message}»"
+  },
+  "Billing": {
+    "heading": "Facturación",
+    "lede": "Tu plan, y lo que usaron tus brains cada mes, los haya usado quien los haya usado.",
+    "plan": "Plan",
+    "noPlan": "Ninguno",
+    "charges": "Cobros",
+    "chargesOff": "No se está cobrando nada. El uso se mide solo para que lo veas.",
+    "chargesOn": "La facturación está activada.",
+    "usage": "Uso",
+    "months": "Mes",
+    "previous": "Mes anterior",
+    "next": "Mes siguiente",
+    "meter": {
+      "registry_egress": "Descargado del registro",
+      "query_search": "Búsquedas",
+      "query_explain": "Explicaciones"
+    },
+    "meterNote": {
+      "registry_egress": "La misma capa descargada de nuevo dentro de diez minutos cuenta una vez.",
+      "query_search": "Preguntas respondidas sobre tus brains.",
+      "query_explain": "Respuestas a las que se les pidió la evidencia."
+    },
+    "ofLimit": "de {limit}",
+    "private": "{amount} de brains privados",
+    "byBrain": "Por brain",
+    "brain": "Brain",
+    "downloaded": "Descargado",
+    "queries": "Consultas",
+    "deleted": "Brains borrados",
+    "nothing": "No se midió nada en {month}."
   }
 }
