@@ -69,7 +69,7 @@
       "nav": "Precios",
       "see": "Ver precios",
       "title": "Precios",
-      "lede": "En dólares. Todavía no se cobra nada: hasta que abra la facturación, Empireo se usa gratis.",
+      "lede": "En dólares. La facturación todavía no abrió: no se cobra nada ni se aplican los límites.",
       "per": "por mes",
       "year": "o {price} pagando el año",
       "forever": "sin tarjeta",
@@ -81,7 +81,7 @@
         "complete": "Empireo guarda tus brains y corre el runtime, con imágenes, audio y video."
       },
       "over": "{price} por cada GB de más",
-      "stop": "Al llegar al límite se corta, y no se cobra nada",
+      "stop": "Nunca se cobra",
       "more": "Además de los planes",
       "addon": {
         "audio": "Audio, para Solo runtime",
@@ -951,14 +951,14 @@
   "Plans": {
     "name": {
       "free": "Gratis",
-      "registry": "Solo registro",
+      "registry": "Solo registry",
       "runtime": "Solo runtime",
       "complete": "Completo"
     },
     "limit": {
       "private_brains": "{count, plural, =-1 {Brains privados ilimitados} one {# brain privado} other {# brains privados}}",
       "storage_gb": "{count, plural, =-1 {Almacenamiento ilimitado} other {# GB de almacenamiento}}",
-      "branches": "{count, plural, =-1 {Branches ilimitadas} one {# branch por brain} other {# branches por brain}}",
+      "branches": "{count, plural, =-1 {Ramas ilimitadas} one {# rama por brain} other {# ramas por brain}}",
       "queries": "{count, plural, =-1 {Consultas ilimitadas} other {# consultas por mes}}",
       "pages": "{count, plural, =-1 {Páginas ilimitadas} other {# páginas de texto o PDF por mes}}",
       "embedding_mtokens": "{count, plural, =-1 {Embeddings ilimitados} other {# millones de tokens de embedding por mes}}",

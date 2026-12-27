@@ -60,6 +60,6 @@ def limits_of(plan: str | None, capabilities: Mapping[str, Any]) -> dict[str, in
     known = PLANS.get(plan or "")
     limits: dict[str, int | None] = dict(known.limits) if known else {}
     for name, value in capabilities.items():
-        if name in Limit.__args__ and (value is None or type(value) is int):
+        if name in Limit.__args__ and (value is None or (type(value) is int and value >= 0)):
             limits[name] = value
     return limits

@@ -111,7 +111,7 @@ def ways() -> str:
 
     rows = "".join(
         f'<li class="step"><figure><div class="fig {art}" role="img" aria-label="{e(w[key]["alt"])}" style="--ratio: {width} / {height}"></div></figure>'
-        f'<div class="say"><h3>{e(w[key]["title"])}</h3><p>{e(w[key]["say"])}</p></div>'
+        f'<div class="say"><h3>{e(w[key]["title"])}</h3>{"" if key == "brains" else chip(L["pricing"]["soon"])}<p>{e(w[key]["say"])}</p></div>'
         f'<dl class="facts"><dt>{e(w["brainsLabel"])}</dt><dd>{keeps(brains, "yoursBrains")}</dd>'
         f'<dt>{e(w["runtimeLabel"])}</dt><dd>{keeps(runtime, "yoursRuntime")}</dd></dl></li>'
         for key, art, width, height, brains, runtime in WAYS

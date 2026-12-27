@@ -61,6 +61,7 @@
 .site .step figure { margin: 0; }
 .site .step .fig { height: 172px; aspect-ratio: var(--ratio); max-width: 100%; margin: 0 auto; background: var(--vermilion); mask: var(--art) center / contain no-repeat; }
 .site .step h3 { font-size: 1.375rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+.site .step h3 + .chip { margin-top: 10px; }
 .site .step p { margin-top: 8px; max-width: 46ch; line-height: 1.55; color: var(--foreground-veiled); text-wrap: pretty; }
 .site .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; align-items: baseline; margin: 0; font-size: 0.875rem; }
 .site .facts dt { color: var(--muted-foreground); }

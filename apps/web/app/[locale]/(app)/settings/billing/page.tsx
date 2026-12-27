@@ -28,7 +28,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   const data = await apiFetch<BillingOut>(`/me/billing${isMonth(asked) && asked < now ? `?month=${asked}` : ""}`);
   const t = await getTranslations("Billing");
   const tp = await getTranslations("Plans");
-  const limits = told(data.limits);
+  const limits = told(data.limits ?? {});
   const format = await getFormatter();
   const size = (bytes: number) => (bytes ? kb(bytes, locale) : "0 B");
   const first = (data.since ?? me.created_at).slice(0, 7);

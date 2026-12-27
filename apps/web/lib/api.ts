@@ -325,7 +325,7 @@ export type BillingOut = {
   plan: string | null;
   source: string | null;
   /** the plan's, by name; null has no ceiling */
-  limits: Limits;
+  limits?: Limits;
   subscription: SubscriptionOut | null;
   /** the plans one can subscribe to */
   offers: string[];

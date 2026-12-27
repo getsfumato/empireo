@@ -32,9 +32,9 @@ const BLOCK_WHEN = "2026-11-17T09:12:00Z";
 /** The three ways to host: who keeps the brains and who runs the runtime that answers from them. Each with its
  * engraving and the engraving's natural size. */
 const WAYS = [
-  { key: "all", art: "judith", width: 800, height: 1106, brains: "empireo", runtime: "empireo" },
-  { key: "brains", art: "medusa", width: 800, height: 836, brains: "empireo", runtime: "yours" },
-  { key: "runtime", art: "wound", width: 800, height: 800, brains: "yours", runtime: "empireo" },
+  { key: "all", plan: "complete", art: "judith", width: 800, height: 1106, brains: "empireo", runtime: "empireo" },
+  { key: "brains", plan: "registry", art: "medusa", width: 800, height: 836, brains: "empireo", runtime: "yours" },
+  { key: "runtime", plan: "runtime", art: "wound", width: 800, height: 800, brains: "yours", runtime: "empireo" },
 ] as const;
 
 /** The landing: Empireo hosts your knowledge. The first screen says it and shows an example brain as the app shows
@@ -189,6 +189,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 </figure>
                 <div className="say">
                   <h3>{t(`ways.${way.key}.title`)}</h3>
+                  {CATALOGUE.plans.find((p) => p.id === way.plan)?.available ? null : <span className="chip">{t("pricing.soon")}</span>}
                   <p>{t(`ways.${way.key}.say`)}</p>
                 </div>
                 <dl className="facts">

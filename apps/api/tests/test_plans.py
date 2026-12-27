@@ -28,6 +28,7 @@ def test_limits_of_an_account():
     # given by hand, over the plan's; what is not a limit is left out
     assert limits_of("registry", {"storage_gb": 100, "registry.egress": 5, "pages": "many"})["storage_gb"] == 100
     assert "pages" not in limits_of("registry", {"pages": "many"})
+    assert limits_of("registry", {"storage_gb": -1}) == PLANS["registry"].limits
     assert limits_of("a plan of before", {}) == {} == limits_of(None, {})
 
 

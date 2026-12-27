@@ -69,7 +69,7 @@
       "nav": "Pricing",
       "see": "See pricing",
       "title": "Pricing",
-      "lede": "In US dollars. Nothing is charged yet: until billing opens, Empireo is free to use.",
+      "lede": "In US dollars. Billing is not open yet: nothing is charged and no limit is applied.",
       "per": "a month",
       "year": "or {price} paid by the year",
       "forever": "with no card",
@@ -81,7 +81,7 @@
         "complete": "Empireo keeps your brains and runs the runtime, with images, audio and video."
       },
       "over": "{price} for each GB more",
-      "stop": "It stops at the limit, and nothing is charged",
+      "stop": "Never charged",
       "more": "Beyond the plans",
       "addon": {
         "audio": "Audio, for Runtime only",
