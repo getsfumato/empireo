@@ -26,9 +26,14 @@ def upgrade() -> None:
         unique=True,
         postgresql_where=sa.text("verified_at is not null"),
     )
-    # nobody had proved a key, so no signature may go on naming whoever listed it
-    op.execute("UPDATE signatures SET user_id = NULL")
-    op.execute("UPDATE trust_root_keys SET user_id = NULL")
+    # a signature names only whoever proved its key: nobody, unless this runs again after a downgrade
+    owner = "(SELECT k.user_id FROM ssh_keys k WHERE k.verified_at IS NOT NULL AND k.fingerprint = {})"
+    op.execute(
+        "UPDATE signatures s SET user_id = CASE WHEN s.outcome = 'valid' THEN "
+        + owner.format("s.key_fingerprint")
+        + " END"
+    )
+    op.execute("UPDATE trust_root_keys t SET user_id = " + owner.format("t.fingerprint"))
     op.execute(
         "UPDATE brain_heads SET signers = coalesce("
         "(SELECT jsonb_agg(s - 'user_id' ORDER BY n) FROM jsonb_array_elements(signers) WITH ORDINALITY AS t(s, n)),"
@@ -43,6 +48,11 @@ def upgrade() -> None:
     op.execute(
         "INSERT INTO repository_names (name, created_at) "
         "SELECT repository, created_at FROM brains WHERE provider = 'hosted'"
+    )
+    # and those pushed to whose brain is gone: their tags are still in the registry
+    op.execute(
+        "INSERT INTO repository_names (name, created_at) SELECT repository, min(received_at) FROM registry_events "
+        "WHERE action = 'push' GROUP BY repository ON CONFLICT DO NOTHING"
     )
 
 

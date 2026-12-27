@@ -318,12 +318,15 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
     }
     owners: dict[str, Any] = {}
     if fingerprints:
+        # held until the commit, the unproved ones too: a key proved or removed meanwhile waits, and then corrects what
+        # is written here
         rows = await session.execute(
-            select(SshKey.fingerprint, SshKey.user_id).where(
-                SshKey.fingerprint.in_(fingerprints), SshKey.verified_at.is_not(None)
-            )
+            select(SshKey.fingerprint, SshKey.user_id, SshKey.verified_at)
+            .where(SshKey.fingerprint.in_(fingerprints))
+            .order_by(SshKey.id)
+            .with_for_update(read=True)
         )
-        owners = {fp: uid for fp, uid in rows}
+        owners = {fp: uid for fp, uid, verified_at in rows if verified_at is not None}
     from boltzmann.branches import branch_for_tag
 
     existing_snapshots = {
@@ -383,7 +386,8 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
             row.scopes = s.scopes
             row.record_digest = s.record_digest
             row.outcome = s.outcome
-            row.user_id = owners.get(s.fingerprint)
+            # a signature that does not verify only claims its key
+            row.user_id = owners.get(s.fingerprint) if s.outcome == "valid" else None
         for k in data.trust_root_keys:
             key_row = await session.get(
                 TrustRootKey,

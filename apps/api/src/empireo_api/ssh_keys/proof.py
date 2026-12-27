@@ -54,5 +54,6 @@ def check(key: SshKey, handle: str, armored: str) -> None:
 async def attribute(session: AsyncSession, fingerprint: str, user_id: uuid.UUID | None) -> None:
     """Say whose the signatures and trust-root keys already indexed under this fingerprint are, or that they are
     nobody's. A brain read later asks for itself (brains/indexer.py)."""
-    await session.execute(update(Signature).where(Signature.key_fingerprint == fingerprint).values(user_id=user_id))
+    made = (Signature.key_fingerprint == fingerprint, Signature.outcome == "valid")
+    await session.execute(update(Signature).where(*made).values(user_id=user_id))
     await session.execute(update(TrustRootKey).where(TrustRootKey.fingerprint == fingerprint).values(user_id=user_id))

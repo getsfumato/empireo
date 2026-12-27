@@ -462,6 +462,20 @@ describe("proving a key", () => {
     expect(document.activeElement).toBe(open);
   });
 
+  it("does not close another key's form when a slow answer arrives", async () => {
+    render(<SshKeys initial={[key, { ...key, id: "k2", fingerprint: "SHA256:def" }]} githubLogin={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "verifyNamed SHA256:abc" }));
+    let answer: (value: unknown) => void = () => {};
+    api.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    fireEvent.change(screen.getByLabelText("proofPaste"), { target: { value: "SIG" } });
+    fireEvent.submit(screen.getByRole("form", { name: "verifyNamed SHA256:abc" }));
+    fireEvent.click(screen.getByRole("button", { name: "verifyNamed SHA256:def" }));
+    fireEvent.change(screen.getByLabelText("proofPaste"), { target: { value: "OTHER" } });
+    answer({ ...key, verified_at: "2026-12-27T10:05:00Z", proof_command: null });
+    await screen.findByText("verified");
+    expect(screen.getByLabelText<HTMLTextAreaElement>("proofPaste").value).toBe("OTHER");
+  });
+
   it("says why a key of another type stays unverified", () => {
     render(<SshKeys initial={[{ ...key, key_type: "ssh-rsa", proof_command: null }]} githubLogin={null} />);
     expect(screen.getByText(/unverifiable/)).toBeTruthy();

@@ -24,11 +24,11 @@ services:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
     env_file:
+      # says development, which apps/api/.env may override
+      - path: ./local.env
       - path: ../apps/api/.env
         required: false
     environment:
-      # this overlay is the local stack; anywhere else the API refuses the built-in hook secret
-      EMPIREO_ENV: development
       EMPIREO_TOKEN_TTL_SECONDS: "60"
       EMPIREO_HOST: 0.0.0.0
       EMPIREO_DATABASE_URL: postgresql+asyncpg://empireo:empireo@postgres:5432/empireo

@@ -64,7 +64,7 @@ class Settings(BaseSettings):
 
     media_backend: Literal["local", "s3"] = "local"
     media_dir: Path = Path(".empireo-media")
-    media_endpoint: str | None = None
+    media_endpoint: str | None = Field(default=None, repr=False)  # a URL may carry credentials
     media_bucket: str | None = None
     media_region: str = "us-east-1"
     media_access_key: str | None = Field(default=None, repr=False)

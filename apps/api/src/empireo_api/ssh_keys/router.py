@@ -93,7 +93,11 @@ async def _add(session: Any, user_id: uuid.UUID, line: str, title: str | None, s
         title=title or parsed.comment,
         source=source,
     )
-    session.add(key)
+    try:
+        async with session.begin_nested():
+            session.add(key)
+    except IntegrityError:
+        return None  # added by another request a moment ago
     return key
 
 
@@ -150,7 +154,7 @@ async def verify_key(key_id: uuid.UUID, body: ProofIn, user: CurrentUser, sessio
 @router.delete("/{key_id}", status_code=204)
 async def delete_key(key_id: uuid.UUID, user: CurrentUser, session: DbSession) -> None:
     key = (
-        await session.execute(select(SshKey).where(SshKey.id == key_id, SshKey.user_id == user.id))
+        await session.execute(select(SshKey).where(SshKey.id == key_id, SshKey.user_id == user.id).with_for_update())
     ).scalar_one_or_none()
     if key is None:
         raise HTTPException(404, {"code": "not_found", "message": "no such key"})

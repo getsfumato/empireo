@@ -65,10 +65,11 @@ def test_an_unset_env_is_not_development(monkeypatch):
 
 def test_no_secret_is_printed():
     """Every setting that may hold one, by name, so a new one is caught here."""
-    words = ("secret", "password", "token", "credential", "_key", "database_url", "redis_url")
+    words = ("secret", "password", "token", "credential", "_key", "_url", "endpoint")
     plain = {
         "clerk_publishable_key", "token_issuer", "token_service", "token_key_path", "token_kid", "token_ttl_seconds",
-        "mcp_public_key_file",
+        "mcp_public_key_file", "clerk_jwks_url", "clerk_api_url", "public_api_url", "pinned_search_url",
+        "pinned_explain_url", "pinned_draft_url",
     }  # fmt: skip
     may_hold_one = {name for name in Settings.model_fields if any(w in name for w in words)} - plain
     assert {"credential_key", "clerk_secret_key", "database_url", "registry_hook_secret"} <= may_hold_one

@@ -97,6 +97,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
   }
 
   async function remove(id: string) {
+    setNotice(null);
     setFormError(null);
     setListError(null);
     setRowError(null);
@@ -169,9 +170,10 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
                     sshKey={{ ...key, proof_command: key.proof_command }}
                     onProved={(proved) => {
                       setKeys((all) => all.map((k) => (k.id === proved.id ? proved : k)));
-                      setProving(null);
+                      // another key's form may be open by now, with a signature in it
+                      setProving((open) => (open === proved.id ? null : open));
                       setNotice(t("proved", { fingerprint: proved.fingerprint }));
-                      focusList();
+                      if (!document.activeElement?.closest(`.proof:not(#proof-${proved.id})`)) focusList();
                     }}
                     onCancel={() => {
                       setProving(null);

@@ -204,6 +204,7 @@ async def test_proving_and_removing_change_who_signed(client, auth, make_key, se
                 snapshot_digest="sha256:s",
                 key_fingerprint=key["fingerprint"],
                 record_digest="sha256:d",
+                outcome="valid",
             )
         )
         await session.commit()
@@ -218,3 +219,56 @@ async def test_proving_and_removing_change_who_signed(client, auth, make_key, se
         assert await signer() == await session.scalar(select(SshKey.user_id))
     assert (await client.delete(f"/api/me/ssh-keys/{key['id']}", headers=alice)).status_code == 204
     assert await signer() is None
+
+
+@needs_ssh_keygen
+async def test_a_removal_during_an_index_leaves_no_name(client, auth, make_key, session_factory):
+    """The index holds the keys it read until it commits, so a removal waits for it and then clears what it wrote."""
+    import asyncio
+
+    from empireo_api.db import Brain
+
+    alice = await someone(client, auth, "alice")
+    path, line = make_key()
+    key = await listed(client, alice, line)
+    assert (await prove(client, alice, key, run_proof(key["proof_command"], path))).status_code == 200
+    await client.post("/api/projects", json={"slug": "p"}, headers=alice)
+    brain_id = (await client.post("/api/projects/alice/p/brains", json={"slug": "b"}, headers=alice)).json()["id"]
+    from empireo_api.brains.indexer import apply_index
+
+    from tests.test_index import result
+
+    res = result()
+    for s in res.heads["latest"].signatures:
+        s.fingerprint = key["fingerprint"]
+    async with session_factory() as session:
+        brain = await session.get(Brain, brain_id)
+        reached, go = asyncio.Event(), asyncio.Event()
+        commit = session.commit
+
+        async def late_commit():
+            reached.set()
+            await go.wait()
+            await commit()
+
+        session.commit = late_commit
+        indexing = asyncio.create_task(apply_index(session, brain, res))
+        await asyncio.wait_for(reached.wait(), 10)
+        removing = asyncio.create_task(client.delete(f"/api/me/ssh-keys/{key['id']}", headers=alice))
+        await asyncio.sleep(0.3)
+        assert not removing.done()
+        go.set()
+        await indexing
+        assert (await removing).status_code == 204
+    async with session_factory() as session:
+        rows = (await session.execute(select(Signature.outcome, Signature.user_id))).all()
+        assert rows and all(user_id is None for _, user_id in rows)
+
+
+async def test_the_same_key_added_twice_at_once(client, auth, unique_sub):
+    import asyncio
+
+    h = auth(unique_sub)
+    assert (await client.get("/api/me", headers=h)).status_code == 200
+    sent = [client.post("/api/me/ssh-keys", json={"public_key": ed25519_line()}, headers=h) for _ in range(4)]
+    assert sorted(r.status_code for r in await asyncio.gather(*sent)) == [201, 409, 409, 409]
