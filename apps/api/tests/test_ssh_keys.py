@@ -221,6 +221,26 @@ async def test_proving_and_removing_change_who_signed(client, auth, make_key, se
     assert await signer() is None
 
 
+async def test_closing_an_account_during_an_index_does_not_deadlock(client, auth, session_factory):
+    """The index holds the key and then needs its owner's row; the closing has to wait at the key, not past it."""
+    import asyncio
+
+    from empireo_api.users.service import close_account
+
+    alice = await someone(client, auth, "alice")
+    key = await listed(client, alice, ed25519_line())
+    async with session_factory() as index, session_factory() as closing:
+        user_id = await index.scalar(select(SshKey.user_id).where(SshKey.id == key["id"]).with_for_update(read=True))
+        task = asyncio.create_task(close_account(closing, await closing.get(User, user_id)))
+        await asyncio.sleep(0.3)
+        assert not task.done()
+        # what writing the owner on a signature takes
+        await index.execute(select(User.id).where(User.id == user_id).with_for_update(read=True, key_share=True))
+        await index.commit()
+        await asyncio.wait_for(task, 10)
+        assert await index.scalar(select(User.id).where(User.id == user_id)) is None
+
+
 @needs_ssh_keygen
 async def test_a_removal_during_an_index_leaves_no_name(client, auth, make_key, session_factory):
     """The index holds the keys it read until it commits, so a removal waits for it and then clears what it wrote."""
