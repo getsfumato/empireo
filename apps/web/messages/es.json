@@ -9,7 +9,7 @@
   },
   "Landing": {
     "title": "Alojá tu conocimiento.",
-    "lede": "Empireo es brain as a service. Alojá tus brains, el runtime que responde con ellos, o las dos cosas. Tu equipo y tus agentes reciben el mismo conocimiento: firmado, y con la evidencia detrás de cada dato.",
+    "lede": "Empireo es brain as a service. Alojá tus brains y, próximamente, el runtime que responde con ellos. Tu equipo y tus agentes reciben el mismo conocimiento: firmado, y con la evidencia detrás de cada dato.",
     "signIn": "Iniciar sesión",
     "signUp": "Crear una cuenta",
     "demo": {
@@ -951,7 +951,7 @@
   "Plans": {
     "name": {
       "free": "Gratis",
-      "registry": "Solo registry",
+      "registry": "Registro de brains",
       "runtime": "Solo runtime",
       "complete": "Completo"
     },

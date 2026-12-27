@@ -9,7 +9,7 @@ changes by changing the file. One account's limits change with `entitlements.cap
 | Free | $0 | $0 | 2 private brains, 1 GB; stops at the limit | yes |
 | Registry only | $7 | $60 | Unlimited private brains, 25 GB, 5 branches per brain; $0.05 per GB more | yes |
 | Runtime only | $15 | $150 | 10,000 queries, 500 pages, 10M embedding tokens | not built |
-| Complete | $29 | $290 | 50 GB, 25,000 queries, 2,000 pages, 25M tokens, 300 min of audio, 60 of video, 300 OCR pages | not built |
+| Complete | $29 | $290 | Unlimited private brains, 50 GB, 5 branches per brain, images, 25,000 queries, 2,000 pages, 25M tokens, 300 min of audio, 60 of video, 300 OCR pages | not built |
 | Audio, over Runtime | +$10 | | 300 min; $0.02 per minute more | not built |
 | Audio, video and OCR, over Runtime | +$15 | | 300 min, 60 min, 300 pages; $0.05 per minute of video and $0.015 per OCR page more | not built |
 | Dedicated runtime | from $500 | | by contract | by hand |
