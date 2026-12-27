@@ -211,10 +211,21 @@ def settings(mobile: bool, current: str, content: str, label: str) -> str:
 
 def keys(mobile: bool) -> str:
     key = s.TRUST["keys"][0]
+    fresh = "SHA256:Zk3nYb0uW2pVtq8RjL5cXeA1sHd7mGf4oT9iKwQxE6B"
+    sign = f"printf '%s' '@{HANDLE} on Empireo holds this key (0b9e…)' | ssh-keygen -Y sign -n key@empireo.studio -f ~/.ssh/id_ed25519"
+    # a listed key proves nothing: its owner signs for the account, under the row, before signatures read as theirs
+    proof = (
+        f'<li><span class="name"><span class="digest"><b>{fresh}</b></span>{chip("sin verificar", "warn")}'
+        f'<span class="detail">devbox · ssh-ed25519 · manual</span></span><button class="btn sm" type="button" aria-expanded="true">Verificar</button><button class="btn sm" type="button">Quitar</button>'
+        '<form class="proof" onsubmit="return false"><p>Cualquiera puede anotar una clave pública, así que las firmas recién se leen como tuyas cuando esta clave firma por vos. Corré esto donde esté la clave privada; si está en otro archivo, cambiá la ruta del final. La clave privada se queda con vos.</p>'
+        + s.cmd(sign)
+        + field("La firma que imprime", '<textarea class="mono" rows="4" placeholder="-----BEGIN SSH SIGNATURE-----"></textarea>')
+        + f'<div class="formrow">{primary("Verificar")}<button class="btn quiet" type="button">Cancelar</button></div></form></li>'
+    )
     content = (
-        s.pagehead("Claves SSH", "Las claves públicas con las que firmás snapshots. Cuando un trust root o una firma nombra una de ellas, la página dice @vos.")
+        s.pagehead("Claves SSH", "Las claves públicas con las que firmás snapshots. Cuando probás que una clave es tuya, el trust root o la firma que la nombra dice @vos.")
         + f'<ul class="items"><li><span class="name"><span class="digest"><b>{e(key["fingerprint"])}</b></span>{chip("verificada", "ok", "check")}'
-        f'<span class="detail">{e(key["key_type"])} · {e(key["subject"])}</span></span><button class="btn sm" type="button">Quitar</button></li></ul>'
+        f'<span class="detail">{e(key["key_type"])} · {e(key["subject"])}</span></span><button class="btn sm" type="button">Quitar</button></li>{proof}</ul>'
         '<form class="form" onsubmit="return false"><h3>Agregar una clave</h3>'
         + field("Título", text("", "laptop"), cls="short")
         + field("Clave pública", '<textarea rows="3" placeholder="ssh-ed25519 AAAA… vos@host"></textarea>')

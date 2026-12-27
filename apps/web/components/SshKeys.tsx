@@ -8,6 +8,7 @@ import { clientApi } from "@/lib/client-api";
 import { Chip } from "./Chip";
 import { ConfirmAction } from "./ConfirmAction";
 import { useFieldError } from "./FieldError";
+import { KeyProof } from "./KeyProof";
 import { useApiError } from "./useApiError";
 import { Icon } from "./Icon";
 import { SubmitButton } from "./SubmitButton";
@@ -21,6 +22,7 @@ export type SshKey = {
   source: string;
   created_at: string;
   verified_at: string | null;
+  proof_command: string | null;
 };
 
 export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLogin: string | null }) {
@@ -39,6 +41,9 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<false | "add" | "import">(false);
+  // the one key being proved: a new key opens its own proof, since until then it says nothing
+  const [proving, setProving] = useState<string | null>(null);
+  const verifyButtons = useRef(new Map<string, HTMLButtonElement>());
   const form = useFieldError(formError);
   const list = useFieldError(listError);
   const row = useFieldError(rowError?.message ?? null);
@@ -61,10 +66,11 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
     setRowError(null);
     setNotice(null);
     try {
-      await clientApi("/me/ssh-keys", { method: "POST", body: JSON.stringify({ public_key: publicKey, title: title || null }) });
+      const added = await clientApi<SshKey>("/me/ssh-keys", { method: "POST", body: JSON.stringify({ public_key: publicKey, title: title || null }) });
       setPublicKey("");
       setTitle("");
       await load();
+      if (added.proof_command) setProving(added.id);
     } catch (err) {
       setFormError(apiError(err));
     } finally {
@@ -80,10 +86,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
     setRowError(null);
     setNotice(null);
     try {
-      const result = await clientApi<{ login: string; added: SshKey[]; skipped: number }>("/me/ssh-keys/import-github", {
-        method: "POST",
-        body: JSON.stringify({ login: githubLogin }),
-      });
+      const result = await clientApi<{ login: string; added: SshKey[]; skipped: number }>("/me/ssh-keys/import-github", { method: "POST" });
       setNotice(t("imported", { added: result.added.length, skipped: result.skipped, login: result.login }));
       await load();
     } catch (err) {
@@ -125,12 +128,31 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
                     <Chip kind="ok" icon="check">
                       {t("verified")}
                     </Chip>
-                  ) : null}
+                  ) : (
+                    <Chip kind="warn">{t("unverified")}</Chip>
+                  )}
                   <span className="detail">
                     {key.title ? `${key.title} · ` : ""}
                     {key.key_type} · {key.source} · {format.dateTime(new Date(key.created_at), { dateStyle: "medium" })}
+                    {key.verified_at || key.proof_command ? null : <> · {t("unverifiable")}</>}
                   </span>
                 </span>
+                {key.proof_command ? (
+                  <button
+                    ref={(el) => {
+                      if (el) verifyButtons.current.set(key.id, el);
+                      else verifyButtons.current.delete(key.id);
+                    }}
+                    className="btn sm"
+                    type="button"
+                    onClick={() => setProving(proving === key.id ? null : key.id)}
+                    aria-expanded={proving === key.id}
+                    aria-controls={proving === key.id ? `proof-${key.id}` : undefined}
+                    aria-label={t("verifyNamed", { fingerprint: key.fingerprint })}
+                  >
+                    {t("verify")}
+                  </button>
+                ) : null}
                 <ConfirmAction
                   label={t("remove")}
                   labelNamed={t("removeNamed", { fingerprint: key.fingerprint })}
@@ -141,6 +163,22 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
                   focusAfter={focusList}
                 />
                 {rowError?.id === key.id ? row.alert : null}
+                {proving === key.id && key.proof_command ? (
+                  <KeyProof
+                    id={`proof-${key.id}`}
+                    sshKey={{ ...key, proof_command: key.proof_command }}
+                    onProved={(proved) => {
+                      setKeys((all) => all.map((k) => (k.id === proved.id ? proved : k)));
+                      setProving(null);
+                      setNotice(t("proved", { fingerprint: proved.fingerprint }));
+                      focusList();
+                    }}
+                    onCancel={() => {
+                      setProving(null);
+                      verifyButtons.current.get(key.id)?.focus();
+                    }}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

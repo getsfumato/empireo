@@ -134,7 +134,7 @@
   },
   "Keys": {
     "heading": "Claves SSH",
-    "lede": "Las claves públicas con las que firmás snapshots. Cuando un trust root o una firma nombra una de ellas, la página dice @vos.",
+    "lede": "Las claves públicas con las que firmás snapshots. Cuando probás que una clave es tuya, el trust root o la firma que la nombra dice @vos.",
     "loading": "Cargando",
     "none": "Todavía no hay claves.",
     "remove": "Quitar",
@@ -143,15 +143,24 @@
     "title": "Título",
     "add": "Agregar clave",
     "importGithub": "Importar desde GitHub ({login})",
-    "imported": "Importadas {added} de {login}; {skipped} ya registradas.",
+    "imported": "Importadas {added} de {login}; {skipped} ya registradas. Verificá cada una para que sus firmas se lean como tuyas.",
     "verified": "verificada",
     "titlePlaceholder": "laptop",
     "publicKeyPlaceholder": "ssh-ed25519 AAAA… vos@host",
     "adding": "Agregando…",
     "removeNamed": "Quitar la clave {fingerprint}",
-    "removeWhy": "Desde la próxima relectura de cada brain (un push o un Sync), las firmas hechas con esta clave dejan de leerse como tuyas: los trust roots y snapshots que la nombran muestran el subject que declara la clave en vez de tu handle. Podés volver a agregarla después.",
+    "removeWhy": "Las firmas hechas con esta clave dejan de leerse como tuyas en el momento: los trust roots y snapshots que la nombran muestran el subject que declara la clave en vez de tu handle. Podés volver a agregarla después, y verificarla de nuevo.",
     "removeConfirm": "Quitar clave",
-    "removing": "Quitando…"
+    "removing": "Quitando…",
+    "unverified": "sin verificar",
+    "unverifiable": "solo se pueden verificar claves ssh-ed25519",
+    "verify": "Verificar",
+    "verifying": "Verificando…",
+    "verifyNamed": "Verificar la clave {fingerprint}",
+    "proofRun": "Cualquiera puede anotar una clave pública, así que las firmas recién se leen como tuyas cuando esta clave firma por vos. Corré esto donde esté la clave privada; si está en otro archivo, cambiá la ruta del final. La clave privada se queda con vos.",
+    "proofWhat": "el comando para firmar con esta clave",
+    "proofPaste": "La firma que imprime",
+    "proved": "Verificada {fingerprint}. Lo que firmó ahora se lee como tuyo."
   },
   "Tokens": {
     "heading": "Tokens de acceso",
@@ -722,7 +731,7 @@
     "brain_exists": "Este proyecto ya tiene un brain con ese nombre.",
     "is_owner": "El dueño ya es miembro.",
     "key_exists": "Esa clave ya está registrada a tu nombre.",
-    "key_claimed": "Esa clave está registrada a otra cuenta.",
+    "key_claimed": "Otra cuenta ya probó que tiene esa clave. Quitala allá primero; acá no cambió nada.",
     "invalid_key": "Eso no es una clave SSH pública que Empireo pueda leer. Pegá la línea entera, que empieza con ssh-ed25519 o similar.",
     "github_user": "GitHub no tiene un usuario con ese login, así que no se importó ninguna clave.",
     "no_login": "Tu cuenta no tiene un login de GitHub del cual importar claves.",
@@ -763,7 +772,11 @@
     "subscription_held": "Tu suscripción sigue abierta en Polar y la facturación está apagada en este Empireo, así que no se puede cancelar y la cuenta no se cerró. Pedíselo a quien administra este Empireo.",
     "plan_given": "Tu plan te lo dieron, así que no hay nada a qué suscribirse y no se inició nada.",
     "email_needed": "Tu cuenta no tiene dirección de email y Polar necesita una, así que no se inició nada. Agregala en Cuenta.",
-    "email_in_use": "Polar no aceptó tu dirección de email: puede que ya la tenga otro cliente. No se inició nada. Usá otra dirección o pedile ayuda a quien administra este Empireo."
+    "email_in_use": "Polar no aceptó tu dirección de email: puede que ya la tenga otro cliente. No se inició nada. Usá otra dirección o pedile ayuda a quien administra este Empireo.",
+    "repository_taken": "Ese nombre forma un repositorio que ya existe o existió: Empireo une proyecto y brain con un guion, y nunca entrega dos veces el mismo repositorio. Elegí otro nombre.",
+    "proof_invalid": "Esa no es la firma de esta clave sobre el comando de arriba. Volvé a copiar el comando, corrélo tal cual y pegá todo lo que imprime.",
+    "proof_other_key": "Esa firma se hizo con otra clave. Apuntá el final del comando al archivo de esta clave.",
+    "proof_unsupported": "Empireo solo puede verificar claves ssh-ed25519, las que firman snapshots."
   },
   "AccountMenu": {
     "title": "Cuenta",

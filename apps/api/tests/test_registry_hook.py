@@ -66,3 +66,15 @@ async def test_authorized_bytes_per_owner(client, auth, session_factory):
         assert len(rows) == 2
         assert all(row.user_id == owner and row.quantity == 10 and row.sent_at is None for row in rows)
         assert {row.details["billable"] for row in rows} == {True, False}
+
+
+async def test_the_hook_refuses_a_wrong_or_empty_secret(client, monkeypatch):
+    for given in ("", "Bearer", "Bearer ", "Bearer wrong", HOOK["Authorization"] + "x"):
+        r = await client.post("/hooks/registry", json={"events": []}, headers={"Authorization": given})
+        assert r.status_code == 401, given
+    r = await client.post("/hooks/registry", json={"events": []}, headers={"Authorization": "Bearer ñ".encode()})
+    assert r.status_code == 401
+    # an unset secret is not a password
+    monkeypatch.setattr(settings, "registry_hook_secret", "")
+    r = await client.post("/hooks/registry", json={"events": []}, headers={"Authorization": "Bearer "})
+    assert r.status_code == 401

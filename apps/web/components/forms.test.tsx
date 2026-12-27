@@ -431,3 +431,40 @@ describe("link a brain", () => {
     expect(JSON.parse(api.mock.calls[0][1]!.body as string).credential_id).toBeNull();
   });
 });
+
+describe("proving a key", () => {
+  const key = { id: "k1", fingerprint: "SHA256:abc", key_type: "ssh-ed25519", public_key: "", title: null, source: "manual", created_at: "2026-12-27T10:00:00Z", verified_at: null, proof_command: "printf x | ssh-keygen" };
+
+  it("opens under the key, sends the signature and shows it verified", async () => {
+    render(<SshKeys initial={[key]} githubLogin={null} />);
+    expect(screen.getByText("unverified")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "verifyNamed SHA256:abc" }));
+    api.mockResolvedValue({ ...key, verified_at: "2026-12-27T10:05:00Z", proof_command: null });
+    fireEvent.change(screen.getByLabelText("proofPaste"), { target: { value: "SIG" } });
+    fireEvent.submit(screen.getByRole("form", { name: "verifyNamed SHA256:abc" }));
+    await screen.findByText("verified");
+    expect(api).toHaveBeenCalledWith("/me/ssh-keys/k1/verify", { method: "POST", body: JSON.stringify({ signature: "SIG" }) });
+    expect(screen.queryByRole("button", { name: "verifyNamed SHA256:abc" })).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("proved SHA256:abc");
+  });
+
+  it("keeps the signature when it is refused, and gives the focus back on cancel", async () => {
+    render(<SshKeys initial={[key]} githubLogin={null} />);
+    const open = screen.getByRole("button", { name: "verifyNamed SHA256:abc" });
+    fireEvent.click(open);
+    api.mockRejectedValue(new ClientApiError(422, "no", "no"));
+    const box = screen.getByLabelText<HTMLTextAreaElement>("proofPaste");
+    fireEvent.change(box, { target: { value: "SIG" } });
+    fireEvent.submit(screen.getByRole("form", { name: "verifyNamed SHA256:abc" }));
+    await screen.findByRole("alert");
+    expect(box.value).toBe("SIG");
+    fireEvent.click(screen.getByRole("button", { name: "cancel" }));
+    expect(document.activeElement).toBe(open);
+  });
+
+  it("says why a key of another type stays unverified", () => {
+    render(<SshKeys initial={[{ ...key, key_type: "ssh-rsa", proof_command: null }]} githubLogin={null} />);
+    expect(screen.getByText(/unverifiable/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /verifyNamed/ })).toBeNull();
+  });
+});

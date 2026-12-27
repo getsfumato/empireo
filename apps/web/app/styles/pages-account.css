@@ -31,7 +31,11 @@
 .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-basis: 100%; padding: 10px 12px; background: var(--destructive-bg); border: 1px solid var(--destructive-border); border-radius: var(--radius-md); }
 .confirm .why { flex: 1 1 32ch; margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--foreground); }
 .confirm .acts { display: inline-flex; gap: 6px; margin-left: auto; }
-.items li:has(> .confirm) { flex-wrap: wrap; }
+.items li:has(> .confirm), .items li:has(> .proof) { flex-wrap: wrap; }
+/* proving a key is yours, under its row */
+.items li > .proof { display: grid; gap: 14px; flex-basis: 100%; min-width: 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.proof > p { max-width: 64ch; margin: 0; }
+.proof .cmd { width: 100%; }
 
 /* the account control: the photo is the button */
 .account { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; }

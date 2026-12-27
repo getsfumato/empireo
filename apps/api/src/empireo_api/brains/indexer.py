@@ -319,7 +319,9 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
     owners: dict[str, Any] = {}
     if fingerprints:
         rows = await session.execute(
-            select(SshKey.fingerprint, SshKey.user_id).where(SshKey.fingerprint.in_(fingerprints))
+            select(SshKey.fingerprint, SshKey.user_id).where(
+                SshKey.fingerprint.in_(fingerprints), SshKey.verified_at.is_not(None)
+            )
         )
         owners = {fp: uid for fp, uid in rows}
     from boltzmann.branches import branch_for_tag
@@ -351,9 +353,6 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
             head = BrainHead(brain_id=brain.id, tag=tag)
             session.add(head)
         verdict, signers = head_verdict(data)
-        for signer in signers:
-            uid = owners.get(signer["fingerprint"])
-            signer["user_id"] = str(uid) if uid else None
         head.manifest_digest = data.manifest_digest
         head.snapshot_digest = data.snapshot_digest
         head.branch = branch_for_tag(tag, brain.default_tag)

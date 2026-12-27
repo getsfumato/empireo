@@ -18,8 +18,8 @@ infra/scripts/gen-dev-keys.sh
 uv run --project apps/api alembic -c apps/api/alembic.ini upgrade head
 ```
 
-Copy `apps/api/.env.example` to `apps/api/.env`. `EMPIREO_ENV` defaults to `development`, which may keep the
-built-in registry hook secret. Any other value makes the API and the worker refuse to start unless
+Copy `apps/api/.env.example` to `apps/api/.env`. It sets `EMPIREO_ENV=development`, which may keep the
+built-in registry hook secret. Any other value, or none, makes the API and the worker refuse to start unless
 `EMPIREO_REGISTRY_HOOK_SECRET` is set to something else. The error names that variable and does not print the
 secret.
 

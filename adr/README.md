@@ -20,3 +20,4 @@ One file per decision, numbered, never edited after acceptance except to mark it
 - [0012 Strict registry expiry](0012-strict-registry-expiry.md)
 - [0013 Structural reads and optional knowledge execution](0013-runtime-boundary.md) (proposed)
 - [0014 Closing an account deletes the person and retires the handle](0014-closing-an-account.md) (proposed)
+- [0015 A key speaks for an account once it signed for it](0015-a-key-speaks-once-it-signed.md) (proposed)
