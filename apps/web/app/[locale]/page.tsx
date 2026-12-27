@@ -7,6 +7,8 @@ import { LangSwitch } from "@/components/LangSwitch";
 import { Plate } from "@/components/Plate";
 import { Link, redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { usd } from "@/lib/format";
+import { CATALOGUE, told } from "@/lib/plans";
 
 /** The example on this page is invented and says so in its caption: a support team's handbook. No name, digest or
  * count here belongs to a real brain, a real customer or a metric. */
@@ -36,7 +38,7 @@ const WAYS = [
 ] as const;
 
 /** The landing: Empireo hosts your knowledge. The first screen says it and shows an example brain as the app shows
- * one; then the three ways to host, their prices (placeholders until they are set) and the way in. Signed-in
+ * one; then the three ways to host, the plans (lib/plans.json) and the way in. Signed-in
  * visitors go straight to their projects. */
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
@@ -44,6 +46,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const { isAuthenticated } = await auth();
   if (isAuthenticated) redirect({ href: "/projects", locale: locale as Locale });
   const t = await getTranslations("Landing");
+  const tp = await getTranslations("Plans");
   const when = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
   const tabs: LandingTab[] = [
@@ -209,25 +212,47 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           </h2>
           <p className="sectlede">{t("pricing.lede")}</p>
           <ul className="tiers">
-            {WAYS.map((way) => (
-              <li className="tier" key={way.key}>
-                <h3>{t(`ways.${way.key}.title`)}</h3>
+            {CATALOGUE.plans.map((plan) => (
+              <li className="tier" key={plan.id}>
+                <h3>
+                  {tp(`name.${plan.id}`)} {plan.available ? null : <span className="chip">{t("pricing.soon")}</span>}
+                </h3>
                 <p className="price">
-                  <b>{t("pricing.price")}</b> <span>{t("pricing.per")}</span>
+                  <b>{usd(plan.month, locale)}</b> <span>{t("pricing.per")}</span>
                 </p>
-                <p className="pending">
-                  <span className="chip">{t("pricing.pending")}</span>
-                </p>
+                <p className="year">{plan.year ? t("pricing.year", { price: usd(plan.year, locale) }) : t("pricing.forever")}</p>
+                <p className="what">{t(`pricing.say.${plan.id}`)}</p>
                 <ul className="has">
-                  <li>{t(`pricing.${way.key}.brains`)}</li>
-                  <li>{t(`pricing.${way.key}.runtime`)}</li>
+                  {told(plan.limits).map(({ name, count }) => (
+                    <li key={name}>{tp(`limit.${name}`, { count })}</li>
+                  ))}
+                  {plan.id === "free" ? <li>{t("pricing.stop")}</li> : null}
+                  {plan.id === "registry" ? <li>{t("pricing.over", { price: usd(CATALOGUE.over.storage_gb!, locale) })}</li> : null}
                 </ul>
-                <Link className="btn" href="/sign-up">
-                  {t("signUp")}
-                </Link>
+                {plan.available ? (
+                  <Link className="btn" href="/sign-up">
+                    {t("signUp")}
+                  </Link>
+                ) : null}
               </li>
             ))}
           </ul>
+          <h3 className="beyond">{t("pricing.more")}</h3>
+          <dl className="extras">
+            {CATALOGUE.addons.map((addon) => (
+              <div key={addon.id}>
+                <dt>
+                  {t(`pricing.addon.${addon.id}`)} {addon.available ? null : <span className="chip">{t("pricing.soon")}</span>}
+                </dt>
+                <dd>{told(addon.limits).map(({ name, count }) => tp(`limit.${name}`, { count })).join(" · ")}</dd>
+                <dd className="cost">{t("pricing.plus", { price: usd(addon.month, locale) })}</dd>
+              </div>
+            ))}
+            <div>
+              <dt>{t("pricing.dedicated")}</dt>
+              <dd className="cost">{t("pricing.dedicatedPrice", { price: usd(CATALOGUE.dedicated_from, locale) })}</dd>
+            </div>
+          </dl>
         </section>
 
         <section className="close">
