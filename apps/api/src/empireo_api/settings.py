@@ -9,6 +9,8 @@ from typing import Literal
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from empireo_api.plans import PLANS
+
 # The registry hook accepts this value only when EMPIREO_ENV is exactly "development".
 DEV_HOOK_SECRET = "dev-registry-hook-secret"
 MAX_TOKEN_TTL_SECONDS = 60
@@ -157,8 +159,8 @@ def enforce_billing(config: Settings) -> None:
     if not (config.polar_access_token or "").strip() or not (config.polar_webhook_secret or "").strip():
         raise RuntimeError("EMPIREO_BILLING_ENABLED needs EMPIREO_POLAR_ACCESS_TOKEN and EMPIREO_POLAR_WEBHOOK_SECRET")
     plans, products = list(config.polar_products), list(config.polar_products.values())
-    if any(not plan.strip() or len(plan) > 32 for plan in plans):
-        raise RuntimeError("EMPIREO_POLAR_PRODUCTS: a plan's name has 1 to 32 characters")
+    if any(plan not in PLANS or not PLANS[plan].available or not PLANS[plan].month for plan in plans):
+        raise RuntimeError("EMPIREO_POLAR_PRODUCTS: only a paid plan marked available in plans.json can be sold")
     if any(not product.strip() for product in products) or len(set(products)) < len(products):
         raise RuntimeError("EMPIREO_POLAR_PRODUCTS: each plan needs a product of its own")
 

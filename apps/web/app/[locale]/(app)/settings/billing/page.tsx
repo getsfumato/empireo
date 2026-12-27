@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { apiFetch, type BillingOut } from "@/lib/api";
 import { isMonth, kb, monthBeside } from "@/lib/format";
+import { isPlan, told } from "@/lib/plans";
 import { requireOnboarded } from "@/lib/session";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/settings/billing">): Promise<Metadata> {
@@ -26,6 +27,8 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   // a month that has not come is this one
   const data = await apiFetch<BillingOut>(`/me/billing${isMonth(asked) && asked < now ? `?month=${asked}` : ""}`);
   const t = await getTranslations("Billing");
+  const tp = await getTranslations("Plans");
+  const limits = told(data.limits ?? {});
   const format = await getFormatter();
   const size = (bytes: number) => (bytes ? kb(bytes, locale) : "0 B");
   const first = (data.since ?? me.created_at).slice(0, 7);
@@ -47,10 +50,16 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         <div>
           <dt>{t("plan")}</dt>
           <dd>
-            {data.plan ?? t("noPlan")}
+            {isPlan(data.plan) ? tp(`name.${data.plan}`) : (data.plan ?? t("noPlan"))}
             {data.source ? <small>{t("source", { source: data.source })}</small> : null}
           </dd>
         </div>
+        {limits.length ? (
+          <div>
+            <dt>{t("includes")}</dt>
+            <dd>{limits.map(({ name, count }) => tp(`limit.${name}`, { count })).join(" · ")}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>{t("charges")}</dt>
           <dd>{t(data.enabled ? "chargesOn" : data.subscription?.charging && !data.subscription.cancel_at_period_end ? "chargesHeld" : "chargesOff")}</dd>

@@ -46,7 +46,7 @@ brain is the knowledge; a runtime is what takes new knowledge in and answers fro
 3. **Empireo runs the runtime**: the brains stay in the customer's own vault; the customer gives Empireo access
    and Empireo runs a Boltzmann runtime over them.
 
-Each way is a paid tier with its own price; no price is set yet. The landing presents the three and does not name
+Each way is a paid tier; the prices are in `docs/plans.md`. The landing presents the three and does not name
 the CLI or link to its documentation for now. The web app built so far covers the second way (hosted brains, read
 in the browser); the hosted runtime of the first and third is not built.
 
@@ -119,9 +119,9 @@ git forge cannot say any of those things; a generic knowledge base cannot prove 
   status, trust root, history with 67 commits, blocks for all five modules, provenance links, catalog, search,
   tags) and one markdown canonical source. All mock data comes from here.
 - The Boltzmann Brain paper and the vitruvio documentation (vitruvio.sh/docs) define every term above.
-- No customers, testimonials, metrics, pricing or press exist. None may be invented. The landing's example brain
-  (`nordia / support / handbook`) is invented and labelled as such; its pricing section shows placeholders
-  ("US$ —", "Price to be defined") until real prices are decided.
+- No customers, testimonials, metrics or press exist. None may be invented. The landing's example brain
+  (`nordia / support / handbook`) is invented and labelled as such; its pricing section shows the plan
+  catalogue and marks what is not built as coming soon.
 
 ## Product Principles
 

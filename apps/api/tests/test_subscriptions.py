@@ -9,6 +9,7 @@ from empireo_api.db import ClosedAccount, User
 from empireo_api.db.models import Entitlement
 from empireo_api.main import app as real_app
 from empireo_api.main import lifespan
+from empireo_api.plans import PLANS
 from empireo_api.settings import Settings, enforce_billing, settings
 from empireo_api.users.service import close_account, settle_customers
 from empireo_api.users.subscriptions import polar_from_settings
@@ -70,7 +71,7 @@ async def test_with_billing_off_nothing_is_offered_and_nobody_is_asked(client, a
     assert (await client.post("/hooks/polar", content=b"{}")).status_code == 409
 
 
-def test_only_a_complete_sandbox_starts():
+def test_only_a_complete_sandbox_starts(monkeypatch):
     ready = {"billing_enabled": True, "polar_access_token": "t", "polar_webhook_secret": "s"}
     config = Settings(_env_file=None, **ready)
     enforce_billing(config)
@@ -83,10 +84,16 @@ def test_only_a_complete_sandbox_starts():
         {"polar_access_token": " "},
         {"polar_webhook_secret": ""},
         {"polar_products": {"registry": ""}},
-        {"polar_products": {"registry": "same", "team": "same"}},
+        {"polar_products": {"registry": "same", "runtime": "same"}},
     ):
         with pytest.raises(RuntimeError):
             enforce_billing(Settings(_env_file=None, **{**ready, **wrong}))
+    # two plans on sale, one product
+    monkeypatch.setitem(PLANS, "runtime", PLANS["runtime"].model_copy(update={"available": True}))
+    with pytest.raises(RuntimeError, match="product of its own"):
+        enforce_billing(
+            Settings(_env_file=None, **{**ready, "polar_products": {"registry": "same", "runtime": "same"}})
+        )
 
 
 async def test_subscribe_cancel_and_resume(client, alice, polar):

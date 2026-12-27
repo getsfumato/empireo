@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { SubscriptionOut } from "@/lib/api";
 import { ClientApiError, clientApi } from "@/lib/client-api";
+import { usd } from "@/lib/format";
+import { CATALOGUE, isPlan, told } from "@/lib/plans";
 
 import { Orbit } from "./brand/Orbit";
 import { Chip } from "./Chip";
@@ -21,9 +23,11 @@ const TRIES = 8;
 const PAUSE_MS = 2500;
 
 /** The subscription, which Polar holds: choosing a plan and paying happen there, and so do the card and the invoices.
- * Cancelling and resuming are here. No price is written on this page: it is Polar's, and it is shown before paying. */
+ * Cancelling and resuming are here. The price beside an offer is the catalogue's; Polar shows its own, with taxes, before
+ * paying. */
 export function Subscription({ subscription, offers, given, paid }: { subscription: SubscriptionOut | null; offers: string[]; given: boolean; paid: boolean }) {
   const t = useTranslations("Subscription");
+  const tp = useTranslations("Plans");
   const locale = useLocale();
   const router = useRouter();
   const format = useFormatter();
@@ -100,7 +104,8 @@ export function Subscription({ subscription, offers, given, paid }: { subscripti
                 {offers.map((plan) => (
                   <li key={plan}>
                     <span className="name">
-                      <b>{plan}</b>
+                      <b>{isPlan(plan) ? tp(`name.${plan}`) : plan}</b>
+                      <Offer plan={plan} />
                     </span>
                     {leave(plan, t("subscribe"), () => void go(plan, "checkout", { plan }))}
                   </li>
@@ -152,6 +157,15 @@ export function Subscription({ subscription, offers, given, paid }: { subscripti
       {alert.alert}
     </section>
   );
+}
+
+/** What an offer costs and gives, from the catalogue. */
+function Offer({ plan }: { plan: string }) {
+  const t = useTranslations("Plans");
+  const locale = useLocale();
+  const known = CATALOGUE.plans.find((p) => p.id === plan);
+  if (!known) return null;
+  return <span className="detail">{[t("monthly", { price: usd(known.month, locale) }), ...told(known.limits).map(({ name, count }) => t(`limit.${name}`, { count }))].join(" · ")}</span>;
 }
 
 /** Back from paying: Polar is asked until it says so, or until waiting longer would tell nothing new. The button stays

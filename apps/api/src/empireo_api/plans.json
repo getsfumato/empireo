@@ -1,0 +1,54 @@
+{
+  "currency": "USD",
+  "plans": [
+    {
+      "id": "free",
+      "available": true,
+      "month": 0,
+      "year": 0,
+      "limits": { "private_brains": 2, "storage_gb": 1 }
+    },
+    {
+      "id": "registry",
+      "available": true,
+      "month": 7,
+      "year": 60,
+      "limits": { "private_brains": null, "storage_gb": 25, "branches": 5 }
+    },
+    {
+      "id": "runtime",
+      "available": false,
+      "month": 15,
+      "year": 150,
+      "limits": { "queries": 10000, "pages": 500, "embedding_mtokens": 10 }
+    },
+    {
+      "id": "complete",
+      "available": false,
+      "month": 29,
+      "year": 290,
+      "limits": {
+        "private_brains": null,
+        "storage_gb": 50,
+        "branches": 5,
+        "queries": 25000,
+        "pages": 2000,
+        "embedding_mtokens": 25,
+        "audio_minutes": 300,
+        "video_minutes": 60,
+        "ocr_pages": 300
+      }
+    }
+  ],
+  "addons": [
+    { "id": "audio", "available": false, "month": 10, "limits": { "audio_minutes": 300 } },
+    {
+      "id": "media",
+      "available": false,
+      "month": 15,
+      "limits": { "audio_minutes": 300, "video_minutes": 60, "ocr_pages": 300 }
+    }
+  ],
+  "over": { "storage_gb": 0.05, "audio_minutes": 0.02, "video_minutes": 0.05, "ocr_pages": 0.015 },
+  "dedicated_from": 500
+}

@@ -9,7 +9,7 @@
   },
   "Landing": {
     "title": "Host your knowledge.",
-    "lede": "Empireo is brain as a service. Host your brains, the runtime that answers from them, or both. Your team and your agents get the same knowledge: signed, and with the evidence behind every fact.",
+    "lede": "Empireo is brain as a service. Host your brains and, soon, the runtime that answers from them. Your team and your agents get the same knowledge: signed, and with the evidence behind every fact.",
     "signIn": "Sign in",
     "signUp": "Create an account",
     "demo": {
@@ -69,22 +69,27 @@
       "nav": "Pricing",
       "see": "See pricing",
       "title": "Pricing",
-      "lede": "One price for each way to host. The amounts are not set yet.",
-      "price": "US$ —",
-      "per": "per month",
-      "pending": "Price to be defined",
-      "all": {
-        "brains": "Empireo keeps your brains",
-        "runtime": "Empireo runs the runtime: submit and query over the network"
+      "lede": "In US dollars. Billing is not open yet: nothing is charged and no limit is applied.",
+      "per": "a month",
+      "year": "or {price} paid by the year",
+      "forever": "with no card",
+      "soon": "coming soon",
+      "say": {
+        "free": "Public brains, and a couple of private ones.",
+        "registry": "Empireo keeps your brains. You run the runtime on your machine.",
+        "runtime": "Your brains stay in your vault. Empireo runs a Boltzmann runtime over them.",
+        "complete": "Empireo keeps your brains and runs the runtime, with images, audio and video."
       },
-      "brains": {
-        "brains": "Empireo keeps your brains",
-        "runtime": "You run the runtime on your machine"
+      "over": "{price} for each GB more",
+      "stop": "Never charged",
+      "more": "Beyond the plans",
+      "addon": {
+        "audio": "Audio, for Runtime only",
+        "media": "Audio, video and OCR, for Runtime only"
       },
-      "runtime": {
-        "brains": "Your brains stay in your vault",
-        "runtime": "Empireo runs a Boltzmann runtime over them"
-      }
+      "plus": "{price} more a month",
+      "dedicated": "A dedicated runtime",
+      "dedicatedPrice": "from {price} a month, by contract"
     },
     "close": "Host your first brain.",
     "baas": "Brain as a service",
@@ -893,7 +898,8 @@
     "deleted": "Deleted brains",
     "nothing": "Nothing was measured in {month}.",
     "source": "Source: {source}",
-    "chargesHeld": "Billing is off in this Empireo, but your subscription is still open at Polar and may go on charging. It cannot be cancelled from here: ask whoever runs this Empireo."
+    "chargesHeld": "Billing is off in this Empireo, but your subscription is still open at Polar and may go on charging. It cannot be cancelled from here: ask whoever runs this Empireo.",
+    "includes": "Includes"
   },
   "EditProject": {
     "edit": "Edit",
@@ -941,5 +947,25 @@
     "cancelWhyUnpaid": "Polar will not renew it. The failed payment may still be tried until then.",
     "lateFailed": "We could not ask Polar about the payment. If you paid, it is not lost: check again in a few minutes.",
     "notPaid": "I did not pay"
+  },
+  "Plans": {
+    "name": {
+      "free": "Free",
+      "registry": "Registry only",
+      "runtime": "Runtime only",
+      "complete": "Complete"
+    },
+    "limit": {
+      "private_brains": "{count, plural, =-1 {Unlimited private brains} one {# private brain} other {# private brains}}",
+      "storage_gb": "{count, plural, =-1 {Unlimited storage} other {# GB of storage}}",
+      "branches": "{count, plural, =-1 {Unlimited branches} one {# branch per brain} other {# branches per brain}}",
+      "queries": "{count, plural, =-1 {Unlimited queries} other {# queries a month}}",
+      "pages": "{count, plural, =-1 {Unlimited pages} other {# pages of text or PDF a month}}",
+      "embedding_mtokens": "{count, plural, =-1 {Unlimited embeddings} other {# million embedding tokens a month}}",
+      "audio_minutes": "{count, plural, =-1 {Unlimited audio} other {# minutes of audio a month}}",
+      "video_minutes": "{count, plural, =-1 {Unlimited video} other {# minutes of video a month}}",
+      "ocr_pages": "{count, plural, =-1 {Unlimited OCR} other {# pages of OCR a month}}"
+    },
+    "monthly": "{price} a month"
   }
 }

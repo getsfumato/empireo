@@ -341,7 +341,7 @@ def billing(mobile: bool, subscribed: bool = False) -> str:
     pager = f'<nav class="pager"><span>Diciembre de 2026</span><a class="btn sm sq" href="#">{icon("left", 14)}</a><button class="btn sm sq" type="button" disabled>{icon("right", 14)}</button></nav>'
     content = (
         s.pagehead("Facturación", "Tu plan, y lo que usaron tus brains cada mes, los haya usado quien los haya usado.")
-        + facts((("Plan", "registry" if subscribed else "Ninguno"), ("Cobros", "Modo de prueba: los pagos pasan por el sandbox de Polar y no se mueve dinero real." if subscribed else "No se está cobrando nada.")))
+        + facts((("Plan", "Registro de brains" if subscribed else "Ninguno"), *((("Incluye", "Brains privados ilimitados · 25 GB de almacenamiento · 5 ramas por brain"),) if subscribed else ()), ("Cobros", "Modo de prueba: los pagos pasan por el sandbox de Polar y no se mueve dinero real." if subscribed else "No se está cobrando nada.")))
         + (block("Suscripción", facts((("Estado", '<span class="chip ok">activa</span>'), ("Se renueva el", "26 de enero de 2027"))) + '<div class="formrow"><button class="btn" type="button">Pago y facturas</button><button class="btn" type="button">Cancelar la suscripción</button></div>') if subscribed else "")
         + f'<section class="plain setblock"><div class="monthhead"><h2>Uso {EXAMPLE}</h2>{pager}</div><dl class="deflist meters">{rows}</dl></section>'
         + block(

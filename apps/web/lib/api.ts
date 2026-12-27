@@ -3,6 +3,7 @@ import "server-only";
 import { auth } from "@clerk/nextjs/server";
 
 import { REQUEST_TIMEOUT_MS, safeApiPath } from "./api-path";
+import type { Limits } from "./plans";
 
 export { kb, MODULES, originName, payloadTitle, short, sourceName } from "./format";
 
@@ -323,6 +324,8 @@ export type BillingOut = {
   enabled: boolean;
   plan: string | null;
   source: string | null;
+  /** the plan's, by name; null has no ceiling */
+  limits?: Limits;
   subscription: SubscriptionOut | null;
   /** the plans one can subscribe to */
   offers: string[];

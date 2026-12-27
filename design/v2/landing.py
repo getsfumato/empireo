@@ -2,7 +2,8 @@
 
 Run `python3 -I art.py` first (it prepares art/ from the public-domain sources), then `python3 landing.py`.
 The copy comes from the app's Spanish messages (`Landing` in apps/web/messages/es.json), so the mock cannot drift
-from it. The example brain is invented and says so: nothing here is a metric, a quote, a customer or a price.
+from it. The example brain is invented and says so: nothing here is a metric, a quote or a customer. The prices are the plan catalogue's
+(apps/web/lib/plans.json).
 """
 
 import json
@@ -14,7 +15,10 @@ import plate
 import screens as s
 from build import chip, e
 
-ES = json.loads((b.HERE.parent.parent / "apps" / "web" / "messages" / "es.json").read_text())
+WEB = b.HERE.parent.parent / "apps" / "web"
+ES = json.loads((WEB / "messages" / "es.json").read_text())
+PLANS = ES["Plans"]
+CATALOGUE = json.loads((WEB / "lib" / "plans.json").read_text())
 L = ES["Landing"]
 SIGN_IN, SIGN_UP = L["signIn"], L["signUp"]
 # the invented example of the hero: the same names and counts as the page
@@ -107,7 +111,7 @@ def ways() -> str:
 
     rows = "".join(
         f'<li class="step"><figure><div class="fig {art}" role="img" aria-label="{e(w[key]["alt"])}" style="--ratio: {width} / {height}"></div></figure>'
-        f'<div class="say"><h3>{e(w[key]["title"])}</h3><p>{e(w[key]["say"])}</p></div>'
+        f'<div class="say"><h3>{e(w[key]["title"])}</h3>{"" if key == "brains" else chip(L["pricing"]["soon"])}<p>{e(w[key]["say"])}</p></div>'
         f'<dl class="facts"><dt>{e(w["brainsLabel"])}</dt><dd>{keeps(brains, "yoursBrains")}</dd>'
         f'<dt>{e(w["runtimeLabel"])}</dt><dd>{keeps(runtime, "yoursRuntime")}</dd></dl></li>'
         for key, art, width, height, brains, runtime in WAYS
@@ -116,14 +120,41 @@ def ways() -> str:
 
 
 def pricing() -> str:
-    p = L["pricing"]
+    p, plans = L["pricing"], CATALOGUE
+
+    def usd(n: float) -> str:
+        return "US$ " + (f"{n:.2f}".replace(".", ",") if n % 1 else str(n))
+
+    def told(limits: dict) -> list[str]:
+        out = []
+        for name, n in limits.items():
+            forms = PLANS["limit"][name]
+            free = forms.split("=-1 {")[1].split("}")[0]
+            other = forms.split("other {")[1].split("}")[0]
+            out.append(free if n is None else other.replace("#", f"{n:,}".replace(",", ".")))
+        return out
+
+    def soon(x: dict) -> str:
+        return "" if x["available"] else " " + chip(p["soon"])
+
     tiers = "".join(
-        f'<li class="tier"><h3>{e(L["ways"][key]["title"])}</h3><p class="price"><b>{e(p["price"])}</b> <span>{e(p["per"])}</span></p>'
-        f'<p class="pending">{chip(p["pending"])}</p><ul class="has"><li>{e(p[key]["brains"])}</li><li>{e(p[key]["runtime"])}</li></ul>'
-        f'<a class="btn" href="#">{e(SIGN_UP)}</a></li>'
-        for key, *_ in WAYS
+        f'<li class="tier"><h3>{e(PLANS["name"][x["id"]])}{soon(x)}</h3><p class="price"><b>{usd(x["month"])}</b> <span>{e(p["per"])}</span></p>'
+        f'<p class="year">{e(p["year"].replace("{price}", usd(x["year"])) if x["year"] else p["forever"])}</p><p class="what">{e(p["say"][x["id"]])}</p>'
+        + '<ul class="has">'
+        + "".join(f"<li>{e(line)}</li>" for line in told(x["limits"]) + ([p["stop"]] if x["id"] == "free" else [p["over"].replace("{price}", usd(plans["over"]["storage_gb"]))] if x["id"] == "registry" else []))
+        + "</ul>"
+        + (f'<a class="btn" href="#">{e(SIGN_UP)}</a>' if x["available"] else "")
+        + "</li>"
+        for x in plans["plans"]
     )
-    return f'<section class="pricing"><h2 class="sect title">{e(p["title"])}</h2><p class="sectlede">{e(p["lede"])}</p><ul class="tiers">{tiers}</ul></section>'
+    extras = "".join(
+        f'<div><dt>{e(p["addon"][x["id"]])}{soon(x)}</dt><dd>{e(" · ".join(told(x["limits"])))}</dd><dd class="cost">{e(p["plus"].replace("{price}", usd(x["month"])))}</dd></div>'
+        for x in plans["addons"]
+    ) + f'<div><dt>{e(p["dedicated"])}</dt><dd class="cost">{e(p["dedicatedPrice"].replace("{price}", usd(plans["dedicated_from"])))}</dd></div>'
+    return (
+        f'<section class="pricing"><h2 class="sect title">{e(p["title"])}</h2><p class="sectlede">{e(p["lede"])}</p><ul class="tiers">{tiers}</ul>'
+        f'<h3 class="beyond">{e(p["more"])}</h3><dl class="extras">{extras}</dl></section>'
+    )
 
 
 def close() -> str:

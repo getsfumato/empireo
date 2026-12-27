@@ -11,6 +11,7 @@ from sqlalchemy import String, cast, func, select
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.db import Brain, Project
 from empireo_api.db.models import Entitlement, Subscription, UsageEvent
+from empireo_api.plans import limits_of
 from empireo_api.settings import settings
 from empireo_api.users.subscriptions import SubscriptionOut
 
@@ -41,6 +42,8 @@ class BillingOut(BaseModel):
     enabled: bool
     plan: str | None
     source: str | None
+    # by name, as in plans.json; null has no ceiling. Empty without a plan.
+    limits: dict[str, int | None]
     subscription: SubscriptionOut | None
     # the plans one can subscribe to; none with billing off
     offers: list[str]
@@ -96,6 +99,7 @@ async def billing(
         enabled=settings.billing_enabled,
         plan=entitlement.plan if entitlement else None,
         source=entitlement.source if entitlement else None,
+        limits=limits_of(entitlement.plan, limits) if entitlement else {},
         subscription=SubscriptionOut.of(await session.get(Subscription, user.id)),
         offers=list(settings.polar_products) if settings.billing_enabled and not given else [],
         month=f"{start:%Y-%m}",
