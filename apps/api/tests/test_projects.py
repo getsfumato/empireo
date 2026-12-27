@@ -155,3 +155,28 @@ async def test_selected_tag_and_usage_hydration(client, auth, session_factory):
             session, ref, {"timestamp": "2026-01-01T10:00:00Z", "id": "a", "target": {"size": 1, "digest": "a"}}
         )
         assert not events
+
+
+async def test_a_repository_name_is_given_out_once(client, auth, session_factory):
+    from empireo_api.db import Brain
+    from sqlalchemy import delete
+
+    alice = await onboard(client, auth, "alice")
+    for slug in ("a", "a-b"):
+        assert (await client.post("/api/projects", json={"slug": slug}, headers=alice)).status_code == 201
+
+    async def create(project: str, slug: str):
+        r = await client.post(f"/api/projects/alice/{project}/brains", json={"slug": slug}, headers=alice)
+        return r.status_code, r.json().get("detail", {}).get("code")
+
+    assert await create("a-b", "c") == (201, None)
+    assert await create("a-b", "c") == (409, "brain_exists")
+    # a + b-c spells alice/a-b-c too
+    assert await create("a", "b-c") == (409, "repository_taken")
+    # the brain goes, its tags stay in the registry: nobody inherits them, not even under the same slugs
+    async with session_factory() as session:
+        await session.execute(delete(Brain))
+        await session.commit()
+    assert await create("a", "b-c") == (409, "repository_taken")
+    assert await create("a-b", "c") == (409, "repository_taken")
+    assert await create("a", "c") == (201, None)

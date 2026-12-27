@@ -134,7 +134,7 @@
   },
   "Keys": {
     "heading": "SSH keys",
-    "lede": "The public keys you sign snapshots with. When a trust root or a signature names one of them, the page says @you.",
+    "lede": "The public keys you sign snapshots with. Once you prove a key is yours, a trust root or signature that names it says @you.",
     "loading": "Loading",
     "none": "No keys yet.",
     "remove": "Remove",
@@ -143,15 +143,24 @@
     "title": "Title",
     "add": "Add key",
     "importGithub": "Import from GitHub ({login})",
-    "imported": "Imported {added} from {login}; {skipped} already registered.",
+    "imported": "Imported {added} from {login}; {skipped} already registered. Verify each one to have its signatures read as yours.",
     "verified": "verified",
     "titlePlaceholder": "laptop",
     "publicKeyPlaceholder": "ssh-ed25519 AAAA… you@host",
     "adding": "Adding…",
     "removeNamed": "Remove the key {fingerprint}",
-    "removeWhy": "From each brain’s next re-read (a push or a Sync), signatures made with this key stop reading as yours: trust roots and snapshots that name it show the subject the key claims instead of your handle. You can add it again later.",
+    "removeWhy": "Signatures made with this key stop reading as yours right away: trust roots and snapshots that name it show the subject the key claims instead of your handle. You can add it again later, and verify it again.",
     "removeConfirm": "Remove key",
-    "removing": "Removing…"
+    "removing": "Removing…",
+    "unverified": "unverified",
+    "unverifiable": "only ssh-ed25519 keys can be verified",
+    "verify": "Verify",
+    "verifying": "Verifying…",
+    "verifyNamed": "Verify the key {fingerprint}",
+    "proofRun": "Anyone can list a public key, so signatures only read as yours once this one signs for you. Run this where the private key is; if it lives in another file, change the path at the end. The private key stays with you.",
+    "proofWhat": "the command to sign with this key",
+    "proofPaste": "The signature it prints",
+    "proved": "Verified {fingerprint}. What it signed now reads as yours."
   },
   "Tokens": {
     "heading": "Access tokens",
@@ -722,7 +731,7 @@
     "brain_exists": "This project already has a brain with that name.",
     "is_owner": "The owner is already a member.",
     "key_exists": "That key is already registered to you.",
-    "key_claimed": "That key is registered to another account.",
+    "key_claimed": "Another account already proved it holds that key. Remove it there first; nothing changed here.",
     "invalid_key": "That is not a public SSH key Empireo can read. Paste the whole line, starting with ssh-ed25519 or similar.",
     "github_user": "GitHub has no user by that login, so no key was imported.",
     "no_login": "There is no GitHub login on your account to import keys from.",
@@ -763,7 +772,11 @@
     "subscription_held": "Your subscription is still open at Polar and billing is off in this Empireo, so it cannot be cancelled and the account was not closed. Ask whoever runs this Empireo.",
     "plan_given": "Your plan was given to you, so there is nothing to subscribe to and nothing was started.",
     "email_needed": "Your account has no email address, and Polar needs one, so nothing was started. Add one in Account.",
-    "email_in_use": "Polar did not take your email address: another customer may have it already. Nothing was started. Use another address, or ask whoever runs this Empireo."
+    "email_in_use": "Polar did not take your email address: another customer may have it already. Nothing was started. Use another address, or ask whoever runs this Empireo.",
+    "repository_taken": "That name spells a repository that already exists or existed: Empireo joins project and brain with a hyphen, and never gives a repository out twice. Choose another name.",
+    "proof_invalid": "That is not this key’s signature over the command above. Copy the command again, run it as it is, and paste everything it prints.",
+    "proof_other_key": "That signature was made with a different key. Point the end of the command at this key’s file.",
+    "proof_unsupported": "Empireo can only verify ssh-ed25519 keys, the ones that sign snapshots."
   },
   "AccountMenu": {
     "title": "Account",

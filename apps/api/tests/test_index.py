@@ -13,8 +13,9 @@ from empireo_api.brains.indexer import (
     apply_index,
     head_verdict,
 )
-from empireo_api.db import Brain, IndexedSnapshot
-from sqlalchemy import select
+from empireo_api.db import Brain, IndexedSnapshot, SshKey
+from empireo_api.db.base import utcnow
+from sqlalchemy import select, update
 
 from tests.test_projects import onboard
 
@@ -104,6 +105,13 @@ async def test_apply_index_and_read_back(client, auth, session_factory):
         brain = (await session.execute(select(Brain).where(Brain.slug == "simulacion"))).scalar_one()
         heads = await apply_index(session, brain, res)
         assert len(heads) == 1 and heads[0].authenticity == "authorized" and heads[0].branch == "main"
+    # listed is not proved: the signature is nobody's until alice signs for the key
+    body = (await client.get("/api/b/alice/facultad/simulacion")).json()
+    assert body["signatures"][0]["handle"] is None and body["trust_root"][0]["handle"] is None
+    async with session_factory() as session:
+        await session.execute(update(SshKey).values(verified_at=utcnow()))
+        brain = (await session.execute(select(Brain).where(Brain.slug == "simulacion"))).scalar_one()
+        await apply_index(session, brain, res)
         # idempotent
         await apply_index(session, brain, res)
 

@@ -60,7 +60,7 @@ mints itself a pull token for that repository and reads, per tag: the manifest (
 roots, protocol and schema versions), the snapshot document that is its config (parents, labels, the trust root),
 the history layer when it travels (every snapshot document of the chain), and the signature manifests that refer
 to the brain manifest, each record verified over the snapshot it names. `brain_heads`, `snapshots`, `signatures`
-and `trust_root_keys` hold the result; fingerprints that match a registered SSH key resolve to a handle. The
+and `trust_root_keys` hold the result; fingerprints that match a verified SSH key resolve to a handle. The
 head's authenticity as the index reads it is `authorized` when every signature over it verifies and names a key
 the trust root lists, `unsigned` when none does, `unauthorized` otherwise; scopes and quorum are judged at install
 (phase 5), and integrity is never claimed from the registry alone: the page says "unverified" until an install
@@ -146,7 +146,7 @@ open → planning → planned | blocked | failed → merged | closed.
 | module (canonical, episodic, semantic, procedural, provenance) | top-level folder, each with its Merkle root |
 | block | file; canonical blocks are evidence, the rest is derived knowledge |
 | integrity (`verify`) and authenticity (`auth status`) | two badges, always separate |
-| trust root key / signature record | "signed by @handle" when the fingerprint matches a registered SSH key |
+| trust root key / signature record | "signed by @handle" when the fingerprint matches a verified SSH key |
 | offered snapshot + `reconcile plan` | knowledge pull request (reviewed here, merged with the CLI) |
 
 See `docs/der.md` for the data model and `adr/` for the decisions.

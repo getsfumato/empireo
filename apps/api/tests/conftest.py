@@ -9,6 +9,9 @@ import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
+# before anything imports the settings: without it the API takes itself for a deployment
+os.environ["EMPIREO_ENV"] = "development"
+
 import asyncpg
 import jwt
 import pytest

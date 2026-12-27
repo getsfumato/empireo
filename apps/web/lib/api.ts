@@ -107,7 +107,7 @@ export type HeadOut = {
   module_summary: Record<string, { block_count?: number; size?: number; root?: string | null; embedding_model?: string | null; index_size?: number }>;
   history_count: number | null;
   authenticity: string;
-  signers: { fingerprint: string; outcome: string; scopes: string[]; in_trust_root: boolean; user_id: string | null }[];
+  signers: { fingerprint: string; outcome: string; scopes: string[]; in_trust_root: boolean }[];
   resolved_at: string;
 };
 

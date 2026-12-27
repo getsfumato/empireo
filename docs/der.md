@@ -39,12 +39,12 @@ erDiagram
     SSH_KEY {
         uuid id PK
         uuid user_id FK
-        text fingerprint UK "SHA256:..."
+        text fingerprint "SHA256:..., unique per user and among verified keys"
         text public_key "<type> <base64>"
         text key_type
         text title
         text source "manual|github"
-        timestamptz verified_at "nullable"
+        timestamptz verified_at "null until the key signed for the account"
     }
     PERSONAL_ACCESS_TOKEN {
         uuid id PK
@@ -205,11 +205,12 @@ erDiagram
 
 - `USER.handle` and `PROJECT.slug`/`BRAIN.slug` must match the OCI path-component grammar
   `^[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*$`, because they become a repository name: `<handle>/<project>-<brain>`
-  (the same derivation vitruvio's ADR-0010 uses).
+  (the same derivation vitruvio's ADR-0010 uses). Two pairs can spell the same name (`a-b` + `c`, `a` + `b-c`), so
+  `repository_names` keeps every name given out, also after its brain is gone, and none is given out twice.
 - `BRAIN_INSTALL` is keyed by manifest digest alone: the same artifact installed for two brains (a fork) is one
   cache entry. Eviction is LRU by bytes and age and never touches an entry in use or a hosted brain's current head.
-- `SIGNATURE.user_id` and `TRUST_ROOT_KEY.user_id` are derived joins on `SSH_KEY.fingerprint`, materialised so the
-  UI can show "@handle" without a lookup per row; a key nobody registered renders as *claimed*.
+- `SIGNATURE.user_id` and `TRUST_ROOT_KEY.user_id` are derived joins on a verified `SSH_KEY.fingerprint`, materialised so the
+  UI can show "@handle" without a lookup per row; a key nobody proved renders as *claimed*.
 - `SNAPSHOT.authenticity` is the protocol's four-state verdict and is stored separately from `integrity`: the two
   verdicts never collapse into one column, one badge, or one boolean.
 - `PROPOSAL` is the only object the protocol does not define. Its source is a snapshot in another repository (or a

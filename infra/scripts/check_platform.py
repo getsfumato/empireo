@@ -1,10 +1,14 @@
 """Start the API and install a brain from the disposable CI registry."""
 
 import asyncio
+import os
 from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
+
+# before the settings are read: this check starts the API with its built-in hook secret
+os.environ.setdefault("EMPIREO_ENV", "development")
 
 from boltzmann.authenticity import Scope, SshPublicKey, TrustedKey, TrustRoot, rfc4253_signature
 from boltzmann.blocks.provenance import Actor, ActorKind

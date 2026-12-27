@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.auth.clerk import ClerkUsers
-from empireo_api.db import ClosedAccount, User
+from empireo_api.db import ClosedAccount, SshKey, User
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import Subscription
 from empireo_api.settings import settings
@@ -27,6 +27,8 @@ SETTLE_AFTER = timedelta(minutes=2)
 async def close_account(session: AsyncSession, user: User) -> None:
     """Delete the user with their projects, brains, keys and tokens. Usage already measured stays, tied to nobody, and
     the account is remembered as closed (ClosedAccount)."""
+    # the keys first, in the order an index takes them (brains/indexer.py): it needs the user's row after them
+    await session.execute(select(SshKey.id).where(SshKey.user_id == user.id).order_by(SshKey.id).with_for_update())
     # the row as it is now, held: a handle chosen a moment ago is retired too, and a second closing finds nothing
     current = await session.scalar(
         select(User).where(User.id == user.id).with_for_update().execution_options(populate_existing=True)

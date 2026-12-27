@@ -31,7 +31,17 @@
 .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-basis: 100%; padding: 10px 12px; background: var(--destructive-bg); border: 1px solid var(--destructive-border); border-radius: var(--radius-md); }
 .confirm .why { flex: 1 1 32ch; margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--foreground); }
 .confirm .acts { display: inline-flex; gap: 6px; margin-left: auto; }
-.items li:has(> .confirm) { flex-wrap: wrap; }
+.items li:has(> .confirm), .items li:has(> .proof) { flex-wrap: wrap; }
+/* proving a key is yours, under its row */
+.items li > .proof { display: grid; gap: 14px; flex-basis: 100%; min-width: 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.proof > p { max-width: 64ch; margin: 0; }
+.proof .cmd { width: 100%; }
+/* a row with two buttons keeps them together: at its end, and under its name on a phone */
+.items li:has(> .btn + .btn) > .name, .items li:has(> .proof) > .name { flex: 1 1 0; min-width: 0; }
+@media (max-width: 767px) {
+  .ui.ui .items li:has(> .btn + .btn), .ui.ui .items li:has(> .proof) { flex-flow: row wrap; justify-content: flex-start; }
+  .ui.ui .items li:has(> .btn + .btn) > .name, .ui.ui .items li:has(> .proof) > .name { flex-basis: 100%; }
+}
 
 /* the account control: the photo is the button */
 .account { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; }

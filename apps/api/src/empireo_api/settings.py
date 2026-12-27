@@ -47,20 +47,24 @@ def enforce_hook_secret(env: str, secret: str | None) -> None:
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="EMPIREO_", env_file=(".env", "apps/api/.env"), extra="ignore")
+    # a setting that does not validate must not print what was in it: hide_input_in_errors
+    model_config = SettingsConfigDict(
+        env_prefix="EMPIREO_", env_file=(".env", "apps/api/.env"), extra="ignore", hide_input_in_errors=True
+    )
 
-    # Exactly "development" keeps the dev hook secret. Any other value refuses to boot with it.
-    env: str = "development"
+    # Exactly "development" keeps the dev hook secret. Any other value refuses to boot with it, and so does a
+    # deployment that forgot to say: development has to be asked for.
+    env: str = "production"
     host: str = "127.0.0.1"
     port: int = 8000
-    database_url: str = "postgresql+asyncpg://empireo:empireo@localhost:5432/empireo"
-    redis_url: str = "redis://localhost:6379/0"
+    database_url: str = Field(default="postgresql+asyncpg://empireo:empireo@localhost:5432/empireo", repr=False)
+    redis_url: str = Field(default="redis://localhost:6379/0", repr=False)
     # How long a worker may hold an install or index lock. Expiry mid-run fails the row.
     job_lock_ttl_ms: int = 10 * 60 * 1000
 
     media_backend: Literal["local", "s3"] = "local"
     media_dir: Path = Path(".empireo-media")
-    media_endpoint: str | None = None
+    media_endpoint: str | None = Field(default=None, repr=False)  # a URL may carry credentials
     media_bucket: str | None = None
     media_region: str = "us-east-1"
     media_access_key: str | None = Field(default=None, repr=False)
@@ -81,7 +85,7 @@ class Settings(BaseSettings):
     external_registry_hosts: list[str] = Field(default_factory=lambda: ["docker.io", "ghcr.io"])
     # Fernet key (urlsafe base64, 32 bytes) for stored registry credentials: `python -c "from cryptography.fernet import
     # Fernet; print(Fernet.generate_key().decode())"`. Without it, credentials cannot be saved.
-    credential_key: str | None = None
+    credential_key: str | None = Field(default=None, repr=False)
 
     # Hosted registry
     mcp_public_key_file: Path | None = None
@@ -99,7 +103,7 @@ class Settings(BaseSettings):
     token_key_path: Path = Path("infra/certs/token.key")
     token_kid: str = "empireo-dev"
     token_ttl_seconds: int = Field(default=MAX_TOKEN_TTL_SECONDS, ge=1, le=MAX_TOKEN_TTL_SECONDS)
-    registry_hook_secret: str = DEV_HOOK_SECRET
+    registry_hook_secret: str = Field(default=DEV_HOOK_SECRET, repr=False)
 
     # Clerk. The web app's keys are accepted under their own names so one env file can feed both processes.
     cli_client_id: str | None = None
@@ -110,10 +114,12 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("EMPIREO_CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"),
     )
     clerk_secret_key: str | None = Field(
-        default=None, validation_alias=AliasChoices("EMPIREO_CLERK_SECRET_KEY", "CLERK_SECRET_KEY")
+        default=None, repr=False, validation_alias=AliasChoices("EMPIREO_CLERK_SECRET_KEY", "CLERK_SECRET_KEY")
     )
     clerk_webhook_secret: str | None = Field(
-        default=None, validation_alias=AliasChoices("EMPIREO_CLERK_WEBHOOK_SECRET", "CLERK_WEBHOOK_SIGNING_SECRET")
+        default=None,
+        repr=False,
+        validation_alias=AliasChoices("EMPIREO_CLERK_WEBHOOK_SECRET", "CLERK_WEBHOOK_SIGNING_SECRET"),
     )
     clerk_issuer: str | None = Field(
         default=None, description="Frontend API URL; derived from the publishable key when unset"

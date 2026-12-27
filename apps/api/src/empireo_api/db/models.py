@@ -23,6 +23,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -53,7 +54,16 @@ class User(Base):
 
 class SshKey(Base):
     __tablename__ = "ssh_keys"
-    __table_args__ = (UniqueConstraint("fingerprint", name="uq_ssh_keys_fingerprint"),)
+    # Anyone may list a public key; only one account can have proved it holds the private half (ssh_keys/proof.py).
+    __table_args__ = (
+        UniqueConstraint("user_id", "fingerprint", name="uq_ssh_keys_user_id_fingerprint"),
+        Index(
+            "uq_ssh_keys_verified_fingerprint",
+            "fingerprint",
+            unique=True,
+            postgresql_where=text("verified_at is not null"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
@@ -63,6 +73,7 @@ class SshKey(Base):
     title: Mapped[str | None] = mapped_column(String(200))
     source: Mapped[str] = mapped_column(String(16), default="manual")  # manual | github
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # when its owner signed our message with it; null, it says nothing about who made a signature
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship(back_populates="ssh_keys")
@@ -228,6 +239,16 @@ class TrustRootKey(Base):
     compromised_from: Mapped[str | None] = mapped_column(String(80))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class RepositoryName(Base):
+    """A name the hosted registry has given out. It outlives its brain and is never given out again: the registry keeps
+    the tags under it, and `a-b` + `c` spells the same name as `a` + `b-c`."""
+
+    __tablename__ = "repository_names"
+
+    name: Mapped[str] = mapped_column(String(300), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class RegistryEvent(Base):

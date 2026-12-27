@@ -24,6 +24,8 @@ services:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
     env_file:
+      # says development, which apps/api/.env may override
+      - path: ./local.env
       - path: ../apps/api/.env
         required: false
     environment:

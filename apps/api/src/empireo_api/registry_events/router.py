@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -25,8 +26,10 @@ async def registry_hook(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, int]:
-    expected = f"Bearer {settings.registry_hook_secret}"
-    if request.headers.get("authorization", "") != expected:
+    # an empty secret would make "Bearer " a password; bytes, because compare_digest refuses text that is not ASCII
+    expected = f"Bearer {settings.registry_hook_secret}".encode()
+    given = request.headers.get("authorization", "").encode()
+    if not settings.registry_hook_secret or not hmac.compare_digest(given, expected):
         raise HTTPException(401, {"code": "unauthorized", "message": "bad hook secret"})
     body = await request.json()
     events = body.get("events") if isinstance(body, dict) else None

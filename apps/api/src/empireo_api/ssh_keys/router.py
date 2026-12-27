@@ -1,4 +1,4 @@
-"""/me/ssh-keys: the public keys that turn a fingerprint in a trust root into "@handle"."""
+"""/me/ssh-keys: the public keys that turn a fingerprint in a trust root into "@handle", once proved."""
 
 from __future__ import annotations
 
@@ -10,9 +10,12 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from empireo_api.auth.deps import CurrentUser, DbSession
-from empireo_api.db import SshKey
+from empireo_api.db import SshKey, User
+from empireo_api.db.base import utcnow
+from empireo_api.ssh_keys import proof
 from empireo_api.ssh_keys.fingerprint import parse_public_key
 
 router = APIRouter(prefix="/me/ssh-keys", tags=["ssh-keys"])
@@ -27,9 +30,12 @@ class SshKeyOut(BaseModel):
     source: str
     created_at: datetime
     verified_at: datetime | None
+    # what to run to prove the key is yours; null once proved, or when its type cannot be checked
+    proof_command: str | None
 
     @classmethod
-    def of(cls, key: SshKey) -> SshKeyOut:
+    def of(cls, key: SshKey, user: User) -> SshKeyOut:
+        provable = key.verified_at is None and key.key_type == proof.VERIFIABLE
         return cls(
             id=key.id,
             fingerprint=key.fingerprint,
@@ -39,6 +45,7 @@ class SshKeyOut(BaseModel):
             source=key.source,
             created_at=key.created_at,
             verified_at=key.verified_at,
+            proof_command=proof.command(key, user.handle) if provable and user.handle else None,
         )
 
 
@@ -47,8 +54,8 @@ class SshKeyIn(BaseModel):
     title: str | None = Field(default=None, max_length=200)
 
 
-class ImportIn(BaseModel):
-    login: str | None = Field(default=None, max_length=39)
+class ProofIn(BaseModel):
+    signature: str = Field(min_length=10, max_length=8192)
 
 
 class ImportOut(BaseModel):
@@ -72,12 +79,12 @@ async def _add(session: Any, user_id: uuid.UUID, line: str, title: str | None, s
     except ValueError as exc:
         raise HTTPException(422, {"code": "invalid_key", "message": str(exc)}) from exc
     existing = (
-        await session.execute(select(SshKey).where(SshKey.fingerprint == parsed.fingerprint))
+        await session.execute(
+            select(SshKey.id).where(SshKey.user_id == user_id, SshKey.fingerprint == parsed.fingerprint)
+        )
     ).scalar_one_or_none()
     if existing is not None:
-        if existing.user_id == user_id:
-            return None
-        raise HTTPException(409, {"code": "key_claimed", "message": "that key is registered by another user"})
+        return None
     key = SshKey(
         user_id=user_id,
         fingerprint=parsed.fingerprint,
@@ -86,7 +93,11 @@ async def _add(session: Any, user_id: uuid.UUID, line: str, title: str | None, s
         title=title or parsed.comment,
         source=source,
     )
-    session.add(key)
+    try:
+        async with session.begin_nested():
+            session.add(key)
+    except IntegrityError:
+        return None  # added by another request a moment ago
     return key
 
 
@@ -95,7 +106,7 @@ async def list_keys(user: CurrentUser, session: DbSession) -> list[SshKeyOut]:
     rows = (
         await session.execute(select(SshKey).where(SshKey.user_id == user.id).order_by(SshKey.created_at))
     ).scalars()
-    return [SshKeyOut.of(k) for k in rows]
+    return [SshKeyOut.of(k, user) for k in rows]
 
 
 @router.post("", response_model=SshKeyOut, status_code=201)
@@ -105,23 +116,58 @@ async def add_key(body: SshKeyIn, user: CurrentUser, session: DbSession) -> SshK
         raise HTTPException(409, {"code": "key_exists", "message": "you already registered that key"})
     await session.commit()
     await session.refresh(key)
-    return SshKeyOut.of(key)
+    return SshKeyOut.of(key, user)
+
+
+@router.post("/{key_id}/verify", response_model=SshKeyOut)
+async def verify_key(key_id: uuid.UUID, body: ProofIn, user: CurrentUser, session: DbSession) -> SshKeyOut:
+    """Take the key's signature over its challenge. From here on, what it signed reads as this account's."""
+    key = (
+        await session.execute(select(SshKey).where(SshKey.id == key_id, SshKey.user_id == user.id).with_for_update())
+    ).scalar_one_or_none()
+    if key is None:
+        raise HTTPException(404, {"code": "not_found", "message": "no such key"})
+    if key.verified_at is not None:
+        return SshKeyOut.of(key, user)
+    if user.handle is None:
+        raise HTTPException(409, {"code": "no_handle", "message": "choose a handle first"})
+    if key.key_type != proof.VERIFIABLE:
+        raise HTTPException(422, {"code": "proof_unsupported", "message": f"only {proof.VERIFIABLE} can be checked"})
+    try:
+        proof.check(key, user.handle, body.signature)
+    except proof.ProofError as exc:
+        raise HTTPException(422, {"code": exc.code, "message": str(exc)}) from exc
+    key.verified_at = utcnow()
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(
+            409, {"code": "key_claimed", "message": "another account proved it holds that key"}
+        ) from exc
+    await proof.attribute(session, key.fingerprint, user.id)
+    await session.commit()
+    await session.refresh(key)
+    return SshKeyOut.of(key, user)
 
 
 @router.delete("/{key_id}", status_code=204)
 async def delete_key(key_id: uuid.UUID, user: CurrentUser, session: DbSession) -> None:
     key = (
-        await session.execute(select(SshKey).where(SshKey.id == key_id, SshKey.user_id == user.id))
+        await session.execute(select(SshKey).where(SshKey.id == key_id, SshKey.user_id == user.id).with_for_update())
     ).scalar_one_or_none()
     if key is None:
         raise HTTPException(404, {"code": "not_found", "message": "no such key"})
+    if key.verified_at is not None:
+        await proof.attribute(session, key.fingerprint, None)
     await session.delete(key)
     await session.commit()
 
 
 @router.post("/import-github", response_model=ImportOut)
-async def import_github(body: ImportIn, request: Request, user: CurrentUser, session: DbSession) -> ImportOut:
-    login = (body.login or user.github_login or "").strip()
+async def import_github(request: Request, user: CurrentUser, session: DbSession) -> ImportOut:
+    """List the keys GitHub publishes for the account the caller signs in with. No other login can be asked for."""
+    login = (user.github_login or "").strip()
     if not login:
         raise HTTPException(422, {"code": "no_login", "message": "no GitHub login to import from"})
     fetcher = getattr(request.app.state, "github_keys_fetcher", fetch_github_keys)
@@ -139,4 +185,4 @@ async def import_github(body: ImportIn, request: Request, user: CurrentUser, ses
     await session.commit()
     for key in added:
         await session.refresh(key)
-    return ImportOut(login=login, added=[SshKeyOut.of(k) for k in added], skipped=skipped)
+    return ImportOut(login=login, added=[SshKeyOut.of(k, user) for k in added], skipped=skipped)

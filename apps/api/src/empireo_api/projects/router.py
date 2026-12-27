@@ -11,7 +11,7 @@ from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused, host_of
 from empireo_api.brains.indexer import index_brain
-from empireo_api.db import Brain, Project, ProjectMember, RegistryCredential, User
+from empireo_api.db import Brain, Project, ProjectMember, RegistryCredential, RepositoryName, User
 from empireo_api.projects.schemas import (
     REPOSITORY_RE,
     BrainIn,
@@ -153,13 +153,18 @@ async def create_brain(owner: str, slug: str, body: BrainIn, user: CurrentUser, 
         visibility=body.visibility,
         repository=repository,
     )
+    if any(b.slug == brain_slug for b in project.brains):
+        raise HTTPException(409, {"code": "brain_exists", "message": "that brain already exists"})
+    # The name is given out once, ever: another project may spell it too, and a brain that is gone left its tags there.
+    session.add(RepositoryName(name=repository))
     session.add(brain)
     try:
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
         raise HTTPException(
-            409, {"code": "brain_exists", "message": "that brain or repository already exists"}
+            409,
+            {"code": "repository_taken", "message": f"{repository} already names another brain, or one that is gone"},
         ) from exc
     project = await require_project(session, owner, slug, user)
     return brain_summary(next(b for b in project.brains if b.slug == brain_slug))

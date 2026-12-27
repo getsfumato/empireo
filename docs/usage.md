@@ -12,8 +12,9 @@ hence `--insecure`). A brain called `simulacion` in a project called `facultad` 
 2. **Choose a handle.** It is permanent: it is the namespace of every repository you push
    (`<registry>/alex/...`) and the subject your trust roots should name (`empireo.studio/alex`).
 3. **Register the SSH key you sign with** under Settings › SSH keys. Paste the public key, or import the ones
-   GitHub publishes for your account. From then on, any trust root or signature that names that fingerprint
-   reads `@alex` instead of "claimed".
+   GitHub publishes for your account. Then **verify** it: run the `ssh-keygen -Y sign` command the page shows and
+   paste the signature. From then on, any trust root or signature that names that fingerprint reads `@alex`
+   instead of "claimed". Only `ssh-ed25519` keys can be verified, the type that signs snapshots.
 4. **Mint an access token** under Settings › Tokens with `registry:write`. It is shown once. The CLI presents it
    to the registry as a password.
 
@@ -115,7 +116,7 @@ The contributor never pushes to the target. They publish their version in their 
 
 | What the page says | What it means | What to do |
 |---|---|---|
-| Key "claimed" in the trust root | The key is in the trust root but no empireo user registered it | Register it under Settings › SSH keys |
+| Key "claimed" in the trust root | The key is in the trust root but no empireo user proved it is theirs | Register it, and verify it, under Settings › SSH keys |
 | Head "unsigned" over a signed history | The last push went out without `auth sign` | Sign the head and push again |
 | "The head names X as its author, but no signing key vouches for that name" | The snapshot declares an actor its signatures do not stand behind | Sign with a key whose subject is that actor |
 | Integrity "unverified" | Not installed yet | Sign in and open the brain; the install starts by itself |
