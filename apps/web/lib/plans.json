@@ -12,7 +12,7 @@
       "id": "registry",
       "available": true,
       "month": 7,
-      "year": 60,
+      "year": 70,
       "limits": { "private_brains": null, "storage_gb": 25, "branches": 5 }
     },
     {
