@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Lockup } from "@/components/brand/Mark";
 import { LandingTabs, type LandingTab } from "@/components/LandingTabs";
 import { LangSwitch } from "@/components/LangSwitch";
+import { LegalLinks } from "@/components/LegalPage";
 import { Plate } from "@/components/Plate";
 import { Link, redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -275,6 +276,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         <Lockup />
         <span lang="en">{t("baas")}</span>
         <span>{t("credits")}</span>
+        <LegalLinks />
         <span className="spacer" />
         <LangSwitch />
         <Link href="/sign-in">{t("signIn")}</Link>

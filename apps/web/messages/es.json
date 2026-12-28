@@ -987,5 +987,14 @@
     "fullWhy": "Al plan del dueño del proyecto no le queda almacenamiento. Lo publicado queda, y quien lo podía leer lo sigue leyendo. Un plan con más almacenamiento vuelve a abrir los pushes.",
     "branches": "{branches, number} ramas; el plan incluye {limit, number}",
     "branchesWhy": "No se bloquea ni se borra nada, y los pushes siguen andando. La etiqueta por defecto no cuenta como rama."
+  },
+  "Legal": {
+    "draft": "Borrador: no está en vigencia",
+    "draftWhy": "Este texto no fue revisado por un abogado y le faltan datos, que aparecen entre corchetes. No obliga a nadie.",
+    "effective": "En vigencia desde el {date}.",
+    "others": "Documentos legales",
+    "terms": "Términos",
+    "privacy": "Privacidad",
+    "refunds": "Reembolsos"
   }
 }

@@ -72,3 +72,16 @@ pre.sourceview { max-width: none; max-height: 78svh; margin: 0; padding-bottom: 
   .ui.ui pre.sourceview { padding-bottom: 18px; }
   .ui.ui .rmeta .more { flex-basis: 100%; margin-left: 0; }
 }
+
+/* the terms, the privacy policy and the refund policy: a column to read */
+.legal { width: min(100% - 2 * var(--inset, 20px), 70ch); margin: 0 auto; padding: 40px 0 72px; }
+.legal section { margin-top: 32px; }
+.ui.ui .legal h2 { margin-bottom: 8px; font: 500 1.125rem/1.35 var(--font-sans); color: var(--foreground); }
+.legal > .notice { margin-top: 24px; }
+.legal section :is(p, li) { font: 400 1rem/1.6 var(--font-sans); color: var(--foreground-veiled); overflow-wrap: anywhere; }
+.legal section > * + p, .legal section > p + ul { margin-top: 10px; }
+.legal ul { padding-left: 20px; list-style: disc; }
+.legal li + li { margin-top: 6px; }
+.legal .others { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); }
+.legallinks { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 0.875rem; color: var(--muted-foreground); }
+:is(.legal .others, .legallinks) a:hover { color: var(--foreground); }
