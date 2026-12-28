@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.auth.clerk import AuthError, Claims, ClerkProfile, ClerkUsers, ClerkVerifier
@@ -68,7 +69,12 @@ async def current_user(
             raise HTTPException(401, {"code": "unauthenticated", "message": "no such user"})
         apply_profile(user, profile)
     session.add(user)
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError:
+        # a page asks several things at once: another request, or the webhook, made the row first
+        await session.rollback()
+        return (await session.execute(select(User).where(User.clerk_user_id == claims.sub))).scalar_one()
     await session.refresh(user)
     return user
 

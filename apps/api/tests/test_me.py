@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 
 import httpx
@@ -33,6 +34,20 @@ async def test_me_creates_user_from_backend_api(client, app, auth, unique_sub):
     r2 = await client.get("/api/me", headers=auth(unique_sub))
     assert r2.json()["id"] == body["id"]
     assert app.state.clerk_users.calls == calls
+
+
+async def test_a_first_visit_that_asks_twice_at_once(client, app, auth, unique_sub, monkeypatch):
+    # nobody writes the row until all have looked for it
+    looked, ask = asyncio.Barrier(5), app.state.clerk_users.get
+
+    async def together(sub):
+        await asyncio.wait_for(looked.wait(), 10)
+        return await ask(sub)
+
+    monkeypatch.setattr(app.state.clerk_users, "get", together)
+    asked = await asyncio.gather(*(client.get("/api/me", headers=auth(unique_sub)) for _ in range(5)))
+    assert {r.status_code for r in asked} == {200}
+    assert len({r.json()["id"] for r in asked}) == 1
 
 
 async def test_me_via_session_cookie(client, signer, unique_sub):
