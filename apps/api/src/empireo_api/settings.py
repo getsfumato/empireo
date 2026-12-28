@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     polar_products: dict[str, str] = Field(default_factory=dict)
     # the same plans paid by the year, which at Polar are products of their own
     polar_yearly_products: dict[str, str] = Field(default_factory=dict)
+    # Polar's meter for storage over a paid plan (users/polar_catalogue.py). Without it, that storage is not charged.
+    polar_storage_meter: str | None = None
 
     # Brain reader
     cache_dir: Path = Field(default=Path(".empireo-cache"), description="Where installed brains live")

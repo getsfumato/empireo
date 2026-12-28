@@ -16,6 +16,7 @@ from empireo_api.brains.removal import let_go_of_account
 from empireo_api.db import ClosedAccount, SshKey, User
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import Subscription, UsageEvent
+from empireo_api.limits import STORAGE_OVER
 from empireo_api.settings import settings
 from empireo_api.users.subscriptions import end_customer
 
@@ -44,7 +45,7 @@ async def close_account(session: AsyncSession, user: User) -> None:
     )
     await session.execute(closed.on_conflict_do_nothing())
     # the daily storage is told apart by the account's id (limits.record_holdings), which nothing measured may keep
-    mine = (UsageEvent.user_id == current.id, UsageEvent.name == "registry.storage_snapshot")
+    mine = (UsageEvent.user_id == current.id, UsageEvent.name.in_(("registry.storage_snapshot", STORAGE_OVER)))
     await session.execute(
         update(UsageEvent).where(*mine).values(external_id=func.concat("storage:", cast(UsageEvent.id, String)))
     )
