@@ -122,6 +122,12 @@ async def app(session_factory, signer):
         app.state.reindex_calls.append((repository, tags))
 
     app.state.reindex = fake_reindex
+    app.state.measure_calls = []
+
+    async def fake_measure(repository):
+        app.state.measure_calls.append(repository)
+
+    app.state.measure = fake_measure
     app.state.github_keys = {}
 
     async def fetch_github(login: str) -> str:

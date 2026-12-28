@@ -9,16 +9,20 @@ to. Per account each digest counts once, as the registry stores it once. Linked 
 
 - Manifests are read as OCI documents, not as brains, so anything that was pushed counts.
 - A size is asked of the registry. The one in a manifest is whatever its publisher wrote, and Distribution accepts it.
-- What no tag reaches is not counted. It still takes disk until garbage collection exists (#64), but nobody can see or
-  remove it, so it is not the account's to pay.
+- What no tag reaches is not counted: it is in no list and its owner cannot remove it. It still takes disk, and can be
+  pulled by whoever knows its digest, so replacing `latest` again and again stores more than the limit. Garbage
+  collection (#64) closes that, and has to run before billing opens.
+- The registry reads field names in any case and accepts documents a stricter parser refuses. The count does as well.
 - The alternative was to add up blob notifications. They are lost when the registry restarts, and never go down.
 
 A brain is counted after each push and at least once a day. A count that fails leaves the previous one. An hourly job
-writes the day's `registry.storage_snapshot` per account and `registry.branches` per brain once.
+writes the day's `registry.storage_snapshot` per account and `registry.branches` per brain once, when every brain of
+the account has been counted or in the last hour of the day. The default tag never counts as a branch.
 
 ## What is refused
 
-Nothing while billing is off. With it on, an account without an entitlement has the Free plan, and:
+Nothing while billing is off. With it on, an account without an entitlement has the Free plan, a plan that says nothing
+of storage or private brains has the Free limits for them, and:
 
 | Limit | At the limit |
 | --- | --- |
@@ -40,4 +44,5 @@ the default tag too. A proxy that reads `PUT /manifests/<tag>` could; it is wort
 - The registry client says it was denied, not why. The brain and billing pages say why.
 - An account over its storage cannot make room by itself: brains cannot be deleted yet (#26), nor tags (#112). That is
   needed before billing opens to the public.
+- A worker that is not running counts nothing: the last count stands.
 - Until usage is sent to Polar (#51), what a paid plan stores over its limit is recorded and not charged.

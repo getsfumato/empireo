@@ -783,7 +783,7 @@
     "proof_invalid": "That is not this key’s signature over the command above. Copy the command again, run it as it is, and paste everything it prints.",
     "proof_other_key": "That signature was made with a different key. Point the end of the command at this key’s file.",
     "proof_unsupported": "Empireo can only verify ssh-ed25519 keys, the ones that sign snapshots.",
-    "private_brains_limit": "The project owner's plan has no room for another private brain, so nothing changed. Make it public, or move to a plan with more."
+    "private_brains_limit": "The project owner's plan has no room for another private brain, so nothing changed. Leave this one public, or move to a plan with more."
   },
   "AccountMenu": {
     "title": "Account",

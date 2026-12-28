@@ -23,6 +23,7 @@ from empireo_api.limits import limits_from, require_private_room, storage_full
 from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
 from empireo_api.projects.service import brain_summary, head_out, require_brain, require_owner
 from empireo_api.registry_token.access import can_write, role_in
+from empireo_api.settings import settings
 
 router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["brains"])
 
@@ -109,7 +110,8 @@ async def holding_out(session, project: Project, brain: Brain, user: User | None
     if brain.provider != "hosted" or not can_write(project, user):
         return None
     footprint = await session.get(BrainFootprint, brain.id)
-    limits = limits_from(await session.get(Entitlement, project.owner_user_id))
+    # with billing off there is no quota to be over
+    limits = limits_from(await session.get(Entitlement, project.owner_user_id)) if settings.billing_enabled else {}
     return HoldingOut(
         branches=footprint.branches if footprint else 0,
         branch_limit=limits.get("branches"),
@@ -374,11 +376,11 @@ async def patch_brain(
     parent, row = await require_brain(session, owner, project, brain, user, write=True)
     if body.visibility is not None and body.visibility != row.visibility:
         require_owner(parent, user)
+    if body.visibility == "private" and row.visibility != "private" and row.provider == "hosted":
+        await require_private_room(session, parent.owner_user_id)
     if body.description is not None:
         row.description = body.description
     if body.visibility is not None:
-        if body.visibility == "private" and row.visibility != "private" and row.provider == "hosted":
-            await require_private_room(session, parent.owner_user_id)
         row.visibility = body.visibility
     if body.default_tag is not None:
         row.default_tag = body.default_tag.strip() or "latest"

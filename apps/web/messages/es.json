@@ -783,7 +783,7 @@
     "proof_invalid": "Esa no es la firma de esta clave sobre el comando de arriba. Volvé a copiar el comando, corrélo tal cual y pegá todo lo que imprime.",
     "proof_other_key": "Esa firma se hizo con otra clave. Apuntá el final del comando al archivo de esta clave.",
     "proof_unsupported": "Empireo solo puede verificar claves ssh-ed25519, las que firman snapshots.",
-    "private_brains_limit": "El plan del dueño del proyecto no tiene lugar para otro brain privado, así que no cambió nada. Hacelo público, o pasá a un plan con más."
+    "private_brains_limit": "El plan del dueño del proyecto no tiene lugar para otro brain privado, así que no cambió nada. Dejá este público, o pasá a un plan con más."
   },
   "AccountMenu": {
     "title": "Cuenta",

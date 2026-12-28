@@ -40,6 +40,7 @@ async def registry_hook(
     indexer = getattr(request.app.state, "reindex", None)
     accepted = 0
     pending: dict[str, set[str] | None] = {}
+    pushed: set[str] = set()
     for event in events:
         if not isinstance(event, dict) or not event.get("id"):
             continue
@@ -49,6 +50,9 @@ async def registry_hook(
         if action == "pull" and target.get("mediaType") not in MANIFEST_MEDIA_TYPES and not target.get("tag"):
             accepted += int(await record_pull(session, repository, event))
             continue
+        # whatever is not a blob is a manifest or an index, and either may bring a brain new blobs
+        if action == "push" and target.get("mediaType") != "application/octet-stream":
+            pushed.add(repository)
         if action != "push" or target.get("mediaType") not in MANIFEST_MEDIA_TYPES:
             continue
         if await session.get(RegistryEvent, event["id"]) is not None:
@@ -75,8 +79,12 @@ async def registry_hook(
             pending[repository] = None  # a referrer or an untagged manifest: refresh every tag
     await session.commit()
     if key is not None:
-        from empireo_api.jobs import queue_index
+        from empireo_api.jobs import queue_index, queue_measure
 
+        # apart from the index, which may fail or not know what this is
+        measure = getattr(request.app.state, "measure", None) or queue_measure
+        for repository in sorted(pushed):
+            await measure(repository)
         for repository, tags in pending.items():
             tag_list = sorted(tags) if tags else None
             if indexer is not None:

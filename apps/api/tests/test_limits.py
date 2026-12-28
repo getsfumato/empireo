@@ -25,6 +25,9 @@ from tests.test_projects import onboard
 GB = limits.GB
 
 
+A, B, C, GONE, SIG, CFG = ("sha256:" + c * 64 for c in "abc123")
+
+
 def digest_of(content: bytes) -> str:
     return "sha256:" + sha256(content).hexdigest()
 
@@ -43,10 +46,10 @@ class Store:
 
     def push(self, tag: str | None, layers: dict[str, int], *, field="layers", claimed: int | None = None) -> str:
         listed = [{"digest": d, "size": size if claimed is None else claimed} for d, size in layers.items()]
-        content = json.dumps({"schemaVersion": 2, "config": {"digest": "sha256:cfg"}, field: listed}).encode()
+        content = json.dumps({"schemaVersion": 2, "config": {"digest": CFG}, field: listed}).encode()
         if field == "layers":
             self.sizes.update(layers)
-        self.sizes["sha256:cfg"] = 10
+        self.sizes[CFG] = 10
         self.manifests[digest_of(content)] = content
         if tag:
             self.tags[tag] = digest_of(content)
@@ -78,16 +81,16 @@ class Store:
 def test_a_footprint_is_what_the_tags_reach_once_each_at_the_size_the_registry_has():
     store = Store()
     assert read_footprint(store.access, {}) == Footprint({}, 0)
-    latest = store.push("latest", {"sha256:a": 100, "sha256:b": 200}, claimed=0)
-    store.push("br.draft", {"sha256:a": 100, "sha256:c": 50})
-    store.push("br.same", {"sha256:a": 100, "sha256:c": 50})
-    store.push(None, {"sha256:gone": 7})  # no tag reaches it
-    signature = store.push(None, {"sha256:sig": 5})
+    latest = store.push("latest", {A: 100, B: 200}, claimed=0)
+    store.push("br.draft", {A: 100, C: 50})
+    store.push("br.same", {A: 100, C: 50})
+    store.push(None, {GONE: 7})  # no tag reaches it
+    signature = store.push(None, {SIG: 5})
     index = store.push("sha256-refers", {signature: 0}, field="manifests")
 
     found = read_footprint(store.access, {})
     documents = {latest, store.tags["br.draft"], signature, index}
-    blobs = {"sha256:a": 100, "sha256:b": 200, "sha256:c": 50, "sha256:sig": 5, "sha256:cfg": 10}
+    blobs = {A: 100, B: 200, C: 50, SIG: 5, CFG: 10}
     assert found.blobs == blobs | {d: len(store.manifests[d]) for d in documents}
     assert found.branches == 2
 
@@ -96,9 +99,34 @@ def test_a_footprint_is_what_the_tags_reach_once_each_at_the_size_the_registry_h
     assert read_footprint(store.access, found.blobs) == found and store.heads == []
 
 
+@pytest.mark.parametrize(
+    "written",
+    [
+        '{"Config": {"Digest": "%s"}, "LAYERS": [{"digest": "%s"}]}',
+        '{"config": {"digest": "%s"}, "n": ' + "9" * 5000 + ', "layers": [{"digest": "%s"}]}',
+        '{"config": {"digest": "%s"}, "layers": [{"digest": "%s"}], "x": ' + "[" * 5000 + "]" * 5000 + "}",
+        '{"config": {"digest": "%s"}, "layers": [{"digest": "\\u0073%s"}], "x": ' + "[" * 5000 + "]" * 5000 + "}",
+    ],
+)
+def test_a_manifest_the_registry_accepts_hides_nothing(written):
+    store = Store()
+    store.push(None, {A: 100})
+    content = (written % (CFG, A.removeprefix("s") if "u0073" in written else A)).encode()
+    store.manifests[digest_of(content)] = content
+    store.tags["latest"] = digest_of(content)
+    assert read_footprint(store.access, {}).blobs == {CFG: 10, A: 100, digest_of(content): len(content)}
+
+
+def test_the_default_tag_is_not_a_branch():
+    store = Store()
+    store.push("br.main", {A: 1})
+    store.push("br.other", {B: 1})
+    assert read_footprint(store.access, {}, "br.main").branches == 1
+
+
 def test_a_registry_that_does_not_answer_counts_nothing():
     store = Store()
-    store.push("latest", {"sha256:a": 100})
+    store.push("latest", {A: 100})
     store.broken = True
     with pytest.raises(FootprintError):
         read_footprint(store.access, {})
@@ -233,9 +261,15 @@ async def test_the_day_is_recorded_once_and_shows_in_no_other_meter(client, alic
         asked.append(repository)
 
     monkeypatch.setattr(jobs, "SessionLocal", session_factory)
-    monkeypatch.setattr(jobs, "queue_measure", queue)
+    monkeypatch.setattr(jobs, "queue_stale_measure", queue)
+    noon = utcnow().replace(hour=12)
+    async with session_factory() as session:
+        assert await limits.record_holdings(session, noon) == 0  # b was never counted: the account waits
+    monkeypatch.setattr(limits, "utcnow", lambda: noon)
+    assert await jobs.job_record_holdings({}) == 0
+    monkeypatch.setattr(limits, "utcnow", lambda: noon.replace(hour=23))
     assert [await jobs.job_record_holdings({}), await jobs.job_record_holdings({})] == [1, 0]
-    assert len(asked) == 2 and all(r.endswith("/alice/p-b") for r in asked)
+    assert len(asked) == 3 and all(r.endswith("/alice/p-b") for r in asked)
     async with session_factory() as session:
         events = {e.name: e for e in await session.scalars(select(UsageEvent))}
         assert (await session.get(Brain, UUID(b))) is not None
@@ -256,3 +290,39 @@ async def test_a_count_that_fails_leaves_the_one_before(client, alice, session_f
     await jobs.job_measure({}, brain["repository"])
     async with session_factory() as session:
         assert (await session.get(BrainFootprint, UUID(brain["id"]))).blobs == {"sha256:a": 70}
+
+
+async def test_every_manifest_pushed_is_counted_even_one_that_is_not_indexed(client, app):
+    def event(ident, media):
+        return {"id": ident, "action": "push", "target": {"mediaType": media, "repository": "alice/p-a", "digest": A}}
+
+    sent = [event("1", "application/octet-stream"), event("2", "application/vnd.oci.image.index.v1+json")]
+    secret = {"Authorization": f"Bearer {settings.registry_hook_secret}"}
+    await client.post("/hooks/registry", json={"events": sent[:1]}, headers=secret)
+    assert app.state.measure_calls == []
+    await client.post("/hooks/registry", json={"events": sent}, headers=secret)
+    assert app.state.measure_calls == [f"{settings.registry_host}/alice/p-a"] and app.state.reindex_calls == []
+
+
+async def test_a_plan_that_does_not_speak_of_storage_has_what_everybody_has(client, alice, session_factory, billed):
+    brain = (await new_brain(client, alice, "a")).json()["id"]
+    await give(session_factory, await owner_id(client, alice), "runtime", source="manual")
+    await hold(session_factory, brain, {"sha256:a": GB})
+    assert await granted(session_factory) == ["pull"]
+    assert (await client.get("/api/me/billing", headers=alice)).json()["held"]["storage_limit"] == GB
+
+
+async def test_saving_and_closing_at_once_do_not_wait_for_each_other(client, alice, session_factory, billed):
+    from empireo_api.users.service import close_account
+
+    await new_brain(client, alice, "a", "public")
+    async with session_factory() as holding, session_factory() as closing:
+        user = await holding.scalar(select(User.id).with_for_update())
+        body = {"visibility": "private", "description": "x"}
+        saving = asyncio.create_task(client.patch("/api/b/alice/p/a", json=body, headers=alice))
+        await asyncio.sleep(0.3)
+        # the save waits for the account's row without holding the brain's
+        await holding.execute(select(Brain).with_for_update(nowait=True))
+        await holding.rollback()
+        assert (await saving).status_code == 200
+        await close_account(closing, await closing.get(User, user))

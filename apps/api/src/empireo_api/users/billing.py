@@ -11,7 +11,7 @@ from sqlalchemy import BigInteger, String, cast, func, select
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.db import Brain, Project
 from empireo_api.db.models import BrainFootprint, Entitlement, Subscription, UsageEvent
-from empireo_api.limits import GB, limits_from, pays_over, plan_of, private_brains, storage_bytes
+from empireo_api.limits import GB, limits_from, pays_over, plan_of, private_brains, room, storage_bytes
 from empireo_api.settings import settings
 from empireo_api.users.subscriptions import SubscriptionOut
 
@@ -119,7 +119,7 @@ async def billing(
         .order_by(Project.slug.nullslast(), Brain.slug)
     )
     plan, allowed = plan_of(entitlement), limits_from(entitlement)
-    storage_gb = allowed.get("storage_gb")
+    storage_gb = room(entitlement, "storage_gb") if settings.billing_enabled else allowed.get("storage_gb")
     blob = func.jsonb_each_text(BrainFootprint.blobs).table_valued("key", "value")
     size = select(func.coalesce(func.sum(cast(blob.c.value, BigInteger)), 0)).select_from(blob).scalar_subquery()
     held = await session.execute(

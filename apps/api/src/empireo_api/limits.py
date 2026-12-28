@@ -6,17 +6,19 @@ stops what is new.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import BigInteger, cast, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.db import Brain, Project, User
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import BrainFootprint, Entitlement
-from empireo_api.plans import CATALOGUE, PLANS, limits_of
+from empireo_api.plans import CATALOGUE, PLANS, Limit, limits_of
 from empireo_api.settings import settings
 from empireo_api.usage import record
 
@@ -38,7 +40,13 @@ def limits_from(entitlement: Entitlement | None) -> dict[str, int | None]:
 def pays_over(plan: str | None) -> bool:
     """Whether more storage than the plan includes is sold rather than refused: on every plan that is paid."""
     known = PLANS.get(plan or "")
-    return known is not None and known.month > 0 and "storage_gb" in CATALOGUE.over
+    return known is not None and known.month > 0 and "storage_gb" in known.limits and "storage_gb" in CATALOGUE.over
+
+
+def room(entitlement: Entitlement | None, name: Limit) -> int | None:
+    """The limit that is applied; null has no ceiling. A plan that says nothing of it has what everybody has."""
+    limits = limits_from(entitlement)
+    return limits[name] if name in limits else PLANS[DEFAULT_PLAN].limits.get(name)
 
 
 async def storage_bytes(session: AsyncSession, owner: UUID) -> int:
@@ -69,17 +77,18 @@ async def storage_full(session: AsyncSession, owner: UUID) -> bool:
     if not settings.billing_enabled:
         return False
     entitlement = await session.get(Entitlement, owner)
-    limit = limits_from(entitlement).get("storage_gb")
+    limit = room(entitlement, "storage_gb")
     if limit is None or pays_over(plan_of(entitlement)):
         return False
     return await storage_bytes(session, owner) >= limit * GB
 
 
 async def require_private_room(session: AsyncSession, owner: UUID) -> None:
-    """Before one more brain is private. The owner's row is held until the commit: two at once are counted in turn."""
+    """Before one more brain is private, and before anything else is written: the owner's row is taken first, as when
+    an account is closed, and held until the commit. Two at once are counted in turn."""
     if not settings.billing_enabled:
         return
-    limit = limits_from(await session.get(Entitlement, owner)).get("private_brains")
+    limit = room(await session.get(Entitlement, owner), "private_brains")
     if limit is None:
         return
     await session.execute(select(User.id).where(User.id == owner).with_for_update(key_share=True))
@@ -89,32 +98,48 @@ async def require_private_room(session: AsyncSession, owner: UUID) -> None:
         )
 
 
-async def record_holdings(session: AsyncSession) -> int:
-    """Today's gauges in the ledger, once a day: bytes per account and branches per brain."""
-    now = utcnow()
+def _stale(older_than: timedelta) -> tuple[Any, ...]:
+    fresh = select(BrainFootprint.brain_id).where(BrainFootprint.measured_at > utcnow() - older_than)
+    return Brain.provider == "hosted", Brain.id.not_in(fresh)
+
+
+async def unmeasured(session: AsyncSession, most: int, older_than: timedelta = timedelta(hours=20)) -> list[str]:
+    """The hosted repositories nobody counted lately, the longest forgotten first: pushed before counting existed, or a
+    count that failed."""
+    stale = select(Brain.repository).outerjoin(BrainFootprint).where(*_stale(older_than))
+    return list(await session.scalars(stale.order_by(BrainFootprint.measured_at.nullsfirst(), Brain.id).limit(most)))
+
+
+async def record_holdings(session: AsyncSession, now: datetime | None = None) -> int:
+    """Today's gauges in the ledger, once a day: bytes per account and branches per brain. An account with a brain still
+    to be counted waits, until the last hour of the day."""
+    now = now or utcnow()
     day = f"{now:%Y-%m-%d}"
     measured = (
         select(Project.owner_user_id, Brain.id, BrainFootprint.branches)
         .join(Brain, Brain.project_id == Project.id)
         .join(BrainFootprint, BrainFootprint.brain_id == Brain.id)
-        .order_by(Project.owner_user_id)
     )
-    rows = (await session.execute(measured)).all()
+    if now.hour < 23:
+        waiting = select(Project.owner_user_id).join(Brain, Brain.project_id == Project.id)
+        measured = measured.where(Project.owner_user_id.not_in(waiting.where(*_stale(timedelta(days=1)))))
+    accounts: dict[UUID, list[tuple[UUID, int]]] = {}
+    for owner, brain, branches in await session.execute(measured):
+        accounts.setdefault(owner, []).append((brain, branches))
     written = 0
-    for owner in dict.fromkeys(row.owner_user_id for row in rows):
-        held = await storage_bytes(session, owner)
-        name = "registry.storage_snapshot"
-        written += await record(session, owner, name, held, f"storage:{owner}:{day}", {"unit": "bytes"}, at=now)
-    for owner, brain, branches in rows:
-        if branches:
-            details = {"unit": "tags", "brain_id": str(brain)}
-            await record(session, owner, "registry.branches", branches, f"branches:{brain}:{day}", details, at=now)
-    await session.commit()
+    for owner, brains in accounts.items():
+        try:
+            held = await storage_bytes(session, owner)
+            name = "registry.storage_snapshot"
+            new = await record(session, owner, name, held, f"storage:{owner}:{day}", {"unit": "bytes"}, at=now)
+            for brain, branches in brains:
+                if branches:
+                    details = {"unit": "tags", "brain_id": str(brain)}
+                    await record(
+                        session, owner, "registry.branches", branches, f"branches:{brain}:{day}", details, at=now
+                    )
+            await session.commit()
+            written += new
+        except IntegrityError:
+            await session.rollback()  # the account was closed meanwhile; the others go on
     return written
-
-
-async def unmeasured(session: AsyncSession, older_than: timedelta = timedelta(hours=20)) -> list[str]:
-    """The hosted repositories nobody counted lately: pushed before counting existed, or a count that failed."""
-    fresh = select(BrainFootprint.brain_id).where(BrainFootprint.measured_at > utcnow() - older_than)
-    stale = select(Brain.repository).where(Brain.provider == "hosted", Brain.id.not_in(fresh))
-    return list(await session.scalars(stale.order_by(Brain.repository)))

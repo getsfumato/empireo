@@ -30,6 +30,9 @@ from empireo_api.users.subscriptions import polar_client
 
 log = logging.getLogger("empireo.jobs")
 
+# how many brains the hourly job counts again; a push is counted by itself
+STALE_PER_HOUR = 500
+
 _pool: Any = None
 
 
@@ -78,6 +81,11 @@ async def queue_index(repository: str, tags: list[str] | None) -> None:
 
 async def queue_measure(repository: str) -> None:
     await enqueue("job_measure", repository, job_id=_job_id("measure", repository))
+
+
+async def queue_stale_measure(repository: str) -> None:
+    """The hourly one, with the same id every time: while it waits, asking again adds nothing."""
+    await enqueue("job_measure", repository, job_id="stale-" + repository.replace(":", "-").replace("/", "-"))
 
 
 async def queue_plan(proposal_id: str, *, defer_by: float | None = None) -> None:
@@ -190,7 +198,6 @@ async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None
             if brain is None:
                 return
             await index_brain(session, brain, signing_key(), tags)
-        await queue_measure(repository)
     except IndexLockLost:
         log.warning("re-queueing index of %s after the lock was lost", repository)
         await queue_index(repository, tags)
@@ -211,8 +218,8 @@ async def job_measure(ctx: dict[str, Any], repository: str) -> None:
 async def job_record_holdings(ctx: dict[str, Any]) -> int:
     """The day's storage and branches in the ledger, and a new count of what was not counted lately."""
     async with SessionLocal() as session:
-        for repository in await unmeasured(session):
-            await queue_measure(repository)
+        for repository in await unmeasured(session, STALE_PER_HOUR):
+            await queue_stale_measure(repository)
         return await record_holdings(session)
 
 

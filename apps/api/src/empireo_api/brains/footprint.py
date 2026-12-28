@@ -7,6 +7,9 @@ for the blob: the one written in a manifest is whatever its publisher wrote ther
 from __future__ import annotations
 
 import asyncio
+import functools
+import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -44,13 +47,37 @@ class Footprint:
     branches: int
 
 
-def _digests(document: Any, field: str) -> list[str]:
-    given = document.get(field) if isinstance(document, dict) else None
-    listed = given if isinstance(given, list) else [given]
-    return [d["digest"] for d in listed if isinstance(d, dict) and isinstance(d.get("digest"), str)]
+DIGEST = re.compile(r"sha(?:256|384|512):[0-9a-f]{64,128}")
+ESCAPED = re.compile(r"\\u00([0-7][0-9a-fA-F])")
 
 
-def read_footprint(access: RegistryAccess, known: Mapping[str, int]) -> Footprint:
+def _fields(document: Any) -> dict[str, list[Any]]:
+    """An object's fields, each as a list. The registry reads a field's name in any case, so `Layers` is `layers`."""
+    found: dict[str, list[Any]] = {}
+    for name, value in document.items() if isinstance(document, dict) else ():
+        found.setdefault(name.lower(), []).extend(value if isinstance(value, list) else [value])
+    return found
+
+
+def references(content: bytes) -> tuple[set[str], set[str]]:
+    """The blobs and the manifests a manifest refers to, as the registry reads it."""
+    try:
+        # numbers stay text: Python refuses to read a very long one
+        fields = _fields(json.loads(content, parse_int=str))
+    except (ValueError, RecursionError):
+        # the registry took it and this parser does not: whatever it names is asked for as both
+        text = ESCAPED.sub(lambda m: chr(int(m[1], 16)), content.decode("utf-8", "replace"))
+        named = set(DIGEST.findall(text))
+        return named, named
+
+    def digests(*names: str) -> set[str]:
+        listed = (item for name in names for item in fields.get(name, []))
+        return {d for item in listed for d in _fields(item).get("digest", []) if isinstance(d, str)}
+
+    return digests("config", "layers"), digests("manifests")
+
+
+def read_footprint(access: RegistryAccess, known: Mapping[str, int], default_tag: str = "latest") -> Footprint:
     """Blocking; run it in a thread. `known` are sizes already asked for: a digest never changes size."""
     registry = access.client.registry
     host, _, name = access.repository.partition("/")
@@ -78,9 +105,9 @@ def read_footprint(access: RegistryAccess, known: Mapping[str, int]) -> Footprin
         if digest in blobs:
             continue  # another tag of the same manifest
         blobs[digest] = len(answer.content)
-        document = answer.json()
-        layers.update(_digests(document, "config"), _digests(document, "layers"))
-        waiting.extend(_digests(document, "manifests"))
+        named, manifests = references(answer.content)
+        layers |= named
+        waiting.extend(manifests)
     for digest in layers - blobs.keys():
         size = known.get(digest)
         if size is None:
@@ -92,7 +119,7 @@ def read_footprint(access: RegistryAccess, known: Mapping[str, int]) -> Footprin
                 raise FootprintError(f"blob {digest}: {answer.status_code}")
             size = int(length)
         blobs[digest] = size
-    return Footprint(blobs, sum(tag.startswith(BRANCH_TAG_PREFIX) for tag in set(tags)))
+    return Footprint(blobs, sum(tag.startswith(BRANCH_TAG_PREFIX) for tag in {*tags} - {default_tag}))
 
 
 async def write_footprint(session: AsyncSession, brain_id: Any, found: Footprint, at: datetime) -> None:
@@ -114,11 +141,14 @@ async def measure_brain(session: AsyncSession, brain: Brain, key: SigningKey | N
     if brain.provider != "hosted":
         return None
     at = utcnow()
-    brain_id = brain.id
+    brain_id, default_tag = brain.id, brain.default_tag
     access = await access_for(session, brain, key)
     before = await session.get(BrainFootprint, brain_id)
     known = dict(before.blobs) if before else {}
     await session.commit()  # no transaction stays open while the registry is read
-    found = await asyncio.to_thread(read_footprint, access, known)
+    # this client is only for this count: a registry that stops answering must not hold the thread
+    session_ = access.client.registry.session
+    session_.request = functools.partial(session_.request, timeout=30)
+    found = await asyncio.to_thread(read_footprint, access, known, default_tag)
     await write_footprint(session, brain_id, found, at)
     return found
