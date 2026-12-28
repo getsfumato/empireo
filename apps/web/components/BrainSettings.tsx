@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useRouter } from "@/i18n/navigation";
-import type { BrainSummary } from "@/lib/api";
+import type { BrainOut, BrainSummary } from "@/lib/api";
 import { brainApi } from "@/lib/api-path";
 import { pushCommand } from "@/lib/commands";
 import { clientApi } from "@/lib/client-api";
@@ -20,7 +20,7 @@ import { toast } from "./ui/toast";
 
 /** The brain's description, visibility and default tag, and a re-read of the registry. What finished says so in a
  * toast; what failed stays beside the control that failed. */
-export function BrainSettings({ canPublish = false, owner, project, brain }: { canPublish?: boolean; owner: string; project: string; brain: BrainSummary }) {
+export function BrainSettings({ canPublish = false, owner, project, brain, holding }: { canPublish?: boolean; owner: string; project: string; brain: BrainSummary; holding?: BrainOut["holding"] }) {
   const t = useTranslations("BrainSettings");
   const apiError = useApiError();
   const tb = useTranslations("Brain");
@@ -150,6 +150,7 @@ export function BrainSettings({ canPublish = false, owner, project, brain }: { c
         ) : (
           <PushCommand reference={brain.repository} tag={brain.default_tag} what={tb("pushCommand")} unavailable={tb("commandUnavailable")} />
         )}
+        {holding ? <p className="muted">{t("branches", { count: holding.branches, limit: holding.branch_limit ?? -1 })}</p> : null}
       </section>
     </>
   );

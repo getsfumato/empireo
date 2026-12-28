@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BrainSettings } from "@/components/BrainSettings";
+import { HoldingNote } from "@/components/HoldingNote";
 import { canWrite, getBrain } from "@/lib/brains";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/settings">): Promise<Metadata> {
@@ -26,7 +27,8 @@ export default async function BrainSettingsPage({ params }: PageProps<"/[locale]
             <p className="read">{t("lede")}</p>
           </div>
         </header>
-        <BrainSettings canPublish={data.role === "owner"} owner={handle} project={project} brain={data.brain} />
+        <HoldingNote holding={data.holding} />
+        <BrainSettings canPublish={data.role === "owner"} owner={handle} project={project} brain={data.brain} holding={data.holding} />
       </div>
     </main>
   );

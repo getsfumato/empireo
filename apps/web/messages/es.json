@@ -438,7 +438,8 @@
     "syncing": "Releyendo…",
     "publicWhy": "Cualquiera va a poder hacer pull de {repository} y de todos los snapshots de su historia, sin cuenta, desde el próximo token del registro (en minutos). Volverlo privado frena los pulls nuevos, no las copias ya hechas.",
     "publicConfirm": "Hacer público y guardar",
-    "publicWhyExternal": "Cualquiera va a poder leer acá los bloques, el catálogo y la búsqueda de este brain, sin cuenta. Empireo lee {repository} con tu credencial para mostrarlos; quién puede hacer pull del registro en sí no cambia."
+    "publicWhyExternal": "Cualquiera va a poder leer acá los bloques, el catálogo y la búsqueda de este brain, sin cuenta. Empireo lee {repository} con tu credencial para mostrarlos; quién puede hacer pull del registro en sí no cambia.",
+    "branches": "{count, plural, =0 {Ninguna rama publicada} one {# rama publicada} other {# ramas publicadas}}{limit, plural, =-1 {} other {; el plan incluye #}}. La etiqueta por defecto no cuenta."
   },
   "Install": {
     "installing": "Preparando este brain para leerlo…",
@@ -781,7 +782,8 @@
     "repository_taken": "Ese nombre forma un repositorio que ya existe o existió: Empireo une proyecto y brain con un guion, y nunca entrega dos veces el mismo repositorio. Elegí otro nombre.",
     "proof_invalid": "Esa no es la firma de esta clave sobre el comando de arriba. Volvé a copiar el comando, corrélo tal cual y pegá todo lo que imprime.",
     "proof_other_key": "Esa firma se hizo con otra clave. Apuntá el final del comando al archivo de esta clave.",
-    "proof_unsupported": "Empireo solo puede verificar claves ssh-ed25519, las que firman snapshots."
+    "proof_unsupported": "Empireo solo puede verificar claves ssh-ed25519, las que firman snapshots.",
+    "private_brains_limit": "El plan del dueño del proyecto no tiene lugar para otro brain privado, así que no cambió nada. Dejá este público, o pasá a un plan con más."
   },
   "AccountMenu": {
     "title": "Cuenta",
@@ -899,7 +901,16 @@
     "nothing": "No se midió nada en {month}.",
     "source": "Origen: {source}",
     "chargesHeld": "La facturación está apagada en este Empireo, pero tu suscripción sigue abierta en Polar y puede seguir cobrando. No se puede cancelar desde acá: pedíselo a quien administra este Empireo.",
-    "includes": "Incluye"
+    "includes": "Incluye",
+    "held": "Alojado ahora",
+    "storage": "Almacenamiento",
+    "storageNote": "Lo que alcanzan las etiquetas de tus brains en el registro, cada capa una sola vez. Se vuelve a contar después de cada push.",
+    "full": "Lleno: se rechazan los pushes nuevos. Lo publicado queda.",
+    "over": "{amount} por encima del plan. Todavía no se cobra.",
+    "privateBrains": "Brains privados",
+    "privateBrainsNote": "Los que aloja Empireo. Los vinculados no cuentan.",
+    "branches": "Ramas",
+    "nOfLimit": "{n, number} de {limit, number}"
   },
   "EditProject": {
     "edit": "Editar",
@@ -970,5 +981,11 @@
     },
     "monthly": "{price} por mes",
     "monthlyOrYearly": "{price} por mes, o {year} por año"
+  },
+  "Holding": {
+    "full": "El almacenamiento está lleno: se rechazan los pushes",
+    "fullWhy": "Al plan del dueño del proyecto no le queda almacenamiento. Lo publicado queda, y quien lo podía leer lo sigue leyendo. Un plan con más almacenamiento vuelve a abrir los pushes.",
+    "branches": "{branches, number} ramas; el plan incluye {limit, number}",
+    "branchesWhy": "No se bloquea ni se borra nada, y los pushes siguen andando. La etiqueta por defecto no cuenta como rama."
   }
 }

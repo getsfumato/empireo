@@ -18,10 +18,25 @@ changes by changing the file. One account's limits change with `entitlements.cap
 
 Not decided: the price of extra queries, pages and embedding tokens.
 
-## What is not enforced
+## What is enforced
 
-The limits are shown, not applied: nothing is cut at 100% and storage is not measured. Charging stays off, and only
-Polar's sandbox is accepted (ADR-0010). Before charging: storage snapshots, the check before each push and query, and usage
-events for Polar (#51, #66, #74).
+Nothing while billing is off. With billing on, an account without a plan has Free, and ADR-0016 applies:
+
+- **Private brains**: one more than the plan includes is refused, on creating it or on making it private.
+- **Storage**: Free stops taking pushes when it is full. A paid plan goes on, and what is over is recorded.
+- **Branches**: counted and shown, never refused.
+- Pulls, reads and what is already published are never touched.
+
+The worker counts storage after each push and once a day, so it has to be running.
+
+## What is missing before charging
+
+Only Polar's sandbox is accepted (ADR-0010). Before real charges:
+
+- Send storage over the limit to Polar, so that it is charged (#51). Today it is recorded and shown as not charged.
+- Collect what no tag reaches (#64): it is not counted, so an account can store past its limit by replacing a tag.
+- Let people delete a brain (#26) or a tag (#112): without it a full account cannot make room.
+- The check before each query, for the plans with a runtime, which are not on sale.
+- Change the landing's pricing line (`Landing.pricing.lede`), which says that billing is not open.
 
 The yearly price is a second product at Polar (`EMPIREO_POLAR_YEARLY_PRODUCTS`). A plan without one is sold by the month.

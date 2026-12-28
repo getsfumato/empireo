@@ -64,6 +64,7 @@
 .deflist small { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; color: var(--muted-foreground); }
 .deflist b { font-weight: 500; }
 .deflist.meters > div { grid-template-columns: minmax(0, 1fr) 200px; }
+.deflist.meters .said { color: var(--foreground); }
 .deflist.meters dd { text-align: right; }
 .deflist.meters :is(b, small), .setblock .tbl .num { font-variant-numeric: tabular-nums; }
 .setblock .tbl td:first-child { overflow-wrap: anywhere; }

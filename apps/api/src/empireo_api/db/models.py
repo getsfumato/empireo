@@ -188,6 +188,17 @@ class BrainHead(Base):
     brain: Mapped[Brain] = relationship(back_populates="heads")
 
 
+class BrainFootprint(Base):
+    """What a hosted brain's tags reach in the registry, as last counted (brains/footprint.py)."""
+
+    __tablename__ = "brain_footprints"
+
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"), primary_key=True)
+    blobs: Mapped[dict[str, int]] = mapped_column(JSONB)  # digest -> bytes
+    branches: Mapped[int] = mapped_column(Integer)
+    measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class IndexedSnapshot(Base):
     """One snapshot document of a brain's history, as the history layer or an install reported it."""
 

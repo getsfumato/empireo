@@ -10,16 +10,18 @@ import logging
 from typing import Any
 from uuid import UUID, uuid4
 
-from arq import cron
+from arq import Retry, cron
 from arq.connections import RedisSettings
 from sqlalchemy import select
 
 from empireo_api.auth.clerk import users_from_settings
 from empireo_api.brains.clients import RegistryRefused, access_for
+from empireo_api.brains.footprint import measure_brain
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import _finish, evict_if_needed
 from empireo_api.brains.reader.service import InstallRefused, install
 from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
+from empireo_api.limits import record_holdings, unmeasured
 from empireo_api.locks import JobLock, lock_held
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import enforce_billing, enforce_hook_secret, scrub_environment, settings
@@ -27,6 +29,10 @@ from empireo_api.users.service import settle_closings, settle_customers
 from empireo_api.users.subscriptions import polar_client
 
 log = logging.getLogger("empireo.jobs")
+
+# how many brains the hourly job counts again; a push is counted by itself
+STALE_PER_HOUR = 500
+MEASURE_TRIES = 4  # below arq's own limit of 5
 
 _pool: Any = None
 
@@ -72,6 +78,15 @@ async def queue_install(manifest_digest: str) -> None:
 
 async def queue_index(repository: str, tags: list[str] | None) -> None:
     await enqueue("job_index", repository, tags, job_id=_job_id("index", repository))
+
+
+async def queue_measure(repository: str) -> None:
+    await enqueue("job_measure", repository, job_id=_job_id("measure", repository))
+
+
+async def queue_stale_measure(repository: str) -> None:
+    """The hourly one, with the same id every time: while it waits, asking again adds nothing."""
+    await enqueue("job_measure", repository, job_id="stale-" + repository.replace(":", "-").replace("/", "-"))
 
 
 async def queue_plan(proposal_id: str, *, defer_by: float | None = None) -> None:
@@ -189,6 +204,30 @@ async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None
         await queue_index(repository, tags)
 
 
+async def job_measure(ctx: dict[str, Any], repository: str) -> None:
+    """Count what a brain occupies. A count that fails leaves the one before it, and is tried again."""
+    async with SessionLocal() as session:
+        brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
+        if brain is None:
+            return
+        try:
+            await measure_brain(session, brain, signing_key())
+        except Exception as exc:  # noqa: BLE001 - the registry may be away; nothing is lost
+            tried = ctx.get("job_try", 1)
+            if tried < MEASURE_TRIES:
+                raise Retry(defer=60 * tried) from exc
+            # until it is counted, a push to this brain is judged by an old count: somebody has to look
+            log.error("could not count what %s occupies: %s", repository, type(exc).__name__)
+
+
+async def job_record_holdings(ctx: dict[str, Any]) -> int:
+    """The day's storage and branches in the ledger, and a new count of what was not counted lately."""
+    async with SessionLocal() as session:
+        for repository in await unmeasured(session, STALE_PER_HOUR):
+            await queue_stale_measure(repository)
+        return await record_holdings(session)
+
+
 async def job_plan(ctx: dict[str, Any], proposal_id: str) -> None:
     from empireo_api.proposals.planner import plan_in_background
 
@@ -263,10 +302,11 @@ async def job_settle_customers(ctx: dict[str, Any]) -> int:
 
 
 class WorkerSettings:
-    functions = [job_index, job_install, job_plan]
+    functions = [job_index, job_install, job_measure, job_plan]
     cron_jobs = [
         cron(job_settle_closings, minute=set(range(0, 60, 5))),
         cron(job_settle_customers, minute=set(range(2, 60, 5))),
+        cron(job_record_holdings, minute=17),
     ]
     on_startup = startup
     redis_settings = redis_settings()

@@ -338,16 +338,26 @@ def billing(mobile: bool, subscribed: bool = False) -> str:
         ("Planes de consulta", "Cómo se haría una búsqueda, consultado sin hacerla.", "0", ""),
     )
     rows = "".join(f"<div><dt>{name}<small>{note}</small></dt><dd><b>{value}</b>{f'<small>{more}</small><progress max="5" value="2.1" aria-label="{name}"></progress>' if more else ''}</dd></div>" for name, note, value, more in meters)
+    room = '<small>de 25,0 GB</small><progress max="25" value="4.2" aria-label="Almacenamiento"></progress>' if subscribed else ""
+    held = (
+        f"<div><dt>Almacenamiento<small>Lo que alcanzan las etiquetas de tus brains en el registro, cada capa una sola vez. Se vuelve a contar después de cada push.</small></dt><dd><b>4,2 GB</b>{room}</dd></div>"
+        "<div><dt>Brains privados<small>Los que aloja Empireo. Los vinculados no cuentan.</small></dt><dd><b>3</b></dd></div>"
+    )
     pager = f'<nav class="pager"><span>Diciembre de 2026</span><a class="btn sm sq" href="#">{icon("left", 14)}</a><button class="btn sm sq" type="button" disabled>{icon("right", 14)}</button></nav>'
     content = (
         s.pagehead("Facturación", "Tu plan, y lo que usaron tus brains cada mes, los haya usado quien los haya usado.")
         + facts((("Plan", "Registro de brains" if subscribed else "Ninguno"), *((("Incluye", "Brains privados ilimitados · 25 GB de almacenamiento · 5 ramas por brain"),) if subscribed else ()), ("Cobros", "Modo de prueba: los pagos pasan por el sandbox de Polar y no se mueve dinero real." if subscribed else "No se está cobrando nada.")))
         + (block("Suscripción", facts((("Estado", '<span class="chip ok">activa</span>'), ("Se renueva el", "26 de enero de 2027"))) + '<div class="formrow"><button class="btn" type="button">Pago y facturas</button><button class="btn" type="button">Cancelar la suscripción</button></div>') if subscribed else "")
+        + block(
+            f"Alojado ahora {EXAMPLE}",
+            f'<dl class="deflist meters">{held}</dl><div class="box"><table class="tbl"><thead><tr><th>Brain</th><th class="num">Almacenamiento</th><th class="num">Ramas</th></tr></thead>'
+            f'<tbody><tr><td><a href="#">{PROJECT["name"]}/{PROJECT["brains"][0]["name"]}</a></td><td class="num">4,2 GB</td><td class="num">{"2 de 5" if subscribed else "2"}</td></tr></tbody></table></div>',
+        )
         + f'<section class="plain setblock"><div class="monthhead"><h2>Uso {EXAMPLE}</h2>{pager}</div><dl class="deflist meters">{rows}</dl></section>'
         + block(
             "Por brain",
             '<div class="box"><table class="tbl"><thead><tr><th>Brain</th><th class="num">Descargado</th><th class="num">Consultas</th></tr></thead>'
-            f'<tbody><tr><td><a href="#">{PROJECT}</a></td><td class="num">2,1 GB</td><td class="num">3</td></tr></tbody></table></div>',
+            f'<tbody><tr><td><a href="#">{PROJECT["name"]}/{PROJECT["brains"][0]["name"]}</a></td><td class="num">2,1 GB</td><td class="num">3</td></tr></tbody></table></div>',
         )
     )
     return settings(mobile, "Facturación", content, "Facturación, con suscripción" if subscribed else "Facturación")

@@ -12,6 +12,7 @@ from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused, host_of
 from empireo_api.brains.indexer import index_brain
 from empireo_api.db import Brain, Project, ProjectMember, RegistryCredential, RepositoryName, User
+from empireo_api.limits import require_private_room
 from empireo_api.projects.schemas import (
     REPOSITORY_RE,
     BrainIn,
@@ -155,6 +156,8 @@ async def create_brain(owner: str, slug: str, body: BrainIn, user: CurrentUser, 
     )
     if any(b.slug == brain_slug for b in project.brains):
         raise HTTPException(409, {"code": "brain_exists", "message": "that brain already exists"})
+    if body.visibility == "private":
+        await require_private_room(session, project.owner_user_id)
     # The name is given out once, ever: another project may spell it too, and a brain that is gone left its tags there.
     session.add(RepositoryName(name=repository))
     session.add(brain)
