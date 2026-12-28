@@ -7,14 +7,14 @@ from datetime import timedelta
 
 from polar.base import PolarError
 from polar.v2026_10 import PolarAsync
-from sqlalchemy import select, update
+from sqlalchemy import String, cast, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.auth.clerk import ClerkUsers
 from empireo_api.db import ClosedAccount, SshKey, User
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import Subscription
+from empireo_api.db.models import Subscription, UsageEvent
 from empireo_api.settings import settings
 from empireo_api.users.subscriptions import end_customer
 
@@ -42,6 +42,11 @@ async def close_account(session: AsyncSession, user: User) -> None:
         clerk_user_id=current.clerk_user_id, handle=current.handle, polar_customer=current.id if at_polar else None
     )
     await session.execute(closed.on_conflict_do_nothing())
+    # the daily storage is told apart by the account's id (limits.record_holdings), which nothing measured may keep
+    mine = (UsageEvent.user_id == current.id, UsageEvent.name == "registry.storage_snapshot")
+    await session.execute(
+        update(UsageEvent).where(*mine).values(external_id=func.concat("storage:", cast(UsageEvent.id, String)))
+    )
     await session.delete(current)
     await session.commit()
 

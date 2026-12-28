@@ -65,7 +65,8 @@ async def registry_hook(
             digest=target.get("digest"),
             media_type=target.get("mediaType"),
             actor=(event.get("actor") or {}).get("name"),
-            raw=event,
+            # not from which address or with which program: nothing here needs it
+            raw={name: value for name, value in event.items() if name != "request"},
             processed_at=utcnow(),
         )
         session.add(row)

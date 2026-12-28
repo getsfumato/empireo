@@ -12,7 +12,7 @@ import pytest
 from boltzmann.exceptions import ReferenceNotFoundError
 from empireo_api import jobs, limits
 from empireo_api.brains.footprint import Footprint, FootprintError, read_footprint, write_footprint
-from empireo_api.db import Brain, PersonalAccessToken, User
+from empireo_api.db import Brain, PersonalAccessToken, RegistryEvent, User
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import BrainFootprint, Entitlement, UsageEvent
 from empireo_api.registry_token.access import Account, grant
@@ -304,6 +304,16 @@ async def test_every_manifest_pushed_is_counted_even_one_that_is_not_indexed(cli
     assert app.state.measure_calls == [f"{settings.registry_host}/alice/p-a"] and app.state.reindex_calls == []
 
 
+async def test_the_address_of_who_pushed_is_not_kept(client, session_factory):
+    media = "application/vnd.oci.image.manifest.v1+json"
+    target = {"mediaType": media, "repository": "alice/p-a", "digest": A, "tag": "latest"}
+    event = {"id": "1", "action": "push", "target": target, "request": {"addr": "192.0.2.7", "useragent": "x"}}
+    secret = {"Authorization": f"Bearer {settings.registry_hook_secret}"}
+    await client.post("/hooks/registry", json={"events": [event]}, headers=secret)
+    async with session_factory() as session:
+        assert "request" not in (await session.get(RegistryEvent, "1")).raw
+
+
 async def test_a_plan_that_does_not_speak_of_storage_has_what_everybody_has(client, alice, session_factory, billed):
     brain = (await new_brain(client, alice, "a")).json()["id"]
     await give(session_factory, await owner_id(client, alice), "runtime", source="manual")
@@ -326,3 +336,17 @@ async def test_saving_and_closing_at_once_do_not_wait_for_each_other(client, ali
         await holding.rollback()
         assert (await saving).status_code == 200
         await close_account(closing, await closing.get(User, user))
+
+
+async def test_a_closed_account_leaves_no_id_in_the_ledger(client, alice, session_factory):
+    from empireo_api.users.service import close_account
+
+    brain = (await new_brain(client, alice, "a")).json()["id"]
+    await hold(session_factory, brain, {"sha256:a": 70})
+    user = await owner_id(client, alice)
+    async with session_factory() as session:
+        assert await limits.record_holdings(session) == 1
+        await close_account(session, await session.get(User, user))
+    async with session_factory() as session:
+        event = await session.scalar(select(UsageEvent))
+        assert (event.user_id, event.quantity) == (None, 70) and str(user) not in event.external_id
