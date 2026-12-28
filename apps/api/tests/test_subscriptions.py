@@ -114,6 +114,9 @@ async def test_a_plan_paid_by_the_year(client, alice, polar, monkeypatch):
     polar.pay(user, product_id=YEARLY, recurring_interval="year")
     assert (await client.post(f"{url}/refresh", headers=alice)).json()["plan"] == "registry"
     assert (await billing(client, alice))["plan"] == "registry"
+    # moved to the month, at Polar's portal
+    polar.subscriptions[user]["product_id"] = PRODUCT
+    assert (await client.post(f"{url}/refresh", headers=alice)).json()["plan"] == "registry"
 
 
 async def test_subscribe_cancel_and_resume(client, alice, polar):

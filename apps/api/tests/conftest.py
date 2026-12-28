@@ -11,6 +11,9 @@ from dataclasses import dataclass
 
 # before anything imports the settings: without it the API takes itself for a deployment
 os.environ["EMPIREO_ENV"] = "development"
+# nor may a developer's own .env switch billing on here, or lend its token
+os.environ.update(EMPIREO_BILLING_ENABLED="false", EMPIREO_POLAR_ACCESS_TOKEN="", EMPIREO_POLAR_WEBHOOK_SECRET="")
+os.environ.update(EMPIREO_POLAR_PRODUCTS="{}", EMPIREO_POLAR_YEARLY_PRODUCTS="{}")
 
 import asyncpg
 import jwt

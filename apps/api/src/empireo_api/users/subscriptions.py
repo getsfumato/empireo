@@ -141,7 +141,7 @@ async def apply(
     sold = (settings.polar_products, settings.polar_yearly_products)
     plans = {product: plan for products in sold for plan, product in products.items()}
     if any(s.product_id not in plans for s in active):
-        log.error("a subscription to a product that is not in EMPIREO_POLAR_PRODUCTS: it gives no plan")
+        log.error("a subscription to a product that is not in EMPIREO_POLAR_(YEARLY_)PRODUCTS: it gives no plan")
     if len(active) > 1:
         log.error("an account has more than one active subscription at Polar: one is shown at a time")
     polar_id, ended = seen[0], None

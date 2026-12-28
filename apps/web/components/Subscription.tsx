@@ -108,10 +108,10 @@ export function Subscription({ subscription, offers, yearly = [], given, paid }:
                       <Offer plan={plan} yearly={yearly.includes(plan)} />
                     </span>
                     {yearly.includes(plan) ? (
-                      <span className="formrow">
+                      <>
                         {leave(`${plan} month`, t("byMonth"), () => void go(`${plan} month`, "checkout", { plan, every: "month" }))}
                         {leave(`${plan} year`, t("byYear"), () => void go(`${plan} year`, "checkout", { plan, every: "year" }))}
-                      </span>
+                      </>
                     ) : (
                       leave(plan, t("subscribe"), () => void go(plan, "checkout", { plan }))
                     )}

@@ -167,7 +167,9 @@ def enforce_billing(config: Settings) -> None:
     if any(plan not in config.polar_products or not PLANS[plan].year for plan in config.polar_yearly_products):
         raise RuntimeError("EMPIREO_POLAR_YEARLY_PRODUCTS: only a plan in EMPIREO_POLAR_PRODUCTS with a yearly price")
     if any(not product.strip() for product in products) or len(set(products)) < len(products):
-        raise RuntimeError("EMPIREO_POLAR_PRODUCTS: each plan needs a product of its own, and another for the year")
+        raise RuntimeError(
+            "EMPIREO_POLAR_(YEARLY_)PRODUCTS: each plan needs a product of its own, and another for the year"
+        )
 
 
 def issuer_from_publishable_key(key: str) -> str | None:
