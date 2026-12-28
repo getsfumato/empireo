@@ -67,7 +67,8 @@ services:
   registry-collect:
     image: registry:3
     profiles: ["collect"]
-    entrypoint: ["/bin/sh", "-c", "while :; do /collect.sh $$EMPIREO_COLLECT || true; sleep $$EMPIREO_COLLECT_EVERY; done"]
+    entrypoint: ["/bin/sh", "-c", "while :; do if /collect.sh $$EMPIREO_COLLECT; then sleep $$EMPIREO_COLLECT_EVERY; else sleep 600; fi; done"]
+    restart: unless-stopped
     environment:
       EMPIREO_COLLECT: ${EMPIREO_COLLECT:-}
       EMPIREO_COLLECT_EVERY: ${EMPIREO_COLLECT_EVERY:-604800}

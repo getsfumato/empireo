@@ -458,12 +458,14 @@
     "projectDeleted": "Se borró {name}",
     "deleting": "Borrando…",
     "losesPage": "Se va su página de Empireo, con su historia, sus firmas y las propuestas que recibió.",
-    "losesFiles": "Ya nadie puede hacer pull ni push. Los archivos guardados se borran del registro después, en su próxima limpieza.",
+    "losesFiles": "Ya nadie puede hacer pull ni push. Los archivos guardados se borran del registro después, en una de sus limpiezas.",
     "losesName": "{repository} no se vuelve a dar, tampoco a vos.",
     "losesBrains": "{brains, plural, =0 {Se borra el proyecto, para todos sus miembros. No tiene brains.} one {Se borran el proyecto y su brain, para todos sus miembros.} other {Se borran el proyecto y sus # brains, para todos sus miembros.}}",
     "keepsCopies": "Las copias que otras personas ya descargaron quedan con ellas.",
     "keepsLinked": "Lo publicado en {repository} queda ahí. Podés volver a vincularlo.",
-    "type": "Escribí <word></word> para confirmar"
+    "type": "Escribí <word></word> para confirmar",
+    "losesNames": "Los nombres de sus repositorios no se vuelven a dar, tampoco a vos.",
+    "keepsLinkedOnes": "{linked, plural, one {El brain vinculado solo se desvincula: en su registro no cambia nada.} other {Los # brains vinculados solo se desvinculan: en sus registros no cambia nada.}}"
   },
   "Install": {
     "installing": "Preparando este brain para leerlo…",
@@ -886,7 +888,7 @@
     "losesProjects": "{projects, plural, =0 {No tenés proyectos propios.} one {Se borran tu proyecto y {brains, plural, =0 {sus brains} one {su brain} other {sus # brains}}, para todos sus miembros.} other {Se borran tus # proyectos y {brains, plural, =0 {sus brains} one {su brain} other {sus # brains}}, para todos sus miembros.}}",
     "losesKeys": "Se borran tus claves SSH, tus tokens de acceso y tus credenciales de registros. La CLI deja de funcionar con ellos en el momento.",
     "losesHandle": "@{handle} queda retirado.",
-    "keeps": "Las copias que otras personas ya descargaron quedan con ellas. Los archivos guardados de tus brains se borran del registro después, en su próxima limpieza.",
+    "keeps": "Las copias que otras personas ya descargaron quedan con ellas. Los archivos guardados de tus brains se borran del registro después, en una de sus limpiezas.",
     "type": "Escribí <handle></handle> para confirmar",
     "confirm": "Cerrar la cuenta",
     "closing": "Cerrando…",

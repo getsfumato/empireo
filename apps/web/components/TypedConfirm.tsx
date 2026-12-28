@@ -8,8 +8,8 @@ import { useFieldError } from "./FieldError";
 
 /** A button for what cannot be undone and takes a lot with it: it opens a panel with what is lost, and acts only once
  * `word` is typed. `onConfirm` leaves the page when it is done, so the panel stays busy; when it throws, `explain` says
- * why beside the field. */
-export function TypedConfirm({ word, losses, open, type, confirm, busyLabel, onConfirm, explain, onBusy }: { word: string; losses: ReactNode[]; open: string; type: ReactNode; confirm: string; busyLabel: string; onConfirm: () => Promise<void>; explain: (err: unknown) => string; onBusy?: (busy: boolean) => void }) {
+ * why beside the field. `disabled` holds the action back while something else of the page is on its way. */
+export function TypedConfirm({ word, losses, open, type, confirm, busyLabel, onConfirm, explain, onBusy, disabled = false }: { word: string; losses: ReactNode[]; open: string; type: ReactNode; confirm: string; busyLabel: string; onConfirm: () => Promise<void>; explain: (err: unknown) => string; onBusy?: (busy: boolean) => void; disabled?: boolean }) {
   const tc = useTranslations("Common");
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState("");
@@ -32,7 +32,7 @@ export function TypedConfirm({ word, losses, open, type, confirm, busyLabel, onC
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || typed.trim() !== word) return;
+    if (busy || disabled || typed.trim() !== word) return;
     working(true);
     setError(null);
     try {
@@ -79,7 +79,7 @@ export function TypedConfirm({ word, losses, open, type, confirm, busyLabel, onC
       </label>
       {field.alert}
       <div className="formrow">
-        <button className="btn danger" type="submit" disabled={typed.trim() !== word && !busy} aria-busy={busy || undefined}>
+        <button className="btn danger" type="submit" disabled={!busy && (disabled || typed.trim() !== word)} aria-busy={busy || undefined}>
           {busy ? <Orbit size={18} label="" /> : null}
           <span>{busy ? busyLabel : confirm}</span>
         </button>

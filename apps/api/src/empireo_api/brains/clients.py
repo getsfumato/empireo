@@ -63,7 +63,7 @@ def hosted_access(
     repository: str, key: SigningKey, actions: tuple[str, ...] = ("pull",), *, timeout: float | None = None
 ) -> RegistryAccess:
     """The hosted registry, with a token for this one repository: to pull, unless the caller says more. `timeout` is for
-    a client that must not hold its thread when the registry stops answering."""
+    a client that must not hold its thread when the registry stops answering: it does not retry either."""
     name = repository.split("/", 1)[1]
     registry = _oras_registry(settings.registry_host, settings.registry_insecure)
     from oras.auth import TokenAuth  # type: ignore[import-untyped]
@@ -91,6 +91,8 @@ def hosted_access(
     registry.auth = HostedPullAuth()
     if timeout is not None:
         registry.session.request = functools.partial(registry.session.request, timeout=timeout)
+        once = getattr(type(registry).do_request, "__wrapped__", type(registry).do_request)
+        registry.do_request = functools.partial(once, registry)
     return RegistryAccess(
         _wrap(registry, settings.registry_insecure),
         repository,

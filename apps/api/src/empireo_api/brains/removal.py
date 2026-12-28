@@ -11,16 +11,17 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
+from time import monotonic
 from typing import Any
 
 from boltzmann.exceptions import ReferenceNotFoundError
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, null, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.brains.clients import RegistryAccess, hosted_access
-from empireo_api.brains.reader.cache import _remove_tree, forget
-from empireo_api.db import Brain, BrainHead, BrainInstall, Project, RepositoryName
+from empireo_api.brains.reader.cache import discard, forget
+from empireo_api.db import Brain, BrainHead, BrainInstall, Project, Proposal, RepositoryName
 from empireo_api.db.base import utcnow
 from empireo_api.locks import lock_held
 from empireo_api.registry_token.keys import SigningKey
@@ -30,6 +31,7 @@ log = logging.getLogger("empireo.removal")
 # a token lasts a minute at most, and a request that began with it may take some more
 SETTLE_AFTER = timedelta(minutes=10)
 PER_RUN = 50
+RUN_SECONDS = 600  # the rest waits for the next run, well within the job's own limit
 DEADLOCK = "40P01"
 
 
@@ -43,12 +45,27 @@ async def _let_go(session: AsyncSession, *which: Any) -> None:
     await session.execute(update(RepositoryName).where(RepositoryName.name.in_(names)).values(gone_at=utcnow()))
 
 
+async def _close_proposals(session: AsyncSession, *which: Any) -> None:
+    """The proposals these brains made to others. Nobody could see or close them any more, and their plan quotes a brain
+    that is gone; one that was merged is part of the other brain already."""
+    gone = select(Brain.id).where(*which)
+    made = (Proposal.source_brain_id.in_(gone), Proposal.state != "merged")
+    now = utcnow()
+    await session.execute(
+        update(Proposal)
+        .where(*made)
+        .values(state="closed", closed_at=func.coalesce(Proposal.closed_at, now), plan=null(), plan_summary=null())
+        .values(authenticity=null(), error=null())
+    )
+
+
 async def let_go_of_account(session: AsyncSession, owner: Any) -> None:
     """Before an account's row is deleted, which takes its projects and brains. The projects are held, so that no brain
     is added to one meanwhile."""
     mine = select(Project.id).where(Project.owner_user_id == owner)
     await session.execute(mine.order_by(Project.id).with_for_update())
     await _let_go(session, Brain.project_id.in_(mine))
+    await _close_proposals(session, Brain.project_id.in_(mine))
 
 
 async def _twice(session: AsyncSession, act: Callable[[], Awaitable[None]]) -> None:
@@ -67,6 +84,7 @@ async def _twice(session: AsyncSession, act: Callable[[], Awaitable[None]]) -> N
 async def delete_brain(session: AsyncSession, brain_id: Any) -> None:
     async def act() -> None:
         await _let_go(session, Brain.id == brain_id)
+        await _close_proposals(session, Brain.id == brain_id)
         await session.execute(delete(Brain).where(Brain.id == brain_id))
 
     await _twice(session, act)
@@ -76,6 +94,7 @@ async def delete_project(session: AsyncSession, project_id: Any) -> None:
     async def act() -> None:
         await session.execute(select(Project.id).where(Project.id == project_id).with_for_update())
         await _let_go(session, Brain.project_id == project_id)
+        await _close_proposals(session, Brain.project_id == project_id)
         await session.execute(delete(Project).where(Project.id == project_id))
 
     await _twice(session, act)
@@ -85,8 +104,6 @@ def untag(access: RegistryAccess) -> int:
     """Take every tag away from a repository. Blocking; run it in a thread."""
     registry = access.client.registry
     host, _, name = access.repository.partition("/")
-    # without the client's own retries: the next run tries again
-    ask = getattr(type(registry).do_request, "__wrapped__", type(registry).do_request)
     taken = 0
     while True:
         try:
@@ -97,7 +114,7 @@ def untag(access: RegistryAccess) -> int:
             return taken
         gone = 0
         for tag in tags:
-            answer = ask(registry, f"{registry.prefix}://{host}/v2/{name}/manifests/{tag}", "DELETE", headers={})
+            answer = registry.do_request(f"{registry.prefix}://{host}/v2/{name}/manifests/{tag}", "DELETE", headers={})
             if answer.status_code not in (202, 404):
                 raise RemovalError(f"tag of {name}: {answer.status_code}")
             gone += answer.status_code == 202
@@ -113,8 +130,10 @@ async def empty_repositories(session: AsyncSession, key: SigningKey) -> int:
     )
     names = list(await session.scalars(due.order_by(RepositoryName.gone_at).limit(PER_RUN)))
     await session.commit()
-    emptied = 0
+    emptied, started = 0, monotonic()
     for name in names:
+        if monotonic() - started > RUN_SECONDS:
+            break
         # nothing that has a brain is touched, whatever its mark says
         if await session.scalar(select(Brain.id).where(Brain.repository == name)) is not None:
             log.error("a repository marked as gone has a brain: left as it is")
@@ -147,7 +166,7 @@ async def drop_installs(session: AsyncSession) -> int:
         other = (await session.execute(same.where(BrainHead.manifest_digest == digest).limit(1))).first()
         if other is not None:
             row.repository, row.tag = other
-        elif await asyncio.to_thread(_remove_tree, row.path):
+        elif await asyncio.to_thread(discard, row.path):
             forget(digest)
             await session.delete(row)
             dropped += 1
