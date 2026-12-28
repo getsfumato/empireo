@@ -13,15 +13,16 @@ export type LegalTexts = Record<LegalDoc, LegalText>;
 /** What only the operator can say. While one of them is missing the three pages are drafts: they say so, search engines
  * are told to leave them out, and nothing links to them. A lawyer reads the text before the last one is filled in.
  * See docs/legal.md. */
-export const FACTS: Record<"company" | "address" | "contact" | "hosting" | "law" | "effective", string | null> = {
+export const FACTS: Record<"company" | "address" | "contact" | "hosting" | "runtime" | "law" | "effective", string | null> = {
   company: null, // the legal name that operates Empireo, with its form and country
   address: null, // its postal address
   contact: null, // the email address for support, privacy and refunds
   hosting: null, // who runs the servers and the storage, and in which country
+  runtime: null, // who runs the remote runtime that answers searches
   law: null, // the law and the courts of the terms
   effective: null, // YYYY-MM-DD
 };
-export const isDraft = (facts: typeof FACTS = FACTS) => Object.values(facts).some((value) => !value);
+export const isDraft = (facts: typeof FACTS = FACTS) => Object.values(facts).some((value) => !value) || !/^\d{4}-\d{2}-\d{2}$/.test(facts.effective ?? "");
 
 export const TEXTS: Record<Locale, LegalTexts> = { en, es };
 

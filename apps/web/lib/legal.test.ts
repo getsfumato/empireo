@@ -20,6 +20,8 @@ it("asks only for facts that exist, and shows the missing ones", () => {
 
 it("is a draft until every fact is there", () => {
   const all = Object.fromEntries(Object.keys(FACTS).map((name) => [name, "x"])) as typeof FACTS;
+  expect(isDraft(all)).toBe(true); // "x" is not a date
+  all.effective = "2027-02-01";
   expect(isDraft(all)).toBe(false);
   expect(isDraft({ ...all, law: null })).toBe(true);
 });

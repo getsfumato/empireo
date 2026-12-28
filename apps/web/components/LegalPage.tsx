@@ -33,7 +33,7 @@ export async function LegalPage({ locale, doc }: { locale: Locale; doc: LegalDoc
           <div>
             <h1 className="title">{title}</h1>
             <p className="read">{lede}</p>
-            {FACTS.effective ? <p className="muted">{t("effective", { date: format.dateTime(new Date(`${FACTS.effective}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })}</p> : null}
+            {FACTS.effective && !isDraft() ? <p className="muted">{t("effective", { date: format.dateTime(new Date(`${FACTS.effective}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })}</p> : null}
           </div>
         </header>
         {isDraft() ? (
@@ -68,6 +68,17 @@ export async function LegalPage({ locale, doc }: { locale: Locale; doc: LegalDoc
         </nav>
       </main>
     </div>
+  );
+}
+
+/** The same links under a page of the app, as a landmark of their own. */
+export async function LegalNav() {
+  if (isDraft()) return null;
+  const t = await getTranslations("Legal");
+  return (
+    <nav className="legallinks" aria-label={t("others")}>
+      <LegalLinks />
+    </nav>
   );
 }
 

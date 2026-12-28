@@ -13,7 +13,7 @@ export const es: LegalTexts = {
       {
         title: "Tu cuenta",
         body: [
-          "Tenés que ser mayor de 18 años, o tener edad suficiente para contratar donde vivís.",
+          "Tenés que tener al menos 18 años.",
           "Tu handle es permanente: los repositorios y las firmas lo nombran. No se le da a nadie más, ni siquiera después de que cierres la cuenta.",
           "Sos responsable de lo que se haga con tus tokens de acceso y tus claves. Eliminá un token apenas creas que lo tiene otra persona. Nunca te pedimos una clave privada.",
         ],
@@ -48,8 +48,9 @@ export const es: LegalTexts = {
         title: "Planes y pagos",
         body: [
           "El plan Gratis no cuesta nada. Los planes pagos, sus precios y lo que incluyen están en la sección de precios de la página de inicio y en tu página de facturación.",
-          "Los pagos los maneja Polar, que es el vendedor registrado: te cobra, aplica los impuestos y emite la factura según sus propios términos. Nosotros no recibimos el número de tu tarjeta.",
+          "Los pagos los maneja Polar, que es quien te vende (el «merchant of record»): te cobra, aplica los impuestos y emite la factura según sus propios términos. Nosotros no recibimos el número de tu tarjeta.",
           "La suscripción se renueva sola cada mes o cada año, al precio vigente, hasta que la canceles. Podés cancelarla cuando quieras desde tu página de facturación, y conservás el plan hasta que termine el período que pagaste.",
+          "Si un pago falla, el plan pago se interrumpe hasta que se resuelva, y mientras tanto rigen los límites del plan Gratis.",
           "Si cambiamos el precio de un plan que pagás, te avisamos por email al menos 30 días antes de que se te aplique.",
           "La política de reembolsos es parte de estos términos.",
         ],
@@ -57,7 +58,7 @@ export const es: LegalTexts = {
       {
         title: "Límites",
         body: [
-          "Cada plan tiene límites. Cuando un plan está lleno podemos rechazar subidas nuevas o brains privados nuevos. No borramos lo que ya está publicado por haber llegado a un límite, y se puede seguir leyendo.",
+          "Cada plan tiene límites. Cuando el plan Gratis está lleno, se rechazan las subidas nuevas. Un plan pago puede pasarse de su almacenamiento, al precio por GB que se muestra con él. Un brain privado nuevo se rechaza cuando el plan no tiene lugar. No borramos lo que ya está publicado por haber llegado a un límite, y se puede seguir leyendo.",
           "Si tu plan pago termina, tu cuenta pasa al plan Gratis y a sus límites.",
         ],
       },
@@ -68,7 +69,7 @@ export const es: LegalTexts = {
       {
         title: "Suspensión y cierre",
         body: [
-          "Podés cerrar tu cuenta cuando quieras desde su configuración. El cierre es definitivo.",
+          "Podés cerrar tu cuenta desde su configuración. Si tenés una suscripción que se renueva, cancelala antes. El cierre es definitivo: termina lo que quede de un período pago y borra tus proyectos y brains para todos sus miembros.",
           "Podemos suspender o cerrar una cuenta que incumpla estos términos, o cuando la ley lo exija. Antes te avisamos y te damos tiempo para corregirlo, salvo que esperar cause un daño o la ley lo impida.",
           "Si dejamos de ofrecer Empireo, te damos al menos 30 días para descargar tus brains y te devolvemos la parte del período pago que no hayas podido usar.",
         ],
@@ -104,6 +105,7 @@ export const es: LegalTexts = {
             "Lo que creás: proyectos, miembros, brains, propuestas y el contenido que publicás. Un brain nombra a sus autores y a quienes lo firman.",
             "Tus claves y tokens: las claves SSH públicas, los tokens de acceso como un hash del que no se puede recuperar el token, y las credenciales de otros registros, cifradas.",
             "El uso: cuántos bytes se descargaron, cuántas búsquedas se hicieron y cuánto hay guardado, por brain y fecha, y quién publicó en el registro.",
+            "El nombre, los primeros caracteres y el último uso de cada token, y el usuario de cada credencial de otro registro.",
             "Tu suscripción: plan, estado y fechas.",
             "Registros técnicos de los servidores, como la dirección IP, la hora y la dirección pedida, para mantener seguro el servicio y encontrar fallas.",
           ],
@@ -123,31 +125,34 @@ export const es: LegalTexts = {
       },
       {
         title: "Qué ven los demás",
-        body: ["Tu handle, tu nombre y tu foto aparecen donde participás. Un brain público lo puede ver y copiar cualquiera, con los nombres y las firmas que contiene. Un brain privado lo ven los miembros de su proyecto."],
+        body: ["Tu handle, tu nombre y tu foto aparecen donde participás, y las propuestas sobre un brain público son públicas. Una clave que verificaste vincula sus firmas con tu handle. Un brain público lo puede ver y copiar cualquiera, con los nombres y las firmas que contiene. Un brain privado lo ven los miembros de su proyecto."],
       },
       {
         title: "Quién más los maneja",
         body: [
           [
-            "Clerk: cuentas, ingreso y sesiones.",
-            "Polar: pagos, impuestos y facturas. Recibe tu dirección de email y un identificador de tu cuenta cuando empezás a suscribirte, y lo que escribas en su página. Polar es responsable de esos datos según su propia política.",
+            "Clerk: cuentas, ingreso y sesiones. Si entrás con GitHub o Google, también participan ellos.",
+            "Polar: pagos, impuestos y facturas. Recibe tu dirección de email y un identificador de tu cuenta cuando empezás a suscribirte, y lo que escribas en su página. Cuando se cierra una cuenta, recibe el identificador para terminar cualquier suscripción. Polar es responsable de esos datos según su propia política.",
             "{hosting}: servidores y almacenamiento.",
             "GitHub, solo si importás tus claves públicas: recibe tu usuario de GitHub.",
+            "Docker Hub o el registro de GitHub, solo si vinculás un brain que vive ahí: reciben la credencial que guardaste para ellos.",
+            "{runtime}: el texto de las búsquedas, cuando las responde el runtime remoto.",
           ],
           "Algunos están en otros países, entre ellos Estados Unidos. Cuando la ley lo exige, usamos las garantías que pide, como las cláusulas contractuales tipo.",
           "Entregamos datos a una autoridad solo cuando la ley nos obliga.",
         ],
       },
-      { title: "Cookies", body: ["Usamos solo las cookies que el servicio necesita: tu sesión, que pone Clerk, y el idioma que elegiste. No hay publicidad ni analítica."] },
+      { title: "Cookies", body: ["Usamos solo las cookies que el servicio necesita: las que pone Clerk para mantener tu sesión y proteger el ingreso, y una con el idioma de la página. No hay publicidad ni analítica."] },
       {
         title: "Cuánto tiempo",
         body: [
-          "Guardamos tus datos mientras tu cuenta está abierta. Cuando la cerrás, tu perfil, tus proyectos, brains, claves, tokens y credenciales se borran de nuestra base de datos.",
+          "Guardamos tus datos mientras tu cuenta está abierta. Cuando la cerrás, tu perfil, tus proyectos, brains, claves, tokens y credenciales se borran de nuestra base de datos, salvo lo que sigue.",
           "Esto queda:",
           [
             "el handle y el identificador de Clerk, para que nadie tome tu nombre ni reabra la cuenta",
             "las cifras de uso, que ya no están vinculadas a vos",
-            "el registro de lo que se publicó, que incluye el handle",
+            "los nombres de tus repositorios y el registro de lo que se publicó en ellos, que incluyen el handle",
+            "las propuestas que hiciste sobre brains de otras personas, y tu nombre, claves y firmas dentro de brains ajenos",
             "los archivos guardados de tus brains, a los que nadie puede llegar por el servicio; podés pedirnos que los borremos",
             "las facturas, que Polar conserva el tiempo que exige la ley",
           ],
@@ -172,7 +177,7 @@ export const es: LegalTexts = {
     sections: [
       {
         title: "Los primeros 14 días",
-        body: ["Si no estás conforme con tu primer pago de un plan, pedí el reembolso dentro de los 14 días y te lo devolvemos completo. No hace falta que des un motivo.", "Lo mismo vale para cada renovación anual, dentro de los 14 días del cobro."],
+        body: ["Si no estás conforme con tu primer pago de un plan, pedí el reembolso dentro de los 14 días del pago y te lo devolvemos completo. No hace falta que des un motivo.", "Lo mismo vale para cada renovación anual, dentro de los 14 días del cobro."],
       },
       {
         title: "Después",

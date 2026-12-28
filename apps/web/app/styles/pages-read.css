@@ -84,5 +84,4 @@ pre.sourceview { max-width: none; max-height: 78svh; margin: 0; padding-bottom: 
 .legal li + li { margin-top: 6px; }
 .legal .others { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); }
 .legallinks { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 0.875rem; color: var(--muted-foreground); }
-.legallinks:empty { display: none; }
 :is(.legal .others, .legallinks) a:hover { color: var(--foreground); }

@@ -13,7 +13,7 @@ export const en: LegalTexts = {
       {
         title: "Your account",
         body: [
-          "You must be at least 18 years old, or old enough to enter a contract where you live.",
+          "You must be at least 18 years old.",
           "Your handle is permanent: repositories and signatures refer to it. It is not given to anybody else, even after you close the account.",
           "You are responsible for what is done with your access tokens and your keys. Remove a token as soon as you think somebody else has it. We never ask for a private key.",
         ],
@@ -48,8 +48,9 @@ export const en: LegalTexts = {
         title: "Plans and payment",
         body: [
           "The Free plan costs nothing. The paid plans, their prices and what they include are on the pricing section of the home page and on your billing page.",
-          "Payments are handled by Polar, which is the seller of record: it charges you, applies the taxes and issues the invoice under its own terms. We do not receive your card number.",
+          "Payments are handled by Polar, which is the merchant of record, that is, the seller: it charges you, applies the taxes and issues the invoice under its own terms. We do not receive your card number.",
           "A subscription renews by itself every month or every year, at the price in force, until you cancel it. You can cancel at any time from your billing page, and you keep the plan until the end of the period you paid for.",
+          "If a payment fails, the paid plan stops until it is settled, and the Free limits apply meanwhile.",
           "If we change the price of a plan you pay for, we tell you by email at least 30 days before it applies to you.",
           "The refund policy is part of these terms.",
         ],
@@ -57,7 +58,7 @@ export const en: LegalTexts = {
       {
         title: "Limits",
         body: [
-          "Each plan has limits. When a plan is full we may refuse new uploads or new private brains. We do not delete what is already published because a limit was reached, and reading it goes on working.",
+          "Each plan has limits. When the Free plan is full, new uploads are refused. A paid plan can go past its storage, at the price per GB shown with it. A new private brain is refused when the plan has no room for it. We do not delete what is already published because a limit was reached, and reading it goes on working.",
           "If your paid plan ends, your account moves to the Free plan and its limits.",
         ],
       },
@@ -68,7 +69,7 @@ export const en: LegalTexts = {
       {
         title: "Suspension and closing",
         body: [
-          "You can close your account at any time from its settings. Closing it is final.",
+          "You can close your account from its settings. If you have a subscription that renews, cancel it first. Closing is final: it ends what is left of a paid period, and deletes your projects and brains for all their members.",
           "We may suspend or close an account that breaks these terms, or when the law requires it. We tell you first and give you time to correct it, unless waiting would cause harm or the law prevents it.",
           "If we stop offering Empireo, we give you at least 30 days to download your brains and refund the part of any paid period that you could not use.",
         ],
@@ -104,6 +105,7 @@ export const en: LegalTexts = {
             "What you create: projects, members, brains, proposals and the content you publish. A brain names its authors and signers.",
             "Your keys and tokens: public SSH keys, access tokens as a hash that cannot be turned back into the token, and credentials for other registries, encrypted.",
             "Use: how many bytes were downloaded, how many searches were made and how much is stored, by brain and date, and who pushed to the registry.",
+            "The name, first characters and last use of each token, and the user name of each registry credential.",
             "Your subscription: plan, state and dates.",
             "Technical records of the servers, such as IP address, time and address requested, to keep the service safe and find faults.",
           ],
@@ -123,31 +125,34 @@ export const en: LegalTexts = {
       },
       {
         title: "What others can see",
-        body: ["Your handle, name and photo appear where you take part. A public brain can be seen and copied by anyone, with the names and signatures it contains. A private brain is seen by the members of its project."],
+        body: ["Your handle, name and photo appear where you take part, and proposals on a public brain are public. A key you verified ties its signatures to your handle. A public brain can be seen and copied by anyone, with the names and signatures it contains. A private brain is seen by the members of its project."],
       },
       {
         title: "Who else handles it",
         body: [
           [
-            "Clerk: accounts, sign-in and sessions.",
-            "Polar: payments, taxes and invoices. It receives your email address and an identifier of your account when you start to subscribe, and what you type on its page. Polar is responsible for that data under its own policy.",
+            "Clerk: accounts, sign-in and sessions. If you sign in with GitHub or Google, they take part too.",
+            "Polar: payments, taxes and invoices. It receives your email address and an identifier of your account when you start to subscribe, and what you type on its page. When an account is closed, it receives the identifier to end any subscription. Polar is responsible for that data under its own policy.",
             "{hosting}: servers and storage.",
             "GitHub, only if you import your public keys: it receives your GitHub user name.",
+            "Docker Hub or the GitHub registry, only if you link a brain that lives there: they receive the credential you saved for them.",
+            "{runtime}: the text of the searches, when the remote runtime answers them.",
           ],
           "Some of them are in other countries, the United States among them. When the law requires it, we use the safeguards it asks for, such as standard contractual clauses.",
           "We hand over data to an authority only when the law obliges us.",
         ],
       },
-      { title: "Cookies", body: ["We use only the cookies the service needs: your session, which Clerk sets, and the language you chose. There is no advertising or analytics."] },
+      { title: "Cookies", body: ["We use only the cookies the service needs: those Clerk sets to keep your session and protect sign-in, and one with the language of the page. There is no advertising or analytics."] },
       {
         title: "How long",
         body: [
-          "We keep your data while your account is open. When you close it, your profile, projects, brains, keys, tokens and credentials are deleted from our database.",
+          "We keep your data while your account is open. When you close it, your profile, projects, brains, keys, tokens and credentials are deleted from our database, except for what follows.",
           "This stays:",
           [
             "the handle and the Clerk identifier, so that nobody can take your name or reopen the account",
             "the figures of use, no longer tied to you",
-            "the record of what was pushed to the registry, which includes the handle",
+            "the names of your repositories and the record of what was pushed to them, which include the handle",
+            "the proposals you made on other people's brains, and your name, keys and signatures inside brains of other people",
             "the stored files of your brains, which nobody can reach through the service; you can ask us to delete them",
             "invoices, which Polar keeps for as long as the law requires",
           ],
