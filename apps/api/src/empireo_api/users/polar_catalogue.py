@@ -72,8 +72,7 @@ async def set_up(polar: PolarAsync, apply: bool) -> dict[str, Any]:
         ours = [p for p in product.prices if not p.is_archived and getattr(p, "meter_id", None) == meter_id]
         return meter_id is not None and [Decimal(p.unit_amount) for p in ours] == [Decimal(unit_amount())]
 
-    monthly = dict(settings.polar_products)
-    for plan, product_id in monthly.items():
+    for plan, product_id in settings.polar_products.items():
         if not pays_over(plan):
             continue
         product = await polar.products.get(product_id)
@@ -81,10 +80,13 @@ async def set_up(polar: PolarAsync, apply: bool) -> dict[str, Any]:
             continue
         said.append(f"the price of storage on {plan}, by the month")
         if apply:
-            kept = [{"id": p.id} for p in product.prices if not p.is_archived and getattr(p, "meter_id", None) is None]
+            kept = [
+                {"id": p.id} for p in product.prices if not p.is_archived and getattr(p, "meter_id", None) != meter_id
+            ]
             await polar.products.update(product_id, prices=[*kept, price])
 
     yearly = dict(settings.polar_yearly_products)
+    retired = dict(settings.polar_retired_products)
     for plan, product_id in yearly.items():
         if not pays_over(plan):
             continue
@@ -101,6 +103,9 @@ async def set_up(polar: PolarAsync, apply: bool) -> dict[str, Any]:
                 made = await polar.products.create(
                     name=product.name,
                     description=product.description,
+                    visibility=product.visibility,
+                    trial_interval=product.trial_interval,
+                    trial_interval_count=product.trial_interval_count,
                     recurring_interval="year",
                     meter_interval="month",
                     prices=[
@@ -113,9 +118,11 @@ async def set_up(polar: PolarAsync, apply: bool) -> dict[str, Any]:
                     ],
                     metadata={MARK: mark},
                 )
+                if product.benefits:
+                    said.append(f"the benefits of the yearly product for {plan}, to be added at Polar by hand")
         if made is not None:
-            yearly[plan] = made.id
-    return {"missing": said, "meter": meter_id, "products": monthly, "yearly": yearly}
+            yearly[plan], retired[product_id] = made.id, plan
+    return {"missing": said, "meter": meter_id, "yearly": yearly, "retired": retired}
 
 
 async def main(apply: bool) -> None:
@@ -139,6 +146,8 @@ async def main(apply: bool) -> None:
     print(f"EMPIREO_POLAR_STORAGE_METER={done['meter']}")
     if done["yearly"]:
         print(f"EMPIREO_POLAR_YEARLY_PRODUCTS={json.dumps(done['yearly'])}")
+    if done["retired"]:
+        print(f"EMPIREO_POLAR_RETIRED_PRODUCTS={json.dumps(done['retired'])}")
 
 
 if __name__ == "__main__":

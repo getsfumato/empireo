@@ -320,6 +320,8 @@ export type SubscriptionOut = {
   period_end: string | null;
   /** it ended, and nothing more will be charged */
   over: boolean;
+  /** storage over the plan is charged with it */
+  metered?: boolean;
 };
 
 export type BillingOut = {

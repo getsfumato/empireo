@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     polar_products: dict[str, str] = Field(default_factory=dict)
     # the same plans paid by the year, which at Polar are products of their own
     polar_yearly_products: dict[str, str] = Field(default_factory=dict)
+    # products no longer on offer that somebody may still pay for or have: {"Polar product id": "plan"}
+    polar_retired_products: dict[str, str] = Field(default_factory=dict)
     # Polar's meter for storage over a paid plan (users/polar_catalogue.py). Without it, that storage is not charged.
     polar_storage_meter: str | None = None
 
@@ -168,6 +170,8 @@ def enforce_billing(config: Settings) -> None:
         raise RuntimeError("EMPIREO_POLAR_PRODUCTS: only a paid plan marked available in plans.json can be sold")
     if any(plan not in config.polar_products or not PLANS[plan].year for plan in config.polar_yearly_products):
         raise RuntimeError("EMPIREO_POLAR_YEARLY_PRODUCTS: only a plan in EMPIREO_POLAR_PRODUCTS with a yearly price")
+    if any(plan not in PLANS for plan in config.polar_retired_products.values()):
+        raise RuntimeError("EMPIREO_POLAR_RETIRED_PRODUCTS: each product id with a plan of plans.json")
     if any(not product.strip() for product in products) or len(set(products)) < len(products):
         raise RuntimeError(
             "EMPIREO_POLAR_(YEARLY_)PRODUCTS: each plan needs a product of its own, and another for the year"

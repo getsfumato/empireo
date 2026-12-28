@@ -181,7 +181,7 @@ export const en: LegalTexts = {
       },
       {
         title: "After that",
-        body: ["You can cancel at any time. The subscription does not renew and you keep the plan until the end of the period. We do not return the rest of a period that has started, except in the cases below."],
+        body: ["You can cancel at any time. The subscription does not renew and you keep the plan until the end of the period, when storage over the plan is charged for the last time. We do not return the rest of a period that has started, except in the cases below."],
       },
       {
         title: "Always",

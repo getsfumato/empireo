@@ -25,11 +25,14 @@ of days charges the days there were, and a day that was not counted is free inst
 
 ## Consequences
 
-- A day is one count, the first after midnight UTC. What is pushed and deleted within a day may cost nothing.
+- A day is one count, the last one when the day begins (UTC), at most a day old. With an older one the day is free. What is pushed and deleted within a day may cost nothing.
 - Going over is not capped. The billing page says how much is over and what it costs.
 - Rows of the last hours before a subscription ends at once may reach Polar late, and are not charged.
 - A day that could not be sent within 30 days is not charged.
-- An account that subscribed before the product had the price is not charged for storage: Polar keeps its old prices.
+- An account that subscribed before the product had the price is not charged for storage: Polar keeps its old prices, and
+  `subscriptions.metered` says which ones have it.
+- A replaced product stays in `EMPIREO_POLAR_RETIRED_PRODUCTS`. A payment page open since before would otherwise take the
+  money and give no plan.
 
 ## What was rejected
 

@@ -7,12 +7,14 @@ import base64
 import dataclasses
 import hashlib
 import hmac
+import itertools
 import json
 import threading
 import types
 import typing
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 from polar.v2026_10 import outputs
 
@@ -45,6 +47,7 @@ class FakePolar:
         self.subscriptions: dict[str, dict] = {}  # external customer id -> subscription
         self.down = False
         self.events: dict[str, dict] = {}  # external id -> event
+        self.ids = itertools.count(1)
         self.invalid: set[str] = set()  # external ids that are refused
         self.made: dict[str, dict[str, dict]] = {"meters": {}, "products": {}}
         fake = self
@@ -114,7 +117,7 @@ class FakePolar:
         kind = {"fixed": outputs.ProductPriceFixed, "metered_unit": outputs.ProductPriceMeteredUnit}[
             sent["amount_type"]
         ]
-        return sample(kind, id=f"price-{len(self.asked)}", **sent)
+        return sample(kind, id=f"price-{next(self.ids)}", **sent)
 
     def make(self, what: str, sent: dict) -> dict:
         ident = f"{what}-{len(self.made[what]) + 1}"
@@ -149,7 +152,10 @@ class FakePolar:
                 self.events |= new
                 return 200, {"inserted": len(new), "duplicates": len(ids) - len(new)}
             case ["GET", "v1", "meters", _, "quantities"]:
-                total = sum(event["metadata"]["mib_months"] for event in self.events.values())
+                asked = parse_qs(urlsplit(self.asked[-1][1]).query)
+                start, end = (datetime.fromisoformat(asked[f"{edge}_timestamp"][0]) for edge in ("start", "end"))
+                within = [e for e in self.events.values() if start <= datetime.fromisoformat(e["timestamp"]) <= end]
+                total = sum(event["metadata"]["mib_months"] for event in within)
                 return 200, {"quantities": [], "total": total}
             case ["GET", "v1", "meters" | "products" as what]:
                 items = list(self.made[what].values())

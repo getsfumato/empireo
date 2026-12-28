@@ -44,7 +44,8 @@ async def _deliver(polar: PolarAsync, rows: list[Any]) -> list[Any]:
         if exc.status_code != 422:
             raise
         if len(rows) == 1:
-            log.error("Polar refuses a day of storage as invalid: it is not charged")
+            # its own id: the external one names the account
+            log.error("Polar refuses a day of storage as invalid: usage event %s, tried again next hour", rows[0].id)
             return []
     return [row for one in rows for row in await _deliver(polar, [one])]
 
@@ -83,9 +84,17 @@ async def send_usage(session: AsyncSession, polar: PolarAsync) -> int:
 
 async def drift(session: AsyncSession, polar: PolarAsync, meter: str, now: datetime | None = None) -> float | None:
     """How much more Polar counted than the ledger says was sent, over the seven days before yesterday. None when it
-    cannot be asked. Anything but zero is said in the log, for somebody to look at."""
+    cannot be asked. Anything but zero is said in the log, for somebody to look at; and so is what was never sent."""
     today = (now or utcnow()).astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     start, end = today - timedelta(days=8), today - timedelta(days=1)
+    unsent = select(func.count()).where(
+        UsageEvent.name == STORAGE_OVER,
+        UsageEvent.sent_at.is_(None),
+        UsageEvent.user_id.is_not(None),
+        UsageEvent.occurred_at < today - timedelta(days=1),
+    )
+    if waiting := await session.scalar(unsent):
+        log.error("%d days of storage did not reach Polar; after %d days they are not sent", waiting, TOO_OLD.days)
     ours = await session.scalar(
         select(func.coalesce(func.sum(UsageEvent.quantity), 0)).where(
             UsageEvent.name == STORAGE_OVER,

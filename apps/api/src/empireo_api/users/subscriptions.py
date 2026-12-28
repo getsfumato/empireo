@@ -92,6 +92,7 @@ def _write(row: Subscription, now: PolarSubscription | CustomerStateSubscription
     row.polar_id = now.id
     row.status = now.status
     row.cancel_at_period_end = now.cancel_at_period_end
+    row.metered = settings.polar_storage_meter in [meter.meter_id for meter in now.meters]
     row.period_end = datetime.fromisoformat(now.ends_at or now.current_period_end)
 
 
@@ -139,9 +140,11 @@ async def apply(
     when Polar said it, for events, which can arrive out of order. False when it was left out: an event already applied,
     something newer known, or no such account."""
     sold = (settings.polar_products, settings.polar_yearly_products)
-    plans = {product: plan for products in sold for plan, product in products.items()}
+    plans = settings.polar_retired_products | {product: plan for products in sold for plan, product in products.items()}
     if any(s.product_id not in plans for s in active):
-        log.error("a subscription to a product that is not in EMPIREO_POLAR_(YEARLY_)PRODUCTS: it gives no plan")
+        log.error(
+            "a subscription to a product that is not in EMPIREO_POLAR_(YEARLY_|RETIRED_)PRODUCTS: it gives no plan"
+        )
     if len(active) > 1:
         log.error("an account has more than one active subscription at Polar: one is shown at a time")
     polar_id, ended = seen[0], None
@@ -202,6 +205,8 @@ class SubscriptionOut(BaseModel):
     cancel_at_period_end: bool
     period_end: datetime | None
     over: bool
+    # storage over the plan is charged with it
+    metered: bool
 
     @classmethod
     def of(cls, row: Subscription | None) -> SubscriptionOut | None:
@@ -214,6 +219,7 @@ class SubscriptionOut(BaseModel):
             cancel_at_period_end=row.cancel_at_period_end,
             period_end=row.period_end,
             over=row.status in OVER,
+            metered=row.metered,
         )
 
 

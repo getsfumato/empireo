@@ -181,7 +181,7 @@ export const es: LegalTexts = {
       },
       {
         title: "Después",
-        body: ["Podés cancelar cuando quieras. La suscripción no se renueva y conservás el plan hasta que termine el período. No devolvemos el resto de un período ya empezado, salvo en los casos que siguen."],
+        body: ["Podés cancelar cuando quieras. La suscripción no se renueva y conservás el plan hasta que termine el período; ahí se cobra por última vez el almacenamiento por encima del plan. No devolvemos el resto de un período ya empezado, salvo en los casos que siguen."],
       },
       {
         title: "Siempre",

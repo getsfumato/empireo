@@ -982,6 +982,7 @@
     "keep": "Conservarla",
     "given": "Tu plan te lo dieron: no hay nada que pagar.",
     "pastDue": "El último pago falló. Actualizá el medio de pago o cancelá.",
+    "cancelWhyStorage": "El almacenamiento por encima del plan se cobra hasta ese día, en una última factura.",
     "cancelWhyUnpaid": "Polar no la va a renovar. Hasta entonces puede volver a intentar el pago que falló.",
     "lateFailed": "No pudimos preguntarle a Polar por el pago. Si pagaste, no se perdió: consultá de nuevo en unos minutos.",
     "notPaid": "No pagué"

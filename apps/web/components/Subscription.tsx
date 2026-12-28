@@ -156,7 +156,7 @@ export function Subscription({ subscription, offers, yearly = [], given, paid }:
                 <span>{busy === "renew" ? t("resuming") : t("resume")}</span>
               </button>
             ) : (
-              <ConfirmAction label={t("cancel")} why={!live(open) ? t("cancelWhyUnpaid") : until ? t("cancelWhy", { date: until }) : t("cancelWhyBare")} confirmLabel={t("cancelConfirm")} busyLabel={t("cancelling")} cancelLabel={t("keep")} onConfirm={() => renew(false)} focusAfter={() => section.current?.focus()} disabled={busy !== null} />
+              <ConfirmAction label={t("cancel")} why={[!live(open) ? t("cancelWhyUnpaid") : until ? t("cancelWhy", { date: until }) : t("cancelWhyBare"), open.metered ? t("cancelWhyStorage") : ""].filter(Boolean).join(" ")} confirmLabel={t("cancelConfirm")} busyLabel={t("cancelling")} cancelLabel={t("keep")} onConfirm={() => renew(false)} focusAfter={() => section.current?.focus()} disabled={busy !== null} />
             )}
           </div>
         </>

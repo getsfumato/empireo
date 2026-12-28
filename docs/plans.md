@@ -40,8 +40,9 @@ uv run --project apps/api python -m empireo_api.users.polar_catalogue           
 uv run --project apps/api python -m empireo_api.users.polar_catalogue --apply   # makes it
 ```
 
-It prints the settings to write down: the meter, and the yearly product, which is a new one because Polar cannot add a
-monthly cycle to a product that exists. The API and the worker need both, and a restart. Besides the scopes in
+It prints the settings to write down, all of them: the meter; the yearly product, which is a new one because Polar cannot
+add a monthly cycle to a product that exists; and the one it replaces, which goes on giving its plan. The API and the
+worker need them, and a restart. Besides the scopes in
 `.env.example`, the token needs `events:write`, `meters:write` and `products:write`. Archive the old yearly product by
 hand. Until `EMPIREO_POLAR_STORAGE_METER` is set, storage over the plan is not charged, and the billing page says so. What
 went over before that day is never charged.

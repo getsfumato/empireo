@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.db import Brain, Project, User
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import BrainFootprint, Entitlement
+from empireo_api.db.models import BrainFootprint, Entitlement, Subscription
 from empireo_api.plans import CATALOGUE, PLANS, Limit, limits_of
 from empireo_api.settings import settings
 from empireo_api.usage import record
@@ -101,18 +101,20 @@ async def require_private_room(session: AsyncSession, owner: UUID) -> None:
         )
 
 
-def charges_over(entitlement: Entitlement | None) -> bool:
-    """Whether storage over the plan is charged to this account: it pays at Polar, and Polar has the meter."""
+def charges_over(entitlement: Entitlement | None, subscription: Subscription | None) -> bool:
+    """Whether storage over the plan is charged to this account: it pays at Polar, with a price for it."""
     if not settings.billing_enabled or not settings.polar_storage_meter:
         return False
-    return entitlement is not None and entitlement.source == "polar" and pays_over(entitlement.plan)
+    if entitlement is None or entitlement.source != "polar" or subscription is None or not subscription.metered:
+        return False
+    return pays_over(entitlement.plan)
 
 
 async def _record_over(session: AsyncSession, owner: UUID, held: int, now: datetime) -> None:
     """What the day adds to the invoice. Rounded down, and nothing for a day that was not counted."""
     entitlement = await session.get(Entitlement, owner)
     limit = room(entitlement, "storage_gb")
-    if limit is None or not charges_over(entitlement):
+    if limit is None or not charges_over(entitlement, await session.get(Subscription, owner)):
         return
     over = held - limit * GB
     share = over // (MIB * monthrange(now.year, now.month)[1])
@@ -143,9 +145,10 @@ async def record_holdings(session: AsyncSession, now: datetime | None = None) ->
         .join(Brain, Brain.project_id == Project.id)
         .join(BrainFootprint, BrainFootprint.brain_id == Brain.id)
     )
+    waiting = select(Project.owner_user_id).join(Brain, Brain.project_id == Project.id)
+    late = set(await session.scalars(waiting.where(*_stale(timedelta(days=1)))))
     if now.hour < 23:
-        waiting = select(Project.owner_user_id).join(Brain, Brain.project_id == Project.id)
-        measured = measured.where(Project.owner_user_id.not_in(waiting.where(*_stale(timedelta(days=1)))))
+        measured = measured.where(Project.owner_user_id.not_in(late))
     accounts: dict[UUID, list[tuple[UUID, int]]] = {}
     for owner, brain, branches in await session.execute(measured):
         accounts.setdefault(owner, []).append((brain, branches))
@@ -155,7 +158,7 @@ async def record_holdings(session: AsyncSession, now: datetime | None = None) ->
             held = await storage_bytes(session, owner)
             name = "registry.storage_snapshot"
             new = await record(session, owner, name, held, f"storage:{owner}:{day}", {"unit": "bytes"}, at=now)
-            if new:
+            if new and owner not in late:  # an old count is good enough to show, not to charge
                 await _record_over(session, owner, held, now)
             for brain, branches in brains:
                 if branches:

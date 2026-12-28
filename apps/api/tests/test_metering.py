@@ -8,15 +8,15 @@ import pytest
 from empireo_api import limits
 from empireo_api.db import Brain, Project, User
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import BrainFootprint, Entitlement, UsageEvent
+from empireo_api.db.models import BrainFootprint, Entitlement, Subscription, UsageEvent
 from empireo_api.settings import settings
 from empireo_api.users.metering import drift, send_usage
 from empireo_api.users.polar_catalogue import set_up, unit_amount
 from empireo_api.users.service import close_account
-from polar.v2026_10 import PolarAsync
+from polar.v2026_10 import PolarAsync, outputs
 from sqlalchemy import select, update
 
-from tests.fake_polar import FakePolar
+from tests.fake_polar import FakePolar, sample
 from tests.test_projects import onboard
 
 GB = limits.GB
@@ -41,6 +41,8 @@ async def paying(client, auth, session_factory, monkeypatch):
         user = await session.scalar(select(User).where(User.handle == "alice"))
         project = Project(owner_user_id=user.id, slug="p", name="p")
         session.add_all([project, Entitlement(user_id=user.id, plan="registry", source="polar", capabilities={})])
+        paid = {"plan": "registry", "status": "active", "metered": True}
+        session.add(Subscription(user_id=user.id, polar_id="sub-1", **paid))
         await session.flush()
         brain = Brain(project_id=project.id, slug="b", repository="localhost:5050/alice/p-b")
         session.add(brain)
@@ -68,7 +70,7 @@ async def test_a_month_over_the_plan_adds_up_to_its_gb_months(paying, session_fa
     assert 99 < cents <= 100
 
 
-@pytest.mark.parametrize("change", ["billing", "meter", "source", "plan", "limit", "room"])
+@pytest.mark.parametrize("change", ["billing", "meter", "source", "plan", "before", "limit", "room"])
 async def test_nothing_is_charged_without_a_plan_paid_at_polar(paying, session_factory, monkeypatch, client, change):
     values = {"source": {"source": "manual"}, "plan": {"plan": "free"}, "limit": {"capabilities": {"storage_gb": None}}}
     async with session_factory() as session:
@@ -76,6 +78,8 @@ async def test_nothing_is_charged_without_a_plan_paid_at_polar(paying, session_f
             monkeypatch.setattr(settings, "billing_enabled", False)
         elif change == "meter":
             monkeypatch.setattr(settings, "polar_storage_meter", None)
+        elif change == "before":
+            await session.execute(update(Subscription).values(metered=False))
         elif change == "room":
             await session.execute(update(BrainFootprint).values(blobs={"x": 25 * GB}))
         else:
@@ -83,8 +87,39 @@ async def test_nothing_is_charged_without_a_plan_paid_at_polar(paying, session_f
         await session.commit()
         await limits.record_holdings(session)
         assert await over(session) == []
-    if change in ("billing", "meter", "source", "plan"):
+    if change in ("billing", "meter", "source", "plan", "before"):
         assert (await client.get("/api/me/billing", headers=paying)).json()["held"]["over_price"] is None
+
+
+async def test_an_old_count_is_not_charged(paying, session_factory):
+    async with session_factory() as session:
+        await session.execute(update(BrainFootprint).values(measured_at=utcnow() - timedelta(days=2)))
+        await session.commit()
+        await limits.record_holdings(session, utcnow().replace(hour=23))
+        names = list(await session.scalars(select(UsageEvent.name)))
+    assert names == ["registry.storage_snapshot"]
+
+
+async def test_a_subscription_says_whether_it_has_the_price(client, paying, app, polar, monkeypatch, session_factory):
+    old, meter = "22222222-2222-4222-8222-222222222222", {"meter_id": "meter-1"}
+    app.state.polar = polar.client
+    monkeypatch.setattr(settings, "polar_retired_products", {old: "registry"})
+    async with session_factory() as session:
+        user = str(await session.scalar(select(User.id)))
+    polar.pay(user, id="sub-1", product_id=old, meters=[])
+    # a product taken off the offer still gives its plan
+    out = (await client.post("/api/me/billing/refresh", headers=paying)).json()
+    assert (out["plan"], out["status"], out["metered"]) == ("registry", "active", False)
+    assert (await client.get("/api/me/billing", headers=paying)).json()["plan"] == "registry"
+    polar.subscriptions[user]["meters"] = [sample(outputs.CustomerStateSubscriptionMeter, **meter)]
+    assert (await client.post("/api/me/billing/refresh", headers=paying)).json()["metered"] is True
+
+
+async def test_what_never_reached_polar_is_said(paying, session_factory, polar, caplog):
+    async with session_factory() as session:
+        await add_days(session, range(40, 42))
+        await drift(session, polar.client, "meter-1")
+    assert "2 days of storage did not reach Polar" in caplog.text
 
 
 async def test_the_billing_page_knows_the_price(client, paying):
@@ -169,8 +204,10 @@ async def test_setting_up_polar_once(polar, monkeypatch):
     assert [p.get("price_amount") for p in made["prices"]] == [7000, None]
     assert made["prices"][1]["unit_amount"] == "0.0048828125" and made["prices"][1]["meter_id"] == done["meter"]
 
+    assert done["retired"] == {year["id"]: "registry"}
     # again, before and after writing the settings down
     assert (await set_up(polar.client, apply=True)) == {**done, "missing": []}
     monkeypatch.setattr(settings, "polar_yearly_products", done["yearly"])
+    monkeypatch.setattr(settings, "polar_retired_products", done["retired"])
     assert (await set_up(polar.client, apply=True)) == {**done, "missing": []}
     assert len(polar.made["products"]) == 3 and len(polar.made["meters"]) == 1
