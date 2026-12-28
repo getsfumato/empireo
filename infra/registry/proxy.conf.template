@@ -20,6 +20,8 @@ server {
         proxy_pass_request_body off;
         proxy_pass_request_headers off;
         proxy_set_header Authorization $http_authorization;
+        # of the client's request: what writes waits while the registry collects garbage (collect.sh)
+        proxy_set_header X-Original-Method $request_method;
         proxy_set_header Content-Length "";
         proxy_pass ${EMPIREO_AUTH_ORIGIN}/internal/oci/authorize;
     }
@@ -29,7 +31,14 @@ server {
         proxy_set_header Authorization $bearer;
         proxy_set_header Host $http_host;
         proxy_set_header Connection "";
+        # the check answers 403 only for that; what Distribution itself refuses is not intercepted
+        error_page 403 = @paused;
         proxy_pass http://127.0.0.1:5000;
+    }
+    location @paused {
+        default_type application/json;
+        add_header Retry-After 120 always;
+        return 503 '{"errors":[{"code":"UNAVAILABLE","message":"the registry is in maintenance: reads work, try the push again in a few minutes"}]}';
     }
     location / { return 404; }
 }

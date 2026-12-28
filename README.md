@@ -76,6 +76,8 @@ The full walk-through, with every command the pages print, is [docs/usage.md](do
 
 Why it is built this way is in [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [adr/](adr/).
 
+The registry keeps what is replaced or deleted until it is collected: [docs/registry-collection.md](docs/registry-collection.md).
+
 ## License
 
 MIT.
