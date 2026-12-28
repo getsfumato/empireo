@@ -916,6 +916,8 @@
     "noOffers": "There are no plans on offer yet.",
     "offersWhy": "Payment is handled by Polar, which receives your email address and shows the price and the taxes before you pay.",
     "subscribe": "Subscribe",
+    "byMonth": "Pay by the month",
+    "byYear": "Pay by the year",
     "opening": "Opening Polar…",
     "invoices": "See invoices",
     "manage": "Payment and invoices",
@@ -966,6 +968,7 @@
       "video_minutes": "{count, plural, =-1 {Unlimited video} other {# minutes of video a month}}",
       "ocr_pages": "{count, plural, =-1 {Unlimited OCR} other {# pages of OCR a month}}"
     },
-    "monthly": "{price} a month"
+    "monthly": "{price} a month",
+    "monthlyOrYearly": "{price} a month, or {year} a year"
   }
 }

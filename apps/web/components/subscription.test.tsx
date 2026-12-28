@@ -40,6 +40,16 @@ it("asks for a checkout of the chosen plan, and says so when it cannot open", as
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "subscribe" }).disabled).toBe(false);
 });
 
+it("sells the year apart from the month", async () => {
+  api.mockRejectedValue(new ClientApiError(502, "billing_unavailable", "no"));
+  render(<Subscription subscription={null} offers={["registry"]} yearly={["registry"]} given={false} paid={false} />);
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["byMonth", "byYear"]);
+  await press("byYear");
+  expect(api).toHaveBeenLastCalledWith("/me/billing/checkout", { method: "POST", body: JSON.stringify({ plan: "registry", every: "year", locale: "es" }) });
+  await press("byMonth");
+  expect(api).toHaveBeenLastCalledWith("/me/billing/checkout", { method: "POST", body: JSON.stringify({ plan: "registry", every: "month", locale: "es" }) });
+});
+
 it("cancels only after the question, and keeps the subscription on show when Polar fails", async () => {
   render(<Subscription subscription={active} offers={["registry"]} given={false} paid={false} />);
   await press("cancel");

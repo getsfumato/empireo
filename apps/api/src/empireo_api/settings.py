@@ -79,6 +79,8 @@ class Settings(BaseSettings):
     polar_webhook_secret: str | None = Field(default=None, repr=False)
     # the plans on offer, in order: {"plan": "Polar product id"}
     polar_products: dict[str, str] = Field(default_factory=dict)
+    # the same plans paid by the year, which at Polar are products of their own
+    polar_yearly_products: dict[str, str] = Field(default_factory=dict)
 
     # Brain reader
     cache_dir: Path = Field(default=Path(".empireo-cache"), description="Where installed brains live")
@@ -158,11 +160,14 @@ def enforce_billing(config: Settings) -> None:
         raise RuntimeError("EMPIREO_POLAR_SERVER must be 'sandbox': no other Polar server is allowed yet (ADR-0010)")
     if not (config.polar_access_token or "").strip() or not (config.polar_webhook_secret or "").strip():
         raise RuntimeError("EMPIREO_BILLING_ENABLED needs EMPIREO_POLAR_ACCESS_TOKEN and EMPIREO_POLAR_WEBHOOK_SECRET")
-    plans, products = list(config.polar_products), list(config.polar_products.values())
+    plans = list(config.polar_products)
+    products = [*config.polar_products.values(), *config.polar_yearly_products.values()]
     if any(plan not in PLANS or not PLANS[plan].available or not PLANS[plan].month for plan in plans):
         raise RuntimeError("EMPIREO_POLAR_PRODUCTS: only a paid plan marked available in plans.json can be sold")
+    if any(plan not in config.polar_products or not PLANS[plan].year for plan in config.polar_yearly_products):
+        raise RuntimeError("EMPIREO_POLAR_YEARLY_PRODUCTS: only a plan in EMPIREO_POLAR_PRODUCTS with a yearly price")
     if any(not product.strip() for product in products) or len(set(products)) < len(products):
-        raise RuntimeError("EMPIREO_POLAR_PRODUCTS: each plan needs a product of its own")
+        raise RuntimeError("EMPIREO_POLAR_PRODUCTS: each plan needs a product of its own, and another for the year")
 
 
 def issuer_from_publishable_key(key: str) -> str | None:

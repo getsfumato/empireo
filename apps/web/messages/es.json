@@ -916,6 +916,8 @@
     "noOffers": "Todavía no hay planes para elegir.",
     "offersWhy": "El pago lo maneja Polar, que recibe tu dirección de email y te muestra el precio y los impuestos antes de pagar.",
     "subscribe": "Suscribirme",
+    "byMonth": "Pagar por mes",
+    "byYear": "Pagar por año",
     "opening": "Abriendo Polar…",
     "invoices": "Ver facturas",
     "manage": "Pago y facturas",
@@ -966,6 +968,7 @@
       "video_minutes": "{count, plural, =-1 {Video ilimitado} other {# minutos de video por mes}}",
       "ocr_pages": "{count, plural, =-1 {OCR ilimitado} other {# páginas de OCR por mes}}"
     },
-    "monthly": "{price} por mes"
+    "monthly": "{price} por mes",
+    "monthlyOrYearly": "{price} por mes, o {year} por año"
   }
 }
