@@ -10,7 +10,7 @@ import logging
 from typing import Any
 from uuid import UUID, uuid4
 
-from arq import cron
+from arq import Retry, cron
 from arq.connections import RedisSettings
 from sqlalchemy import select
 
@@ -32,6 +32,7 @@ log = logging.getLogger("empireo.jobs")
 
 # how many brains the hourly job counts again; a push is counted by itself
 STALE_PER_HOUR = 500
+MEASURE_TRIES = 4  # below arq's own limit of 5
 
 _pool: Any = None
 
@@ -204,7 +205,7 @@ async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None
 
 
 async def job_measure(ctx: dict[str, Any], repository: str) -> None:
-    """Count what a brain occupies. A count that fails leaves the one before it, and the hourly job asks again."""
+    """Count what a brain occupies. A count that fails leaves the one before it, and is tried again."""
     async with SessionLocal() as session:
         brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
         if brain is None:
@@ -212,7 +213,11 @@ async def job_measure(ctx: dict[str, Any], repository: str) -> None:
         try:
             await measure_brain(session, brain, signing_key())
         except Exception as exc:  # noqa: BLE001 - the registry may be away; nothing is lost
-            log.warning("could not count what %s occupies: %s", repository, type(exc).__name__)
+            tried = ctx.get("job_try", 1)
+            if tried < MEASURE_TRIES:
+                raise Retry(defer=60 * tried) from exc
+            # until it is counted, a push to this brain is judged by an old count: somebody has to look
+            log.error("could not count what %s occupies: %s", repository, type(exc).__name__)
 
 
 async def job_record_holdings(ctx: dict[str, Any]) -> int:

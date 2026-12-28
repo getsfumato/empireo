@@ -55,7 +55,7 @@ def _fields(document: Any) -> dict[str, list[Any]]:
     """An object's fields, each as a list. The registry reads a field's name in any case, so `Layers` is `layers`."""
     found: dict[str, list[Any]] = {}
     for name, value in document.items() if isinstance(document, dict) else ():
-        found.setdefault(name.lower(), []).extend(value if isinstance(value, list) else [value])
+        found.setdefault(name.casefold(), []).extend(value if isinstance(value, list) else [value])
     return found
 
 
@@ -72,7 +72,9 @@ def references(content: bytes) -> tuple[set[str], set[str]]:
 
     def digests(*names: str) -> set[str]:
         listed = (item for name in names for item in fields.get(name, []))
-        return {d for item in listed for d in _fields(item).get("digest", []) if isinstance(d, str)}
+        return {
+            d for item in listed for d in _fields(item).get("digest", []) if isinstance(d, str) and DIGEST.fullmatch(d)
+        }
 
     return digests("config", "layers"), digests("manifests")
 
@@ -82,6 +84,8 @@ def read_footprint(access: RegistryAccess, known: Mapping[str, int], default_tag
     registry = access.client.registry
     host, _, name = access.repository.partition("/")
     base = f"{registry.prefix}://{host}/v2/{name}"
+    # without the client's own retries, which wait minutes on a 500: the job tries again by itself
+    ask = getattr(type(registry).do_request, "__wrapped__", type(registry).do_request)
     try:
         tags = asyncio.run(access.client.list_tags(access.repository))
     except ReferenceNotFoundError:
@@ -96,9 +100,11 @@ def read_footprint(access: RegistryAccess, known: Mapping[str, int], default_tag
         if reference in read:
             continue
         read.add(reference)
-        answer = registry.do_request(f"{base}/manifests/{reference}", "GET", headers={"Accept": ACCEPT})
+        answer = ask(registry, f"{base}/manifests/{reference}", "GET", headers={"Accept": ACCEPT})
         if answer.status_code == 404:
             continue  # deleted since it was listed
+        if answer.status_code != 200 and reference not in tags:
+            continue  # what a document names need not be a manifest, and the registry answers 500 for a blob
         if answer.status_code != 200:
             raise FootprintError(f"manifest {reference}: {answer.status_code}")
         digest = "sha256:" + sha256(answer.content).hexdigest()
@@ -111,7 +117,7 @@ def read_footprint(access: RegistryAccess, known: Mapping[str, int], default_tag
     for digest in layers - blobs.keys():
         size = known.get(digest)
         if size is None:
-            answer = registry.do_request(f"{base}/blobs/{digest}", "HEAD", headers={})
+            answer = ask(registry, f"{base}/blobs/{digest}", "HEAD", headers={})
             if answer.status_code == 404:
                 continue  # it names a blob that is not here: it takes no room
             length = answer.headers.get("Content-Length", "")

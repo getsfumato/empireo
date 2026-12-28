@@ -334,6 +334,7 @@ export type BillingOut = {
     storage_limit: number | null;
     pays_over: boolean;
     private_brains: number;
+    private_brains_limit: number | null;
     brains: { project: string; brain: string; bytes: number; branches: number }[];
   };
   subscription: SubscriptionOut | null;

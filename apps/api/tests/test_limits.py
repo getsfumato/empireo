@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
+from arq import Retry
 from boltzmann.exceptions import ReferenceNotFoundError
 from empireo_api import jobs, limits
 from empireo_api.brains.footprint import Footprint, FootprintError, read_footprint, write_footprint
@@ -69,7 +70,9 @@ class Store:
             return SimpleNamespace(status_code=status, headers={"Content-Length": str(size)})
         content = self.manifests.get(self.tags.get(what, what))
         if content is None:
-            return SimpleNamespace(status_code=404)
+            # as registry:3 does with a blob asked for as a manifest, and with what is not a digest
+            wrong = 500 if what in self.sizes else 404 if len(what) == 71 else 400
+            return SimpleNamespace(status_code=wrong)
         return SimpleNamespace(status_code=200, content=content, json=lambda: json.loads(content))
 
     @property
@@ -103,6 +106,8 @@ def test_a_footprint_is_what_the_tags_reach_once_each_at_the_size_the_registry_h
     "written",
     [
         '{"Config": {"Digest": "%s"}, "LAYERS": [{"digest": "%s"}]}',
+        '{"config": {"digest": "%s"}, "layers": [{"digest": "sha256:abc"}], "Layers": [{"digest": "%s"}]}',
+        '{"config": {"digest": "%s"}, "layer\u017f": [{"digest": "%s"}]}',
         '{"config": {"digest": "%s"}, "n": ' + "9" * 5000 + ', "layers": [{"digest": "%s"}]}',
         '{"config": {"digest": "%s"}, "layers": [{"digest": "%s"}], "x": ' + "[" * 5000 + "]" * 5000 + "}",
         '{"config": {"digest": "%s"}, "layers": [{"digest": "\\u0073%s"}], "x": ' + "[" * 5000 + "]" * 5000 + "}",
@@ -219,6 +224,7 @@ async def test_a_push_stops_when_storage_is_full_and_a_pull_does_not(client, ali
         "storage_limit": GB,
         "pays_over": False,
         "private_brains": 2,
+        "private_brains_limit": 2,
         "brains": [
             {"project": "p", "brain": "a", "bytes": GB - 1, "branches": 0},
             {"project": "p", "brain": "b", "bytes": half, "branches": 2},
@@ -287,7 +293,9 @@ async def test_a_count_that_fails_leaves_the_one_before(client, alice, session_f
 
     monkeypatch.setattr(jobs, "SessionLocal", session_factory)
     monkeypatch.setattr(jobs, "measure_brain", fail)
-    await jobs.job_measure({}, brain["repository"])
+    with pytest.raises(Retry):
+        await jobs.job_measure({"job_try": 1}, brain["repository"])
+    await jobs.job_measure({"job_try": jobs.MEASURE_TRIES}, brain["repository"])
     async with session_factory() as session:
         assert (await session.get(BrainFootprint, UUID(brain["id"]))).blobs == {"sha256:a": 70}
 

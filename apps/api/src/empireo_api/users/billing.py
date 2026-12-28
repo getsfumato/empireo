@@ -54,6 +54,7 @@ class HeldOut(BaseModel):
     # past the limit the plan charges for more, rather than refusing a push
     pays_over: bool
     private_brains: int
+    private_brains_limit: int | None
     brains: list[HeldBrainOut]
 
 
@@ -119,7 +120,9 @@ async def billing(
         .order_by(Project.slug.nullslast(), Brain.slug)
     )
     plan, allowed = plan_of(entitlement), limits_from(entitlement)
-    storage_gb = room(entitlement, "storage_gb") if settings.billing_enabled else allowed.get("storage_gb")
+    enforced = settings.billing_enabled
+    storage_gb = room(entitlement, "storage_gb") if enforced else allowed.get("storage_gb")
+    private_limit = room(entitlement, "private_brains") if enforced else allowed.get("private_brains")
     blob = func.jsonb_each_text(BrainFootprint.blobs).table_valued("key", "value")
     size = select(func.coalesce(func.sum(cast(blob.c.value, BigInteger)), 0)).select_from(blob).scalar_subquery()
     held = await session.execute(
@@ -141,6 +144,7 @@ async def billing(
             storage_limit=None if storage_gb is None else storage_gb * GB,
             pays_over=pays_over(plan),
             private_brains=await private_brains(session, user.id),
+            private_brains_limit=private_limit,
             brains=[HeldBrainOut(project=p, brain=b, bytes=int(size), branches=n) for p, b, size, n in held],
         ),
         subscription=SubscriptionOut.of(await session.get(Subscription, user.id)),
