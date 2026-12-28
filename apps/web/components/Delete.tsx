@@ -41,20 +41,21 @@ export function DeleteBrain({ owner, project, brain }: { owner: string; project:
   );
 }
 
-/** Deleting a project with its brains, for its owner. */
-export function DeleteProject({ owner, project, brains, onBusy }: { owner: string; project: string; brains: number; onBusy?: (busy: boolean) => void }) {
+/** Deleting a project with its brains, for its owner. `linked` of them live in another registry, where nothing changes. */
+export function DeleteProject({ owner, project, brains, linked, onBusy, disabled }: { owner: string; project: string; brains: number; linked: number; onBusy?: (busy: boolean) => void; disabled?: boolean }) {
   const t = useTranslations("Delete");
   const apiError = useApiError();
   const router = useRouter();
   return (
     <TypedConfirm
       word={project}
-      losses={[t("losesBrains", { brains }), ...(brains ? [t("losesFiles"), t("keepsCopies")] : [])]}
+      losses={[t("losesBrains", { brains }), ...(brains > linked ? [t("losesFiles"), t("losesNames"), t("keepsCopies")] : []), ...(linked ? [t("keepsLinkedOnes", { linked })] : [])]}
       open={t("projectOpen")}
       type={t.rich("type", { word: () => <code>{project}</code> })}
       confirm={t("projectConfirm")}
       busyLabel={t("deleting")}
       onBusy={onBusy}
+      disabled={disabled}
       onConfirm={async () => {
         await clientApi<void>(projectApi(owner, project), { method: "DELETE" });
         toast({ title: t("projectDeleted", { name: project }) });

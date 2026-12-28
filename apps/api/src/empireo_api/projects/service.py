@@ -72,7 +72,8 @@ async def require_brain(
         .execution_options(populate_existing=True)
     )
     if project is None:
-        raise HTTPException(404, {"code": "not_found", "message": "no such project"})
+        # as for a private brain below: a stranger does not learn whether the project exists
+        raise HTTPException(404, {"code": "not_found", "message": "no such brain"})
     if write and role_in(project, user) not in ("owner", "maintainer"):
         raise HTTPException(403 if user else 401, {"code": "forbidden", "message": "you cannot change this project"})
     statement = select(Brain).where(Brain.project_id == project.id, Brain.slug == slug)

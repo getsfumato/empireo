@@ -9,6 +9,12 @@ set -eu
 config=${EMPIREO_REGISTRY_CONFIG:-/etc/distribution/config.yml}
 collect="registry garbage-collect --delete-untagged"
 
+# with a cache of blobs the registry accepts a manifest whose layers were just deleted, instead of refusing it
+if [ -n "${REGISTRY_STORAGE_CACHE_BLOBDESCRIPTOR:-}" ] || grep -Eq '^[^#]*blobdescriptor' "$config"; then
+  echo "the registry has a blob descriptor cache: remove storage.cache first (docs/registry-collection.md)" >&2
+  exit 1
+fi
+
 if [ "${1:-}" != "--apply" ]; then
   said=$($collect --dry-run "$config" 2>&1) || { echo "$said" | tail -n 5 >&2; exit 1; }
   echo "$said" | grep "eligible for deletion" | grep "marked" || true
@@ -60,5 +66,9 @@ done
 code=0
 wait "$work" || code=$?
 work=
+if ! pause renew; then
+  echo "the pause was lost before the end: pushes made meanwhile may lack layers, check them" >&2
+  exit 1
+fi
 [ "$code" -eq 0 ] && echo "collected"
 exit "$code"

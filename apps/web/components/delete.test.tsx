@@ -57,9 +57,19 @@ describe("deleting a brain", () => {
   });
 });
 
-it("deletes a project by its slug and leaves for the list", async () => {
-  render(<DeleteProject owner="ana" project="work" brains={2} />);
+it("says nothing of files when every brain of the project is linked, and waits for a save", () => {
+  render(<DeleteProject owner="ana" project="work" brains={1} linked={1} disabled />);
   fireEvent.click(screen.getByRole("button", { name: "projectOpen" }));
+  expect(screen.queryByText("losesFiles")).toBeNull();
+  type("work");
+  send();
+  expect(mocks.api).not.toHaveBeenCalled();
+});
+
+it("deletes a project by its slug and leaves for the list", async () => {
+  render(<DeleteProject owner="ana" project="work" brains={2} linked={1} />);
+  fireEvent.click(screen.getByRole("button", { name: "projectOpen" }));
+  expect(screen.getByText("keepsLinkedOnes") && screen.getByText("losesFiles")).toBeTruthy();
   type("work");
   send();
   await settle();

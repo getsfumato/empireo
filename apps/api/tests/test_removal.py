@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import io
+import json
 from datetime import timedelta
 from types import SimpleNamespace
 
@@ -10,15 +12,15 @@ import pytest
 from boltzmann.exceptions import ReferenceNotFoundError
 from empireo_api import limits, locks
 from empireo_api.brains import removal
+from empireo_api.brains.reader import cache
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, RepositoryName, User
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import BrainFootprint
-from empireo_api.registry_events import pause
+from empireo_api.db.models import BrainFootprint, Proposal, RegistryPause
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
+from empireo_api.storage import LocalStorage
 from empireo_api.users.service import close_account
 from redis.asyncio import Redis
-from redis.exceptions import ConnectionError as RedisDown
 from sqlalchemy import select, update
 
 from tests.test_jobs import REDIS_URL
@@ -178,9 +180,7 @@ async def redis(monkeypatch):
     monkeypatch.setattr(settings, "redis_url", REDIS_URL)
     locks.reset_client()
     own = Redis.from_url(REDIS_URL)
-    await own.delete(pause.KEY)
     yield own
-    await own.delete(pause.KEY)
     await own.aclose()
     locks.reset_client()
 
@@ -191,6 +191,51 @@ async def test_the_unpacked_copy_goes_too(client, two, session_factory, redis):
         await client.delete("/api/b/alice/work/a", headers=two.alice)
         assert await removal.drop_installs(session) == 1
         assert not two.copy.exists() and await session.get(BrainInstall, digest("1")) is None
+
+
+async def test_its_media_goes_with_the_copy_and_waits_for_a_store_that_is_down(
+    client, two, session_factory, redis, tmp_path, monkeypatch
+):
+    store = LocalStorage(tmp_path / "media")
+    store.put("media/sha256/" + "9" * 64, io.BytesIO(b"%PDF"))
+    (two.copy / "media.json").write_text(json.dumps({digest("9"): "application/pdf"}))
+    broken = SimpleNamespace(delete=lambda key: (_ for _ in ()).throw(OSError()))
+    await client.delete("/api/b/alice/work/a", headers=two.alice)
+    async with session_factory() as session:
+        monkeypatch.setattr(cache, "media_storage", lambda: broken)
+        assert await removal.drop_installs(session) == 0 and two.copy.exists()
+        monkeypatch.setattr(cache, "media_storage", lambda: store)
+        assert await removal.drop_installs(session) == 1
+    assert not two.copy.exists() and [p for p in (tmp_path / "media").rglob("*") if p.is_file()] == []
+
+
+async def test_the_same_content_at_another_path_is_opened_again(monkeypatch, redis):
+    opened = []
+
+    def open_service(root):
+        opened.append(str(root))
+        return SimpleNamespace(brain=SimpleNamespace(snapshot=lambda: SimpleNamespace(digest=digest("2"))))
+
+    monkeypatch.setattr(cache, "open_service", open_service)
+    for path in ("/old", "/old", "/new"):
+        await cache.service_for(BrainInstall(manifest_digest=digest("8"), snapshot_digest=digest("2"), path=path))
+    cache.forget(digest("8"))
+    assert opened == ["/old", "/new"]
+
+
+async def test_the_proposals_it_made_are_closed_without_their_plan(client, two, session_factory):
+    async with session_factory() as session:
+        a, b = [await session.scalar(select(Brain.id).where(Brain.slug == slug)) for slug in "ab"]
+        for number, state in enumerate(("planned", "merged"), 1):
+            plan = {"plan": {"title": "private"}, "plan_summary": {}, "authenticity": {}}
+            source = {"source_brain_id": a, "source_repository": two.repository}
+            session.add(Proposal(number=number, target_brain_id=b, title="t", state=state, **plan, **source))
+        await session.commit()
+        await client.delete("/api/b/alice/work/a", headers=two.alice)
+        rows = await session.scalars(
+            select(Proposal).order_by(Proposal.number).execution_options(populate_existing=True)
+        )
+        assert [(p.state, p.plan) for p in rows] == [("closed", None), ("merged", {"title": "private"})]
 
 
 async def test_a_copy_another_brain_publishes_stays_and_is_its(client, two, session_factory, redis):
@@ -208,7 +253,7 @@ async def ask(client, method: str) -> int:
     return (await client.get("/internal/oci/authorize", headers={"X-Original-Method": method})).status_code
 
 
-async def test_a_pause_stops_what_writes_and_nothing_else(client, redis):
+async def test_a_pause_stops_what_writes_and_nothing_else(client, session_factory):
     path = "/hooks/registry/pause"
     assert (await client.post(path, params={"do": "start", "holder": "a" * 8})).status_code == 401
     assert await ask(client, "PUT") == 204
@@ -222,16 +267,14 @@ async def test_a_pause_stops_what_writes_and_nothing_else(client, redis):
     assert await does("end", "b" * 8) == 204  # not its own: nothing changes
     assert [await ask(client, m) for m in ("PUT", "POST", "PATCH", "DELETE", "")] == [403] * 5
     assert [await ask(client, m) for m in ("GET", "HEAD")] == [204] * 2
-    assert await does("renew") == 204 and 0 < await redis.pttl(pause.KEY) <= pause.LEASE_MS
-    assert await does("end") == 204 and await ask(client, "PUT") == 204
-
-
-async def test_without_redis_only_reads_go_on(client, monkeypatch):
-    async def down():
-        raise RedisDown
-
-    monkeypatch.setattr(pause, "redis_client", down)
-    assert await ask(client, "GET") == 204 and await ask(client, "PUT") == 403
+    assert await does("renew") == 204
+    # one that ran out is over: it cannot be renewed, and another collection may begin
+    async with session_factory() as session:
+        await session.execute(update(RegistryPause).values(until=utcnow() - timedelta(seconds=1)))
+        await session.commit()
+    assert await ask(client, "PUT") == 204 and await does("renew") == 409
+    assert await does("start", "b" * 8) == 204 and await ask(client, "PUT") == 403
+    assert await does("end", "b" * 8) == 204 and await ask(client, "PUT") == 204
 
 
 async def test_a_deadlock_is_tried_again(session_factory):

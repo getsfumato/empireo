@@ -15,6 +15,9 @@ brought back.
 3. Check that the proxy sends `X-Original-Method` (`infra/registry/proxy.conf.template`). With a proxy that does not, reads
    are refused too during a collection.
 
+4. The registry's configuration has no `storage.cache.blobdescriptor`. The one inside the `registry:3` image has it, and
+   the registry then accepts a push whose layers were just deleted. The script refuses to run with it.
+
 ## Every week
 
 ```
@@ -24,12 +27,17 @@ EMPIREO_COLLECT=--apply docker compose -f infra/compose.yaml --profile collect u
 It runs when it starts and then every `EMPIREO_COLLECT_EVERY` seconds (a week). Start it at an hour with few pushes:
 they get a 503 while it runs. With Compose's app overlay, add `-f infra/compose.app.yaml`.
 
-It needs the API, Redis and the hook secret (`EMPIREO_REGISTRY_HOOK_SECRET`). In a deployment whose registry stores in S3
+After a failure it tries again in ten minutes. It needs the API and the hook secret (`EMPIREO_REGISTRY_HOOK_SECRET`). In a deployment whose registry stores in S3
 or R2, run the same image with the registry's own configuration and no volume.
 
 `docker compose logs registry-collect` ends with `collected`. If it says that the pause was lost, nothing is wrong with
-the registry: the next one finishes the work. To open the pushes by hand, delete `empireo:registry:paused` in Redis, and
-only when no collection is running.
+the registry: the next one finishes the work. The pause ends by itself two minutes after
+the collection does. If it says that the pause was lost *before the end*, look for pushes made in those minutes.
+
+## Media left from before
+
+Installs evicted before ADR-0017 left their media in `EMPIREO_MEDIA_DIR` or its bucket, with nothing that says whose it
+was. It is a copy: emptying `media/sha256/` is safe, and reads use the installs until they are made again.
 
 ## Repositories left from before
 

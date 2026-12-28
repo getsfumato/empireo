@@ -458,12 +458,14 @@
     "projectDeleted": "{name} was deleted",
     "deleting": "Deleting…",
     "losesPage": "Its page here goes, with its history, its signatures and the proposals made to it.",
-    "losesFiles": "Nobody can pull or push any more. The stored files are erased from the registry later, in its next cleanup.",
+    "losesFiles": "Nobody can pull or push any more. The stored files are erased from the registry later, in one of its cleanups.",
     "losesName": "{repository} is not given out again, not even to you.",
     "losesBrains": "{brains, plural, =0 {The project goes, for every member. It has no brains.} one {The project and its brain go, for every member.} other {The project and its # brains go, for every member.}}",
     "keepsCopies": "Copies that other people already pulled stay with them.",
     "keepsLinked": "What is published in {repository} stays there. You can link it again.",
-    "type": "Type <word></word> to confirm"
+    "type": "Type <word></word> to confirm",
+    "losesNames": "The names of its repositories are not given out again, not even to you.",
+    "keepsLinkedOnes": "{linked, plural, one {The linked brain is only unlinked: nothing changes in its registry.} other {The # linked brains are only unlinked: nothing changes in their registries.}}"
   },
   "Install": {
     "installing": "Preparing this brain for reading…",
@@ -886,7 +888,7 @@
     "losesProjects": "{projects, plural, =0 {You own no projects.} one {Your project and its {brains, plural, =0 {brains} one {# brain} other {# brains}} are deleted, for every member.} other {Your # projects and their {brains, plural, =0 {brains} one {# brain} other {# brains}} are deleted, for every member.}}",
     "losesKeys": "Your SSH keys, access tokens and registry credentials are deleted. The CLI stops working with them at once.",
     "losesHandle": "@{handle} is retired.",
-    "keeps": "Copies that other people already pulled stay with them. The stored files of your brains are erased from the registry later, in its next cleanup.",
+    "keeps": "Copies that other people already pulled stay with them. The stored files of your brains are erased from the registry later, in one of its cleanups.",
     "type": "Type <handle></handle> to confirm",
     "confirm": "Close the account",
     "closing": "Closing…",

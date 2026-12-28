@@ -1,47 +1,59 @@
 """Pushes stop while the registry collects garbage: it deletes what no manifest names, and a push in progress is exactly
 that. The proxy asks for every request (registry_token/router.py), so no token issued before gets around it.
 
-The pause is a lease in Redis. The collection renews it, and stops if it was lost (infra/registry/collect.sh).
+The pause is a lease. The collection renews it, and stops if it was lost (infra/registry/collect.sh). It is a row
+and not a key in Redis: one that a restart forgets would open the pushes in the middle.
 """
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from redis.exceptions import RedisError
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from empireo_api.locks import _EXTEND, _RELEASE, redis_client
+from empireo_api.auth.deps import DbSession
+from empireo_api.db.models import RegistryPause
 from empireo_api.registry_events.router import require_hook_secret
 
 router = APIRouter(tags=["hooks"])
 
-KEY = "empireo:registry:paused"
-LEASE_MS = 120_000
+LEASE = timedelta(minutes=2)
 READS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
-async def refuses(method: str) -> bool:
-    """Whether a request to the registry waits. Without Redis nobody knows, so what writes is refused; a read never."""
+async def refuses(session: AsyncSession, method: str) -> bool:
+    """Whether a request to the registry waits. A read never does, nor asks."""
     if method.upper() in READS:
         return False
-    try:
-        return bool(await (await redis_client()).exists(KEY))
-    except RedisError:
-        return True
+    return await session.scalar(select(RegistryPause.id).where(RegistryPause.until > func.now())) is not None
 
 
 @router.post("/hooks/registry/pause", status_code=204, dependencies=[Depends(require_hook_secret)])
 async def pause(
-    request: Request, holder: Annotated[str, Query(min_length=8, max_length=64)], do: Literal["start", "renew", "end"]
+    session: DbSession,
+    holder: Annotated[str, Query(min_length=8, max_length=64)],
+    do: Literal["start", "renew", "end"],
 ) -> None:
-    client = await redis_client()
-    if do == "start":
-        held = await client.set(KEY, holder, nx=True, px=LEASE_MS)
-    elif do == "renew":
-        held = await client.eval(_EXTEND, 1, KEY, holder, str(LEASE_MS))  # type: ignore[misc]
-    else:
-        await client.eval(_RELEASE, 1, KEY, holder)  # type: ignore[misc]
+    until = func.now() + LEASE
+    if do == "end":
+        await session.execute(delete(RegistryPause).where(RegistryPause.holder == holder))
+        await session.commit()
         return
-    if not held:
+    if do == "start":
+        row = insert(RegistryPause).values(id=1, holder=holder, until=until)
+        taken = row.on_conflict_do_update(
+            index_elements=[RegistryPause.id],
+            set_={"holder": holder, "until": until},
+            where=RegistryPause.until <= func.now(),
+        ).returning(RegistryPause.id)
+    else:
+        mine = (RegistryPause.holder == holder, RegistryPause.until > func.now())
+        taken = update(RegistryPause).where(*mine).values(until=until).returning(RegistryPause.id)
+    held = await session.scalar(taken)
+    await session.commit()
+    if held is None:
         raise HTTPException(409, {"code": "pause_not_held", "message": "another collection holds it, or it ran out"})

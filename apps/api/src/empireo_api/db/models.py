@@ -265,6 +265,16 @@ class RepositoryName(Base):
     emptied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class RegistryPause(Base):
+    """One row at most: who collects the registry's garbage, and until when what writes to it is refused."""
+
+    __tablename__ = "registry_pause"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    holder: Mapped[str] = mapped_column(String(64))
+    until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class RegistryEvent(Base):
     __tablename__ = "registry_events"
 
