@@ -16,5 +16,8 @@ Before that:
    account (#26, #64), and emailing people before a change.
 5. Set `effective`.
 
+A refund is made at Polar, on the order. It returns the money and does not end the subscription, so end it there too: the
+account then moves to Free. The app does nothing by itself with a refund.
+
 They describe what the app does. Whoever changes what it keeps, who handles it, or what happens when an account is closed
 changes the privacy policy in the same pull request.
