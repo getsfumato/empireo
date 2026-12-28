@@ -6,12 +6,12 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import String, cast, func, select
+from sqlalchemy import BigInteger, String, cast, func, select
 
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.db import Brain, Project
-from empireo_api.db.models import Entitlement, Subscription, UsageEvent
-from empireo_api.plans import limits_of
+from empireo_api.db.models import BrainFootprint, Entitlement, Subscription, UsageEvent
+from empireo_api.limits import GB, limits_from, pays_over, plan_of, private_brains, storage_bytes
 from empireo_api.settings import settings
 from empireo_api.users.subscriptions import SubscriptionOut
 
@@ -38,12 +38,33 @@ class BrainUsageOut(BaseModel):
     queries: int
 
 
+class HeldBrainOut(BaseModel):
+    project: str
+    brain: str
+    # by itself: two brains may share a blob, which the account's total counts once
+    bytes: int
+    branches: int
+
+
+class HeldOut(BaseModel):
+    """What the account holds now, whatever month is being read."""
+
+    storage: int
+    storage_limit: int | None
+    # past the limit the plan charges for more, rather than refusing a push
+    pays_over: bool
+    private_brains: int
+    brains: list[HeldBrainOut]
+
+
 class BillingOut(BaseModel):
     enabled: bool
     plan: str | None
+    # where the plan comes from; null for the one everybody has
     source: str | None
     # by name, as in plans.json; null has no ceiling. Empty without a plan.
     limits: dict[str, int | None]
+    held: HeldOut
     subscription: SubscriptionOut | None
     # the plans one can subscribe to; none with billing off
     offers: list[str]
@@ -73,6 +94,7 @@ async def billing(
     entitlement = await session.get(Entitlement, user.id)
     limits = entitlement.capabilities if entitlement else {}
     mine = (UsageEvent.user_id == user.id, UsageEvent.occurred_at >= start, UsageEvent.occurred_at < end)
+    mine = (*mine, UsageEvent.name.in_(METERS))
     total = func.sum(UsageEvent.quantity)
     charged = total.filter(UsageEvent.details["billable"].as_boolean())
     measured = {
@@ -96,17 +118,36 @@ async def billing(
         .group_by(Project.slug, Brain.slug)
         .order_by(Project.slug.nullslast(), Brain.slug)
     )
+    plan, allowed = plan_of(entitlement), limits_from(entitlement)
+    storage_gb = allowed.get("storage_gb")
+    blob = func.jsonb_each_text(BrainFootprint.blobs).table_valued("key", "value")
+    size = select(func.coalesce(func.sum(cast(blob.c.value, BigInteger)), 0)).select_from(blob).scalar_subquery()
+    held = await session.execute(
+        select(Project.slug, Brain.slug, size, BrainFootprint.branches)
+        .select_from(BrainFootprint)
+        .join(Brain, Brain.id == BrainFootprint.brain_id)
+        .join(Project, Project.id == Brain.project_id)
+        .where(Project.owner_user_id == user.id)
+        .order_by(Project.slug, Brain.slug)
+    )
     given = entitlement is not None and entitlement.source != "polar"
     return BillingOut(
         enabled=settings.billing_enabled,
-        plan=entitlement.plan if entitlement else None,
+        plan=plan,
         source=entitlement.source if entitlement else None,
-        limits=limits_of(entitlement.plan, limits) if entitlement else {},
+        limits=allowed,
+        held=HeldOut(
+            storage=await storage_bytes(session, user.id),
+            storage_limit=None if storage_gb is None else storage_gb * GB,
+            pays_over=pays_over(plan),
+            private_brains=await private_brains(session, user.id),
+            brains=[HeldBrainOut(project=p, brain=b, bytes=int(size), branches=n) for p, b, size, n in held],
+        ),
         subscription=SubscriptionOut.of(await session.get(Subscription, user.id)),
         offers=list(settings.polar_products) if settings.billing_enabled and not given else [],
         yearly=list(settings.polar_yearly_products) if settings.billing_enabled and not given else [],
         month=f"{start:%Y-%m}",
-        since=await session.scalar(select(func.min(UsageEvent.occurred_at)).where(UsageEvent.user_id == user.id)),
+        since=await session.scalar(select(func.min(UsageEvent.occurred_at)).where(*mine[:1], mine[-1])),
         meters=[
             MeterOut(
                 name=name,

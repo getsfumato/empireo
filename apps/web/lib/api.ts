@@ -186,6 +186,8 @@ export type BrainOut = {
   tags: HeadOut[];
   pull_reference: string;
   install?: InstallOut | null;
+  /** What the owner's plan says about pushing here; only for who can push to a brain hosted by Empireo. */
+  holding?: { branches: number; branch_limit: number | null; storage_full: boolean } | null;
 };
 
 
@@ -326,6 +328,14 @@ export type BillingOut = {
   source: string | null;
   /** the plan's, by name; null has no ceiling */
   limits?: Limits;
+  /** What the account holds now, whatever month is read. An API from before it was counted leaves it out. */
+  held?: {
+    storage: number;
+    storage_limit: number | null;
+    pays_over: boolean;
+    private_brains: number;
+    brains: { project: string; brain: string; bytes: number; branches: number }[];
+  };
   subscription: SubscriptionOut | null;
   /** the plans one can subscribe to */
   offers: string[];

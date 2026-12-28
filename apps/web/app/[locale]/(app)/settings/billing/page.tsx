@@ -38,6 +38,11 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
     <PagerStep href={href(open ? monthBeside(data.month, way) : data.month)} label={way < 0 ? t("previous") : t("next")} icon={way < 0 ? "left" : "right"} open={open} />
   );
   const amount = (unit: string, quantity: number) => (unit === "bytes" ? size(quantity) : format.number(quantity));
+  const held = data.held;
+  const over = held && held.storage_limit !== null ? held.storage - held.storage_limit : 0;
+  const state = !data.enabled || !held || held.storage_limit === null ? null : held.pays_over ? (over > 0 ? t("over", { amount: size(over) }) : null) : over >= 0 ? t("full") : null;
+  const allowed = data.limits?.private_brains ?? null;
+  const branchLimit = data.limits?.branches ?? null;
   return (
     <>
       <header className="pagehead">
@@ -65,7 +70,62 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
           <dd>{t(data.enabled ? "chargesOn" : data.subscription?.charging && !data.subscription.cancel_at_period_end ? "chargesHeld" : "chargesOff")}</dd>
         </div>
       </dl>
-      {data.enabled ? <Subscription subscription={data.subscription} offers={data.offers} yearly={data.yearly ?? []} given={data.plan !== null && data.source !== "polar"} paid={query.paid === "1"} /> : null}
+      {data.enabled ? <Subscription subscription={data.subscription} offers={data.offers} yearly={data.yearly ?? []} given={data.source !== null && data.source !== "polar"} paid={query.paid === "1"} /> : null}
+      {held ? (
+        <section className="plain setblock">
+          <h2>{t("held")}</h2>
+          <dl className="deflist meters">
+            <div>
+              <dt>
+                {t("storage")}
+                <small>{t("storageNote")}</small>
+                {state ? <small className="said">{state}</small> : null}
+              </dt>
+              <dd>
+                <b>{size(held.storage)}</b>
+                {held.storage_limit !== null ? (
+                  <>
+                    <small>{t("ofLimit", { limit: size(held.storage_limit) })}</small>
+                    <progress max={held.storage_limit || 1} value={Math.min(held.storage, held.storage_limit || 1)} aria-label={t("storage")} />
+                  </>
+                ) : null}
+              </dd>
+            </div>
+            <div>
+              <dt>
+                {t("privateBrains")}
+                <small>{t("privateBrainsNote")}</small>
+              </dt>
+              <dd>
+                <b>{format.number(held.private_brains)}</b>
+                {allowed !== null ? <small>{t("ofLimit", { limit: format.number(allowed) })}</small> : null}
+              </dd>
+            </div>
+          </dl>
+          {held.brains.length ? (
+            <div className="box">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th scope="col">{t("brain")}</th>
+                    <th scope="col" className="num">{t("storage")}</th>
+                    <th scope="col" className="num">{t("branches")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {held.brains.map((b) => (
+                    <tr key={`${b.project}/${b.brain}`}>
+                      <td><Link href={`/${me.handle}/${b.project}/${b.brain}`}>{`${b.project}/${b.brain}`}</Link></td>
+                      <td className="num">{size(b.bytes)}</td>
+                      <td className="num">{branchLimit === null ? format.number(b.branches) : t("nOfLimit", { n: b.branches, limit: branchLimit })}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
       <section className="plain setblock">
         <div className="monthhead">
           <h2>{t("usage")}</h2>

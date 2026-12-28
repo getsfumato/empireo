@@ -162,7 +162,7 @@ async def test_the_webhook_is_signed_applied_once_and_in_order(client, alice, po
     forged = polar.event(user, id="evt_0", secret=other)
     refused = await client.post("/hooks/polar", content=forged[0], headers=forged[1])
     assert code(refused) == (403, "bad_signature")
-    assert (await billing(client, alice))["plan"] is None
+    assert (await billing(client, alice))["plan"] == "free"
 
     now = datetime.now(UTC)
     first = polar.event(user, id="evt_1", at=now)
@@ -193,7 +193,7 @@ async def test_a_failed_payment_takes_the_plan_and_the_end_opens_the_offer_again
     # the failed attempt did not use up its id
     assert await hook(client, late) == {"applied": True}
     body = await billing(client, alice)
-    assert (body["plan"], body["subscription"]["status"], body["subscription"]["over"]) == (None, "past_due", False)
+    assert (body["plan"], body["subscription"]["status"], body["subscription"]["over"]) == ("free", "past_due", False)
 
     polar.subscriptions[user]["status"] = "canceled"
     await hook(client, polar.event(user, id="evt_3"))
@@ -328,7 +328,7 @@ async def test_a_customer_deleted_at_polar_has_no_plan(client, alice, polar):
     await hook(client, polar.event(user, id="evt_1"))
     polar.subscriptions.clear()
     assert (await client.post("/api/me/billing/refresh", headers=alice)).json()["over"] is True
-    assert (await billing(client, alice))["plan"] is None
+    assert (await billing(client, alice))["plan"] == "free"
 
 
 async def test_with_billing_switched_off_it_says_it_cannot_cancel(client, alice, auth, app, polar, monkeypatch):
@@ -358,7 +358,7 @@ async def test_an_unknown_product_gives_no_plan_and_can_be_cancelled(client, ali
     polar.pay(user, product_id="another")
     await hook(client, polar.event(user, id="evt_1"))
     body = await billing(client, alice)
-    assert body["plan"] is None and body["subscription"]["charging"] is True
+    assert body["plan"] == "free" and body["subscription"]["charging"] is True
     assert code(await close(client, auth, alice)) == (409, "subscription_active")
     assert (await client.post("/api/me/billing/cancel", headers=alice)).status_code == 200
     assert (await close(client, auth, alice)).status_code == 204

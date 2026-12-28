@@ -8,6 +8,7 @@ import { CopyCommand } from "@/components/CopyCommand";
 import { Digest } from "@/components/Digest";
 import { EmptyBrain } from "@/components/EmptyBrain";
 import { Glossary } from "@/components/Glossary";
+import { HoldingNote } from "@/components/HoldingNote";
 import { Icon } from "@/components/Icon";
 import { TrustGloss } from "@/components/TrustGloss";
 import { VerdictStamps, type VerdictCopy } from "@/components/VerdictStamps";
@@ -93,6 +94,7 @@ export default async function BrainPage({ params, searchParams }: PageProps<"/[l
   return (
     <main id="main" className="forge">
       <div className="content">
+        <HoldingNote holding={data.holding} />
         {head && snapshot ? (
           <>
             <section className="headbar" aria-labelledby="head-h">

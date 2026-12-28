@@ -3,7 +3,8 @@
 A repository is `<handle>/<project>-<brain>`; the token names it without the host. Rules (ARCHITECTURE.md):
 public brains pull anonymously; private ones pull for project members; push is for the project's owner and
 maintainers, and only with a token that carries registry:write. A repository nobody registered grants nothing, so a
-push to an unknown name is refused rather than creating a brain by accident.
+push to an unknown name is refused rather than creating a brain by accident. A push is refused too while the project
+owner's plan has no storage left (limits.py); a pull never is.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from empireo_api.db import Brain, PersonalAccessToken, Project, User
+from empireo_api.limits import storage_full
 from empireo_api.registry_token.scopes import ScopeRequest
 from empireo_api.settings import settings
 
@@ -82,5 +84,7 @@ async def grant(session: AsyncSession, account: Account | None, scope: ScopeRequ
     ):
         allowed.append("pull")
     if "push" in scope.actions and account is not None and account.can_write and can_write(brain.project, user):
+        if await storage_full(session, brain.project.owner_user_id):
+            return allowed
         allowed.append("push")
     return allowed

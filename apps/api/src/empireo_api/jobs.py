@@ -16,10 +16,12 @@ from sqlalchemy import select
 
 from empireo_api.auth.clerk import users_from_settings
 from empireo_api.brains.clients import RegistryRefused, access_for
+from empireo_api.brains.footprint import measure_brain
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import _finish, evict_if_needed
 from empireo_api.brains.reader.service import InstallRefused, install
 from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
+from empireo_api.limits import record_holdings, unmeasured
 from empireo_api.locks import JobLock, lock_held
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import enforce_billing, enforce_hook_secret, scrub_environment, settings
@@ -72,6 +74,10 @@ async def queue_install(manifest_digest: str) -> None:
 
 async def queue_index(repository: str, tags: list[str] | None) -> None:
     await enqueue("job_index", repository, tags, job_id=_job_id("index", repository))
+
+
+async def queue_measure(repository: str) -> None:
+    await enqueue("job_measure", repository, job_id=_job_id("measure", repository))
 
 
 async def queue_plan(proposal_id: str, *, defer_by: float | None = None) -> None:
@@ -184,9 +190,30 @@ async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None
             if brain is None:
                 return
             await index_brain(session, brain, signing_key(), tags)
+        await queue_measure(repository)
     except IndexLockLost:
         log.warning("re-queueing index of %s after the lock was lost", repository)
         await queue_index(repository, tags)
+
+
+async def job_measure(ctx: dict[str, Any], repository: str) -> None:
+    """Count what a brain occupies. A count that fails leaves the one before it, and the hourly job asks again."""
+    async with SessionLocal() as session:
+        brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
+        if brain is None:
+            return
+        try:
+            await measure_brain(session, brain, signing_key())
+        except Exception as exc:  # noqa: BLE001 - the registry may be away; nothing is lost
+            log.warning("could not count what %s occupies: %s", repository, type(exc).__name__)
+
+
+async def job_record_holdings(ctx: dict[str, Any]) -> int:
+    """The day's storage and branches in the ledger, and a new count of what was not counted lately."""
+    async with SessionLocal() as session:
+        for repository in await unmeasured(session):
+            await queue_measure(repository)
+        return await record_holdings(session)
 
 
 async def job_plan(ctx: dict[str, Any], proposal_id: str) -> None:
@@ -263,10 +290,11 @@ async def job_settle_customers(ctx: dict[str, Any]) -> int:
 
 
 class WorkerSettings:
-    functions = [job_index, job_install, job_plan]
+    functions = [job_index, job_install, job_measure, job_plan]
     cron_jobs = [
         cron(job_settle_closings, minute=set(range(0, 60, 5))),
         cron(job_settle_customers, minute=set(range(2, 60, 5))),
+        cron(job_record_holdings, minute=17),
     ]
     on_startup = startup
     redis_settings = redis_settings()
