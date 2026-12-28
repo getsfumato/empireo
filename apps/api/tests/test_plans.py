@@ -9,7 +9,7 @@ from empireo_api.settings import Settings, enforce_billing
 
 def test_prices():
     assert {p.id: (p.month, p.year) for p in CATALOGUE.plans} == {
-        "free": (0, 0), "registry": (7, 60), "runtime": (15, 150), "complete": (29, 290)
+        "free": (0, 0), "registry": (7, 70), "runtime": (15, 150), "complete": (29, 290)
     }  # fmt: skip
     # a year is never dearer than ten months
     assert all(p.year <= p.month * 10 for p in CATALOGUE.plans)
