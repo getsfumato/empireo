@@ -21,16 +21,19 @@ MANIFEST_MEDIA_TYPES = {
 }
 
 
-@router.post("/hooks/registry", status_code=202)
-async def registry_hook(
-    request: Request,
-    session: Annotated[AsyncSession, Depends(get_session)],
-) -> dict[str, int]:
+def require_hook_secret(request: Request) -> None:
     # an empty secret would make "Bearer " a password; bytes, because compare_digest refuses text that is not ASCII
     expected = f"Bearer {settings.registry_hook_secret}".encode()
     given = request.headers.get("authorization", "").encode()
     if not settings.registry_hook_secret or not hmac.compare_digest(given, expected):
         raise HTTPException(401, {"code": "unauthorized", "message": "bad hook secret"})
+
+
+@router.post("/hooks/registry", status_code=202, dependencies=[Depends(require_hook_secret)])
+async def registry_hook(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, int]:
     body = await request.json()
     events = body.get("events") if isinstance(body, dict) else None
     if not isinstance(events, list):

@@ -20,6 +20,7 @@ from empireo_api.brains.footprint import measure_brain
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import _finish, evict_if_needed
 from empireo_api.brains.reader.service import InstallRefused, install
+from empireo_api.brains.removal import drop_installs, empty_repositories
 from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
 from empireo_api.limits import record_holdings, unmeasured
 from empireo_api.locks import JobLock, lock_held
@@ -301,12 +302,21 @@ async def job_settle_customers(ctx: dict[str, Any]) -> int:
         return await settle_customers(session, polar) if polar is not None else 0
 
 
+async def job_remove_deleted(ctx: dict[str, Any]) -> int:
+    """What is left of deleted brains: their tags in the registry and their unpacked copies."""
+    key = signing_key()
+    async with SessionLocal() as session:
+        await drop_installs(session)
+        return await empty_repositories(session, key) if key is not None else 0
+
+
 class WorkerSettings:
     functions = [job_index, job_install, job_measure, job_plan]
     cron_jobs = [
         cron(job_settle_closings, minute=set(range(0, 60, 5))),
         cron(job_settle_customers, minute=set(range(2, 60, 5))),
         cron(job_record_holdings, minute=17),
+        cron(job_remove_deleted, minute=set(range(4, 60, 5))),
     ]
     on_startup = startup
     redis_settings = redis_settings()

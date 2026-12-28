@@ -138,6 +138,6 @@ def project_out(project: Project, user: User | None) -> ProjectOut:
     )
 
 
-def require_owner(project: Project, user: User) -> None:
+def require_owner(project: Project, user: User, message: str = "only the owner changes visibility") -> None:
     if project.owner_user_id != user.id:
-        raise HTTPException(403, {"code": "forbidden", "message": "only the owner changes visibility"})
+        raise HTTPException(403, {"code": "forbidden", "message": message})
