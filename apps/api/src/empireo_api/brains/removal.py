@@ -164,7 +164,8 @@ async def drop_installs(session: AsyncSession) -> int:
             continue
         same = select(Brain.repository, BrainHead.tag).join(BrainHead, BrainHead.brain_id == Brain.id)
         other = (await session.execute(same.where(BrainHead.manifest_digest == digest).limit(1))).first()
-        if other is not None:
+        # one that is not ready has nothing to hand over: the other brain makes its own, at its own path
+        if other is not None and row.state == "ready":
             row.repository, row.tag = other
         elif await asyncio.to_thread(discard, row.path):
             forget(digest)

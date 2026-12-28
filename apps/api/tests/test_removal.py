@@ -238,6 +238,18 @@ async def test_the_proposals_it_made_are_closed_without_their_plan(client, two, 
         assert [(p.state, p.plan) for p in rows] == [("closed", None), ("merged", {"title": "private"})]
 
 
+@pytest.mark.parametrize("state", ["evicted", "failed"])
+async def test_a_copy_that_is_not_ready_is_not_handed_over(client, two, session_factory, redis, state):
+    async with session_factory() as session:
+        b = await session.scalar(select(Brain).where(Brain.slug == "b"))
+        session.add(BrainHead(brain_id=b.id, tag="v2", manifest_digest=digest("1"), snapshot_digest=digest("2")))
+        await session.execute(update(BrainInstall).values(state=state))
+        await session.commit()
+        await client.delete("/api/b/alice/work/a", headers=two.alice)
+        assert await removal.drop_installs(session) == 1
+        assert await session.get(BrainInstall, digest("1"), populate_existing=True) is None
+
+
 async def test_a_copy_another_brain_publishes_stays_and_is_its(client, two, session_factory, redis):
     async with session_factory() as session:
         b = await session.scalar(select(Brain).where(Brain.slug == "b"))

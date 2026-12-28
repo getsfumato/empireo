@@ -16,7 +16,8 @@ brought back.
    are refused too during a collection.
 
 4. The registry's configuration has no `storage.cache.blobdescriptor`. The one inside the `registry:3` image has it, and
-   the registry then accepts a push whose layers were just deleted. The script refuses to run with it.
+   the registry then accepts a push whose layers were just deleted. The script refuses to run with it, but it cannot see
+   one set by an environment variable of the registry's own container (`REGISTRY_STORAGE_CACHE_...`).
 
 ## Every week
 
