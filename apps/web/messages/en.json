@@ -987,5 +987,14 @@
     "fullWhy": "The project owner's plan has no storage left. What is published stays, and everyone who could read it still can. A plan with more storage opens pushes again.",
     "branches": "{branches, number} branches; the plan includes {limit, number}",
     "branchesWhy": "Nothing is blocked or deleted, and pushes go on. The default tag does not count as a branch."
+  },
+  "Legal": {
+    "draft": "Draft: not in force",
+    "draftWhy": "This text has not been reviewed by a lawyer and has facts missing, shown in brackets. Nobody is bound by it.",
+    "effective": "In force since {date}.",
+    "others": "Other documents",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "refunds": "Refunds"
   }
 }

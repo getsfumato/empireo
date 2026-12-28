@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
+import { LegalLinks } from "@/components/LegalPage";
 import { PagerStep } from "@/components/PagerStep";
 import { Subscription } from "@/components/Subscription";
 import { Link } from "@/i18n/navigation";
@@ -187,6 +188,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
           </div>
         )}
       </section>
+      <nav className="legallinks"><LegalLinks /></nav>
     </>
   );
 }

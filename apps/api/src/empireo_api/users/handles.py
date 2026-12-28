@@ -28,6 +28,9 @@ RESERVED = frozenset(
         "login",
         "logout",
         "me",
+        "terms",
+        "privacy",
+        "refunds",
     }
 )
 
