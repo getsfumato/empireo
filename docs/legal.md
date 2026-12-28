@@ -15,8 +15,8 @@ Before that:
 4. Check that the promises can be kept. The stored files of a deleted brain or a closed account are erased by the registry's
    collection, which has to be running (`docs/registry-collection.md`). These have no tool yet and are done by hand: giving
    people a copy of their data, suspending an account, and emailing people before a change.
-5. Charge for storage over a paid plan (#51), or take that sentence out. Billing accepts only Polar's sandbox today, so the
-   payment sections cannot be in force before that changes.
+5. Set `EMPIREO_POLAR_STORAGE_METER` (`docs/plans.md`), or take out that storage over a paid plan is charged. Billing
+   accepts only Polar's sandbox today, so the payment sections cannot be in force before that changes.
 6. Check that nobody already has `terms`, `privacy` or `refunds` as a handle.
 7. Set `effective`.
 

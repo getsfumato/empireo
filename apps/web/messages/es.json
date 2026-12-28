@@ -931,6 +931,7 @@
     "storageNote": "Lo que alcanzan las etiquetas de tus brains en el registro, cada capa una sola vez. Se vuelve a contar después de cada push.",
     "full": "Lleno: se rechazan los pushes nuevos. Lo publicado queda.",
     "over": "{amount} por encima del plan. Todavía no se cobra.",
+    "overCharged": "{amount} por encima del plan. Cuesta {price} al mes por GB, se cuenta por día y se cobra cada mes.",
     "privateBrains": "Brains privados",
     "privateBrainsNote": "Los que aloja Empireo. Los vinculados no cuentan.",
     "branches": "Ramas",

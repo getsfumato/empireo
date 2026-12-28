@@ -931,6 +931,7 @@
     "storageNote": "What your brains' tags reach in the registry, each layer once. It is counted again after every push.",
     "full": "Full: new pushes are refused. What is published stays.",
     "over": "{amount} over the plan. Nothing is charged for it yet.",
+    "overCharged": "{amount} over the plan. It costs {price} a month per GB, counted by the day and charged every month.",
     "privateBrains": "Private brains",
     "privateBrainsNote": "The ones Empireo hosts. Linked brains do not count.",
     "branches": "Branches",
