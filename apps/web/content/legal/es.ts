@@ -153,7 +153,7 @@ export const es: LegalTexts = {
             "las cifras de uso, que ya no están vinculadas a vos",
             "los nombres de tus repositorios y el registro de lo que se publicó en ellos, que incluyen el handle",
             "las propuestas que hiciste sobre brains de otras personas, y tu nombre, claves y firmas dentro de brains ajenos",
-            "los archivos guardados de tus brains, a los que nadie puede llegar por el servicio; podés pedirnos que los borremos",
+            "los archivos guardados de tus brains, a los que nadie puede llegar por el servicio, hasta que los borre la próxima limpieza del registro",
             "las facturas, que Polar conserva el tiempo que exige la ley",
           ],
           "Las copias que otras personas ya descargaron están fuera de nuestro control.",

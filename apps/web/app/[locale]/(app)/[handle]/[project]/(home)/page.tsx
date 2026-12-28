@@ -46,7 +46,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             </h1>
             {p.description ? <p className="read">{p.description}</p> : null}
           </div>
-          {p.role === "owner" ? <EditProject project={{ owner: p.owner, slug: p.slug, name: p.name, description: p.description }} /> : null}
+          {p.role === "owner" ? <EditProject project={{ owner: p.owner, slug: p.slug, name: p.name, description: p.description, brains: p.brains.length }} /> : null}
         </header>
         <section className="box project">
           <header>
