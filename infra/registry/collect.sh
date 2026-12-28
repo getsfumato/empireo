@@ -10,7 +10,7 @@ config=${EMPIREO_REGISTRY_CONFIG:-/etc/distribution/config.yml}
 collect="registry garbage-collect --delete-untagged"
 
 # with a cache of blobs the registry accepts a manifest whose layers were just deleted, instead of refusing it
-if [ -n "${REGISTRY_STORAGE_CACHE_BLOBDESCRIPTOR:-}" ] || grep -Eq '^[^#]*blobdescriptor' "$config"; then
+if [ -n "${REGISTRY_STORAGE_CACHE_BLOBDESCRIPTOR:-}" ] || grep -Eq '^[^#]*(blobdescriptor|layerinfo)' "$config"; then
   echo "the registry has a blob descriptor cache: remove storage.cache first (docs/registry-collection.md)" >&2
   exit 1
 fi
