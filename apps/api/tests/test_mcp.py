@@ -168,6 +168,10 @@ async def exercise_mcp(app, client, signer, tmp_path, monkeypatch, owner, projec
                 await asyncio.sleep(0.1)
             else:
                 pytest.fail("MCP startup timed out")
+            metadata = await probe.get(resource.removesuffix("/mcp") + "/.well-known/oauth-protected-resource/mcp")
+            assert metadata.status_code == 200
+            assert metadata.json()["authorization_servers"] == [origin]
+            assert metadata.json()["resource"] == resource
         now = int(time.time())
         payload = dict(
             sub="user_alice", iss=origin, aud=resource, client_id="fixture", scope="profile", iat=now, exp=now + 120
