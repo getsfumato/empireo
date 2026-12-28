@@ -21,5 +21,7 @@ Not decided: the price of extra queries, pages and embedding tokens.
 ## What is not enforced
 
 The limits are shown, not applied: nothing is cut at 100% and storage is not measured. Charging stays off, and only
-Polar's sandbox is accepted (ADR-0010). Before charging: storage snapshots, the check before each push and query, usage
-events for Polar, and a second Polar product per plan for the yearly price (#51, #66, #74).
+Polar's sandbox is accepted (ADR-0010). Before charging: storage snapshots, the check before each push and query, and usage
+events for Polar (#51, #66, #74).
+
+The yearly price is a second product at Polar (`EMPIREO_POLAR_YEARLY_PRODUCTS`). A plan without one is sold by the month.

@@ -19,6 +19,8 @@ from sqlalchemy import select, update
 from tests.fake_polar import PRODUCT, SECRET, FakePolar
 from tests.test_projects import onboard
 
+YEARLY = "22222222-2222-4222-8222-222222222222"
+
 
 @pytest.fixture
 async def polar(app, monkeypatch):
@@ -85,6 +87,9 @@ def test_only_a_complete_sandbox_starts(monkeypatch):
         {"polar_webhook_secret": ""},
         {"polar_products": {"registry": ""}},
         {"polar_products": {"registry": "same", "runtime": "same"}},
+        {"polar_yearly_products": {"registry": "p2"}},
+        {"polar_products": {"registry": "same"}, "polar_yearly_products": {"registry": "same"}},
+        {"polar_products": {"registry": "p1"}, "polar_yearly_products": {"registry": " "}},
     ):
         with pytest.raises(RuntimeError):
             enforce_billing(Settings(_env_file=None, **{**ready, **wrong}))
@@ -94,6 +99,24 @@ def test_only_a_complete_sandbox_starts(monkeypatch):
         enforce_billing(
             Settings(_env_file=None, **{**ready, "polar_products": {"registry": "same", "runtime": "same"}})
         )
+
+
+async def test_a_plan_paid_by_the_year(client, alice, polar, monkeypatch):
+    user, url, wanted = await me(client, alice), "/api/me/billing", {"plan": "registry", "every": "year"}
+    assert (await billing(client, alice))["yearly"] == []
+    assert code(await client.post(f"{url}/checkout", json=wanted, headers=alice)) == (422, "unknown_plan")
+
+    monkeypatch.setattr(settings, "polar_yearly_products", {"registry": YEARLY})
+    assert (await billing(client, alice))["yearly"] == ["registry"]
+    assert (await client.post(f"{url}/checkout", json=wanted, headers=alice)).status_code == 200
+    assert polar.asked[-1][2]["products"] == [YEARLY]
+
+    polar.pay(user, product_id=YEARLY, recurring_interval="year")
+    assert (await client.post(f"{url}/refresh", headers=alice)).json()["plan"] == "registry"
+    assert (await billing(client, alice))["plan"] == "registry"
+    # moved to the month, at Polar's portal
+    polar.subscriptions[user]["product_id"] = PRODUCT
+    assert (await client.post(f"{url}/refresh", headers=alice)).json()["plan"] == "registry"
 
 
 async def test_subscribe_cancel_and_resume(client, alice, polar):

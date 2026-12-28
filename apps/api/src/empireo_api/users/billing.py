@@ -47,6 +47,8 @@ class BillingOut(BaseModel):
     subscription: SubscriptionOut | None
     # the plans one can subscribe to; none with billing off
     offers: list[str]
+    # of those, the ones that can be paid by the year too
+    yearly: list[str]
     month: str
     since: datetime | None
     meters: list[MeterOut]
@@ -102,6 +104,7 @@ async def billing(
         limits=limits_of(entitlement.plan, limits) if entitlement else {},
         subscription=SubscriptionOut.of(await session.get(Subscription, user.id)),
         offers=list(settings.polar_products) if settings.billing_enabled and not given else [],
+        yearly=list(settings.polar_yearly_products) if settings.billing_enabled and not given else [],
         month=f"{start:%Y-%m}",
         since=await session.scalar(select(func.min(UsageEvent.occurred_at)).where(UsageEvent.user_id == user.id)),
         meters=[

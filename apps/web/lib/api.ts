@@ -329,6 +329,8 @@ export type BillingOut = {
   subscription: SubscriptionOut | null;
   /** the plans one can subscribe to */
   offers: string[];
+  /** Of those, the ones that can be paid by the year too. */
+  yearly?: string[];
   month: string;
   since: string | null;
   meters: { name: string; unit: string; quantity: number; billable: number; limit: number | null }[];

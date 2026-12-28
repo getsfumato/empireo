@@ -25,7 +25,7 @@ const PAUSE_MS = 2500;
 /** The subscription, which Polar holds: choosing a plan and paying happen there, and so do the card and the invoices.
  * Cancelling and resuming are here. The price beside an offer is the catalogue's; Polar shows its own, with taxes, before
  * paying. */
-export function Subscription({ subscription, offers, given, paid }: { subscription: SubscriptionOut | null; offers: string[]; given: boolean; paid: boolean }) {
+export function Subscription({ subscription, offers, yearly = [], given, paid }: { subscription: SubscriptionOut | null; offers: string[]; yearly?: string[]; given: boolean; paid: boolean }) {
   const t = useTranslations("Subscription");
   const tp = useTranslations("Plans");
   const locale = useLocale();
@@ -105,9 +105,16 @@ export function Subscription({ subscription, offers, given, paid }: { subscripti
                   <li key={plan}>
                     <span className="name">
                       <b>{isPlan(plan) ? tp(`name.${plan}`) : plan}</b>
-                      <Offer plan={plan} />
+                      <Offer plan={plan} yearly={yearly.includes(plan)} />
                     </span>
-                    {leave(plan, t("subscribe"), () => void go(plan, "checkout", { plan }))}
+                    {yearly.includes(plan) ? (
+                      <>
+                        {leave(`${plan} month`, t("byMonth"), () => void go(`${plan} month`, "checkout", { plan, every: "month" }))}
+                        {leave(`${plan} year`, t("byYear"), () => void go(`${plan} year`, "checkout", { plan, every: "year" }))}
+                      </>
+                    ) : (
+                      leave(plan, t("subscribe"), () => void go(plan, "checkout", { plan }))
+                    )}
                   </li>
                 ))}
               </ul>
@@ -160,12 +167,12 @@ export function Subscription({ subscription, offers, given, paid }: { subscripti
 }
 
 /** What an offer costs and gives, from the catalogue. */
-function Offer({ plan }: { plan: string }) {
+function Offer({ plan, yearly }: { plan: string; yearly: boolean }) {
   const t = useTranslations("Plans");
   const locale = useLocale();
   const known = CATALOGUE.plans.find((p) => p.id === plan);
   if (!known) return null;
-  return <span className="detail">{[t("monthly", { price: usd(known.month, locale) }), ...told(known.limits).map(({ name, count }) => t(`limit.${name}`, { count }))].join(" · ")}</span>;
+  return <span className="detail">{[t(yearly ? "monthlyOrYearly" : "monthly", { price: usd(known.month, locale), year: usd(known.year, locale) }), ...told(known.limits).map(({ name, count }) => t(`limit.${name}`, { count }))].join(" · ")}</span>;
 }
 
 /** Back from paying: Polar is asked until it says so, or until waiting longer would tell nothing new. The button stays

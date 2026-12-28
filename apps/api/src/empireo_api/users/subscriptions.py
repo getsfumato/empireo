@@ -138,9 +138,10 @@ async def apply(
     """Bring an account to what Polar says of it, and commit. `seen` is what was known before asking (_known). `at` is
     when Polar said it, for events, which can arrive out of order. False when it was left out: an event already applied,
     something newer known, or no such account."""
-    plans = {product: plan for plan, product in settings.polar_products.items()}
+    sold = (settings.polar_products, settings.polar_yearly_products)
+    plans = {product: plan for products in sold for plan, product in products.items()}
     if any(s.product_id not in plans for s in active):
-        log.error("a subscription to a product that is not in EMPIREO_POLAR_PRODUCTS: it gives no plan")
+        log.error("a subscription to a product that is not in EMPIREO_POLAR_(YEARLY_)PRODUCTS: it gives no plan")
     if len(active) > 1:
         log.error("an account has more than one active subscription at Polar: one is shown at a time")
     polar_id, ended = seen[0], None
@@ -226,6 +227,7 @@ class PortalIn(BaseModel):
 
 class CheckoutIn(PortalIn):
     plan: str
+    every: Literal["month", "year"] = "month"
 
 
 def _back(locale: str) -> str:
@@ -263,7 +265,8 @@ async def end_customer(polar: PolarAsync, user_id: UUID) -> None:
 
 @router.post("/checkout", response_model=GoOut)
 async def checkout(body: CheckoutIn, user: CurrentUser, session: DbSession, polar: Polar) -> GoOut:
-    product = settings.polar_products.get(body.plan)
+    products = settings.polar_yearly_products if body.every == "year" else settings.polar_products
+    product = products.get(body.plan)
     if product is None:
         raise HTTPException(422, {"code": "unknown_plan", "message": "that plan is not on offer"})
     user_id, email = user.id, user.email

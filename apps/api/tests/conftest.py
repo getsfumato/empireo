@@ -21,9 +21,14 @@ from empireo_api.auth.clerk import ClerkProfile, ClerkVerifier
 from empireo_api.db import Base, get_session, make_engine
 from empireo_api.main import create_app
 from empireo_api.registry_token.keys import SigningKey
+from empireo_api.settings import settings
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker
+
+# nor may a developer's own .env switch billing on here, or lend its token
+settings.billing_enabled, settings.polar_access_token, settings.polar_webhook_secret = False, None, None
+settings.polar_products, settings.polar_yearly_products = {}, {}
 
 TEST_URL = os.environ.get(
     "EMPIREO_TEST_DATABASE_URL", "postgresql+asyncpg://empireo:empireo@localhost:5432/empireo_test"
