@@ -20,13 +20,14 @@ name. It is the first part of every repository and the subject of trust-root key
 - **`closed_accounts` remembers the Clerk id and the handle.** Nobody else gets the handle, and neither a leftover
   session nor a webhook delivered late brings the account back.
 - **Measured usage stays, without an owner** (`usage_events.user_id` becomes null).
-- **Stored layers are not deleted.** No token is granted for a repository that no brain names, and layers may be
-  shared with other brains.
+- **Stored layers go later**, with the worker and the registry's next collection (ADR-0017). No token is granted for a
+  repository that no brain names.
 
 ## Consequences
 
 - Until a closing that was cut short is settled, the account's access tokens still work: a few minutes, given a worker.
-- Unpacked brains in the API's cache stay until the cache evicts them. No route reaches them without the brain.
+- Unpacked brains in the API's cache stay a few minutes, until the worker deletes them. No route reaches them without the
+  brain.
 - Without a Clerk secret key the API cannot close accounts and says so.
 - Storage of closed accounts is still paid for until the registry collects garbage.
 

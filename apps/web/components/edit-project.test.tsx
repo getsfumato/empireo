@@ -13,7 +13,7 @@ import { ClientApiError } from "@/lib/client-api";
 
 import { EditProject } from "./EditProject";
 
-const project = { owner: "ana", slug: "ops", name: "Ops", description: null };
+const project = { owner: "ana", slug: "ops", name: "Ops", description: null, brains: 1, linked: 0 };
 const open = () => fireEvent.click(screen.getByRole("button", { name: "edit" }));
 const save = async () => {
   fireEvent.click(screen.getByRole("button", { name: "save" }));

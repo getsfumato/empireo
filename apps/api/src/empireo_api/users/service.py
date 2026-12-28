@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.auth.clerk import ClerkUsers
+from empireo_api.brains.removal import let_go_of_account
 from empireo_api.db import ClosedAccount, SshKey, User
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import Subscription, UsageEvent
@@ -26,7 +27,7 @@ SETTLE_AFTER = timedelta(minutes=2)
 
 async def close_account(session: AsyncSession, user: User) -> None:
     """Delete the user with their projects, brains, keys and tokens. Usage already measured stays, tied to nobody, and
-    the account is remembered as closed (ClosedAccount)."""
+    the account is remembered as closed (ClosedAccount). The files of its brains go later (brains/removal.py)."""
     # the keys first, in the order an index takes them (brains/indexer.py): it needs the user's row after them
     await session.execute(select(SshKey.id).where(SshKey.user_id == user.id).order_by(SshKey.id).with_for_update())
     # the row as it is now, held: a handle chosen a moment ago is retired too, and a second closing finds nothing
@@ -47,6 +48,7 @@ async def close_account(session: AsyncSession, user: User) -> None:
     await session.execute(
         update(UsageEvent).where(*mine).values(external_id=func.concat("storage:", cast(UsageEvent.id, String)))
     )
+    await let_go_of_account(session, current.id)
     await session.delete(current)
     await session.commit()
 

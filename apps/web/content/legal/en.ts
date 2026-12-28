@@ -153,7 +153,7 @@ export const en: LegalTexts = {
             "the figures of use, no longer tied to you",
             "the names of your repositories and the record of what was pushed to them, which include the handle",
             "the proposals you made on other people's brains, and your name, keys and signatures inside brains of other people",
-            "the stored files of your brains, which nobody can reach through the service; you can ask us to delete them",
+            "the stored files of your brains, which nobody can reach through the service, until one of the registry's cleanups erases them, and later from its backups",
             "invoices, which Polar keeps for as long as the law requires",
           ],
           "Copies that other people already downloaded are outside our control.",

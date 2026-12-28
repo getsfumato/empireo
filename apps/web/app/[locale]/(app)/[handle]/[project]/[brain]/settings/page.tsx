@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BrainSettings } from "@/components/BrainSettings";
+import { DeleteBrain } from "@/components/Delete";
 import { HoldingNote } from "@/components/HoldingNote";
 import { canWrite, getBrain } from "@/lib/brains";
 
@@ -29,6 +30,7 @@ export default async function BrainSettingsPage({ params }: PageProps<"/[locale]
         </header>
         <HoldingNote holding={data.holding} />
         <BrainSettings canPublish={data.role === "owner"} owner={handle} project={project} brain={data.brain} holding={data.holding} />
+        {data.role === "owner" ? <DeleteBrain owner={handle} project={project} brain={data.brain} /> : null}
       </div>
     </main>
   );

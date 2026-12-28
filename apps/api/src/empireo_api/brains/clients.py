@@ -8,6 +8,7 @@ client is built per call, authenticated in process, and kept away from the Docke
 
 from __future__ import annotations
 
+import functools
 from dataclasses import dataclass
 from typing import Any
 
@@ -58,8 +59,11 @@ def _wrap(registry: Any, insecure: bool) -> Any:
     return client
 
 
-def hosted_access(repository: str, key: SigningKey) -> RegistryAccess:
-    """The hosted registry, with a pull token for this one repository."""
+def hosted_access(
+    repository: str, key: SigningKey, actions: tuple[str, ...] = ("pull",), *, timeout: float | None = None
+) -> RegistryAccess:
+    """The hosted registry, with a token for this one repository: to pull, unless the caller says more. `timeout` is for
+    a client that must not hold its thread when the registry stops answering: it does not retry either."""
     name = repository.split("/", 1)[1]
     registry = _oras_registry(settings.registry_host, settings.registry_insecure)
     from oras.auth import TokenAuth  # type: ignore[import-untyped]
@@ -77,7 +81,7 @@ def hosted_access(repository: str, key: SigningKey) -> RegistryAccess:
                 issuer=settings.token_issuer,
                 audience=settings.token_service,
                 subject="empireo/reader",
-                access=[{"type": "repository", "name": name, "actions": ["pull"]}],
+                access=[{"type": "repository", "name": name, "actions": [*actions]}],
                 ttl_seconds=settings.token_ttl_seconds,
             ).token
 
@@ -85,6 +89,10 @@ def hosted_access(repository: str, key: SigningKey) -> RegistryAccess:
             return {"Authorization": f"Bearer {self._issue()}"}
 
     registry.auth = HostedPullAuth()
+    if timeout is not None:
+        registry.session.request = functools.partial(registry.session.request, timeout=timeout)
+        once = getattr(type(registry).do_request, "__wrapped__", type(registry).do_request)
+        registry.do_request = functools.partial(once, registry)
     return RegistryAccess(
         _wrap(registry, settings.registry_insecure),
         repository,

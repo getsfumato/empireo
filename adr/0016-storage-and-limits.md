@@ -11,7 +11,7 @@ to. Per account each digest counts once, as the registry stores it once. Linked 
 - A size is asked of the registry. The one in a manifest is whatever its publisher wrote, and Distribution accepts it.
 - What no tag reaches is not counted: it is in no list and its owner cannot remove it. It still takes disk, and can be
   pulled by whoever knows its digest, so replacing `latest` again and again stores more than the limit. Garbage
-  collection (#64) closes that, and has to run before billing opens.
+  collection (ADR-0017) closes that, and has to run before billing opens.
 - The registry reads field names in any case and accepts documents a stricter parser refuses. The count does as well.
 - The alternative was to add up blob notifications. They are lost when the registry restarts, and never go down.
 
@@ -42,7 +42,6 @@ the default tag too. A proxy that reads `PUT /manifests/<tag>` could; it is wort
 ## Consequences
 
 - The registry client says it was denied, not why. The brain and billing pages say why.
-- An account over its storage cannot make room by itself: brains cannot be deleted yet (#26), nor tags (#112). That is
-  needed before billing opens to the public.
+- An account over its storage makes room by deleting brains (ADR-0017). It cannot delete a single tag here.
 - A worker that is not running counts nothing: the last count stands.
 - Until usage is sent to Polar (#51), what a paid plan stores over its limit is recorded and not charged.

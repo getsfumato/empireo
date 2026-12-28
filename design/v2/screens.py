@@ -465,6 +465,8 @@ def brain_settings() -> tuple[str, str]:
         f'<div class="formrow"><button class="btn primary" type="submit">Guardar</button><button class="btn" type="button">{icon("history", 15)}<span>Releer el registry</span></button></div></form>'
         '<section class="plain"><h2>Publicar desde la CLI</h2><p class="muted">Iniciá sesión una vez con un token de acceso y hacé push. La página se actualiza cuando el registry reporta el push.</p>'
         + cmd(login) + cmd(push) + "</section>"
+        '<section class="plain"><h2>Borrar el brain</h2><p class="muted">Es definitivo y para todos los miembros del proyecto. Libera su almacenamiento en el momento.</p>'
+        '<div class="formrow"><button class="btn" type="button">Borrar este brain…</button></div></section>'
     )
     return content, ""
 

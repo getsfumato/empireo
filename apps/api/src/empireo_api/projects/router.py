@@ -7,10 +7,12 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 
 from empireo_api.auth.deps import ApiUser as CurrentUser
+from empireo_api.auth.deps import CurrentUser as SessionUser
 from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused, host_of
 from empireo_api.brains.indexer import index_brain
+from empireo_api.brains.removal import delete_project
 from empireo_api.db import Brain, Project, ProjectMember, RegistryCredential, RepositoryName, User
 from empireo_api.limits import require_private_room
 from empireo_api.projects.schemas import (
@@ -33,6 +35,7 @@ from empireo_api.projects.service import (
     require_project,
     validate_slug,
 )
+from empireo_api.registry_token.access import role_in
 from empireo_api.settings import settings
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -138,6 +141,16 @@ async def patch_project(owner: str, slug: str, body: ProjectPatch, user: Current
         project.description = body.description
     await session.commit()
     return project_out(await require_project(session, owner, slug, user), user)
+
+
+@router.delete("/{owner}/{slug}", status_code=204)
+async def remove_project(owner: str, slug: str, user: SessionUser, session: DbSession) -> None:
+    """Delete a project and its brains, for every member. The owner alone, signed in: an access token cannot."""
+    project = await require_project(session, owner, slug, user)
+    if role_in(project, user) is None:
+        raise HTTPException(404, {"code": "not_found", "message": "no such project"})
+    require_owner(project, user, "only the owner deletes a project")
+    await delete_project(session, project.id)
 
 
 @router.post("/{owner}/{slug}/brains", response_model=BrainSummary, status_code=201)

@@ -12,16 +12,20 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from empireo_api.brains.reader.media import drop_media
 from empireo_api.brains.reader.sdk import Reader
 from empireo_api.brains.reader.service import install_root, open_service
 from empireo_api.db import Brain, BrainHead, BrainInstall, SessionLocal
 from empireo_api.db.base import utcnow
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
+from empireo_api.storage import media_storage
 
 log = logging.getLogger("empireo.reader")
 
 _services: dict[str, Any] = {}
+# where each was opened: another process may delete an install, and the same content come back at another path
+_opened_at: dict[str, str] = {}
 _service_locks: dict[str, asyncio.Lock] = {}
 
 
@@ -120,11 +124,11 @@ async def service_for(row: BrainInstall) -> Any:
     lock = _service_locks.setdefault(row.manifest_digest, asyncio.Lock())
     async with lock:
         service = _services.get(row.manifest_digest)
-        if service is None:
+        if service is None or _opened_at.get(row.manifest_digest) != row.path:
             service = await asyncio.to_thread(open_service, Path(row.path))
         if str(service.brain.snapshot().digest) != row.snapshot_digest:
             raise HTTPException(409, {"code": "snapshot_changed"})
-        _services[row.manifest_digest] = service
+        _services[row.manifest_digest], _opened_at[row.manifest_digest] = service, row.path
     from empireo_api.locks import note_open
 
     await note_open(row.manifest_digest)
@@ -138,6 +142,7 @@ async def run(service: Any, method: str, *args: Any, **kwargs: Any) -> Any:
 
 def forget(manifest_digest: str) -> None:
     _services.pop(manifest_digest, None)
+    _opened_at.pop(manifest_digest, None)
 
 
 def _known_bytes(row: BrainInstall) -> int | None:
@@ -178,6 +183,17 @@ def _remove_tree(path: str) -> bool:
         log.warning("could not remove install directory %s", target)
         return False
     return True
+
+
+def discard(path: str) -> bool:
+    """Delete an install and its media. The media first: the list of it is in the install, so a store that fails leaves
+    both for the next try."""
+    try:
+        drop_media(Path(path), media_storage())
+    except (OSError, ValueError) as exc:
+        log.warning("could not delete the media of an install: %s", type(exc).__name__)
+        return False
+    return _remove_tree(path)
 
 
 async def _protected_digests(session: AsyncSession) -> set[str]:
@@ -222,7 +238,7 @@ async def evict_if_needed(session: AsyncSession | None = None) -> list[str]:
                 break
             if row.manifest_digest in protected or size is None:
                 continue
-            if not _remove_tree(row.path):
+            if not await asyncio.to_thread(discard, row.path):
                 continue
             row.state = "evicted"
             forget(row.manifest_digest)

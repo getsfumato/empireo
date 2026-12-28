@@ -62,6 +62,25 @@ services:
     depends_on:
       registry: {condition: service_healthy}
 
+  # Opt-in: `docker compose --profile collect up registry-collect`. Weekly, it says what no tag reaches; it deletes it
+  # only with EMPIREO_COLLECT=--apply, for which a backup that was restored once comes first (docs/registry-collection.md).
+  registry-collect:
+    image: registry:3
+    profiles: ["collect"]
+    entrypoint: ["/bin/sh", "-c", "while :; do if /collect.sh $$EMPIREO_COLLECT; then sleep $$EMPIREO_COLLECT_EVERY; else sleep 600; fi; done"]
+    restart: unless-stopped
+    environment:
+      EMPIREO_COLLECT: ${EMPIREO_COLLECT:-}
+      EMPIREO_COLLECT_EVERY: ${EMPIREO_COLLECT_EVERY:-604800}
+      EMPIREO_AUTH_ORIGIN: http://host.docker.internal:8000
+      EMPIREO_REGISTRY_HOOK_SECRET: ${EMPIREO_REGISTRY_HOOK_SECRET:-dev-registry-hook-secret}
+    volumes:
+      - ./registry/config.yml:/etc/distribution/config.yml:ro
+      - ./registry/collect.sh:/collect.sh:ro
+      - registry-data:/var/lib/registry
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
   # Opt-in: `docker compose --profile worker up worker`. The usual path is the host command in apps/api/README.md.
   worker:
     image: ghcr.io/astral-sh/uv:python3.11-bookworm-slim

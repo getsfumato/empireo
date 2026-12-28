@@ -99,6 +99,15 @@ def copy_media(service: Any, root: Path, store: MediaStorage) -> None:
     (root / "media.json").write_text(json.dumps(copied))
 
 
+def drop_media(root: Path, store: MediaStorage) -> None:
+    """Delete what `copy_media` stored for an install, before the install goes. An object another brain also uses goes
+    too: that brain is then read from its own install (`stream_content`)."""
+    listed = root / "media.json"
+    if listed.is_file():
+        for digest in json.loads(listed.read_text()):
+            store.delete("media/sha256/" + digest[7:])
+
+
 def window(header: str | None, size: int) -> tuple[int, int]:
     if header is None:
         return 0, size

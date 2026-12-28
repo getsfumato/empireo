@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.db import get_session
+from empireo_api.registry_events.pause import refuses
 from empireo_api.registry_token.access import Account, grant
 from empireo_api.registry_token.keys import SigningKey, mint, verify
 from empireo_api.registry_token.scopes import parse_scopes
@@ -99,9 +100,17 @@ async def registry_jwks(key: Annotated[SigningKey, Depends(signing_key)]) -> dic
 
 
 @router.get("/internal/oci/authorize", include_in_schema=False)
-def authorize(request: Request, key: Annotated[SigningKey, Depends(signing_key)]) -> Response:
-    """Only a verified bearer may reach Distribution. Missing marker triggers a native challenge."""
+async def authorize(
+    request: Request,
+    key: Annotated[SigningKey, Depends(signing_key)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> Response:
+    """Only a verified bearer may reach Distribution. Missing marker triggers a native challenge. A 403 is a pause in
+    what writes, which the proxy answers with 503."""
     headers = {"Cache-Control": "no-store"}
+    # a proxy that does not say the method is one that cannot be paused: nothing is known to be a read
+    if await refuses(session, request.headers.get("x-original-method", "")):
+        return Response(status_code=403, headers=headers)
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     if scheme.lower() == "bearer":
         try:

@@ -8,15 +8,16 @@ import type { ProjectOut } from "@/lib/api";
 import { projectApi } from "@/lib/api-path";
 import { clientApi } from "@/lib/client-api";
 
+import { DeleteProject } from "./Delete";
 import { useFieldError } from "./FieldError";
 import { SubmitButton } from "./SubmitButton";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "./ui/dialog";
 import { toast } from "./ui/toast";
 import { useApiError } from "./useApiError";
 
-type Editable = Pick<ProjectOut, "owner" | "slug" | "name" | "description">;
+type Editable = Pick<ProjectOut, "owner" | "slug" | "name" | "description"> & { brains: number; linked: number };
 
-/** The project's name and description, edited over its page. The slug is shown with the reason it stays: it is part of
+/** The project's name and description, edited over its page, and its deletion. The slug is shown with the reason it stays: it is part of
  * the name of every repository. */
 export function EditProject({ project }: { project: Editable }) {
   const t = useTranslations("EditProject");
@@ -34,7 +35,11 @@ export function EditProject({ project }: { project: Editable }) {
         </button>
       </DialogTrigger>
       {/* the fields live with the panel: opened again, they start from what was last saved */}
-      <DialogContent title={t("title")}>
+      <DialogContent
+        title={t("title")}
+        // Escape in the panel that asks leaves the panel, not the dialog with what was written in it
+        onEscapeKeyDown={(e) => (e.target as Element | null)?.closest?.(".closing") && e.preventDefault()}
+      >
         <Fields
           project={current}
           busy={busy}
@@ -50,6 +55,9 @@ export function EditProject({ project }: { project: Editable }) {
             </button>
           </DialogClose>
         </Fields>
+        <div className="apart">
+          <DeleteProject owner={current.owner} project={current.slug} brains={project.brains} linked={project.linked} onBusy={setBusy} disabled={busy} />
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -71,7 +79,7 @@ function Fields({ project, busy, setBusy, done, children }: { project: Editable;
     setError(null);
     try {
       const now = await clientApi<ProjectOut>(projectApi(project.owner, project.slug), { method: "PATCH", body: JSON.stringify({ name, description }) });
-      done(now);
+      done({ ...now, brains: project.brains, linked: project.linked });
       toast({ title: t("saved") });
       router.refresh();
     } catch (err) {

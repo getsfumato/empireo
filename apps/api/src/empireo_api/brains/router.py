@@ -11,12 +11,14 @@ from pydantic import BaseModel
 from sqlalchemy import Select, any_, select
 
 from empireo_api.auth.deps import ApiUser as CurrentUser
+from empireo_api.auth.deps import CurrentUser as SessionUser
 from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import get_install, run, scoped_reader, service_for
 from empireo_api.brains.reader.router import InstallOut, install_out
+from empireo_api.brains.removal import delete_brain
 from empireo_api.db import Brain, BrainHead, IndexedSnapshot, Project, Signature, TrustRootKey, User
 from empireo_api.db.models import BrainFootprint, Entitlement
 from empireo_api.limits import limits_from, require_private_room, storage_full
@@ -387,6 +389,14 @@ async def patch_brain(
     await session.commit()
     _, row = await require_brain(session, owner, project, brain, user)
     return brain_summary(row)
+
+
+@router.delete("", status_code=204)
+async def remove_brain(owner: str, project: str, brain: str, user: SessionUser, session: DbSession) -> None:
+    """Delete a brain, or unlink one that lives elsewhere. The owner alone, signed in: an access token cannot."""
+    parent, row = await require_brain(session, owner, project, brain, user)
+    require_owner(parent, user, "only the owner deletes a brain")
+    await delete_brain(session, row.id)
 
 
 @router.post("/sync", response_model=BrainOut)

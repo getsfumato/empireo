@@ -206,7 +206,8 @@ erDiagram
 - `USER.handle` and `PROJECT.slug`/`BRAIN.slug` must match the OCI path-component grammar
   `^[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*$`, because they become a repository name: `<handle>/<project>-<brain>`
   (the same derivation vitruvio's ADR-0010 uses). Two pairs can spell the same name (`a-b` + `c`, `a` + `b-c`), so
-  `repository_names` keeps every name given out, also after its brain is gone, and none is given out twice.
+  `repository_names` keeps every name given out, also after its brain is gone (`gone_at`, and `emptied_at` once the
+  registry lost its tags), and none is given out twice.
 - `BRAIN_INSTALL` is keyed by manifest digest alone: the same artifact installed for two brains (a fork) is one
   cache entry. Eviction is LRU by bytes and age and never touches an entry in use or a hosted brain's current head.
 - `SIGNATURE.user_id` and `TRUST_ROOT_KEY.user_id` are derived joins on a verified `SSH_KEY.fingerprint`, materialised so the

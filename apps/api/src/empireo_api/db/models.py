@@ -253,13 +253,26 @@ class TrustRootKey(Base):
 
 
 class RepositoryName(Base):
-    """A name the hosted registry has given out. It outlives its brain and is never given out again: the registry keeps
-    the tags under it, and `a-b` + `c` spells the same name as `a` + `b-c`."""
+    """A name the hosted registry has given out. It outlives its brain and is never given out again: what others
+    pulled or signed still says it, and `a-b` + `c` spells the same name as `a` + `b-c`."""
 
     __tablename__ = "repository_names"
 
     name: Mapped[str] = mapped_column(String(300), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # its brain was deleted, and then its tags in the registry were (brains/removal.py)
+    gone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    emptied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RegistryPause(Base):
+    """One row at most: who collects the registry's garbage, and until when what writes to it is refused."""
+
+    __tablename__ = "registry_pause"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    holder: Mapped[str] = mapped_column(String(64))
+    until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class RegistryEvent(Base):

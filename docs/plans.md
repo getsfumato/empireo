@@ -27,15 +27,16 @@ Nothing while billing is off. With billing on, an account without a plan has Fre
 - **Branches**: counted and shown, never refused.
 - Pulls, reads and what is already published are never touched.
 
-The worker counts storage after each push and once a day, so it has to be running.
+The worker counts storage after each push and once a day, so it has to be running. Deleting a brain frees its storage at
+once (ADR-0017).
 
 ## What is missing before charging
 
 Only Polar's sandbox is accepted (ADR-0010). Before real charges:
 
 - Send storage over the limit to Polar, so that it is charged (#51). Today it is recorded and shown as not charged.
-- Collect what no tag reaches (#64): it is not counted, so an account can store past its limit by replacing a tag.
-- Let people delete a brain (#26) or a tag (#112): without it a full account cannot make room.
+- Turn on the registry's weekly collection (`docs/registry-collection.md`). What no tag reaches is not counted, so without
+  it an account can store past its limit by replacing a tag.
 - The check before each query, for the plans with a runtime, which are not on sale.
 - Change the landing's pricing line (`Landing.pricing.lede`), which says that billing is not open.
 
