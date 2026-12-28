@@ -41,7 +41,8 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   const amount = (unit: string, quantity: number) => (unit === "bytes" ? size(quantity) : format.number(quantity));
   const held = data.held;
   const over = held && held.storage_limit !== null ? held.storage - held.storage_limit : 0;
-  const state = !data.enabled || !held || held.storage_limit === null ? null : held.pays_over ? (over > 0 ? t("over", { amount: size(over) }) : null) : over >= 0 ? t("full") : null;
+  const overPrice = held?.over_price ?? null;
+  const state = !data.enabled || !held || held.storage_limit === null ? null : held.pays_over ? (over > 0 ? overPrice ? t("overCharged", { amount: size(over), price: format.number(overPrice, { style: "currency", currency: "USD" }) }) : t("over", { amount: size(over) }) : null) : over >= 0 ? t("full") : null;
   const allowed = held?.private_brains_limit ?? null;
   const branchLimit = data.limits?.branches ?? null;
   return (

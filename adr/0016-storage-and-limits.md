@@ -44,4 +44,4 @@ the default tag too. A proxy that reads `PUT /manifests/<tag>` could; it is wort
 - The registry client says it was denied, not why. The brain and billing pages say why.
 - An account over its storage makes room by deleting brains (ADR-0017). It cannot delete a single tag here.
 - A worker that is not running counts nothing: the last count stands.
-- Until usage is sent to Polar (#51), what a paid plan stores over its limit is recorded and not charged.
+- What a paid plan stores over its limit is charged as ADR-0018 says.

@@ -320,6 +320,8 @@ export type SubscriptionOut = {
   period_end: string | null;
   /** it ended, and nothing more will be charged */
   over: boolean;
+  /** storage over the plan is charged with it */
+  metered?: boolean;
 };
 
 export type BillingOut = {
@@ -333,6 +335,8 @@ export type BillingOut = {
     storage: number;
     storage_limit: number | null;
     pays_over: boolean;
+    /** Dollars per GB-month past the limit; null while it is not charged. */
+    over_price?: number | null;
     private_brains: number;
     private_brains_limit: number | null;
     brains: { project: string; brain: string; bytes: number; branches: number }[];

@@ -426,6 +426,8 @@ class Subscription(Base):
     status: Mapped[str] = mapped_column(String(32))
     cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, default=False)
     period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # it has the price of storage over the plan: one from before that price does not (users/polar_catalogue.py)
+    metered: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     # when Polar sent the last event applied: an older one that arrives late is left out
     event_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

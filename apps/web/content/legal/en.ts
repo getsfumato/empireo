@@ -58,7 +58,7 @@ export const en: LegalTexts = {
       {
         title: "Limits",
         body: [
-          "Each plan has limits. When the Free plan is full, new uploads are refused. A paid plan can go past its storage, at the price per GB shown with it. A new private brain is refused when the plan has no room for it. We do not delete what is already published because a limit was reached, and reading it goes on working.",
+          "Each plan has limits. When the Free plan is full, new uploads are refused. A paid plan can go past its storage, at the price per GB shown with it: we count it once a day, and it is charged every month, also when the plan is paid by the year. A new private brain is refused when the plan has no room for it. We do not delete what is already published because a limit was reached, and reading it goes on working.",
           "If your paid plan ends, your account moves to the Free plan and its limits.",
         ],
       },
@@ -132,7 +132,7 @@ export const en: LegalTexts = {
         body: [
           [
             "Clerk: accounts, sign-in and sessions. If you sign in with GitHub or Google, they take part too.",
-            "Polar: payments, taxes and invoices. It receives your email address and an identifier of your account when you start to subscribe, and what you type on its page. When an account is closed, it receives the identifier to end any subscription. Polar is responsible for that data under its own policy.",
+            "Polar: payments, taxes and invoices. It receives your email address and an identifier of your account when you start to subscribe, what you type on its page and, if you go past your plan's storage, by how much each day. When an account is closed, it receives the identifier to end any subscription. Polar is responsible for that data under its own policy.",
             "{hosting}: servers and storage.",
             "GitHub, only if you import your public keys: it receives your GitHub user name.",
             "Docker Hub or the GitHub registry, only if you link a brain that lives there: they receive the credential you saved for them.",
@@ -181,7 +181,7 @@ export const en: LegalTexts = {
       },
       {
         title: "After that",
-        body: ["You can cancel at any time. The subscription does not renew and you keep the plan until the end of the period. We do not return the rest of a period that has started, except in the cases below."],
+        body: ["You can cancel at any time. The subscription does not renew and you keep the plan until the end of the period, when storage over the plan is charged for the last time. We do not return the rest of a period that has started, except in the cases below."],
       },
       {
         title: "Always",

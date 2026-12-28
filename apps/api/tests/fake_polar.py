@@ -7,12 +7,14 @@ import base64
 import dataclasses
 import hashlib
 import hmac
+import itertools
 import json
 import threading
 import types
 import typing
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 from polar.v2026_10 import outputs
 
@@ -44,6 +46,10 @@ class FakePolar:
         self.customers: dict[str, str] = {}  # external customer id -> email, unique as at Polar
         self.subscriptions: dict[str, dict] = {}  # external customer id -> subscription
         self.down = False
+        self.events: dict[str, dict] = {}  # external id -> event
+        self.ids = itertools.count(1)
+        self.invalid: set[str] = set()  # external ids that are refused
+        self.made: dict[str, dict[str, dict]] = {"meters": {}, "products": {}}
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -107,6 +113,20 @@ class FakePolar:
             active_subscriptions=[sample(outputs.CustomerStateSubscription, **s) for s in active],
         )
 
+    def price(self, sent: dict) -> dict:
+        kind = {"fixed": outputs.ProductPriceFixed, "metered_unit": outputs.ProductPriceMeteredUnit}[
+            sent["amount_type"]
+        ]
+        return sample(kind, id=f"price-{next(self.ids)}", **sent)
+
+    def make(self, what: str, sent: dict) -> dict:
+        ident = f"{what}-{len(self.made[what]) + 1}"
+        if what == "products":
+            sent = {**sent, "prices": [self.price(p) for p in sent["prices"]]}
+        kind = outputs.Meter if what == "meters" else outputs.Product
+        self.made[what][ident] = sample(kind, id=ident, **sent)
+        return self.made[what][ident]
+
     def route(self, method: str, path: str, sent: dict) -> tuple[int, dict]:
         match [method, *path.strip("/").split("/")]:
             case ["POST", "v1", "checkouts"]:
@@ -122,6 +142,33 @@ class FakePolar:
                 return 201, sample(outputs.CustomerIndividual, external_id=sent["external_id"])
             case ["GET", "v1", "customers", "external", customer] if customer in self.customers:
                 return 200, sample(outputs.CustomerIndividual, external_id=customer)
+            case ["POST", "v1", "events", "ingest"]:
+                ids = [event["external_id"] for event in sent["events"]]
+                if self.invalid.intersection(ids):
+                    return 422, {"detail": []}
+                new = {
+                    event["external_id"]: event for event in sent["events"] if event["external_id"] not in self.events
+                }
+                self.events |= new
+                return 200, {"inserted": len(new), "duplicates": len(ids) - len(new)}
+            case ["GET", "v1", "meters", _, "quantities"]:
+                asked = parse_qs(urlsplit(self.asked[-1][1]).query)
+                start, end = (datetime.fromisoformat(asked[f"{edge}_timestamp"][0]) for edge in ("start", "end"))
+                within = [e for e in self.events.values() if start <= datetime.fromisoformat(e["timestamp"]) <= end]
+                total = sum(event["metadata"]["mib_months"] for event in within)
+                return 200, {"quantities": [], "total": total}
+            case ["GET", "v1", "meters" | "products" as what]:
+                items = list(self.made[what].values())
+                return 200, {"items": items, "pagination": {"total_count": len(items), "max_page": 1}}
+            case ["POST", "v1", "meters" | "products" as what]:
+                return 201, self.make(what, sent)
+            case ["GET", "v1", "products", product] if product in self.made["products"]:
+                return 200, self.made["products"][product]
+            case ["PATCH", "v1", "products", product] if product in self.made["products"]:
+                was = self.made["products"][product]
+                kept = {price["id"]: price for price in was["prices"]}
+                was["prices"] = [kept[p["id"]] if "id" in p else self.price(p) for p in sent["prices"]]
+                return 200, was
             case ["DELETE", "v1", "customers", "external", customer] if customer in self.customers:
                 del self.customers[customer]
                 self.subscriptions.pop(customer, None)

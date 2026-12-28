@@ -223,6 +223,7 @@ async def test_a_push_stops_when_storage_is_full_and_a_pull_does_not(client, ali
         "storage": GB,
         "storage_limit": GB,
         "pays_over": False,
+        "over_price": None,
         "private_brains": 2,
         "private_brains_limit": 2,
         "brains": [

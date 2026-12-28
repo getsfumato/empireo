@@ -23,18 +23,35 @@ Not decided: the price of extra queries, pages and embedding tokens.
 Nothing while billing is off. With billing on, an account without a plan has Free, and ADR-0016 applies:
 
 - **Private brains**: one more than the plan includes is refused, on creating it or on making it private.
-- **Storage**: Free stops taking pushes when it is full. A paid plan goes on, and what is over is recorded.
+- **Storage**: Free stops taking pushes when it is full. A paid plan goes on, and what is over is charged as
+  below.
 - **Branches**: counted and shown, never refused.
 - Pulls, reads and what is already published are never touched.
 
 The worker counts storage after each push and once a day, so it has to be running. Deleting a brain frees its storage at
 once (ADR-0017).
 
+## Storage over a paid plan
+
+Charged at $0.05 per GB-month (ADR-0018), once Polar has the meter:
+
+```
+uv run --project apps/api python -m empireo_api.users.polar_catalogue           # says what is missing
+uv run --project apps/api python -m empireo_api.users.polar_catalogue --apply   # makes it
+```
+
+It prints the settings to write down, all of them: the meter; the yearly product, which is a new one because Polar cannot
+add a monthly cycle to a product that exists; and the one it replaces, which goes on giving its plan. The API and the
+worker need them, and a restart. Besides the scopes in
+`.env.example`, the token needs `events:write`, `meters:write` and `products:write`. Archive the old yearly product by
+hand. Until `EMPIREO_POLAR_STORAGE_METER` is set, storage over the plan is not charged, and the billing page says so. What
+went over before that day is never charged.
+
 ## What is missing before charging
 
 Only Polar's sandbox is accepted (ADR-0010). Before real charges:
 
-- Send storage over the limit to Polar, so that it is charged (#51). Today it is recorded and shown as not charged.
+- Make the meter and its prices at Polar, as above.
 - Turn on the registry's weekly collection (`docs/registry-collection.md`). What no tag reaches is not counted, so without
   it an account can store past its limit by replacing a tag.
 - The check before each query, for the plans with a runtime, which are not on sale.

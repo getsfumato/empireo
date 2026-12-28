@@ -28,7 +28,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 # nor may a developer's own .env switch billing on here, or lend its token
 settings.billing_enabled, settings.polar_access_token, settings.polar_webhook_secret = False, None, None
-settings.polar_products, settings.polar_yearly_products = {}, {}
+settings.polar_products, settings.polar_yearly_products, settings.polar_retired_products = {}, {}, {}
+settings.polar_storage_meter = None
 
 TEST_URL = os.environ.get(
     "EMPIREO_TEST_DATABASE_URL", "postgresql+asyncpg://empireo:empireo@localhost:5432/empireo_test"

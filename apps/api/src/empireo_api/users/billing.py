@@ -11,7 +11,8 @@ from sqlalchemy import BigInteger, String, cast, func, select
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.db import Brain, Project
 from empireo_api.db.models import BrainFootprint, Entitlement, Subscription, UsageEvent
-from empireo_api.limits import GB, limits_from, pays_over, plan_of, private_brains, room, storage_bytes
+from empireo_api.limits import GB, charges_over, limits_from, pays_over, plan_of, private_brains, room, storage_bytes
+from empireo_api.plans import CATALOGUE
 from empireo_api.settings import settings
 from empireo_api.users.subscriptions import SubscriptionOut
 
@@ -53,6 +54,8 @@ class HeldOut(BaseModel):
     storage_limit: int | None
     # past the limit the plan charges for more, rather than refusing a push
     pays_over: bool
+    # dollars per GB-month past the limit; null while it is not charged
+    over_price: float | None
     private_brains: int
     private_brains_limit: int | None
     brains: list[HeldBrainOut]
@@ -133,6 +136,7 @@ async def billing(
         .where(Project.owner_user_id == user.id)
         .order_by(Project.slug, Brain.slug)
     )
+    subscription = await session.get(Subscription, user.id)
     given = entitlement is not None and entitlement.source != "polar"
     return BillingOut(
         enabled=settings.billing_enabled,
@@ -143,11 +147,12 @@ async def billing(
             storage=await storage_bytes(session, user.id),
             storage_limit=None if storage_gb is None else storage_gb * GB,
             pays_over=pays_over(plan),
+            over_price=CATALOGUE.over["storage_gb"] if charges_over(entitlement, subscription) else None,
             private_brains=await private_brains(session, user.id),
             private_brains_limit=private_limit,
             brains=[HeldBrainOut(project=p, brain=b, bytes=int(size), branches=n) for p, b, size, n in held],
         ),
-        subscription=SubscriptionOut.of(await session.get(Subscription, user.id)),
+        subscription=SubscriptionOut.of(subscription),
         offers=list(settings.polar_products) if settings.billing_enabled and not given else [],
         yearly=list(settings.polar_yearly_products) if settings.billing_enabled and not given else [],
         month=f"{start:%Y-%m}",

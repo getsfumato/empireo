@@ -26,6 +26,7 @@ from empireo_api.limits import record_holdings, unmeasured
 from empireo_api.locks import JobLock, lock_held
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import enforce_billing, enforce_hook_secret, scrub_environment, settings
+from empireo_api.users.metering import drift, send_usage
 from empireo_api.users.service import settle_closings, settle_customers
 from empireo_api.users.subscriptions import polar_client
 
@@ -310,12 +311,31 @@ async def job_remove_deleted(ctx: dict[str, Any]) -> int:
         return await empty_repositories(session, key) if key is not None else 0
 
 
+async def job_send_usage(ctx: dict[str, Any]) -> int:
+    """Send Polar the storage over a paid plan."""
+    if not settings.polar_storage_meter:
+        return 0
+    async with polar_client(settings) as polar, SessionLocal() as session:
+        return await send_usage(session, polar) if polar is not None else 0
+
+
+async def job_compare_usage(ctx: dict[str, Any]) -> None:
+    """Once a day, whether Polar counted what was sent."""
+    if not settings.polar_storage_meter:
+        return
+    async with polar_client(settings) as polar, SessionLocal() as session:
+        if polar is not None:
+            await drift(session, polar, settings.polar_storage_meter)
+
+
 class WorkerSettings:
     functions = [job_index, job_install, job_measure, job_plan]
     cron_jobs = [
         cron(job_settle_closings, minute=set(range(0, 60, 5))),
         cron(job_settle_customers, minute=set(range(2, 60, 5))),
         cron(job_record_holdings, minute=17),
+        cron(job_send_usage, minute=27),
+        cron(job_compare_usage, hour=6, minute=37),
         cron(job_remove_deleted, minute=set(range(4, 60, 5))),
     ]
     on_startup = startup

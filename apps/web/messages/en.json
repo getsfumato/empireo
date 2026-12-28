@@ -933,6 +933,7 @@
     "storageNote": "What your brains' tags reach in the registry, each layer once. It is counted again after every push.",
     "full": "Full: new pushes are refused. What is published stays.",
     "over": "{amount} over the plan. Nothing is charged for it yet.",
+    "overCharged": "{amount} over the plan. It costs {price} a month per GB, counted by the day and charged every month.",
     "privateBrains": "Private brains",
     "privateBrainsNote": "The ones Empireo hosts. Linked brains do not count.",
     "branches": "Branches",
@@ -983,6 +984,7 @@
     "keep": "Keep it",
     "given": "Your plan was given to you: there is nothing to pay.",
     "pastDue": "The last payment failed. Update your payment method, or cancel.",
+    "cancelWhyStorage": "Storage over the plan is charged up to that day, in a last invoice.",
     "cancelWhyUnpaid": "Polar will not renew it. The failed payment may still be tried until then.",
     "lateFailed": "We could not ask Polar about the payment. If you paid, it is not lost: check again in a few minutes.",
     "notPaid": "I did not pay"

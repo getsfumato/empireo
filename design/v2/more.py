@@ -338,6 +338,8 @@ def billing(mobile: bool, subscribed: bool = False) -> str:
         ("Planes de consulta", "Cómo se haría una búsqueda, consultado sin hacerla.", "0", ""),
     )
     rows = "".join(f"<div><dt>{name}<small>{note}</small></dt><dd><b>{value}</b>{f'<small>{more}</small><progress max="5" value="2.1" aria-label="{name}"></progress>' if more else ''}</dd></div>" for name, note, value, more in meters)
+    # over the plan, the note under Almacenamiento adds: «3,1 GB por encima del plan. Cuesta USD 0,05 al mes por GB, se
+    # cuenta por día y se cobra cada mes.»
     room = '<small>de 25,0 GB</small><progress max="25" value="4.2" aria-label="Almacenamiento"></progress>' if subscribed else ""
     held = (
         f"<div><dt>Almacenamiento<small>Lo que alcanzan las etiquetas de tus brains en el registro, cada capa una sola vez. Se vuelve a contar después de cada push.</small></dt><dd><b>4,2 GB</b>{room}</dd></div>"

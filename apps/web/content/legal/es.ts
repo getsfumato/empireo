@@ -58,7 +58,7 @@ export const es: LegalTexts = {
       {
         title: "Límites",
         body: [
-          "Cada plan tiene límites. Cuando el plan Gratis está lleno, se rechazan las subidas nuevas. Un plan pago puede pasarse de su almacenamiento, al precio por GB que se muestra con él. Un brain privado nuevo se rechaza cuando el plan no tiene lugar. No borramos lo que ya está publicado por haber llegado a un límite, y se puede seguir leyendo.",
+          "Cada plan tiene límites. Cuando el plan Gratis está lleno, se rechazan las subidas nuevas. Un plan pago puede pasarse de su almacenamiento, al precio por GB que se muestra con él: lo contamos una vez por día y se cobra cada mes, también cuando el plan se paga por año. Un brain privado nuevo se rechaza cuando el plan no tiene lugar. No borramos lo que ya está publicado por haber llegado a un límite, y se puede seguir leyendo.",
           "Si tu plan pago termina, tu cuenta pasa al plan Gratis y a sus límites.",
         ],
       },
@@ -132,7 +132,7 @@ export const es: LegalTexts = {
         body: [
           [
             "Clerk: cuentas, ingreso y sesiones. Si entrás con GitHub o Google, también participan ellos.",
-            "Polar: pagos, impuestos y facturas. Recibe tu dirección de email y un identificador de tu cuenta cuando empezás a suscribirte, y lo que escribas en su página. Cuando se cierra una cuenta, recibe el identificador para terminar cualquier suscripción. Polar es responsable de esos datos según su propia política.",
+            "Polar: pagos, impuestos y facturas. Recibe tu dirección de email y un identificador de tu cuenta cuando empezás a suscribirte, lo que escribas en su página y, si te pasás del almacenamiento de tu plan, por cuánto cada día. Cuando se cierra una cuenta, recibe el identificador para terminar cualquier suscripción. Polar es responsable de esos datos según su propia política.",
             "{hosting}: servidores y almacenamiento.",
             "GitHub, solo si importás tus claves públicas: recibe tu usuario de GitHub.",
             "Docker Hub o el registro de GitHub, solo si vinculás un brain que vive ahí: reciben la credencial que guardaste para ellos.",
@@ -181,7 +181,7 @@ export const es: LegalTexts = {
       },
       {
         title: "Después",
-        body: ["Podés cancelar cuando quieras. La suscripción no se renueva y conservás el plan hasta que termine el período. No devolvemos el resto de un período ya empezado, salvo en los casos que siguen."],
+        body: ["Podés cancelar cuando quieras. La suscripción no se renueva y conservás el plan hasta que termine el período; ahí se cobra por última vez el almacenamiento por encima del plan. No devolvemos el resto de un período ya empezado, salvo en los casos que siguen."],
       },
       {
         title: "Siempre",
