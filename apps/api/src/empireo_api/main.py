@@ -19,6 +19,7 @@ from empireo_api.auth.webhook import router as webhook_router
 from empireo_api.brains.reader.router import router as reader_router
 from empireo_api.brains.reader.runtime import router as runtime_router
 from empireo_api.brains.router import router as brains_router
+from empireo_api.mcp_drafts import router as mcp_draft_router
 from empireo_api.projects.router import router as projects_router
 from empireo_api.proposals.router import router as proposals_router
 from empireo_api.registries.router import router as registries_router
@@ -153,6 +154,7 @@ def create_app() -> FastAPI:
     api.include_router(runtime_router)
     api.include_router(proposals_router)
     api.include_router(signing_router)
+    api.include_router(mcp_draft_router)
     app.include_router(api)
     app.include_router(webhook_router)
     app.include_router(polar_router)

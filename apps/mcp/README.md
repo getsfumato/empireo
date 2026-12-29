@@ -1,8 +1,8 @@
-# Vitruvio read-only MCP for Empireo
+# Vitruvio MCP for Empireo
 
 This standalone service implements MCP 2025-11-25 over Streamable HTTP at
 `/mcp`. It reads through the Empireo API. It never contacts a registry,
-the database or the Vitruvio query service directly.
+the database or Vitruvio Server directly.
 
 ## Sign in and select a brain
 
@@ -42,7 +42,33 @@ are capped at 65536 upstream bytes. Narrow the request if that limit is
 exceeded. Unavailable runtime operations return tool errors with HTTP 503.
 Structural reads still work for installed brains. A hidden resource returns
 404. For 409 refresh the selected head and installation state before retrying.
-No tool installs a brain, changes membership, writes knowledge or signs.
+The default twelve tools only read. No tool signs or changes a target tag.
+
+## Optional draft tools
+
+Use a separate OAuth client and resource for drafts. Enable explicit consent for
+`drafts:write` and `signatures:request` in the issuer before rollout. Keep the
+service read-only if the issuer cannot grant these scopes. A profile grant alone
+cannot invoke any of the four additional tools.
+
+Generate a second Ed25519 service key as below. Configure its public file in the
+API as `EMPIREO_MCP_DRAFT_PUBLIC_KEY_FILE`. The API needs Redis for replay
+protection and the managed staging bucket and Vitruvio Server ingestion settings.
+Set `MCP_DRAFTS_ENABLED=1`, `MCP_DRAFT_SIGNING_KEY_FILE` and `MCP_WEB_ORIGIN`
+on this MCP deployment. Use a single process or sticky routing for stateful
+Streamable HTTP sessions with URL elicitation. The default service stays stateless.
+
+1. With `drafts:write`, call `ingest_documents` with owner, project, brain,
+   a fresh UUID in request_id, optional tag and one UTF-8 text or Markdown document in text and media_type.
+   This stages a private draft. If the response is lost or returns retry_same_request, repeat the exact call
+   with the same request_id to recover the existing reservation.
+2. Poll `ingestion_status` with job_id using the same account and client.
+3. With `signatures:request`, call `request_signature` with the completed job_id.
+   Open the returned URL as the same user and verify the code. Clients that
+   support URL elicitation can open it directly. The client response never
+   counts as approval. The default passkey policy remains enforced.
+4. Poll `signature_request_status` with job_id for the human decision.
+   No personal token, registry credential or private key belongs in a tool call.
 
 ## Operator setup
 
