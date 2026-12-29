@@ -137,7 +137,7 @@
     "stale": "Desactualizada",
     "expires": "Vence",
     "confirmation": "La aprobación requiere confirmación con una clave de acceso.",
-    "base": "Manifiesto actual",
+    "base": "Manifiesto base",
     "draft": "Manifiesto del borrador",
     "snapshot": "Instantánea propuesta",
     "changes": "Cambios por módulo",

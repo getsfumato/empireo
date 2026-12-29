@@ -87,10 +87,8 @@ def describe(row):
     }
 
 
-async def one(session, user, condition, *, lock=False):
+async def one(session, user, condition):
     statement = owned(user).where(condition)
-    if lock:
-        statement = statement.with_for_update(of=RuntimeJob)
     row = (await session.execute(statement)).one_or_none()
     if row is None or not can_write(row[1].project, user):
         raise missing()
@@ -118,7 +116,15 @@ async def create(body: CreateRequest, request: Request, user: CurrentUser, sessi
     install = await ensure_install(session, brain, job.tag, base, key)
     if install.state != "ready":
         raise HTTPException(503, {"code": "install_pending"}, headers={"Retry-After": "5"})
-    source = hosted_access(output, key)
+    # ensure_install can commit. Lock afterwards, then use a fresh statement snapshot
+    # so a waiter sees the first planner's newly committed request.
+    await session.execute(select(RuntimeJob.id).where(condition, RuntimeJob.user_id == user.id).with_for_update())
+    row = await one(session, user, condition)
+    if row[3]:
+        return describe(row)
+    if row[2] != base or row[1].repository != repository or row[1].draft_repository != output:
+        raise gateway.changed()
+    source = hosted_access(output, key, timeout=15)
     source = replace(source, client=PinnedDraft(source.client, digest))
     try:
         outcome = await asyncio.to_thread(_isolated_plan, Path(install.path), source, f"ingest-{job.upstream_id.hex}")
@@ -128,7 +134,7 @@ async def create(body: CreateRequest, request: Request, user: CurrentUser, sessi
         raise HTTPException(502, {"code": "plan_failed"}) from None
     if outcome["contained"]:
         raise HTTPException(409, {"code": "already_in_history"})
-    row = await one(session, user, condition, lock=True)
+    row = await one(session, user, condition)
     if row[3]:
         return describe(row)
     if row[2] != base or row[1].repository != repository or row[1].draft_repository != output:

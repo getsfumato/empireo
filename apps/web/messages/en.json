@@ -137,7 +137,7 @@
     "stale": "Outdated",
     "expires": "Expires",
     "confirmation": "Approval requires passkey confirmation.",
-    "base": "Current manifest",
+    "base": "Base manifest",
     "draft": "Draft manifest",
     "snapshot": "Proposed snapshot",
     "changes": "Changes by module",

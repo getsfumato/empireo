@@ -445,7 +445,22 @@ async def test_a_draft_ends_in_its_own_repository(
         await session.commit()
     inbox = "/api/signing-requests"
     payload = {"job_id": completed["job_id"]}
-    opened = await client.post(inbox, headers=owner, json=payload)
+    from empireo_api import signing
+
+    calls = []
+    original = signing._isolated_plan
+
+    def counted(*args):
+        calls.append(1)
+        return original(*args)
+
+    monkeypatch.setattr(signing, "_isolated_plan", counted)
+    opened, concurrent = await asyncio.gather(
+        client.post(inbox, headers=owner, json=payload),
+        client.post(inbox, headers=owner, json=payload),
+    )
+    assert concurrent.json() == opened.json()
+    assert len(calls) == 1
     assert opened.status_code == 200, opened.text
     review = opened.json()
     assert review["draft_digest"] == completed["draft_digest"]
