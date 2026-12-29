@@ -1,9 +1,9 @@
 """Which registry client reads a brain, and with what.
 
-Hosted brains are read with a pull token this API mints for itself. External brains (Docker Hub, GHCR) are read
-anonymously or with the credential the linker stored, and only when the repository's host is on the allow-list
-and matches the credential's host: a credential is never offered to a host somebody typed into a form. Every
-client is built per call, authenticated in process, and kept away from the Docker credential store.
+Hosted brains are read with a pull token this API mints for itself. External brains are read anonymously or with
+the credential the linker stored, and only when the repository's host is allowed and matches the credential's
+host: a credential is never offered to a host somebody typed into a form. Every client is built per call,
+authenticated in process, and kept away from the Docker credential store.
 """
 
 from __future__ import annotations
@@ -16,7 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.db import Brain, RegistryCredential
 from empireo_api.db.base import utcnow
-from empireo_api.registries.crypto import CredentialsUnavailable, decrypt
+from empireo_api.registries.crypto import CredentialsUnavailable, decrypt, needs_rotate, rotate
+from empireo_api.registries.hosts import canonical_host, host_is_allowed
+from empireo_api.registries.providers import for_host
+from empireo_api.registries.ssrf import SsrfRejected, connect_host, parse_registry_host
 from empireo_api.registry_token.keys import SigningKey, mint
 from empireo_api.settings import settings
 
@@ -108,15 +111,18 @@ def external_access(repository: str, username: str | None = None, token: str | N
     """An external registry over TLS, with Basic credentials when the linker stored some."""
 
     display = repository
-    effective = (
-        "registry-1.docker.io/" + repository.split("/", 1)[1] if host_of(repository) == "docker.io" else repository
-    )
-    registry = _oras_registry(host_of(effective), False)
+    host = canonical_host(host_of(repository))
+    try:
+        parse_registry_host(connect_host(host) if host == "docker.io" else host)
+    except SsrfRejected as exc:
+        raise RegistryRefused(exc.code, exc.message) from exc
+    provider = for_host(host)
+    ref = provider.normalize_ref(repository if "/" in repository else f"{host}/{repository}")
+    effective = f"{ref.connect_host}/{ref.name}"
+    registry = _oras_registry(ref.connect_host, False)
     if username and token:
         registry.auth.set_basic_auth(username, token)
-    return RegistryAccess(
-        _wrap(registry, False), effective, display, host_of(repository), False, not (username and token)
-    )
+    return RegistryAccess(_wrap(registry, False), effective, display, host, False, not (username and token))
 
 
 async def access_for(session: AsyncSession, brain: Brain, key: SigningKey | None) -> RegistryAccess:
@@ -124,15 +130,23 @@ async def access_for(session: AsyncSession, brain: Brain, key: SigningKey | None
         if key is None:
             raise RegistryRefused("token_key_missing", "the registry token key is not configured")
         return hosted_access(brain.repository, key)
-    host = host_of(brain.repository)
-    if host not in settings.external_registry_hosts:
+    host = canonical_host(host_of(brain.repository))
+    if not host_is_allowed(host):
         raise RegistryRefused("host_not_allowed", f"{host} is not an allowed external registry")
+    from empireo_api.registries.service import guard_host
+
+    try:
+        await guard_host(host)
+    except SsrfRejected as exc:
+        raise RegistryRefused(exc.code, exc.message) from exc
     username = token = None
     if brain.external_credential_id is not None:
         credential = await session.get(RegistryCredential, brain.external_credential_id)
         if credential is not None and credential.host == host:
             try:
                 username, token = credential.username, decrypt(credential.token_ciphertext)
+                if needs_rotate(credential.token_ciphertext):
+                    credential.token_ciphertext = rotate(credential.token_ciphertext)
             except CredentialsUnavailable as exc:
                 raise RegistryRefused("credentials_unavailable", str(exc)) from exc
             credential.last_used_at = utcnow()

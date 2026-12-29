@@ -112,7 +112,9 @@ async def open_proposal(
     )
     if (src is None and host == settings.registry_host) or (src is not None and not can_read(src, user, src.project)):
         raise HTTPException(404, {"code": "no_source", "message": "no readable brain at that repository"})
-    if host != settings.registry_host and host not in settings.external_registry_hosts:
+    from empireo_api.registries.hosts import host_is_allowed, hosted_registry
+
+    if not hosted_registry(host) and host != settings.registry_host and not host_is_allowed(host):
         raise HTTPException(422, {"code": "host_not_allowed", "message": f"{host} is not an allowed registry"})
     number = (
         await session.execute(

@@ -35,6 +35,7 @@ from empireo_api.brains.reader.sdk import Reader
 from empireo_api.brains.reader.service import open_service
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, Proposal, SessionLocal, User
 from empireo_api.db.base import utcnow
+from empireo_api.registries.hosts import host_is_allowed, hosted_registry
 from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
@@ -53,8 +54,8 @@ async def readable_source(session: AsyncSession, proposal: Proposal, user: User 
     if proposal.source_brain_id is None:
         return (
             proposal.external_at_open
-            and host_of(proposal.source_repository) in settings.external_registry_hosts
-            and host_of(proposal.source_repository) != settings.registry_host
+            and host_is_allowed(host_of(proposal.source_repository))
+            and not hosted_registry(host_of(proposal.source_repository))
         )
     return src is not None and src.id == proposal.source_brain_id and can_read(src, user, src.project)
 
@@ -79,7 +80,7 @@ async def source_access(session: AsyncSession, proposal: Proposal, key: SigningK
     repository = proposal.source_repository
     host = host_of(repository)
     if proposal.external_at_open:
-        if host == settings.registry_host or host not in settings.external_registry_hosts:
+        if hosted_registry(host) or not host_is_allowed(host):
             raise RegistryRefused("host_not_allowed", "invalid external registry")
         return external_access(repository)
     if host == settings.registry_host:

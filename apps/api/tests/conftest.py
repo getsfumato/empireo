@@ -144,6 +144,16 @@ async def app(session_factory, signer):
     return app
 
 
+@pytest.fixture(autouse=True)
+def stub_external_registries(monkeypatch):
+    """Keep credential probes and SSRF DNS off the public internet."""
+    from tests.fake_registry import REGISTRY
+
+    REGISTRY.reset()
+    monkeypatch.setattr("empireo_api.registries.ssrf.resolve_host", REGISTRY.resolve)
+    monkeypatch.setattr("empireo_api.registries.http.request", REGISTRY.request)
+
+
 @pytest.fixture
 async def client(app) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
