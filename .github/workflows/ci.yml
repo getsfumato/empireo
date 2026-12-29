@@ -53,7 +53,7 @@ jobs:
       - run: uv sync --locked --all-packages --all-groups
       - name: Build the server image from Vitruvio v0.46.0
         run: |
-          docker build -t query-contract \
+          docker build -t vitruvio-server-contract \
             'https://github.com/getsfumato/vitruvio.git#2eeee17c16b604492af6e9150e9584f549e39a94' \
             -f apps/server/Dockerfile
       - name: Verify pinned search and drafts over HTTPS
@@ -64,7 +64,7 @@ jobs:
           docker run -d --name query --network host --entrypoint python \
             -v "$RUNNER_TEMP/key:/key:ro" -v "$RUNNER_TEMP/crt:/crt:ro" \
             -e VITRUVIO_SERVER_AUTH_TOKEN -e VITRUVIO_SERVER_INSECURE=1 \
-            -e VITRUVIO_SERVER_ALLOWED_REGISTRIES=localhost:15987,localhost:15988 query-contract \
+            -e VITRUVIO_SERVER_ALLOWED_REGISTRIES=localhost:15987,localhost:15988 vitruvio-server-contract \
             -m uvicorn vitruvio.server.query:app --host 127.0.0.1 --port 18443 \
             --ssl-keyfile /key --ssl-certfile /crt
           # the ingestion API and a worker that handles one job each time the test starts it; it keeps its own database
@@ -80,10 +80,10 @@ jobs:
           AWS_DEFAULT_REGION=us-east-1
           EOF
           docker run -d --name ingest --network host --entrypoint python --env-file "$RUNNER_TEMP/drafts" \
-            -v "$RUNNER_TEMP/key:/key:ro" -v "$RUNNER_TEMP/crt:/crt:ro" query-contract \
+            -v "$RUNNER_TEMP/key:/key:ro" -v "$RUNNER_TEMP/crt:/crt:ro" vitruvio-server-contract \
             -m uvicorn vitruvio.server.ingest:app --host 127.0.0.1 --port 18444 \
             --ssl-keyfile /key --ssl-certfile /crt
-          export CONTRACT_WORKER="docker run --rm --network host --env-file $RUNNER_TEMP/drafts query-contract worker --once"
+          export CONTRACT_WORKER="docker run --rm --network host --env-file $RUNNER_TEMP/drafts vitruvio-server-contract worker --once"
           trap 'docker rm -f query ingest' EXIT
           for port in 18443 18444; do
             curl --retry 10 --retry-connrefused --retry-delay 2 --fail --cacert "$RUNNER_TEMP/crt" \

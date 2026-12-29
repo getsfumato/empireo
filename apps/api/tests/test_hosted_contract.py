@@ -214,7 +214,7 @@ print(json.dumps([m["block_id"] for m in service.search(text="platform")["matche
             f"{root}:/fixture:ro",
             "--entrypoint",
             "sh",
-            "query-contract",
+            "vitruvio-server-contract",
             "-ec",
             'cp -R /fixture/brain /tmp/local && python -c "$1" /tmp/local',
             "sh",
