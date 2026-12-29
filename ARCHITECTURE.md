@@ -79,8 +79,11 @@ only to the host it was saved for, and never to a host typed into a form. Connec
 `POST /me/registry-credentials/{id}/check` probe pull and push without committing blobs, manifests or tags.
 Deleting a credential that a brain still uses returns 409 unless `force=true`. Without a credential the read is
 anonymous, within the registry's limits. Every registry client, hosted or external, is built per call by
-`brains.clients.access_for`, authenticated in process and kept out of the Docker credential store. Remote
-runtime queries against external brains stay blocked.
+`brains.clients.access_for`, authenticated in process and kept out of the Docker credential store. External
+reads use a guarded requests session: each hop is resolved, checked and pinned, redirects are re-validated, and
+a stored credential is sent to a Bearer realm only when that realm is the registry host, shares its registrable
+domain, is a documented auth host (`auth.docker.io` for Docker Hub), or is listed in `config.token_realm_hosts`.
+Remote runtime queries against external brains stay blocked.
 
 ## Reading a brain
 
