@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -452,7 +453,40 @@ async def finish(session, user, key, code, *, prepared=None):
                     raise missing()
                 if lock.lost or not await lock.owned():
                     raise gateway.unavailable()
-                await asyncio.to_thread(promotion.publish, key, job, brain, item, signature, *prepared)
+                loop = asyncio.get_running_loop()
+
+                async def revalidate(source, target):
+                    # Publishing already occupies a default executor thread.
+                    with ThreadPoolExecutor(max_workers=1) as checks:
+                        offered = await loop.run_in_executor(
+                            checks,
+                            asyncio.run,
+                            source.client.resolve(source.repository, f"ingest-{job.upstream_id.hex}"),
+                        )
+                        current = await loop.run_in_executor(
+                            checks, asyncio.run, target.client.resolve(target.repository, job.tag)
+                        )
+                    if str(current.digest) != job.manifest_digest or str(offered.digest) != item.draft_digest:
+                        raise gateway.changed()
+                    _, fresh, _, request = await claim(session, user, condition)
+                    promotion.enabled(request.repository, request.confirmation)
+                    await verified_key(session, user, request.fingerprint)
+                    if (
+                        not can_write(fresh.project, user)
+                        or fresh.repository != target.repository
+                        or fresh.draft_repository != source.repository
+                        or request.status != "publishing"
+                        or await storage_full(session, fresh.project.owner_user_id)
+                        or lock.lost
+                        or not await lock.owned()
+                        or request.expires_at <= utcnow()
+                    ):
+                        raise gateway.changed()
+
+                def authorize(source, target):
+                    asyncio.run_coroutine_threadsafe(revalidate(source, target), loop).result()
+
+                await asyncio.to_thread(promotion.publish, key, job, brain, item, signature, *prepared, authorize)
         elif str(current.digest) != item.draft_digest:
             raise gateway.changed()
         await session.close()

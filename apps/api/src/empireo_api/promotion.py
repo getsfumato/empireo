@@ -3,6 +3,7 @@
 import asyncio
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 
 from boltzmann.authenticity import sshsig
 from boltzmann.authenticity.record import SignatureRecord
@@ -74,7 +75,7 @@ def prepare(root, key, job, brain, item, record):
     return draft, manifest
 
 
-def publish(key, job, brain, item, record, draft, manifest):
+def publish(key, job, brain, item, record, draft, manifest, authorize):
     """Write referrer first. A crash can leave unattached metadata but never an unsigned target tag."""
     enabled(item.repository, item.confirmation)
     target = hosted_access(item.repository, key, ("pull", "push"), timeout=20)
@@ -89,10 +90,20 @@ def publish(key, job, brain, item, record, draft, manifest):
     )
     remote = target.client
     asyncio.run(remote.push_referrer(target.repository, signature, draft.store))
-    current = asyncio.run(remote.resolve(target.repository, job.tag))
-    offered = asyncio.run(source.client.resolve(source.repository, f"ingest-{job.upstream_id.hex}"))
-    if str(current.digest) != job.manifest_digest or str(offered.digest) != item.draft_digest:
-        raise gateway.changed()
+    # ORAS uploads missing blobs inside push. Guard the manifest PUT itself,
+    # after those potentially long transfers. This registry is private to the call.
+    registry = remote.registry
+    request = registry.do_request
+    path = f"/v2/{target.repository.partition('/')[2]}/manifests/{job.tag}"
+
+    def guarded(url, method, *args, **kwargs):
+        if method.upper() == "PUT" and "/manifests/" in urlsplit(url).path:
+            if urlsplit(url).path != path or kwargs.get("data") != manifest.to_bytes():
+                raise gateway.changed()
+            authorize(source, target)
+        return request(url, method, *args, **kwargs)
+
+    registry.do_request = guarded
     actual = asyncio.run(remote.push(target.repository, job.tag, manifest, draft.store))
     if str(actual) != item.draft_digest:
         raise gateway.changed()

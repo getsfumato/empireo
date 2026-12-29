@@ -343,7 +343,7 @@ def staged():
 
 
 @pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
-@pytest.mark.parametrize("approve", [False, "before", "after"])
+@pytest.mark.parametrize("approve", [False, "before", "after", "expired"])
 async def test_a_draft_ends_in_its_own_repository(
     client, auth, registry, session_factory, monkeypatch, tmp_path, staged, approve
 ):
@@ -569,6 +569,16 @@ async def test_a_draft_ends_in_its_own_repository(
 
     with monkeypatch.context() as patch:
         patch.setattr(signing, "finish" if approve == "before" else "index_brain", interrupted)
+        if approve == "expired":
+            from datetime import timedelta
+
+            publish_real = promotion.publish
+
+            def delayed(*args):
+                patch.setattr(signing, "utcnow", lambda: utcnow() + timedelta(days=2))
+                return publish_real(*args)
+
+            patch.setattr(promotion, "publish", delayed)
         accepted = await client.post(submit, headers=cli, json=signed)
         assert accepted.is_success, accepted.text
         assert accepted.json()["status"] == "publishing"
@@ -580,8 +590,10 @@ async def test_a_draft_ends_in_its_own_repository(
         patch.setattr(signing, "can_write", lambda *_: False)
         await jobs.job_resume_publications({})
         await jobs.job_resume_publications({})
-    expected = "failed" if approve == "before" else "approved"
+    expected = "approved" if approve == "after" else "failed"
     assert (await client.get(detail, headers=owner)).json()["status"] == expected
     if approve == "before":
         assert await tags(source) == before
+    if approve == "expired":
+        assert (await tags(source))["latest"] == before["latest"]
     assert (await client.post(submit, headers=cli, json=signed)).status_code == 409
