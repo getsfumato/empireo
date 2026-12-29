@@ -317,9 +317,9 @@ async def test_delegated_draft_boundary(client, reader_fixture, monkeypatch, tmp
 
     monkeypatch.setattr(mcp_drafts, "redis_client", once)
 
-    def call(op, body, **override):
+    def call(op, data, **override):
         path = "/api/mcp/drafts/" + op
-        payload = json.dumps(body).encode()
+        payload = json.dumps(data).encode()
         now = int(time.time())
         claims = dict(
             sub="user_alice",

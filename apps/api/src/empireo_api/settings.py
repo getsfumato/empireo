@@ -102,7 +102,7 @@ class Settings(BaseSettings):
 
     # Hosted registry
     mcp_public_key_file: Path | None = None
-    mcp_draft_public_key_file: Path | None = None
+    mcp_draft_public_key_file: Path | None = Field(default=None, repr=False)
     pinned_search_url: str = ""
     pinned_explain_url: str = ""
     runtime_ca_file: Path | None = None
