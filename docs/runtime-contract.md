@@ -111,3 +111,8 @@ to 1 MiB at the proxy too. A 201 response includes source_id, media_type, digest
 source_id and media_type to /ingestions within 24 hours. Retain the job ID for status after source expiration.
 Use the same source ID for submission retries. Uploading again creates a distinct document. Usage events
 draft.bytes and draft.jobs are internal measurements.
+
+A managed submission reserved before expiration keeps its original idempotency key and may recover a lost
+acknowledgement until one hour after the source expires, including after metadata cleanup. A timed-out POST may
+have failed before reaching the worker. Retrying completes the original reservation in that case. An unlinked
+job past this deadline reports 410 submission_expired. Linked jobs still support status reads.

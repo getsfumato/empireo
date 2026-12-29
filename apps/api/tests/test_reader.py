@@ -713,12 +713,14 @@ async def test_search_rechecks_delayed_results(
     assert "private evidence" not in response.text
 
 
-@pytest.mark.parametrize("failure", ["timeout", "commit"])
+@pytest.mark.parametrize("failure", ["timeout", "commit", "cleanup"])
 async def test_draft_retry_recovers_lost_ack(client, installed, session_factory, monkeypatch, failure):
+    import hashlib
     from uuid import UUID, uuid4
 
     import httpx
-    from empireo_api.db.models import RuntimeJob
+    from empireo_api.brains.reader import runtime
+    from empireo_api.db.models import DraftSource, RuntimeJob
     from sqlalchemy.exc import OperationalError
     from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -732,6 +734,20 @@ async def test_draft_retry_recovers_lost_ack(client, installed, session_factory,
     monkeypatch.setattr(settings, "runtime_token", "test")
     assert (await client.post(path, headers=owner, json=payload)).status_code == 503
     monkeypatch.setattr(settings, "draft_idempotency_enabled", True)
+    if failure == "cleanup":
+        monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+        monkeypatch.setattr(runtime, "put_draft", lambda *args: None)
+        response = await client.post(
+            "/api/runtime/v1/sources",
+            params={k: payload[k] for k in ("owner", "project", "brain")},
+            headers={
+                **owner,
+                "Content-Type": "text/plain",
+                "X-Content-SHA256": "sha256:" + hashlib.sha256(b"a").hexdigest(),
+            },
+            content=b"a",
+        )
+        payload["source_id"] = response.json()["source_id"]
     accepted = {}
     keys = []
 
@@ -746,7 +762,7 @@ async def test_draft_retry_recovers_lost_ack(client, installed, session_factory,
             reservation = await db.get(RuntimeJob, UUID(key))
             assert reservation is not None and reservation.upstream_id is None
         remote = accepted.setdefault(key, uuid4().hex)
-        if len(keys) == 1 and failure == "timeout":
+        if len(keys) == 1 and failure != "commit":
             raise httpx.ReadTimeout("accepted but disconnected")
         return httpx.Response(202, json={"ok": True, "data": {"job_id": remote, "status": "queued"}})
 
@@ -762,9 +778,13 @@ async def test_draft_retry_recovers_lost_ack(client, installed, session_factory,
 
         monkeypatch.setattr(AsyncSession, "commit", lose_commit)
     initial = await client.post(path, headers=owner, json=payload)
-    assert initial.status_code == (504 if failure == "timeout" else 503)
+    assert initial.status_code == (504 if failure != "commit" else 503)
     assert initial.json()["detail"]["job_id"] == keys[0]
     assert (await client.get(path + "/" + keys[0], headers=owner)).json()["status"] == "pending"
+    if failure == "cleanup":
+        async with session_factory() as db:
+            await db.delete(await db.get(DraftSource, UUID(payload["source_id"])))
+            await db.commit()
     retry = await client.post(path, headers=owner, json=payload)
     assert retry.status_code == 202
     assert retry.json()["job_id"] == keys[0] == keys[1]
@@ -1036,3 +1056,40 @@ async def test_staged_text_is_bound_to_the_authorized_brain(client, installed, m
         await session.delete(staged)
         await session.commit()
     assert (await client.post(path, headers=owner, json=payload)).status_code == 404
+
+
+async def test_staging_rechecks_write_access_after_reading(client, installed, monkeypatch):
+    import hashlib
+
+    from empireo_api.brains.reader import runtime
+    from fastapi import HTTPException
+
+    _, owner = installed
+    await _expired_draft(client, monkeypatch, owner)
+    monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+    authorized = True
+    check = runtime.require_brain
+
+    async def guard(*args, **kwargs):
+        if not authorized:
+            raise HTTPException(403)
+        return await check(*args, **kwargs)
+
+    async def stream():
+        nonlocal authorized
+        yield b"x"
+        authorized = False
+
+    monkeypatch.setattr(runtime, "require_brain", guard)
+    monkeypatch.setattr(runtime, "put_draft", lambda *args: pytest.fail("revoked during upload"))
+    response = await client.post(
+        "/api/runtime/v1/sources",
+        params={"owner": "alice", "project": "facultad", "brain": "simulacion"},
+        headers={
+            **owner,
+            "Content-Type": "text/plain",
+            "X-Content-SHA256": "sha256:" + hashlib.sha256(b"x").hexdigest(),
+        },
+        content=stream(),
+    )
+    assert response.status_code == 403

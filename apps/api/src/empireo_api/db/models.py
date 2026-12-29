@@ -451,6 +451,7 @@ class RuntimeJob(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"))
     upstream_id: Mapped[uuid.UUID | None] = mapped_column(unique=True)
+    recover_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submission_key: Mapped[str | None] = mapped_column(String(64), unique=True)
     request_hash: Mapped[str | None] = mapped_column(String(64))
     tag: Mapped[str] = mapped_column(String(128))

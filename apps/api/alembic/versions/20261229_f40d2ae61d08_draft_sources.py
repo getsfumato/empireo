@@ -10,6 +10,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    op.add_column("runtime_jobs", sa.Column("recover_until", sa.DateTime(timezone=True)))
     op.create_table(
         "draft_sources",
         sa.Column("id", sa.Uuid(), primary_key=True),
@@ -23,4 +24,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_column("runtime_jobs", "recover_until")
     op.drop_table("draft_sources")

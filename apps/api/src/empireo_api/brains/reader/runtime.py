@@ -107,6 +107,12 @@ async def stage(request: Request, user: CurrentUser, session: DbSession, target:
     digest = "sha256:" + checksum.hexdigest()
     if request.headers.get("x-content-sha256") != digest:
         raise HTTPException(422, {"code": "digest_mismatch"})
+    project, brain = await require_brain(session, target.owner, target.project, target.brain, user, write=True)
+    if project.owner_user_id != owner or brain.id != brain_id or brain.provider != "hosted":
+        raise gateway.changed()
+    if await storage_full(session, owner):
+        raise HTTPException(402, {"code": "storage_limit"})
+    await session.close()
     source_id = uuid4()
     key = f"drafts/{actor.hex}/{source_id.hex}"
     try:
@@ -141,18 +147,6 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
     if resource.provider != "hosted":
         raise gateway.unavailable()
     gateway.check_endpoint(settings.pinned_draft_url)
-    if settings.draft_upload_endpoint:
-        staged = await session.get(DraftSource, body.source_id)
-        if (
-            staged is None
-            or staged.user_id != user.id
-            or staged.brain_id != resource.id
-            or staged.media_type != body.media_type
-            or staged.bucket != settings.draft_source_bucket
-        ):
-            raise HTTPException(404, {"code": "not_found"})
-        if staged.expires_at <= utcnow():
-            raise HTTPException(410, {"code": "source_expired"})
     source = f"s3://{settings.draft_source_bucket}/drafts/{user.id.hex}/{body.source_id.hex}"
     payload = {
         "config": {"actor": {"id": f"empireo/{user.id.hex}", "kind": "human"}},
@@ -167,6 +161,25 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
     # The draft mode and its repository are left out, so reservations made before there were any still match.
     intent = [settings.pinned_draft_url, resource.repository, payload]
     request_hash = hashlib.sha256(json.dumps(intent, sort_keys=True).encode()).hexdigest()
+    recover_until = None
+    if settings.draft_upload_endpoint:
+        # A committed reservation owns a short recovery window even after source metadata expires.
+        prior = await session.scalar(select(RuntimeJob).where(RuntimeJob.submission_key == submission_key))
+        if prior is None or prior.recover_until is None:
+            staged = await session.get(DraftSource, body.source_id)
+            if (
+                staged is None
+                or staged.user_id != user.id
+                or staged.brain_id != resource.id
+                or staged.media_type != body.media_type
+                or staged.bucket != settings.draft_source_bucket
+            ):
+                raise HTTPException(404, {"code": "not_found"})
+            if staged.expires_at <= utcnow():
+                raise HTTPException(410, {"code": "source_expired"})
+            if await storage_full(session, project.owner_user_id):
+                raise HTTPException(402, {"code": "storage_limit"})
+            recover_until = staged.expires_at + timedelta(hours=1)
     # Before the reservation, which holds the brain's row: two first drafts would each wait for the other.
     output = await _draft_repository(session, resource)
     await session.execute(
@@ -176,6 +189,7 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
             brain_id=resource.id,
             tag=head.tag,
             manifest_digest=head.manifest_digest,
+            recover_until=recover_until,
             submission_key=submission_key,
             request_hash=request_hash,
         )
@@ -194,6 +208,8 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
         state = await gateway.draft_status(job, output)
         if state.get("error", {}).get("code") != gateway.CREDENTIAL_EXPIRED:
             return state
+    if job.recover_until is not None and job.recover_until <= utcnow():
+        raise HTTPException(410, {"code": "submission_expired"})
     # the same rule as for a push of their own (registry_token/access.py)
     if full:
         raise HTTPException(402, {"code": "storage_limit", "message": "the owner's plan has no storage left"})
@@ -257,5 +273,7 @@ async def status(job_id: UUID, user: CurrentUser, session: DbSession):
         raise gateway.changed()
     await session.close()
     if job.upstream_id is None:
+        if job.recover_until is not None and job.recover_until <= utcnow():
+            raise HTTPException(410, {"code": "submission_expired"})
         return {"job_id": job.id, "status": "pending"}
     return await gateway.draft_status(job, brain.draft_repository)
