@@ -37,6 +37,7 @@ _BLOCKED_NETWORKS = (
     ipaddress.ip_network("::1/128"),
     ipaddress.ip_network("fc00::/7"),
     ipaddress.ip_network("fe80::/10"),
+    ipaddress.ip_network("fec0::/10"),  # deprecated site-local
     ipaddress.ip_network("ff00::/8"),
     ipaddress.ip_network("2001:db8::/32"),
 )
@@ -92,22 +93,23 @@ def _blocked_ip(value: str) -> bool:
     return any(address in network for network in _BLOCKED_NETWORKS)
 
 
+def resolve_host_sync(host: str, port: int) -> list[str]:
+    """Resolve A and AAAA records. Tests replace this to avoid the network."""
+    found: list[str] = []
+    try:
+        answers = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise SsrfRejected("unreachable", f"{host} did not resolve") from exc
+    for answer in answers:
+        ip = answer[4][0]
+        if ip not in found:
+            found.append(ip)
+    return found
+
+
 async def resolve_host(host: str, port: int) -> list[str]:
     """Resolve A and AAAA records. Tests replace this to avoid the network."""
-
-    def lookup() -> list[str]:
-        found: list[str] = []
-        try:
-            answers = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-        except socket.gaierror as exc:
-            raise SsrfRejected("unreachable", f"{host} did not resolve") from exc
-        for answer in answers:
-            ip = answer[4][0]
-            if ip not in found:
-                found.append(ip)
-        return found
-
-    return await asyncio.to_thread(lookup)
+    return await asyncio.to_thread(resolve_host_sync, host, port)
 
 
 def parse_registry_host(host: str) -> tuple[str, int]:
@@ -181,6 +183,21 @@ async def assert_safe_url(
     hostname, port, _path = parse_https_url(url, allow_query=allow_query)
     addresses = await resolve_public(hostname, port, resolver=resolver)
     return hostname, port, addresses
+
+
+def resolve_public_sync(host: str, port: int) -> list[str]:
+    answers = list(resolve_host_sync(host, port))
+    if not answers:
+        raise SsrfRejected("unreachable", f"{host} did not resolve")
+    blocked = [ip for ip in answers if _blocked_ip(ip)]
+    if blocked:
+        raise SsrfRejected("ssrf_rejected", f"{host} resolved to a blocked address")
+    return answers
+
+
+def assert_safe_url_sync(url: str, *, allow_query: bool = True) -> tuple[str, int, list[str]]:
+    hostname, port, _path = parse_https_url(url, allow_query=allow_query)
+    return hostname, port, resolve_public_sync(hostname, port)
 
 
 def connect_host(repository_host: str) -> str:

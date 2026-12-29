@@ -107,8 +107,17 @@ def hosted_access(
     )
 
 
-def external_access(repository: str, username: str | None = None, token: str | None = None) -> RegistryAccess:
-    """An external registry over TLS, with Basic credentials when the linker stored some."""
+def external_access(
+    repository: str,
+    username: str | None = None,
+    token: str | None = None,
+    config: dict | None = None,
+) -> RegistryAccess:
+    """An external registry over TLS, with Basic credentials when the linker stored some.
+
+    The ORAS session is wrapped so DNS is checked and pinned on every hop, redirects are re-validated, and the
+    stored credential is not sent to an untrusted token realm.
+    """
 
     display = repository
     host = canonical_host(host_of(repository))
@@ -120,6 +129,9 @@ def external_access(repository: str, username: str | None = None, token: str | N
     ref = provider.normalize_ref(repository if "/" in repository else f"{host}/{repository}")
     effective = f"{ref.connect_host}/{ref.name}"
     registry = _oras_registry(ref.connect_host, False)
+    from empireo_api.registries.guarded_requests import install_guard
+
+    install_guard(registry.session, host, config)
     if username and token:
         registry.auth.set_basic_auth(username, token)
     return RegistryAccess(_wrap(registry, False), effective, display, host, False, not (username and token))
@@ -140,6 +152,7 @@ async def access_for(session: AsyncSession, brain: Brain, key: SigningKey | None
     except SsrfRejected as exc:
         raise RegistryRefused(exc.code, exc.message) from exc
     username = token = None
+    config: dict | None = None
     if brain.external_credential_id is not None:
         credential = await session.get(RegistryCredential, brain.external_credential_id)
         if credential is not None and credential.host == host:
@@ -149,6 +162,7 @@ async def access_for(session: AsyncSession, brain: Brain, key: SigningKey | None
                     credential.token_ciphertext = rotate(credential.token_ciphertext)
             except CredentialsUnavailable as exc:
                 raise RegistryRefused("credentials_unavailable", str(exc)) from exc
+            config = dict(credential.config or {})
             credential.last_used_at = utcnow()
             await session.commit()
-    return external_access(brain.repository, username, token)
+    return external_access(brain.repository, username, token, config)

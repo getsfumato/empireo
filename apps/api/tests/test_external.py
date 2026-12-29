@@ -71,7 +71,7 @@ async def test_link_external_brain(client, auth, session_factory, credential_key
     ).json()
     seen: list[tuple] = []
 
-    def fake_external_access(repository, username=None, token=None):
+    def fake_external_access(repository, username=None, token=None, config=None):
         seen.append((repository, username, token))
         return clients.RegistryAccess(
             client=object(),
@@ -150,7 +150,7 @@ async def test_access_policy(session_factory, credential_key, monkeypatch):
     monkeypatch.setattr(
         clients,
         "external_access",
-        lambda repo, username=None, token=None: calls.append((repo, username, token)) or None,
+        lambda repo, username=None, token=None, config=None: calls.append((repo, username, token)) or None,
     )
     async with session_factory() as session:
         user = User(clerk_user_id="user_policy", handle="policy")
