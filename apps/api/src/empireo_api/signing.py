@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import json
 import secrets
 from dataclasses import replace
 from datetime import timedelta
@@ -9,6 +10,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
+from boltzmann.authenticity import sshsig
 from boltzmann.authenticity.record import SignatureRecord
 from boltzmann.constants import SNAPSHOT_NAMESPACE
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -64,12 +66,12 @@ def missing():
     return HTTPException(404, {"code": "not_found"})
 
 
-def owned(user):
+def owned(user, *, require_request=False):
     return (
         select(RuntimeJob, Brain, BrainHead.manifest_digest, SigningRequest)
         .join(Brain, RuntimeJob.brain_id == Brain.id)
         .outerjoin(BrainHead, (BrainHead.brain_id == Brain.id) & (BrainHead.tag == RuntimeJob.tag))
-        .outerjoin(SigningRequest, SigningRequest.job_id == RuntimeJob.id)
+        .join(SigningRequest, SigningRequest.job_id == RuntimeJob.id, isouter=not require_request)
         .where(RuntimeJob.user_id == user.id, Brain.provider == "hosted", Brain.draft_repository.is_not(None))
         .options(selectinload(Brain.project).selectinload(Project.members))
         .execution_options(populate_existing=True)
@@ -281,6 +283,7 @@ class Signed(BaseModel):
     model_config = ConfigDict(extra="forbid")
     nonce: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
     signature: SignatureRecord
+    proof: str = Field(max_length=8192)
 
 
 async def verified_key(session, user, fingerprint):
@@ -329,7 +332,7 @@ async def challenge(
     return {"binding": body, "nonce": nonce}
 
 
-def check_challenge(item, body):
+def check_challenge(job, item, body):
     if (
         item.challenge_expires is None
         or item.challenge_expires <= utcnow()
@@ -338,6 +341,29 @@ def check_challenge(item, body):
         or str(body.signature.snapshot) != item.snapshot
         or body.signature.namespace != SNAPSHOT_NAMESPACE
     ):
+        raise promotion.refused()
+
+    binding = Binding(
+        id=item.id,
+        code=item.code,
+        repository=item.repository,
+        tag=job.tag,
+        base_digest=job.manifest_digest,
+        draft_digest=item.draft_digest,
+        snapshot=item.snapshot,
+        confirmation=item.confirmation,
+        fingerprint=item.fingerprint,
+    )
+    message = json.dumps(
+        {"binding": binding.model_dump(mode="json"), "nonce": body.nonce, "record_digest": str(body.signature.digest)},
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode()
+    try:
+        key = sshsig.verify(sshsig.SshSignature.parse(body.proof), message, namespace="empireo-approval-v1")
+    except Exception:  # noqa: BLE001 - malformed or mismatched SSHSIG
+        raise promotion.refused() from None
+    if key.fingerprint != item.fingerprint:
         raise promotion.refused()
 
 
@@ -349,7 +375,7 @@ async def submit_signature(
     if key is None:
         raise gateway.unavailable()
     job, brain, _, item = await pending(session, user, code)
-    check_challenge(item, body)
+    check_challenge(job, item, body)
     await verified_key(session, user, item.fingerprint)
     await session.close()
     with promotion.workspace() as root:
@@ -363,7 +389,7 @@ async def submit_signature(
             raise promotion.refused() from None
         user = await device(request, session)
         job, brain, _, item = await pending(session, user, code)
-        check_challenge(item, body)
+        check_challenge(job, item, body)
         await verified_key(session, user, item.fingerprint)
         item.status = "publishing"
         item.signature = body.signature.model_dump(mode="json")
@@ -381,24 +407,32 @@ async def submit_signature(
     return describe(await one(session, user, SigningRequest.code == code))
 
 
+async def claim(session, user, condition):
+    # A worker must reconcile a completed registry write even after access is revoked.
+    return (
+        await session.execute(owned(user, require_request=True).where(condition).with_for_update(of=SigningRequest))
+    ).one()
+
+
 async def finish(session, user, key, code, *, prepared=None):
     lock = JobLock("publish", code)
     async with lock.hold() as acquired:
         if not acquired:
             return
         condition = SigningRequest.code == code
-        job, brain, _, item = await one(session, user, condition)
+        job, brain, _, item = await claim(session, user, condition)
         if item.status != "publishing":
             return
         promotion.enabled(item.repository, item.confirmation)
         signature = SignatureRecord.model_validate(item.signature)
-        await session.close()
         access = hosted_access(item.repository, key, timeout=20)
         current = await asyncio.to_thread(asyncio.run, access.client.resolve(access.repository, job.tag))
         if str(current.digest) != item.draft_digest and (
-            str(current.digest) != job.manifest_digest or item.expires_at <= utcnow()
+            str(current.digest) != job.manifest_digest
+            or item.expires_at <= utcnow()
+            or not can_write(brain.project, user)
         ):
-            item = (await one(session, user, condition))[3]
+            item = (await claim(session, user, condition))[3]
             if item.status == "publishing" and await lock.owned():
                 item.status = "failed"
                 await session.commit()
@@ -407,26 +441,28 @@ async def finish(session, user, key, code, *, prepared=None):
             with promotion.workspace() as root:
                 if prepared is None:
                     prepared = await asyncio.to_thread(promotion.prepare, Path(root), key, job, brain, item, signature)
-                row = await one(session, user, condition)
+                row = await claim(session, user, condition)
                 job, brain, _, item = row
                 if item.status != "publishing" or brain.repository != item.repository or item.expires_at <= utcnow():
                     raise gateway.changed()
                 await verified_key(session, user, item.fingerprint)
                 if await storage_full(session, brain.project.owner_user_id):
                     raise HTTPException(402, {"code": "storage_limit"})
-                await session.close()
+                if not can_write(brain.project, user):
+                    raise missing()
                 if lock.lost or not await lock.owned():
                     raise gateway.unavailable()
                 await asyncio.to_thread(promotion.publish, key, job, brain, item, signature, *prepared)
         elif str(current.digest) != item.draft_digest:
             raise gateway.changed()
+        await session.close()
         result = await index_brain(session, brain, key, [job.tag])
         head = result.heads.get(job.tag)
         if head is None or head.manifest_digest != item.draft_digest or head.snapshot_digest != item.snapshot:
             raise gateway.changed()
         if not any(s.record_digest == str(signature.digest) and s.outcome == "valid" for s in head.signatures):
             raise gateway.unavailable()
-        row = await one(session, user, condition)
+        row = await claim(session, user, condition)
         item = row[3]
         if row[2] != item.draft_digest or item.status != "publishing":
             raise gateway.changed()

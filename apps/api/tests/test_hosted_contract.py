@@ -343,7 +343,7 @@ def staged():
 
 
 @pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
-@pytest.mark.parametrize("approve", [False, True])
+@pytest.mark.parametrize("approve", [False, "before", "after"])
 async def test_a_draft_ends_in_its_own_repository(
     client, auth, registry, session_factory, monkeypatch, tmp_path, staged, approve
 ):
@@ -542,24 +542,46 @@ async def test_a_draft_ends_in_its_own_repository(
         f"ingest-{upstream.hex}",
         review["draft_digest"],
     )
-    signature = local.sign(signer).model_dump(mode="json")
+    from boltzmann.authenticity import sshsig
+
+    record = local.sign(signer)
+    signature = record.model_dump(mode="json")
+
+    def proof(nonce):
+        msg = json.dumps(
+            {"binding": binding, "nonce": nonce, "record_digest": str(record.digest)},
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+        return sshsig.sign(msg, signer, namespace="empireo-approval-v1").armored()
+
     submit = detail + "/signatures"
     signed = {"signature": signature, "nonce": issued.json()["nonce"]}
+    signed["proof"] = proof(signed["nonce"])
+    signed["nonce"] = (await client.post(challenge, headers=cli, json=binding)).json()["nonce"]
+    assert (await client.post(submit, headers=cli, json=signed)).status_code == 422
+    signed["proof"] = proof(signed["nonce"])
     assert (await client.post(submit, headers=cli, json={**signed, "nonce": "A" * 43})).status_code == 422
     assert await tags(source) == before
 
-    async def interrupted(*args):
+    async def interrupted(*args, **kwargs):
         raise TimeoutError
 
     with monkeypatch.context() as patch:
-        patch.setattr(signing, "index_brain", interrupted)
+        patch.setattr(signing, "finish" if approve == "before" else "index_brain", interrupted)
         accepted = await client.post(submit, headers=cli, json=signed)
         assert accepted.is_success, accepted.text
         assert accepted.json()["status"] == "publishing"
-    assert (await tags(source))["latest"] == (await tags(drafts))[f"ingest-{upstream.hex}"]
+    if approve == "after":
+        assert (await tags(source))["latest"] == (await tags(drafts))[f"ingest-{upstream.hex}"]
     monkeypatch.setattr(jobs, "SessionLocal", session_factory)
     monkeypatch.setattr(jobs, "signing_key", lambda: registry)
-    await jobs.job_resume_publications({})
-    await jobs.job_resume_publications({})
-    assert (await client.get(detail, headers=owner)).json()["status"] == "approved"
+    with monkeypatch.context() as patch:
+        patch.setattr(signing, "can_write", lambda *_: False)
+        await jobs.job_resume_publications({})
+        await jobs.job_resume_publications({})
+    expected = "failed" if approve == "before" else "approved"
+    assert (await client.get(detail, headers=owner)).json()["status"] == expected
+    if approve == "before":
+        assert await tags(source) == before
     assert (await client.post(submit, headers=cli, json=signed)).status_code == 409
