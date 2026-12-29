@@ -1,6 +1,7 @@
 """Opt-in acceptance against an authenticated registry and an isolated query process."""
 
 import asyncio
+import hashlib
 import json
 import os
 import shlex
@@ -10,7 +11,6 @@ import time
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from uuid import uuid4
 
 import httpx
 import oras.provider
@@ -304,11 +304,22 @@ async def test_two_private_owners(client, auth, registry, session_factory, monke
 
 @pytest.fixture
 def staged():
-    """The staging bucket: whatever is asked of it, it holds the same notes."""
-    notes = b"Harbour cranes are inspected every spring.\n"
+    objects = {}
 
     class Bucket(BaseHTTPRequestHandler):
+        def do_PUT(self):
+            if self.headers.get("If-None-Match") != "*" or self.path in objects:
+                self.send_error(412)
+                return
+            objects[self.path] = self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.end_headers()
+
         def do_GET(self):
+            if self.path not in objects:
+                self.send_error(404)
+                return
+            notes = objects[self.path]
             self.send_response(200)
             self.send_header("Content-Length", str(len(notes)))
             self.send_header("Content-Type", "text/plain")
@@ -337,6 +348,9 @@ async def test_a_draft_ends_in_its_own_repository(
     for name, value in {
         "pinned_draft_url": "https://localhost:18444/v1/ingestions",
         "draft_source_bucket": "staged",
+        "draft_upload_endpoint": "http://127.0.0.1:15989",
+        "draft_upload_access_key": "test",
+        "draft_upload_secret_key": "test",
         "draft_idempotency_enabled": True,
     }.items():
         monkeypatch.setattr(settings, name, value)
@@ -371,7 +385,19 @@ async def test_a_draft_ends_in_its_own_repository(
 
     before = await tags(source)
     body = {"owner": "alice", "project": "project", "brain": "book", "tag": "latest"}
-    body |= {"source_id": str(uuid4()), "media_type": "text/plain"}
+    notes = b"Harbour cranes are inspected every spring.\n"
+    uploaded = await client.post(
+        "/api/runtime/v1/sources",
+        params=body,
+        content=notes,
+        headers={
+            **owner,
+            "Content-Type": "text/plain",
+            "X-Content-SHA256": "sha256:" + hashlib.sha256(notes).hexdigest(),
+        },
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    body |= {"source_id": uploaded.json()["source_id"], "media_type": "text/plain"}
     path = "/api/runtime/v1/ingestions"
 
     # its tokens run out while it waits
@@ -389,6 +415,7 @@ async def test_a_draft_ends_in_its_own_repository(
     assert again.status_code == 202 and again.json() == first.json()
     await work()
     completed = (await client.get(status, headers=owner)).json()
+    assert (await client.post(path, headers=owner, json=body)).json() == completed
 
     async with session_factory() as session:
         upstream = await session.scalar(select(RuntimeJob.upstream_id))

@@ -108,6 +108,10 @@ class Settings(BaseSettings):
     pinned_draft_url: str = ""
     draft_idempotency_enabled: bool = False
     draft_source_bucket: str = ""
+    draft_staging_bytes: int = Field(default=64 * 1024 * 1024, ge=0)
+    draft_upload_endpoint: str = Field(default="", repr=False)
+    draft_upload_access_key: str = Field(default="", repr=False)
+    draft_upload_secret_key: str = Field(default="", repr=False)
     draft_token_ttl_seconds: int = Field(default=MAX_DRAFT_TOKEN_TTL_SECONDS, ge=60, le=MAX_DRAFT_TOKEN_TTL_SECONDS)
     runtime_token: str = Field(default="", repr=False)
     registry_host: str = "localhost:5050"

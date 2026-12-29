@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 
 from arq import Retry, cron
 from arq.connections import RedisSettings
-from sqlalchemy import or_, select
+from sqlalchemy import delete, or_, select
 
 from empireo_api.auth.clerk import users_from_settings
 from empireo_api.brains.clients import RegistryRefused, access_for
@@ -22,6 +22,8 @@ from empireo_api.brains.reader.cache import _finish, evict_if_needed
 from empireo_api.brains.reader.service import InstallRefused, install
 from empireo_api.brains.removal import drop_installs, empty_repositories
 from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
+from empireo_api.db.base import utcnow
+from empireo_api.db.models import DraftSource
 from empireo_api.limits import record_holdings, unmeasured
 from empireo_api.locks import JobLock, lock_held
 from empireo_api.registry_token.keys import SigningKey
@@ -329,11 +331,19 @@ async def job_compare_usage(ctx: dict[str, Any]) -> None:
             await drift(session, polar, settings.polar_storage_meter)
 
 
+async def job_expire_sources(ctx: dict[str, Any]) -> None:
+    # The bucket lifecycle also covers orphaned uploads after a failed transaction.
+    async with SessionLocal() as session:
+        await session.execute(delete(DraftSource).where(DraftSource.expires_at <= utcnow()))
+        await session.commit()
+
+
 class WorkerSettings:
     functions = [job_index, job_install, job_measure, job_plan]
     cron_jobs = [
         cron(job_settle_closings, minute=set(range(0, 60, 5))),
         cron(job_settle_customers, minute=set(range(2, 60, 5))),
+        cron(job_expire_sources, minute=12),
         cron(job_record_holdings, minute=17),
         cron(job_send_usage, minute=27),
         cron(job_compare_usage, hour=6, minute=37),

@@ -451,8 +451,23 @@ class RuntimeJob(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"))
     upstream_id: Mapped[uuid.UUID | None] = mapped_column(unique=True)
+    recover_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submission_key: Mapped[str | None] = mapped_column(String(64), unique=True)
     request_hash: Mapped[str | None] = mapped_column(String(64))
     tag: Mapped[str] = mapped_column(String(128))
     manifest_digest: Mapped[str] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class DraftSource(Base):
+    """Immutable document staged for one account and brain."""
+
+    __tablename__ = "draft_sources"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"))
+    media_type: Mapped[str] = mapped_column(String(32))
+    digest: Mapped[str] = mapped_column(String(71))
+    bucket: Mapped[str] = mapped_column(String(63))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
