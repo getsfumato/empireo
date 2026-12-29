@@ -510,3 +510,38 @@ class SigningRequest(Base):
     __table_args__ = (
         Index("uq_publishing_repo", "repository", unique=True, postgresql_where=text("status = 'publishing'")),
     )
+
+
+class SigningCredential(Base):
+    __tablename__ = "signing_credentials"
+    credential: Mapped[str] = mapped_column(Text, primary_key=True)
+    key_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ssh_keys.id", ondelete="CASCADE"))
+    origin: Mapped[str] = mapped_column(Text)
+    salt: Mapped[str] = mapped_column(Text)
+    material: Mapped[bytes] = mapped_column(LargeBinary)
+    counter: Mapped[int] = mapped_column(BigInteger)
+
+
+class PasskeyTicket(Base):
+    __tablename__ = "passkey_tickets"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    origin: Mapped[str] = mapped_column(Text)
+    intent: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    challenge: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    credential: Mapped[str | None] = mapped_column(Text)
+    registration: Mapped[bytes | None] = mapped_column(LargeBinary)
+    counter: Mapped[int | None] = mapped_column(BigInteger)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consumed: Mapped[str | None] = mapped_column(Text)
+
+
+class PasskeyConfirmation(Base):
+    __tablename__ = "passkey_confirmations"
+    record_digest: Mapped[str] = mapped_column(String(71), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    snapshot: Mapped[str] = mapped_column(String(71))
+    credential: Mapped[str] = mapped_column(Text)
+    confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

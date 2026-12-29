@@ -282,6 +282,7 @@ class Binding(BaseModel):
 
 class Signed(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    ticket: UUID | None = None
     nonce: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
     signature: SignatureRecord
     proof: str = Field(max_length=8192)
@@ -394,6 +395,9 @@ async def submit_signature(
         job, brain, _, item = await pending(session, user, code)
         check_challenge(job, item, body)
         await verified_key(session, user, item.fingerprint)
+        from empireo_api.passkeys import confirm_approval
+
+        await confirm_approval(session, user, body, item)
         item.status = "publishing"
         item.signature = body.signature.model_dump(mode="json")
         item.nonce_hash = None

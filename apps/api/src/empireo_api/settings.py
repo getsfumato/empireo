@@ -112,6 +112,7 @@ class Settings(BaseSettings):
     protected_repositories: list[str] = Field(default_factory=list)
     promotion_enabled: bool = False
     allow_ssh_approval: bool = False
+    passkey_origin: str = ""
     draft_staging_bytes: int = Field(default=64 * 1024 * 1024, ge=0)
     draft_upload_endpoint: str = Field(default="", repr=False)
     draft_upload_access_key: str = Field(default="", repr=False)

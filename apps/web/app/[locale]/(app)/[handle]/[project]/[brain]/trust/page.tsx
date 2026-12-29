@@ -154,6 +154,7 @@ export default async function TrustPage({ params, searchParams }: PageProps<"/[l
                       <tr key={s.referrer_digest}>
                         <td className="t">
                           <Digest value={s.key_fingerprint} n={23} bold />
+                          {s.passkey_confirmed && <p className="detail">{t("passkeyConfirmed")}</p>}
                           <span className="rowmeta">
                             {t("claimedScopes")}
                             {s.scopes.map((x) => (

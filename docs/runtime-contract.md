@@ -158,3 +158,28 @@ claim. Expiry or a single read of the base is insufficient evidence.
 The separate `publication_fences` row survives deletion of a request or account.
 For orphaned writes the worker only releases it once the expected digest is visible.
 Apply the same registry fencing procedure before manually removing a stranded row.
+
+### Passkey confirmation
+
+Set `EMPIREO_PASSKEY_ORIGIN` to the exact public HTTPS origin of the signed-in web app
+(without a trailing slash). Leave it empty to disable ceremonies. The hostname is the
+WebAuthn RP ID. Use a dedicated origin, preserve Origin through the reverse proxy and
+allow browser requests to the local CLI on 127.0.0.1. Publication still requires the
+protected repository and promotion settings above.
+
+With Vitruvio 0.50.0, log in locally and run `vitruvio auth passkey enroll`.
+Open only a URL from your own terminal on the same machine. Verify the account,
+fingerprint and operation before continuing. Registration requires a second assertion.
+The browser and authenticator must support WebAuthn PRF and user verification.
+Use `vitruvio auth passkey add-passkey FINGERPRINT` while the first credential
+still works. Back up the encrypted local files. A synced passkey alone cannot
+restore the signing key. Use `vitruvio auth passkey resume TICKET` after a lost receipt.
+
+For `vitruvio empireo approve CODE --key FINGERPRINT`, compare the terminal and browser
+repository, tag, digests and requested scopes. The scope preview comes from the CLI.
+Publication independently verifies the draft. Challenges expire within three minutes.
+The browser sends only WebAuthn responses to Empireo and encrypts the PRF output for
+the local CLI. This requires trusting the served web application and local device.
+The trust page shows confirmation separately from portable signature validity.
+Automated tests simulate an authenticator. Check enrollment, cancellation, recovery,
+loopback permissions and approval with a real device before enabling production.
