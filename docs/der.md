@@ -63,6 +63,13 @@ erDiagram
         text host
         text username
         bytea token_ciphertext
+        text provider "oci|…"
+        jsonb config "non-secret provider metadata"
+        text status "unverified|active|auth_failed|unreachable"
+        bool can_pull
+        bool can_push
+        timestamptz last_checked_at
+        text last_error_code
     }
     PROJECT {
         uuid id PK
@@ -87,6 +94,10 @@ erDiagram
         text repository UK "<host>/<handle>/<project>-<brain>"
         text default_tag "latest"
         uuid external_credential_id FK "nullable"
+        bool external_can_push
+        timestamptz last_synced_at
+        text sync_error_code
+        bytea webhook_secret_ciphertext "nullable"
         timestamptz created_at
     }
     BRAIN_HEAD {

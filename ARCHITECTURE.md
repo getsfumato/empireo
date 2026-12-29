@@ -68,15 +68,19 @@ recomputes it. Indexing is serialized per repository, because one push arrives a
 
 ### External brains
 
-A brain can live in a registry empireo does not operate (`provider = external`, allow-listed hosts
-`EMPIREO_EXTERNAL_REGISTRY_HOSTS`, today Docker Hub and GHCR). It is linked, not pushed: the repository is
+A brain can live in a registry empireo does not operate (`provider = external`). By default the allow-list is
+`EMPIREO_EXTERNAL_REGISTRY_HOSTS` (Docker Hub and GHCR); `EMPIREO_ALLOW_CUSTOM_EXTERNAL_REGISTRIES=true` also
+accepts a public HTTPS hostname that passes the SSRF guard. It is linked, not pushed: the repository is
 registered under a project, the index reads it where it is, installs pull from there, and pushes keep going there
 from the author's own CLI. Those registries do not notify empireo, so the page offers a manual re-read. A linker
-may attach one of their stored credentials (`registry_credentials`: a read token, Fernet-encrypted under
-`EMPIREO_CREDENTIAL_KEY`, never returned by the API); it is offered only to the host it was saved for, and never to
-a host typed into a form. Without one the read is anonymous, within the registry's limits. Every registry client,
-hosted or external, is built per call by `brains.clients.access_for`, authenticated in process and kept out of
-the Docker credential store.
+may attach one of their stored credentials (`registry_credentials`: encrypted with MultiFernet under
+`EMPIREO_CREDENTIAL_KEYS`, with `EMPIREO_CREDENTIAL_KEY` still accepted, never returned by the API); it is offered
+only to the host it was saved for, and never to a host typed into a form. Connect, rotation and
+`POST /me/registry-credentials/{id}/check` probe pull and push without committing blobs, manifests or tags.
+Deleting a credential that a brain still uses returns 409 unless `force=true`. Without a credential the read is
+anonymous, within the registry's limits. Every registry client, hosted or external, is built per call by
+`brains.clients.access_for`, authenticated in process and kept out of the Docker credential store. Remote
+runtime queries against external brains stay blocked.
 
 ## Reading a brain
 

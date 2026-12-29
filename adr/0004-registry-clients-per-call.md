@@ -20,9 +20,10 @@ credential would reach another user's request.
   the path both the install's pull and a proposal's fetch take.
 - **`login()` is never called, and `VITRUVIO_REGISTRY_*` and `DOCKER_*` are scrubbed** from the environment at
   startup.
-- **External credentials are Fernet-encrypted** (`EMPIREO_CREDENTIAL_KEY`), never returned by the API, and offered
-  only to the host they were saved for, which must be in `EMPIREO_EXTERNAL_REGISTRY_HOSTS`. A host typed into a form
-  never receives a stored credential.
+- **External credentials are MultiFernet-encrypted** (`EMPIREO_CREDENTIAL_KEYS`, with `EMPIREO_CREDENTIAL_KEY` still
+  accepted), never returned by the API, and offered only to the host they were saved for. The host must be on
+  `EMPIREO_EXTERNAL_REGISTRY_HOSTS`, or a public HTTPS name that passes the SSRF guard when custom registries are
+  enabled. A host typed into a form never receives a stored credential.
 - **Runtime calls are synchronous**, so they run in `asyncio.to_thread`.
 
 ## Consequences
