@@ -225,7 +225,7 @@ async def explain(resource, head, key, **parameters):
     return {"explanation": plan, "manifest_digest": head.manifest_digest, "warnings": warnings}
 
 
-async def draft_status(job):
+async def draft_status(job, repository: str | None):
     check_endpoint(settings.pinned_draft_url)
     data = await _exchange(f"{settings.pinned_draft_url.rstrip('/')}/{job.upstream_id.hex}")
     if data.get("job_id") != job.upstream_id.hex:
@@ -238,6 +238,21 @@ async def draft_status(job):
         source = result.get("input") if isinstance(result, dict) else None
         if not isinstance(source, dict) or source.get("manifest_digest") != job.manifest_digest:
             raise changed()
+        output = result.get("output")
+        if output is not None or result.get("changed") is True:
+            if not repository or not isinstance(output, dict) or result.get("changed") is not True:
+                raise invalid_response()
+            digest = output.get("digest")
+            if (
+                output.get("repository") != repository
+                or output.get("tag") != f"ingest-{job.upstream_id.hex}"
+                or not isinstance(digest, str)
+                or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
+            ):
+                raise invalid_response()
+            # A partial result can have an artifact, but cannot be submitted for signing.
+            if state == "completed":
+                return {"job_id": job.id, "status": state, "draft_digest": digest}
     error = data.get("error")
     if isinstance(error, dict) and error.get("code") == "MANIFEST_CHANGED":
         raise changed()

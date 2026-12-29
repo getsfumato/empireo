@@ -388,7 +388,7 @@ async def test_a_draft_ends_in_its_own_repository(
     again = await client.post(path, headers=owner, json=body)
     assert again.status_code == 202 and again.json() == first.json()
     await work()
-    assert (await client.get(status, headers=owner)).json() == {**first.json(), "status": "completed"}
+    completed = (await client.get(status, headers=owner)).json()
 
     async with session_factory() as session:
         upstream = await session.scalar(select(RuntimeJob.upstream_id))
@@ -398,3 +398,8 @@ async def test_a_draft_ends_in_its_own_repository(
     assert await tags(source) == before
     draft = await asyncio.to_thread(fetch_index, hosted_access(drafts, registry), [f"ingest-{upstream.hex}"])
     assert draft.heads[f"ingest-{upstream.hex}"].snapshot_digest != index.heads["latest"].snapshot_digest
+    assert completed == {
+        **first.json(),
+        "status": "completed",
+        "draft_digest": draft.heads[f"ingest-{upstream.hex}"].manifest_digest,
+    }
