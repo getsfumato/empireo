@@ -52,6 +52,10 @@ class _PinnedHTTPSConnectionPool(HTTPSConnectionPool):
         )
 
 
+def host_header(hostname: str, port: int) -> str:
+    return hostname if port == 443 else f"{hostname}:{port}"
+
+
 class _PinnedAdapter(HTTPAdapter):
     def get_connection_with_tls_context(self, request, verify, proxies=None, cert=None):  # type: ignore[no-untyped-def]
         hostname, port, addresses = assert_safe_url_sync(request.url, allow_query=True)
@@ -61,6 +65,12 @@ class _PinnedAdapter(HTTPAdapter):
             pinned_ip=addresses[0],
             cert_reqs="CERT_REQUIRED" if verify else "CERT_NONE",
         )
+
+    def send(self, request, **kwargs):  # type: ignore[no-untyped-def]
+        hostname, port, _addresses = assert_safe_url_sync(request.url, allow_query=True)
+        # The TCP peer is the pinned IP; the registry still has to see its own name.
+        request.headers["Host"] = host_header(hostname, port)
+        return super().send(request, **kwargs)
 
 
 def _has_credentials(headers: dict[str, str], auth: Any) -> bool:
