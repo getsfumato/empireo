@@ -11,6 +11,12 @@ depends_on = None
 
 
 def upgrade() -> None:
+    op.create_table(
+        "publication_fences",
+        sa.Column("repository", sa.String(300), primary_key=True),
+        sa.Column("tag", sa.String(128), nullable=False),
+        sa.Column("draft_digest", sa.String(71), nullable=False),
+    )
     op.add_column(
         "signing_requests", sa.Column("confirmation", sa.String(16), nullable=False, server_default="passkey")
     )
@@ -30,6 +36,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_table("publication_fences")
     op.drop_index("uq_publishing_repo", table_name="signing_requests")
     for field in (
         "dispatched_at",

@@ -601,6 +601,14 @@ async def test_a_draft_ends_in_its_own_repository(
     if approve == "timeout":
         assert (await client.get(detail, headers=owner)).json()["status"] == "publishing"
         assert await tags(source) == before
+        from empireo_api.db.models import PublicationFence
+
+        async with session_factory() as session:
+            await session.delete(await session.scalar(select(RuntimeJob)))
+            await session.commit()
+        await jobs.job_resume_publications({})
+        async with session_factory() as session:
+            assert await session.get(PublicationFence, source) is not None
         return
     expected = "approved" if approve == "after" else "failed"
     assert (await client.get(detail, headers=owner)).json()["status"] == expected

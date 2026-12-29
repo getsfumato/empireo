@@ -473,6 +473,15 @@ class DraftSource(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
+class PublicationFence(Base):
+    """Registry writes outlive user, job and project deletion."""
+
+    __tablename__ = "publication_fences"
+    repository: Mapped[str] = mapped_column(String(300), primary_key=True)
+    tag: Mapped[str] = mapped_column(String(128))
+    draft_digest: Mapped[str] = mapped_column(String(71))
+
+
 class SigningRequest(Base):
     """One review of the immutable result of a runtime job."""
 

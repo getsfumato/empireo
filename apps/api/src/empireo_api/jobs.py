@@ -15,7 +15,7 @@ from arq.connections import RedisSettings
 from sqlalchemy import delete, or_, select
 
 from empireo_api.auth.clerk import users_from_settings
-from empireo_api.brains.clients import RegistryRefused, access_for
+from empireo_api.brains.clients import RegistryRefused, access_for, hosted_access
 from empireo_api.brains.footprint import measure_brain
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import _finish, evict_if_needed
@@ -23,7 +23,7 @@ from empireo_api.brains.reader.service import InstallRefused, install
 from empireo_api.brains.removal import drop_installs, empty_repositories
 from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import DraftSource, RuntimeJob, SigningRequest, User
+from empireo_api.db.models import DraftSource, PublicationFence, RuntimeJob, SigningRequest, User
 from empireo_api.limits import record_holdings, unmeasured
 from empireo_api.locks import JobLock, lock_held
 from empireo_api.registry_token.keys import SigningKey
@@ -352,6 +352,41 @@ async def job_resume_publications(ctx: dict[str, Any]) -> None:
                 .where(SigningRequest.status == "publishing")
             )
         ).all()
+        orphans = (
+            await session.scalars(
+                select(PublicationFence).where(
+                    ~select(SigningRequest.id)
+                    .where(
+                        SigningRequest.repository == PublicationFence.repository, SigningRequest.status == "publishing"
+                    )
+                    .exists()
+                )
+            )
+        ).all()
+    for orphan in orphans:
+        if (
+            orphan.repository not in settings.protected_repositories
+            or orphan.repository.partition("/")[0] != settings.registry_host
+        ):
+            continue
+        async with SessionLocal() as session:
+            try:
+                fence = await session.get(PublicationFence, orphan.repository, with_for_update=True)
+                if await session.scalar(
+                    select(SigningRequest.id).where(
+                        SigningRequest.repository == orphan.repository, SigningRequest.status == "publishing"
+                    )
+                ):
+                    continue
+                if fence is None or fence.tag != orphan.tag or fence.draft_digest != orphan.draft_digest:
+                    continue
+                access = hosted_access(fence.repository, key, timeout=20)
+                current = await asyncio.to_thread(asyncio.run, access.client.resolve(access.repository, fence.tag))
+                if str(current.digest) == fence.draft_digest:
+                    await session.delete(fence)
+                    await session.commit()
+            except Exception:  # noqa: BLE001 - keep unresolved writes fenced
+                log.warning("Could not reconcile an orphaned publication")
     for code, user_id in claims:
         async with SessionLocal() as session:
             try:

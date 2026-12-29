@@ -154,3 +154,7 @@ network timeouts. Workers only reconcile the exact signed result. If it never
 appears, stop publishers, fence and drain all outstanding registry writes, then
 verify the tag against the recorded base before administratively failing the
 claim. Expiry or a single read of the base is insufficient evidence.
+
+The separate `publication_fences` row survives deletion of a request or account.
+For orphaned writes the worker only releases it once the expected digest is visible.
+Apply the same registry fencing procedure before manually removing a stranded row.

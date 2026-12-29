@@ -29,7 +29,7 @@ from empireo_api.brains.reader import gateway
 from empireo_api.brains.reader.cache import ensure_install
 from empireo_api.db import Brain, BrainHead, Project, ProjectMember, SshKey, User
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import RuntimeJob, SigningRequest
+from empireo_api.db.models import PublicationFence, RuntimeJob, SigningRequest
 from empireo_api.limits import storage_full
 from empireo_api.locks import JobLock
 from empireo_api.proposals.planner import _isolated_plan
@@ -309,6 +309,8 @@ async def pending(session, user, code):
     if describe(row)["status"] != "pending":
         raise HTTPException(409, {"code": "not_pending"})
     promotion.enabled(row[3].repository, row[3].confirmation)
+    if await session.get(PublicationFence, row[3].repository) is not None:
+        raise HTTPException(409, {"code": "publication_busy"})
     if await storage_full(session, row[1].project.owner_user_id):
         raise HTTPException(402, {"code": "storage_limit"})
     return row
@@ -430,6 +432,10 @@ async def finish(session, user, key, code, *, prepared=None):
         current = await asyncio.to_thread(asyncio.run, access.client.resolve(access.repository, job.tag))
         # A timed-out PUT can still commit. Until the exact target is visible,
         # only an operator who has fenced the registry may release this claim.
+        if item.dispatched_at is None and await session.get(PublicationFence, item.repository) is not None:
+            item.status = "failed"
+            await session.commit()
+            return
         if item.dispatched_at is not None and str(current.digest) != item.draft_digest:
             return
         if str(current.digest) != item.draft_digest and (
@@ -488,6 +494,9 @@ async def finish(session, user, key, code, *, prepared=None):
                     ):
                         raise gateway.changed()
 
+                    session.add(
+                        PublicationFence(repository=request.repository, tag=job.tag, draft_digest=request.draft_digest)
+                    )
                     request.dispatched_at = utcnow()
                     await session.commit()
                     if request.expires_at <= utcnow() or lock.lost:
@@ -510,6 +519,10 @@ async def finish(session, user, key, code, *, prepared=None):
         item = row[3]
         if row[2] != item.draft_digest or item.status != "publishing":
             raise gateway.changed()
+        fence = await session.get(PublicationFence, item.repository)
+        if fence is None or fence.tag != job.tag or fence.draft_digest != item.draft_digest:
+            raise gateway.changed()
+        await session.delete(fence)
         item.status = "approved"
         item.approved_at = utcnow()
         await measure(
