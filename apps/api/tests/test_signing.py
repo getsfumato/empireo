@@ -31,3 +31,32 @@ def test_review_status(state):
         snapshot="head",
     )
     assert describe((job, brain, "other" if state == "stale" else "base", item))["status"] == state
+
+
+async def test_two_jobs_share_a_cold_install(session_factory, monkeypatch):
+    import asyncio
+
+    from empireo_api import jobs, locks
+    from empireo_api.brains.reader.cache import ensure_install
+    from empireo_api.db import BrainInstall
+
+    digest = "sha256:" + "ab" * 32
+
+    async def queued(manifest):
+        assert manifest == digest
+
+    async def held(kind, ident):
+        return True
+
+    monkeypatch.setattr(locks, "lock_held", held)
+    monkeypatch.setattr(jobs, "queue_install", queued)
+
+    async def prepare():
+        async with session_factory() as session:
+            brain = SimpleNamespace(repository="example.test/org/brain")
+            row = await ensure_install(session, brain, "latest", digest, object())
+            return row.state
+
+    assert await asyncio.gather(prepare(), prepare()) == ["installing", "installing"]
+    async with session_factory() as session:
+        assert (await session.get(BrainInstall, digest)).state == "installing"

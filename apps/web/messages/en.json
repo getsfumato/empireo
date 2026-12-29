@@ -129,6 +129,10 @@
     "noDescription": "No description"
   },
   "Signing": {
+    "excluded": "Excluded blocks",
+    "withdrawn": "Withdrawals",
+    "cascaded": "Cascading changes",
+    "untransferred": "Untransferred blocks",
     "previous": "Previous",
     "next": "Next",
     "title": "Signing requests",

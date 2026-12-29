@@ -85,6 +85,16 @@ export default async function SigningPage({ params, searchParams }: PageProps<"/
           <li key={name}>{name} · +{counts.added_by_them} / −{counts.removed}</li>
         ))}
       </ul>
+      {(["excluded", "withdrawn", "cascaded", "untransferred"] as const).map((effect) => {
+        const value = plan[effect];
+        if (!value || (typeof value === "object" && Object.keys(value).length === 0)) return null;
+        return (
+          <details key={effect}>
+            <summary>{t(effect)}</summary>
+            <pre style={{ overflowX: "auto" }}>{JSON.stringify(value, null, 2)}</pre>
+          </details>
+        );
+      })}
       {plan.verdicts.map((v) => (
         <details key={v.block}>
           <summary>{v.memory_type} · {v.title || v.block} · {v.status}</summary>

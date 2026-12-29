@@ -129,6 +129,10 @@
     "noDescription": "Sin descripción"
   },
   "Signing": {
+    "excluded": "Bloques excluidos",
+    "withdrawn": "Retiros",
+    "cascaded": "Cambios en cascada",
+    "untransferred": "Bloques sin transferir",
     "previous": "Anterior",
     "next": "Siguiente",
     "title": "Solicitudes de firma",

@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.brains.reader.media import drop_media
@@ -40,14 +41,20 @@ async def ensure_install(
     repository = brain.repository
     row = await session.get(BrainInstall, manifest_digest)
     if row is None:
-        row = BrainInstall(
-            manifest_digest=manifest_digest,
-            repository=repository,
-            tag=tag,
-            path=str(install_root(repository, manifest_digest)),
-            state="planned",
+        await session.execute(
+            insert(BrainInstall)
+            .values(
+                manifest_digest=manifest_digest,
+                repository=repository,
+                tag=tag,
+                path=str(install_root(repository, manifest_digest)),
+                state="planned",
+            )
+            .on_conflict_do_nothing(index_elements=[BrainInstall.manifest_digest])
         )
-        session.add(row)
+        row = await session.get(BrainInstall, manifest_digest, with_for_update=True)
+        if row is None:
+            raise HTTPException(503, {"code": "install_pending"})
         await session.commit()
         await session.refresh(row)
     if row.state == "ready":
