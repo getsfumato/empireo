@@ -80,6 +80,10 @@ async def _draft_repository(session: DbSession, brain: Brain) -> str:
 
 @router.post("/sources", status_code=201)
 async def stage(request: Request, user: CurrentUser, session: DbSession, target: Annotated[Target, Query()]):
+    return await stage_document(request, user, session, target)
+
+
+async def stage_document(request, user, session, target, *, inline=None):
     project, brain = await require_brain(session, target.owner, target.project, target.brain, user, write=True)
     if not (settings.draft_upload_endpoint and settings.draft_source_bucket and settings.draft_idempotency_enabled):
         raise gateway.unavailable()
@@ -94,14 +98,19 @@ async def stage(request: Request, user: CurrentUser, session: DbSession, target:
         raise HTTPException(402, {"code": "storage_limit"})
     owner, brain_id, actor = project.owner_user_id, brain.id, user.id
     await session.close()
-    media = request.headers.get("content-type", "").partition(";")[0].strip().lower()
-    if media not in {"text/plain", "text/markdown"}:
-        raise HTTPException(415, {"code": "unsupported_document"})
-    data = bytearray()
-    async for chunk in request.stream():
-        if len(data) + len(chunk) > 1024 * 1024:
+    if inline is None:
+        media = request.headers.get("content-type", "").partition(";")[0].strip().lower()
+        if media not in {"text/plain", "text/markdown"}:
+            raise HTTPException(415, {"code": "unsupported_document"})
+        data = bytearray()
+        async for chunk in request.stream():
+            if len(data) + len(chunk) > 1024 * 1024:
+                raise HTTPException(413, {"code": "document_too_large"})
+            data.extend(chunk)
+    else:
+        media, data = inline
+        if len(data) > 1024 * 1024:
             raise HTTPException(413, {"code": "document_too_large"})
-        data.extend(chunk)
     try:
         if not data.decode("utf-8").strip() or 0 in data:
             raise ValueError
@@ -109,7 +118,7 @@ async def stage(request: Request, user: CurrentUser, session: DbSession, target:
         raise HTTPException(422, {"code": "invalid_document"}) from None
     checksum = hashlib.sha256(data)
     digest = "sha256:" + checksum.hexdigest()
-    if request.headers.get("x-content-sha256") != digest:
+    if inline is None and request.headers.get("x-content-sha256") != digest:
         raise HTTPException(422, {"code": "digest_mismatch"})
     project, brain = await require_brain(session, target.owner, target.project, target.brain, user, write=True)
     if project.owner_user_id != owner or brain.id != brain_id or brain.provider != "hosted":
@@ -155,6 +164,10 @@ async def stage(request: Request, user: CurrentUser, session: DbSession, target:
 
 @router.post("/ingestions", status_code=202)
 async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSession):
+    return await submit_draft(body, request, user, session)
+
+
+async def submit_draft(body, request, user, session, *, agent=None):
     project, resource = await require_brain(session, body.owner, body.project, body.brain, user, write=True)
     head = next((h for h in resource.heads if h.tag == (body.tag or resource.default_tag)), None)
     if head is None:
@@ -171,6 +184,8 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
         "sign_with": [],
         "items": [{"kind": "document", "uri": source, "origin": str(body.source_id), "media_type": body.media_type}],
     }
+    if agent is not None:
+        payload["config"]["actor"] = {"id": f"empireo/mcp/{agent}", "kind": "agent"}
     # The source ID names an immutable staged input. A retry after a moved
     # default tag must find the original reservation before checking the pin.
     scope = [user.id.hex, resource.id.hex, body.source_id.hex, body.tag]
@@ -205,6 +220,7 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
             user_id=user.id,
             brain_id=resource.id,
             tag=head.tag,
+            mcp_actor=agent,
             manifest_digest=head.manifest_digest,
             recover_until=recover_until,
             submission_key=submission_key,
