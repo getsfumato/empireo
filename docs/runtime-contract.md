@@ -95,3 +95,19 @@ with local Vitruvio and exercises authorization, rotation and tag changes.
 Completed jobs with changes include a `draft_digest` in the gateway response. The gateway checks the reserved
 repository, job-specific tag and SHA-256 digest format. Partial and unchanged results omit this field. The digest
 identifies the expected manifest. Reviewers must verify it against the registry before signing.
+
+## Managed document staging
+
+Apply the draft_sources migration first. Configure a dedicated private bucket with a two-day lifecycle on
+`drafts/` (also removes orphaned uploads). Allow the platform to create objects only with conditional PUT and
+checksum validation. Give the worker read-only access. Set `EMPIREO_DRAFT_SOURCE_BUCKET`,
+`EMPIREO_DRAFT_UPLOAD_ENDPOINT` (HTTPS), `EMPIREO_DRAFT_UPLOAD_ACCESS_KEY` and `EMPIREO_DRAFT_UPLOAD_SECRET_KEY`.
+Use the media region. Keep managed and externally staged deployments on separate buckets. When rolling back,
+disable ingestion before removing the endpoint. An unset endpoint preserves the external staging contract.
+
+POST raw UTF-8 text to `/api/runtime/v1/sources?owner=alice&project=project&brain=book` with Content-Type
+`text/plain` or `text/markdown` and X-Content-SHA256 set to `sha256:` followed by lowercase hex. Limit uploads
+to 1 MiB at the proxy too. A 201 response includes source_id, media_type, digest and expires_at. Submit the same
+source_id and media_type to /ingestions within 24 hours. Retain the job ID for status after source expiration.
+Use the same source ID for submission retries. Uploading again creates a distinct document. Usage events
+draft.bytes and draft.jobs are internal measurements.

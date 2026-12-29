@@ -996,3 +996,43 @@ async def test_a_slow_read_holds_no_database_connection(app, client, installed, 
         leave.set()
         assert (await reading).status_code == 200
         await narrow.dispose()
+
+
+async def test_staged_text_is_bound_to_the_authorized_brain(client, installed, monkeypatch, session_factory):
+    import hashlib
+
+    from empireo_api.brains.reader import runtime
+    from empireo_api.db.models import DraftSource
+
+    _, owner = installed
+    await _expired_draft(client, monkeypatch, owner)
+    monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+    sent = []
+    monkeypatch.setattr(runtime, "put_draft", lambda *args: sent.append(args))
+    target = {"owner": "alice", "project": "facultad", "brain": "simulacion"}
+    content = b"# Notes"
+    digest = "sha256:" + hashlib.sha256(content).hexdigest()
+    headers = {**owner, "Content-Type": "text/markdown", "X-Content-SHA256": digest}
+
+    async def upload(data):
+        return await client.post("/api/runtime/v1/sources", params=target, content=data, headers=headers)
+
+    assert (await upload(b"")).status_code == 422
+    assert (await upload(b"x" * (1024 * 1024 + 1))).status_code == 413
+    assert (await upload(b"changed")).status_code == 422
+    assert not sent
+    response = await upload(content)
+    assert response.status_code == 201, response.text
+    assert response.json()["digest"] == digest
+    assert len(sent) == 1 and sent[0][1] == content
+    payload = {**target, "source_id": response.json()["source_id"], "media_type": "text/plain"}
+    path = "/api/runtime/v1/ingestions"
+    assert (await client.post(path, headers=owner, json=payload)).status_code == 404
+    payload["media_type"] = "text/markdown"
+    async with session_factory() as session:
+        staged = (await session.execute(select(DraftSource))).scalar_one()
+        assert staged.digest == digest
+        assert sent[0][0] == f"drafts/{staged.user_id.hex}/{staged.id.hex}"
+        await session.delete(staged)
+        await session.commit()
+    assert (await client.post(path, headers=owner, json=payload)).status_code == 404

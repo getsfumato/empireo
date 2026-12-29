@@ -1,11 +1,14 @@
 """Runtime routes use platform references and opaque, account-scoped source IDs."""
 
+import asyncio
 import hashlib
 import json
-from typing import Literal
-from uuid import UUID
+from base64 import b64encode
+from datetime import timedelta
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -16,11 +19,14 @@ from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.brains.reader import gateway
 from empireo_api.brains.reader.router import ExplainResult, SearchIn, SearchResult, explain, search
 from empireo_api.db import Brain, BrainHead, Project, RepositoryName
-from empireo_api.db.models import RuntimeJob
+from empireo_api.db.base import utcnow
+from empireo_api.db.models import DraftSource, RuntimeJob
 from empireo_api.limits import storage_full
 from empireo_api.projects.service import require_brain
 from empireo_api.registry_token.access import can_write
 from empireo_api.settings import DRAFT_SUFFIX, settings
+from empireo_api.storage import put_draft
+from empireo_api.usage import record
 
 router = APIRouter(prefix="/runtime/v1", tags=["runtime"])
 
@@ -72,6 +78,58 @@ async def _draft_repository(session: DbSession, brain: Brain) -> str:
     return name
 
 
+@router.post("/sources", status_code=201)
+async def stage(request: Request, user: CurrentUser, session: DbSession, target: Annotated[Target, Query()]):
+    project, brain = await require_brain(session, target.owner, target.project, target.brain, user, write=True)
+    if not (settings.draft_upload_endpoint and settings.draft_source_bucket and settings.draft_idempotency_enabled):
+        raise gateway.unavailable()
+    if brain.provider != "hosted":
+        raise gateway.unavailable()
+    gateway.check_endpoint(settings.pinned_draft_url)
+    if await storage_full(session, project.owner_user_id):
+        raise HTTPException(402, {"code": "storage_limit"})
+    owner, brain_id, actor = project.owner_user_id, brain.id, user.id
+    await session.close()
+    media = request.headers.get("content-type", "").partition(";")[0].strip().lower()
+    if media not in {"text/plain", "text/markdown"}:
+        raise HTTPException(415, {"code": "unsupported_document"})
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > 1024 * 1024:
+            raise HTTPException(413, {"code": "document_too_large"})
+        data.extend(chunk)
+    try:
+        if not data.decode("utf-8").strip() or 0 in data:
+            raise ValueError
+    except ValueError:
+        raise HTTPException(422, {"code": "invalid_document"}) from None
+    checksum = hashlib.sha256(data)
+    digest = "sha256:" + checksum.hexdigest()
+    if request.headers.get("x-content-sha256") != digest:
+        raise HTTPException(422, {"code": "digest_mismatch"})
+    source_id = uuid4()
+    key = f"drafts/{actor.hex}/{source_id.hex}"
+    try:
+        await asyncio.to_thread(put_draft, key, bytes(data), b64encode(checksum.digest()).decode(), media)
+    except OSError:
+        raise gateway.unavailable() from None
+    expires = utcnow() + timedelta(hours=24)
+    session.add(
+        DraftSource(
+            id=source_id,
+            user_id=actor,
+            brain_id=brain_id,
+            media_type=media,
+            digest=digest,
+            bucket=settings.draft_source_bucket,
+            expires_at=expires,
+        )
+    )
+    await record(session, owner, "draft.bytes", len(data), f"draft:{source_id}", {"unit": "bytes"})
+    await session.commit()
+    return {"source_id": source_id, "digest": digest, "media_type": media, "expires_at": expires}
+
+
 @router.post("/ingestions", status_code=202)
 async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSession):
     project, resource = await require_brain(session, body.owner, body.project, body.brain, user, write=True)
@@ -83,6 +141,18 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
     if resource.provider != "hosted":
         raise gateway.unavailable()
     gateway.check_endpoint(settings.pinned_draft_url)
+    if settings.draft_upload_endpoint:
+        staged = await session.get(DraftSource, body.source_id)
+        if (
+            staged is None
+            or staged.user_id != user.id
+            or staged.brain_id != resource.id
+            or staged.media_type != body.media_type
+            or staged.bucket != settings.draft_source_bucket
+        ):
+            raise HTTPException(404, {"code": "not_found"})
+        if staged.expires_at <= utcnow():
+            raise HTTPException(410, {"code": "source_expired"})
     source = f"s3://{settings.draft_source_bucket}/drafts/{user.id.hex}/{body.source_id.hex}"
     payload = {
         "config": {"actor": {"id": f"empireo/{user.id.hex}", "kind": "human"}},
@@ -116,6 +186,7 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
         raise HTTPException(409, {"code": "SUBMISSION_CONFLICT"})
     if job.tag != head.tag or job.manifest_digest != head.manifest_digest:
         raise gateway.changed()
+    owner_id = project.owner_user_id
     full = await storage_full(session, project.owner_user_id)
     await session.commit()
     await session.close()
@@ -154,6 +225,7 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
         )
         if linked is None:
             raise gateway.invalid_response()
+        await record(session, owner_id, "draft.jobs", 1, f"draft-job:{job.id}", {"unit": "jobs"})
         await session.commit()
     except HTTPException as exc:
         if exc.status_code in (502, 504):
