@@ -785,8 +785,15 @@ async def test_draft_retry_recovers_lost_ack(client, installed, session_factory,
         async with session_factory() as db:
             await db.delete(await db.get(DraftSource, UUID(payload["source_id"])))
             await db.commit()
+    if failure == "cleanup":
+        with monkeypatch.context() as later:
+            later.setattr(runtime, "utcnow", lambda: datetime.now(UTC) + timedelta(days=2))
+            assert (await client.get(path + "/" + keys[0], headers=owner)).status_code == 410
+            assert (await client.post(path, headers=owner, json=payload)).status_code == 410
     retry = await client.post(path, headers=owner, json=payload)
     assert retry.status_code == 202
+    if failure == "cleanup":
+        monkeypatch.setattr(runtime, "utcnow", lambda: datetime.now(UTC) + timedelta(days=2))
     assert retry.json()["job_id"] == keys[0] == keys[1]
     assert (await client.post(path, headers=owner, json=payload)).json()["status"] == "running"
     assert len(keys) == 2 and len(accepted) == 1
@@ -1041,7 +1048,13 @@ async def test_staged_text_is_bound_to_the_authorized_brain(client, installed, m
     assert (await upload(b"x" * (1024 * 1024 + 1))).status_code == 413
     assert (await upload(b"changed")).status_code == 422
     assert not sent
+    monkeypatch.setattr(settings, "draft_upload_endpoint", "http://s3.example")
+    assert (await upload(content)).status_code == 503
+    assert not sent
+    monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+    monkeypatch.setattr(settings, "draft_staging_bytes", len(content))
     response = await upload(content)
+    assert (await upload(content)).status_code == 429
     assert response.status_code == 201, response.text
     assert response.json()["digest"] == digest
     assert len(sent) == 1 and sent[0][1] == content

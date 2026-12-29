@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, BinaryIO, Protocol
+from urllib.parse import urlsplit
 
 from empireo_api.settings import settings
 
@@ -148,11 +149,25 @@ def media_storage() -> MediaStorage:
     return S3CompatibleStorage(client, settings.media_bucket)
 
 
+def staging_endpoint_allowed(endpoint: str) -> bool:
+    try:
+        url = urlsplit(endpoint)
+        if not url.hostname or url.username is not None or url.query or url.fragment:
+            return False
+        return url.scheme == "https" or (
+            url.scheme == "http" and url.netloc in {f"127.0.0.1:{url.port}", f"[::1]:{url.port}"}
+        )
+    except ValueError:
+        return False
+
+
 def put_draft(key: str, data: bytes, checksum: str, media_type: str) -> None:
     """Use the deployment's S3 credentials, scoped to create-only staging writes."""
     import boto3  # type: ignore[import-untyped]
     from botocore.exceptions import BotoCoreError  # type: ignore[import-untyped]
 
+    if not staging_endpoint_allowed(settings.draft_upload_endpoint):
+        raise OSError("invalid staging endpoint")
     if not settings.draft_upload_access_key or not settings.draft_upload_secret_key:
         raise OSError("missing staging credentials")
     try:

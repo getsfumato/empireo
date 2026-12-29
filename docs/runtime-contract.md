@@ -116,3 +116,8 @@ A managed submission reserved before expiration keeps its original idempotency k
 acknowledgement until one hour after the source expires, including after metadata cleanup. A timed-out POST may
 have failed before reaching the worker. Retrying completes the original reservation in that case. An unlinked
 job past this deadline reports 410 submission_expired. Linked jobs still support status reads.
+
+Staging accepts HTTPS, plus HTTP on a numeric loopback address with an explicit port for tests.
+EMPIREO_DRAFT_STAGING_BYTES limits each owner's aggregate uploads over 48 hours (64 MiB by default).
+Each attempt reserves capacity before the storage request, including ambiguous failures. This limit applies
+even with billing disabled. The draft.reserved events do not represent successful uploads or billable usage.

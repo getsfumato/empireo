@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
@@ -18,14 +18,14 @@ from sqlalchemy.orm import selectinload
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.brains.reader import gateway
 from empireo_api.brains.reader.router import ExplainResult, SearchIn, SearchResult, explain, search
-from empireo_api.db import Brain, BrainHead, Project, RepositoryName
+from empireo_api.db import Brain, BrainHead, Project, RepositoryName, User
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import DraftSource, RuntimeJob
+from empireo_api.db.models import DraftSource, RuntimeJob, UsageEvent
 from empireo_api.limits import storage_full
 from empireo_api.projects.service import require_brain
 from empireo_api.registry_token.access import can_write
 from empireo_api.settings import DRAFT_SUFFIX, settings
-from empireo_api.storage import put_draft
+from empireo_api.storage import put_draft, staging_endpoint_allowed
 from empireo_api.usage import record
 
 router = APIRouter(prefix="/runtime/v1", tags=["runtime"])
@@ -83,6 +83,8 @@ async def stage(request: Request, user: CurrentUser, session: DbSession, target:
     project, brain = await require_brain(session, target.owner, target.project, target.brain, user, write=True)
     if not (settings.draft_upload_endpoint and settings.draft_source_bucket and settings.draft_idempotency_enabled):
         raise gateway.unavailable()
+    if not staging_endpoint_allowed(settings.draft_upload_endpoint):
+        raise gateway.misconfigured()
     if brain.provider != "hosted":
         raise gateway.unavailable()
     gateway.check_endpoint(settings.pinned_draft_url)
@@ -112,8 +114,21 @@ async def stage(request: Request, user: CurrentUser, session: DbSession, target:
         raise gateway.changed()
     if await storage_full(session, owner):
         raise HTTPException(402, {"code": "storage_limit"})
-    await session.close()
+    # Serialize reservations across the owner's brains, without holding locks during the PUT.
+    await session.execute(select(User.id).where(User.id == owner).with_for_update(key_share=True))
+    reserved = await session.scalar(
+        select(func.sum(UsageEvent.quantity)).where(
+            UsageEvent.user_id == owner,
+            UsageEvent.name == "draft.reserved",
+            UsageEvent.occurred_at >= utcnow() - timedelta(days=2),
+        )
+    )
+    if (reserved or 0) + len(data) > settings.draft_staging_bytes:
+        raise HTTPException(429, {"code": "staging_limit"})
     source_id = uuid4()
+    await record(session, owner, "draft.reserved", len(data), f"stage:{source_id}", {"unit": "bytes"})
+    await session.commit()
+    await session.close()
     key = f"drafts/{actor.hex}/{source_id.hex}"
     try:
         await asyncio.to_thread(put_draft, key, bytes(data), b64encode(checksum.digest()).decode(), media)
