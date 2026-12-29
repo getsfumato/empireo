@@ -471,3 +471,19 @@ class DraftSource(Base):
     digest: Mapped[str] = mapped_column(String(71))
     bucket: Mapped[str] = mapped_column(String(63))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class SigningRequest(Base):
+    """One review of the immutable result of a runtime job."""
+
+    __tablename__ = "signing_requests"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    code: Mapped[str] = mapped_column(String(16), unique=True)
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("runtime_jobs.id", ondelete="CASCADE"), unique=True)
+    repository: Mapped[str] = mapped_column(String(300))
+    draft_digest: Mapped[str] = mapped_column(String(71))
+    snapshot: Mapped[str] = mapped_column(String(71))
+    summary: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

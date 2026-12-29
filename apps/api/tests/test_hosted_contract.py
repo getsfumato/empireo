@@ -430,3 +430,33 @@ async def test_a_draft_ends_in_its_own_repository(
         "status": "completed",
         "draft_digest": draft.heads[f"ingest-{upstream.hex}"].manifest_digest,
     }
+
+    # Review against the installed target, never mutate its layout.
+    digest = index.heads["latest"].manifest_digest
+    result = await asyncio.to_thread(install, hosted_access(source, registry), "latest", digest)
+    fields = asdict(result)
+    fields.pop("warnings", None)
+    async with session_factory() as session:
+        session.add(
+            BrainInstall(
+                repository=source, tag="latest", path=str(install_root(source, digest)), state="ready", **fields
+            )
+        )
+        await session.commit()
+    inbox = "/api/signing-requests"
+    payload = {"job_id": completed["job_id"]}
+    opened = await client.post(inbox, headers=owner, json=payload)
+    assert opened.status_code == 200, opened.text
+    review = opened.json()
+    assert review["draft_digest"] == completed["draft_digest"]
+    assert review["snapshot"] == draft.heads[f"ingest-{upstream.hex}"].snapshot_digest
+    assert (await client.post(inbox, headers=owner, json=payload)).json() == review
+    assert (await client.get(inbox, headers=owner)).json() == [review]
+    detail = f"{inbox}/{review['code']}"
+    other = await onboard(client, auth, "bob")
+    assert (await client.get(detail, headers=other)).status_code == 404
+    assert (await client.post(detail + "/reject", headers=other)).status_code == 404
+    assert (await client.get(detail + "/plan", headers=owner)).json()["summary"]["theirs"] == review["snapshot"]
+    assert (await client.post(detail + "/reject", headers=owner)).json()["status"] == "rejected"
+    assert (await client.post(detail + "/reject", headers=owner)).status_code == 409
+    assert await tags(source) == before

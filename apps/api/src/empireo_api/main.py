@@ -27,6 +27,7 @@ from empireo_api.registry_events.router import router as registry_events_router
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.registry_token.router import router as registry_token_router
 from empireo_api.settings import enforce_billing, enforce_hook_secret, scrub_environment, settings
+from empireo_api.signing import router as signing_router
 from empireo_api.ssh_keys.router import router as ssh_keys_router
 from empireo_api.tokens.cli import discovery
 from empireo_api.tokens.cli import router as cli_router
@@ -151,6 +152,7 @@ def create_app() -> FastAPI:
     api.include_router(reader_router)
     api.include_router(runtime_router)
     api.include_router(proposals_router)
+    api.include_router(signing_router)
     app.include_router(api)
     app.include_router(webhook_router)
     app.include_router(polar_router)
