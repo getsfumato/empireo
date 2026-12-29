@@ -120,7 +120,7 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
     await session.commit()
     await session.close()
     if job.upstream_id is not None:
-        state = await gateway.draft_status(job)
+        state = await gateway.draft_status(job, output)
         if state.get("error", {}).get("code") != gateway.CREDENTIAL_EXPIRED:
             return state
     # the same rule as for a push of their own (registry_token/access.py)
@@ -186,4 +186,4 @@ async def status(job_id: UUID, user: CurrentUser, session: DbSession):
     await session.close()
     if job.upstream_id is None:
         return {"job_id": job.id, "status": "pending"}
-    return await gateway.draft_status(job)
+    return await gateway.draft_status(job, brain.draft_repository)

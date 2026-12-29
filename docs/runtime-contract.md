@@ -91,3 +91,7 @@ loopback HTTP registries for an anonymous smoke check and an authenticated
 private test. The private test uses signed synthetic identities, a real
 Distribution token verifier and PostgreSQL. It compares the ordered results
 with local Vitruvio and exercises authorization, rotation and tag changes.
+
+Completed jobs with changes include a `draft_digest` in the gateway response. The gateway checks the reserved
+repository, job-specific tag and SHA-256 digest format. Partial and unchanged results omit this field. The digest
+identifies the expected manifest. Reviewers must verify it against the registry before signing.

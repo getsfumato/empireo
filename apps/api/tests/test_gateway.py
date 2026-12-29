@@ -82,7 +82,7 @@ async def test_draft_rejects_moved_input(monkeypatch, state):
 
     monkeypatch.setattr(gateway, "_exchange", fetch)
     with pytest.raises(HTTPException) as error:
-        await gateway.draft_status(job)
+        await gateway.draft_status(job, None)
     assert error.value.status_code == 409
     assert error.value.detail == {"code": "MANIFEST_CHANGED"}
 
@@ -190,3 +190,46 @@ def test_missing_service_is_told_from_a_broken_one(monkeypatch):
         with pytest.raises(HTTPException) as caught:
             check_endpoint(url)
         assert (caught.value.status_code, caught.value.detail) == (503, detail)
+
+
+@pytest.mark.parametrize("case", ["valid", "other", "tag", "digest", "missing", "partial", "unchanged", "conflict"])
+async def test_draft_output_identity(monkeypatch, case):
+    from uuid import uuid4
+
+    from empireo_api.brains.reader import gateway
+
+    monkeypatch.setattr(settings, "pinned_draft_url", "https://runtime.example/v1/ingestions")
+    monkeypatch.setattr(settings, "runtime_token", "service")
+    job = SimpleNamespace(id=uuid4(), upstream_id=uuid4(), manifest_digest="sha256:" + "ab" * 32)
+    repo = "registry.example/a/book-draft"
+    digest = "sha256:" + "12" * 32
+    state = "partial" if case == "partial" else "completed"
+    output = {"repository": repo, "tag": f"ingest-{job.upstream_id.hex}", "digest": digest, "publish": "secret"}
+    if case == "other":
+        output["repository"] = "registry.example/b/book-draft"
+    if case in ("tag", "digest"):
+        output[case] = "unexpected"
+
+    async def fetch(url):
+        result = {
+            "input": {"manifest_digest": job.manifest_digest},
+            "changed": case != "unchanged",
+            "output": None if case in ("missing", "unchanged") else output,
+        }
+        error = {"code": "MANIFEST_CHANGED"} if case == "conflict" else None
+        return {"job_id": job.upstream_id.hex, "status": state, "result": result, "error": error}
+
+    monkeypatch.setattr(gateway, "_exchange", fetch)
+    if case == "conflict":
+        with pytest.raises(HTTPException) as conflict:
+            await gateway.draft_status(job, repo)
+        assert conflict.value.status_code == 409
+    elif case in ("other", "tag", "digest", "missing"):
+        with pytest.raises(HTTPException) as error:
+            await gateway.draft_status(job, repo)
+        assert error.value.status_code == 502
+    else:
+        expected = {"job_id": job.id, "status": state}
+        if case == "valid":
+            expected["draft_digest"] = digest
+        assert await gateway.draft_status(job, repo) == expected
