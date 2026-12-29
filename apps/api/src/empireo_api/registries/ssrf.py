@@ -50,8 +50,13 @@ class SsrfRejected(Exception):
         self.message = message
 
 
+def _normalise_dns_name(host: str) -> str:
+    """Lowercase a DNS name and drop a single trailing dot, so ghcr.io. matches ghcr.io."""
+    return host.strip().lower().rstrip(".")
+
+
 def _hosted_names() -> set[str]:
-    raw = settings.registry_host.strip().lower()
+    raw = _normalise_dns_name(settings.registry_host)
     names = {raw}
     if raw.startswith("["):
         end = raw.find("]")
@@ -61,7 +66,7 @@ def _hosted_names() -> set[str]:
     else:
         names.add(raw.split(":")[0])
     names.update({"localhost", "localhost.localdomain"})
-    return names
+    return {_normalise_dns_name(name) for name in names if name}
 
 
 def _is_ip_literal(host: str) -> bool:
@@ -154,8 +159,10 @@ def parse_https_url(url: str, *, allow_query: bool) -> tuple[str, int, str]:
     if _is_ip_literal(host):
         raise SsrfRejected("ssrf_rejected", "IP literals are not allowed as registry hosts")
     port = parts.port or 443
-    hostname = host.lower()
-    if hostname in _hosted_names() or (parts.netloc.lower() in _hosted_names()):
+    hostname = _normalise_dns_name(host)
+    netloc = _normalise_dns_name(parts.netloc)
+    hosted = _hosted_names()
+    if hostname in hosted or netloc in hosted or f"{hostname}:{port}" in hosted:
         raise SsrfRejected("hosted_host", "that is the hosted registry")
     return hostname, port, parts.path or "/"
 

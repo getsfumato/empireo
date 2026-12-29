@@ -82,8 +82,9 @@ anonymous, within the registry's limits. Every registry client, hosted or extern
 `brains.clients.access_for`, authenticated in process and kept out of the Docker credential store. External
 reads use a guarded requests session: each hop is resolved, checked and pinned, redirects are re-validated, and
 a stored credential is sent to a Bearer realm only when that realm is the registry host and port, is a documented
-auth host (`auth.docker.io` for Docker Hub), or is listed in `config.token_realm_hosts`. Sibling hosts are not
-trusted merely because they share a public suffix.
+auth host (`auth.docker.io` for Docker Hub), or is listed in `config.token_realm_hosts`. A custom registry whose
+token server is on another host, such as GitLab, must list that host in `config.token_realm_hosts`. Sibling hosts
+are not trusted merely because they share a public suffix.
 Remote runtime queries against external brains stay blocked.
 
 ## Reading a brain

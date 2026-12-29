@@ -1,7 +1,13 @@
 from __future__ import annotations
 
 import pytest
-from empireo_api.registries.ssrf import SsrfRejected, assert_safe_host, assert_safe_url, parse_registry_host
+from empireo_api.registries.ssrf import (
+    SsrfRejected,
+    assert_safe_host,
+    assert_safe_url,
+    parse_https_url,
+    parse_registry_host,
+)
 from empireo_api.settings import settings
 
 
@@ -27,6 +33,19 @@ def test_registry_host_rejects_literals_userinfo_query_and_http_shapes():
     ):
         with pytest.raises(SsrfRejected):
             parse_registry_host(host)
+
+
+def test_trailing_dot_does_not_bypass_the_hosted_registry(monkeypatch):
+    monkeypatch.setattr(settings, "registry_host", "ghcr.io")
+    with pytest.raises(SsrfRejected) as caught:
+        parse_https_url("https://ghcr.io/v2/", allow_query=True)
+    assert caught.value.code == "hosted_host"
+    with pytest.raises(SsrfRejected) as dotted:
+        parse_https_url("https://ghcr.io./v2/", allow_query=True)
+    assert dotted.value.code == "hosted_host"
+    with pytest.raises(SsrfRejected) as mixed:
+        parse_https_url("https://GHCR.IO./v2/", allow_query=True)
+    assert mixed.value.code == "hosted_host"
 
 
 def test_empireo_registry_host_is_rejected(monkeypatch):
