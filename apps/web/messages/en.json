@@ -128,7 +128,27 @@
     "tokensNote": "What the vitruvio CLI presents to the registry as a password.",
     "noDescription": "No description"
   },
+  "Signing": {
+    "title": "Signing requests",
+    "empty": "No signing requests yet.",
+    "pending": "Pending",
+    "rejected": "Rejected",
+    "expired": "Expired",
+    "stale": "Outdated",
+    "expires": "Expires",
+    "confirmation": "Approval requires passkey confirmation.",
+    "base": "Current manifest",
+    "draft": "Draft manifest",
+    "snapshot": "Proposed snapshot",
+    "changes": "Changes by module",
+    "blocked": "Reconciliation blocked",
+    "clean": "No conflicts detected",
+    "conflicts": "Review conflicts",
+    "verification": "Integrity, authenticity and governance",
+    "reject": "Reject request"
+  },
   "Settings": {
+    "signing": "Signing requests",
     "title": "Settings",
     "keys": "SSH keys",
     "tokens": "Access tokens",
