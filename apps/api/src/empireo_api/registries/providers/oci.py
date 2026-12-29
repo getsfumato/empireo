@@ -21,7 +21,7 @@ from empireo_api.registries.providers.base import (
     NormalizedRef,
     WebhookPushEvent,
 )
-from empireo_api.registries.realms import realm_may_receive_credentials
+from empireo_api.registries.realms import realm_may_receive_credentials, same_registry_endpoint
 from empireo_api.registries.ssrf import SsrfRejected, assert_safe_host, assert_safe_url, connect_host
 
 log = logging.getLogger("empireo.registries")
@@ -173,7 +173,7 @@ class OciProvider:
         try:
             auth = await self._auth_for_ping(dial, ping, cred, sample_repo, ("pull",))
         except ProviderError as exc:
-            status = "auth_failed" if exc.code == "auth_failed" else "unreachable"
+            status = "auth_failed" if exc.code in {"auth_failed", "untrusted_realm"} else "unreachable"
             return CapabilityReport(exc.code != "unreachable", False, False, auth_scheme, exc.code, status)
         except SsrfRejected as exc:
             return CapabilityReport(True, False, False, auth_scheme, exc.code, "unreachable")
@@ -328,8 +328,7 @@ class OciProvider:
             log.info("upload session on %s returned no Location to cancel", dial)
             raise ProviderError("probe_cancel_failed", "the registry started an upload without a cancel URL")
         cancel = urljoin(f"https://{dial}/v2/{name}/blobs/uploads/", location)
-        cancel_host = (urlsplit(cancel).hostname or "").lower()
-        if cancel_host != dial.lower():
+        if not same_registry_endpoint(dial, cancel):
             log.info("upload session cancel refused for host %s", dial)
             raise ProviderError("probe_cancel_failed", "the upload cancel URL left the registry host")
         try:

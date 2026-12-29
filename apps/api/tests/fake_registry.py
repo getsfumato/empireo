@@ -59,6 +59,8 @@ class FakeRegistry:
     ) -> httpx.Response:
         parts = urlsplit(url)
         host = (parts.hostname or "").lower()
+        if parts.port and parts.port != 443:
+            host = f"{host}:{parts.port}"
         self.requests.append((method, url))
         if host in self.unreachable:
             raise httpx.ConnectError("unreachable")

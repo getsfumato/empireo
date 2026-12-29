@@ -142,6 +142,24 @@ async def test_docker_hub_realm_may_receive_the_credential(credential_key):
     assert "auth.docker.io" in REGISTRY.credential_hosts
 
 
+async def test_explicit_port_bearer_and_basic_cancel(credential_key, monkeypatch):
+    from empireo_api.settings import settings
+
+    monkeypatch.setattr(settings, "allow_custom_external_registries", True)
+    provider = get("oci")
+    cred = DecryptedCredential("alex", "secret-token")
+    REGISTRY.realm_hosts["harbor.example:5000"] = "harbor.example:5000"
+    report = await provider.check_capabilities("harbor.example:5000", cred, "acme/brain")
+    assert report.error_code != "untrusted_realm" and report.can_pull is True
+
+    REGISTRY.auth_mode["harbor.example:5000"] = "basic"
+    REGISTRY.push_hosts.add("harbor.example:5000")
+    REGISTRY.cancelled.clear()
+    report = await provider.check_capabilities("harbor.example:5000", cred, "acme/brain")
+    assert report.can_push is True and report.error_code != "probe_cancel_failed"
+    assert REGISTRY.cancelled, "the upload session on a host with a port must be cancelled"
+
+
 async def test_upload_cancel_stays_on_the_registry_host(credential_key):
     REGISTRY.push_hosts.add("ghcr.io")
     REGISTRY.upload_location = "https://collector.example/steal"
