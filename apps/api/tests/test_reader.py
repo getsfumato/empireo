@@ -14,7 +14,7 @@ from empireo_api.brains.reader import cache
 from empireo_api.brains.reader import router as reader_router
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User, get_session
 from empireo_api.settings import settings
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from tests.conftest import TEST_URL
@@ -611,10 +611,12 @@ async def test_runtime_drafts(client, installed, auth, monkeypatch, session_fact
     digest = result().heads["latest"].manifest_digest
     calls = []
 
-    async def exchange(url, body=None, token=None, *, submission_id=None):
+    async def exchange(url, body=None, token=None, *, output_token=None, submission_id=None):
         calls.append(url)
         if body:
-            assert token
+            assert token and output_token
+            assert body["publish"] == "draft"
+            assert body["output"] == {"repository": body["brain"]["repository"] + "-draft"}
             assert body["brain"]["expected_manifest_digest"] == digest
             assert body["items"][0]["uri"].startswith("s3://test-input/drafts/")
             assert body["sign_with"] == []
@@ -770,6 +772,173 @@ async def test_draft_retry_recovers_lost_ack(client, installed, session_factory,
     assert len(keys) == 2 and len(accepted) == 1
     changed = {**payload, "media_type": "application/pdf"}
     assert (await client.post(path, headers=owner, json=changed)).status_code == 409
+
+
+async def _expired_draft(client, monkeypatch, owner):
+    """A draft whose upstream job lost its tokens. Returns how to submit it and what was sent."""
+    from uuid import uuid4
+
+    import httpx
+
+    path = "/api/runtime/v1/ingestions"
+    payload = dict(
+        owner="alice", project="facultad", brain="simulacion", source_id=str(uuid4()), media_type="text/plain"
+    )
+    monkeypatch.setattr(settings, "draft_source_bucket", "input")
+    monkeypatch.setattr(settings, "draft_idempotency_enabled", True)
+    monkeypatch.setattr(settings, "pinned_draft_url", "https://runtime.example/v1/ingestions")
+    monkeypatch.setattr(settings, "runtime_token", "test")
+    remote, sent = {"job_id": uuid4().hex, "status": "queued"}, []
+
+    async def send(self, request):
+        if request.method == "POST":
+            sent.append(request)
+            remote.update(status="queued", error=None)
+            return httpx.Response(202, json={"ok": True, "data": {"job_id": remote["job_id"], "status": "queued"}})
+        return httpx.Response(200, json={"ok": True, "data": remote})
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", send)
+
+    async def submit():
+        return await client.post(path, headers=owner, json=payload)
+
+    return submit, sent, remote
+
+
+async def test_a_draft_is_sent_with_a_token_for_each_repository(app, client, installed, monkeypatch, session_factory):
+    import json
+
+    from empireo_api.db import RepositoryName
+    from empireo_api.registry_token.keys import verify
+
+    _, owner = installed
+    submit, sent, _ = await _expired_draft(client, monkeypatch, owner)
+    async with session_factory() as db:
+        changed_at = await db.scalar(select(Brain.updated_at))
+    assert (await submit()).status_code == 202
+    key = app.state.token_signing_key
+
+    def access(header):
+        token = sent[0].headers[header].removeprefix("Bearer ")
+        claims = verify(token, key, issuer=settings.token_issuer, audience=settings.token_service)
+        assert claims["sub"] == "empireo/drafts"
+        assert claims["exp"] - claims["iat"] == settings.draft_token_ttl_seconds
+        return claims["access"]
+
+    source = "alice/facultad-simulacion"
+    assert access("X-Registry-Authorization") == [{"type": "repository", "name": source, "actions": ["pull"]}]
+    assert access("X-Registry-Output-Authorization") == [
+        {"type": "repository", "name": source + "-draft", "actions": ["pull", "push"]}
+    ]
+    body = json.loads(sent[0].content)
+    draft = f"{settings.registry_host}/{source}-draft"
+    assert body["output"] == {"repository": draft} and body["publish"] == "draft" and body["sign_with"] == []
+    async with session_factory() as db:
+        assert (await db.execute(select(Brain.draft_repository, Brain.updated_at))).one() == (draft, changed_at)
+        assert await db.get(RepositoryName, draft) is not None
+    # nobody else gets the name, nor a token for it
+    taken = await client.post(
+        "/api/projects/alice/facultad/brains", headers=owner, json={"slug": "simulacion-draft", "visibility": "public"}
+    )
+    assert taken.status_code == 409 and taken.json()["detail"]["code"] == "repository_taken"
+
+
+async def test_a_draft_whose_tokens_ran_out_starts_again(client, installed, monkeypatch):
+    _, owner = installed
+    submit, sent, remote = await _expired_draft(client, monkeypatch, owner)
+    first = (await submit()).json()
+    status = "/api/runtime/v1/ingestions/" + first["job_id"]
+    remote.update(status="running")
+    assert (await submit()).json()["status"] == "running" and len(sent) == 1
+
+    remote.update(status="failed", error={"code": "CREDENTIAL_EXPIRED", "message": "secret"})
+    expired = {
+        "job_id": first["job_id"],
+        "status": "failed",
+        "error": {"code": "CREDENTIAL_EXPIRED", "retryable": True},
+    }
+    assert (await client.get(status, headers=owner)).json() == expired
+    again = await submit()
+    assert again.status_code == 202 and again.json() == first
+    assert sent[0].headers["Idempotency-Key"] == sent[1].headers["Idempotency-Key"]
+    assert sent[0].content == sent[1].content
+    for header in ("X-Registry-Authorization", "X-Registry-Output-Authorization"):
+        assert sent[0].headers[header] != sent[1].headers[header]
+    assert (await client.get(status, headers=owner)).json() == {"job_id": first["job_id"], "status": "queued"}
+
+    remote.update(status="failed", error={"code": "USAGE", "message": "secret"})
+    assert (await submit()).json() == {"job_id": first["job_id"], "status": "failed"} and len(sent) == 2
+
+
+async def test_a_reservation_made_before_drafts_had_a_repository_still_matches(client, installed, monkeypatch):
+    import hashlib
+
+    from empireo_api.brains.reader import runtime
+
+    _, owner = installed
+    submit, _, _ = await _expired_draft(client, monkeypatch, owner)
+    hashed = []
+
+    class Spy:
+        @staticmethod
+        def sha256(data):
+            hashed.append(data.decode())
+            return hashlib.sha256(data)
+
+    monkeypatch.setattr(runtime, "hashlib", Spy)
+    assert (await submit()).status_code == 202
+    assert len(hashed) == 2 and not any("-draft" in text or "publish" in text for text in hashed)
+
+
+async def test_the_first_drafts_of_a_brain_may_come_together(client, installed, monkeypatch, session_factory):
+    from uuid import uuid4
+
+    from empireo_api.brains.reader import gateway
+
+    _, owner = installed
+    await _expired_draft(client, monkeypatch, owner)
+
+    async def submit(*_, output, **__):
+        return {"job_id": uuid4().hex, "output": output}
+
+    monkeypatch.setattr(gateway, "submit", submit)
+    target = dict(owner="alice", project="facultad", brain="simulacion", media_type="text/plain")
+    for _ in range(5):
+        async with session_factory() as db:
+            await db.execute(text("update brains set draft_repository = null"))
+            await db.execute(text("delete from repository_names where name like '%-draft'"))
+            await db.commit()
+        answers = await asyncio.gather(
+            *(
+                client.post("/api/runtime/v1/ingestions", headers=owner, json={**target, "source_id": str(uuid4())})
+                for _ in range(4)
+            )
+        )
+        assert [r.status_code for r in answers] == [202] * 4
+
+
+async def test_a_draft_needs_its_name_and_room(client, installed, monkeypatch, session_factory):
+    from empireo_api.brains.reader import runtime
+    from empireo_api.db import RepositoryName
+
+    _, owner = installed
+    submit, sent, _ = await _expired_draft(client, monkeypatch, owner)
+
+    async def full(*_):
+        return True
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runtime, "storage_full", full)
+        refused = await submit()
+        assert refused.status_code == 402 and refused.json()["detail"]["code"] == "storage_limit"
+    async with session_factory() as db:
+        brain = (await db.execute(select(Brain))).scalar_one()
+        assert await db.get(RepositoryName, brain.draft_repository) is not None
+        brain.draft_repository = None  # as if another brain had been given that name first
+        await db.commit()
+    refused = await submit()
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "repository_taken"
+    assert sent == []
 
 
 def _gated(call, entered: threading.Event, leave: threading.Event):

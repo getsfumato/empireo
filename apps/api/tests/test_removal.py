@@ -154,6 +154,28 @@ async def test_the_registry_loses_the_tags_of_what_was_deleted_and_nothing_else(
         assert await removal.empty_repositories(session, key) == 0
 
 
+async def test_drafts_go_with_their_brain_once_no_job_can_publish(client, two, session_factory, monkeypatch):
+    drafts = two.repository + "-draft"
+    async with session_factory() as session:
+        session.add(RepositoryName(name=drafts))
+        await session.execute(update(Brain).where(Brain.slug == "a").values(draft_repository=drafts))
+        # marked by mistake: it has a brain
+        await session.execute(
+            update(RepositoryName).where(RepositoryName.name == drafts).values(gone_at=utcnow() - timedelta(days=1))
+        )
+        await session.commit()
+    emptied, key = [], SigningKey.generate()
+    monkeypatch.setattr(removal, "hosted_access", lambda name, *_, **__: name)
+    monkeypatch.setattr(removal, "untag", emptied.append)
+    async with session_factory() as session:
+        assert await removal.empty_repositories(session, key) == 0
+        await client.delete("/api/b/alice/work/a", headers=two.alice)
+        await age(session_factory)
+        assert await removal.empty_repositories(session, key) == 1 and emptied == [two.repository]
+        await age(session_factory, 71)
+        assert await removal.empty_repositories(session, key) == 1 and emptied == [two.repository, drafts]
+
+
 async def test_a_registry_that_refuses_is_asked_again(client, two, session_factory, monkeypatch):
     registry, key = Registry("latest", status=503), SigningKey.generate()
     monkeypatch.setattr(removal, "hosted_access", registry.access)

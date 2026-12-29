@@ -21,7 +21,7 @@ from empireo_api.registry_events.pause import refuses
 from empireo_api.registry_token.access import Account, grant
 from empireo_api.registry_token.keys import SigningKey, mint, verify
 from empireo_api.registry_token.scopes import parse_scopes
-from empireo_api.settings import MAX_TOKEN_TTL_SECONDS, settings
+from empireo_api.settings import DRAFT_SUBJECT, MAX_DRAFT_TOKEN_TTL_SECONDS, MAX_TOKEN_TTL_SECONDS, settings
 from empireo_api.tokens.service import verify_basic
 
 router = APIRouter(tags=["registry"])
@@ -115,7 +115,9 @@ async def authorize(
     if scheme.lower() == "bearer":
         try:
             claims = verify(token, key, issuer=settings.token_issuer, audience=settings.token_service)
-            if 0 < claims["exp"] - claims["iat"] <= MAX_TOKEN_TTL_SECONDS:
+            draft = claims.get("sub") == DRAFT_SUBJECT
+            longest = MAX_DRAFT_TOKEN_TTL_SECONDS if draft else MAX_TOKEN_TTL_SECONDS
+            if 0 < claims["exp"] - claims["iat"] <= longest:
                 headers["X-OCI-Valid"] = "yes"
         except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
             pass

@@ -3,10 +3,14 @@
 import asyncio
 import json
 import os
+import shlex
 import subprocess
+import threading
 import time
 from dataclasses import asdict
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from uuid import uuid4
 
 import httpx
 import oras.provider
@@ -14,10 +18,11 @@ import pytest
 from boltzmann.distribution.oras_client import OrasRegistryClient
 from boltzmann.ingest.register import RegistrationRequest
 from empireo_api.brains.clients import hosted_access
+from empireo_api.brains.footprint import ACCEPT
 from empireo_api.brains.indexer import apply_index, fetch_index
 from empireo_api.brains.reader.service import install, install_root
 from empireo_api.db import Brain, BrainInstall
-from empireo_api.db.models import UsageEvent
+from empireo_api.db.models import RuntimeJob, UsageEvent
 from empireo_api.proposals import planner, router
 from empireo_api.registry_token.keys import mint
 from empireo_api.settings import settings
@@ -295,3 +300,101 @@ async def test_two_private_owners(client, auth, registry, session_factory, monke
 
     for _ in range(2):
         await asyncio.gather(*(read(user, name) for user in owners for name in owners))
+
+
+@pytest.fixture
+def staged():
+    """The staging bucket: whatever is asked of it, it holds the same notes."""
+    notes = b"Harbour cranes are inspected every spring.\n"
+
+    class Bucket(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(notes)))
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("ETag", '"notes"')
+            self.end_headers()
+            if self.command == "GET":
+                self.wfile.write(notes)
+
+        do_HEAD = do_GET
+
+        def log_message(self, *_):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 15989), Bucket)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
+async def test_a_draft_ends_in_its_own_repository(
+    client, auth, registry, session_factory, monkeypatch, tmp_path, staged
+):
+    """The whole path with the released server. CONTRACT_WORKER handles one job and exits."""
+    for name, value in {
+        "pinned_draft_url": "https://localhost:18444/v1/ingestions",
+        "draft_source_bucket": "staged",
+        "draft_idempotency_enabled": True,
+    }.items():
+        monkeypatch.setattr(settings, name, value)
+    owner = await onboard(client, auth, "alice")
+    assert (await client.post("/api/projects", headers=owner, json={"slug": "project"})).is_success
+    created = await client.post(
+        "/api/projects/alice/project/brains", headers=owner, json={"slug": "book", "visibility": "private"}
+    )
+    assert created.is_success
+    async with session_factory() as session:
+        brain = (await session.execute(select(Brain))).scalar_one()
+        source = brain.repository
+        await publish(source, registry, tmp_path)
+        index = await asyncio.to_thread(fetch_index, hosted_access(source, registry), ["latest"])
+        await apply_index(session, brain, index)
+        await session.commit()
+
+    async def tags(repository):
+        """Every tag, signatures included, and the manifest or index it names."""
+        access = hosted_access(repository, registry)
+        remote, name = access.client.registry, repository.partition("/")[2]
+        found = {}
+        for tag in await asyncio.to_thread(asyncio.run, access.client.list_tags(repository)):
+            answer = remote.do_request(f"http://{HOST}/v2/{name}/manifests/{tag}", "GET", headers={"Accept": ACCEPT})
+            assert answer.status_code == 200
+            found[tag] = answer.content
+        return found
+
+    async def work():
+        done = await asyncio.to_thread(subprocess.run, shlex.split(os.environ["CONTRACT_WORKER"]), timeout=120)
+        assert done.returncode == 0
+
+    before = await tags(source)
+    body = {"owner": "alice", "project": "project", "brain": "book", "tag": "latest"}
+    body |= {"source_id": str(uuid4()), "media_type": "text/plain"}
+    path = "/api/runtime/v1/ingestions"
+
+    # its tokens run out while it waits
+    monkeypatch.setattr(settings, "draft_token_ttl_seconds", 1)
+    first = await client.post(path, headers=owner, json=body)
+    assert first.status_code == 202, first.text
+    await asyncio.sleep(2)
+    await work()
+    status = f"{path}/{first.json()['job_id']}"
+    failed = (await client.get(status, headers=owner)).json()
+    assert failed["error"] == {"code": "CREDENTIAL_EXPIRED", "retryable": True}
+
+    monkeypatch.setattr(settings, "draft_token_ttl_seconds", 3600)
+    again = await client.post(path, headers=owner, json=body)
+    assert again.status_code == 202 and again.json() == first.json()
+    await work()
+    assert (await client.get(status, headers=owner)).json() == {**first.json(), "status": "completed"}
+
+    async with session_factory() as session:
+        upstream = await session.scalar(select(RuntimeJob.upstream_id))
+    drafts = source + "-draft"
+    # what else is there are signatures, which are tags named after a digest
+    assert [t for t in await tags(drafts) if not t.startswith("sha256-")] == [f"ingest-{upstream.hex}"]
+    assert await tags(source) == before
+    draft = await asyncio.to_thread(fetch_index, hosted_access(drafts, registry), [f"ingest-{upstream.hex}"])
+    assert draft.heads[f"ingest-{upstream.hex}"].snapshot_digest != index.heads["latest"].snapshot_digest

@@ -5,6 +5,7 @@ in ADR-0004. Distribution listens only on loopback in the proxy network namespac
 The proxy authorizes every new request through the API and fails closed on outage.
 Distribution enforces scope and generates challenges. In-flight requests may finish.
 Revoking a device prevents new issuance. Existing grants expire within 60 seconds.
+The tokens of a draft job are the exception (ADR-0019).
 Hosted reads obtain fresh repository-scoped credentials per request through access_for.
 
 Deploy clients with bearer refresh before switching the registry. Reduce any

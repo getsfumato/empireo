@@ -145,6 +145,8 @@ class Brain(Base):
     provider: Mapped[str] = mapped_column(String(16), default="hosted")  # hosted | external
     # <host>/<handle>/<project>-<brain>; the token scope names it without the host.
     repository: Mapped[str] = mapped_column(String(300), unique=True)
+    # where the runtime publishes drafts of this brain; null until the first one
+    draft_repository: Mapped[str | None] = mapped_column(String(300), unique=True)
     default_tag: Mapped[str] = mapped_column(String(128), default="latest")
     # external brains only: the credential offered to their registry, owned by whoever linked the brain
     external_credential_id: Mapped[uuid.UUID | None] = mapped_column(
