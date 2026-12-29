@@ -1119,3 +1119,91 @@ async def test_staging_rechecks_write_access_after_reading(client, installed, mo
         content=stream(),
     )
     assert response.status_code == 403
+
+
+async def test_device_review_is_pull_only_and_revocable(client, installed, app, session_factory, auth):
+    from uuid import uuid4
+
+    from empireo_api.db import PersonalAccessToken
+    from empireo_api.db.models import RuntimeJob, SigningRequest
+    from empireo_api.registry_token.keys import verify
+    from empireo_api.tokens.service import mint
+
+    _, owner = installed
+    await onboard(client, auth, "other")
+    members = "/api/projects/alice/facultad/members"
+    grant = {"handle": "other", "role": "maintainer"}
+    assert (await client.post(members, headers=owner, json=grant)).is_success
+    device, agent = mint(), mint()
+    async with session_factory() as session:
+        uid = await session.scalar(select(User.id).where(User.handle == "other"))
+        brain = await session.scalar(select(Brain))
+        head = await session.scalar(select(BrainHead))
+        brain.draft_repository = brain.repository + "-draft"
+        job = RuntimeJob(
+            user_id=uid, brain_id=brain.id, tag=head.tag, manifest_digest=head.manifest_digest, upstream_id=uuid4()
+        )
+        session.add(job)
+        await session.flush()
+        item = SigningRequest(
+            code="1234567890ABCDEF",
+            repository=brain.repository,
+            job_id=job.id,
+            summary={},
+            draft_digest="draft",
+            snapshot="head",
+            expires_at=datetime.now(UTC) + timedelta(hours=1),
+        )
+        session.add(item)
+        for token, kind in [(device, "cli"), (agent, "agent")]:
+            session.add(
+                PersonalAccessToken(
+                    user_id=uid,
+                    name=kind,
+                    client=kind,
+                    prefix=token.prefix,
+                    token_hash=token.token_hash,
+                    scopes=["api:write", "registry:write"],
+                )
+            )
+        await session.commit()
+
+    path = "/api/signing-requests/" + item.code
+    access = path + "/review-access"
+    cli = {"Authorization": "Bearer " + device.plain}
+    other = {"Authorization": "Bearer " + agent.plain}
+    assert (await client.post(access, headers=owner)).status_code == 401
+    assert (await client.post(access, headers=other)).status_code == 401
+    assert (await client.post(path + "/reject", headers=other)).status_code == 401
+    for scopes in (["registry:write"], ["api:write"], ["registry:write", "api:write"]):
+        async with session_factory() as session:
+            row = await session.scalar(
+                select(PersonalAccessToken).where(PersonalAccessToken.token_hash == device.token_hash)
+            )
+            row.scopes = scopes
+            await session.commit()
+        if len(scopes) == 1:
+            assert (await client.post(access, headers=cli)).status_code == 401
+    assert (await client.delete(members + "/other", headers=owner)).status_code == 204
+    assert (await client.post(access, headers=cli)).status_code == 404
+    assert (await client.post(members, headers=owner, json=grant)).is_success
+    assert (await client.get(path, headers=cli)).status_code == 200
+    response = await client.post(access, headers=cli)
+    assert response.status_code == 200, response.text
+    assert "no-store" in response.headers["cache-control"]
+    data = response.json()
+    assert data["draft_tag"] == "ingest-" + job.upstream_id.hex
+    for field, repo in [("base_token", brain.repository), ("draft_token", brain.draft_repository)]:
+        claims = verify(
+            data[field], app.state.token_signing_key, issuer=settings.token_issuer, audience=settings.token_service
+        )
+        assert claims["access"] == [{"type": "repository", "name": repo.split("/", 1)[1], "actions": ["pull"]}]
+    assert (await client.post(path + "/reject", headers=cli)).status_code == 200
+    assert (await client.post(access, headers=cli)).status_code == 409
+    async with session_factory() as session:
+        row = await session.scalar(
+            select(PersonalAccessToken).where(PersonalAccessToken.token_hash == device.token_hash)
+        )
+        row.revoked_at = datetime.now(UTC)
+        await session.commit()
+    assert (await client.get(path, headers=cli)).status_code == 401

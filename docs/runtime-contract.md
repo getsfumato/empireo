@@ -121,3 +121,12 @@ Staging accepts HTTPS, plus HTTP on a numeric loopback address with an explicit 
 EMPIREO_DRAFT_STAGING_BYTES limits each owner's aggregate uploads over 48 hours (64 MiB by default).
 Each attempt reserves capacity before the storage request, including ambiguous failures. This limit applies
 even with billing disabled. The draft.reserved events do not represent successful uploads or billable usage.
+
+## Local device review
+
+The CLI presents its existing device PAT to list, inspect or reject its own requests. Only a live CLI token with
+both api:write and registry:write may POST to `/api/signing-requests/{code}/review-access`. The no-store response
+contains two short-lived, repository-scoped pull tokens (base_token and draft_token), never a push capability.
+Distribution scopes cover a whole repository, including other tags. Only current writers of that brain can obtain
+these credentials. Check both downloaded manifests against base_digest and draft_digest and verify the proposed
+snapshot independently. Never print or persist the tokens. A review is not approval.
