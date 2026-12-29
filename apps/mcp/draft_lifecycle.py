@@ -32,11 +32,18 @@ async def run():
             for name in set(tools) - TOOLS:
                 args = {"job_id": str(uuid4())}
                 if name == "ingest_documents":
-                    args = dict(owner="alice", project="facultad", brain="missing", text="Example")
+                    args = dict(
+                        request_id=str(uuid4()), owner="alice", project="facultad", brain="missing", text="Example"
+                    )
                 result = await session.call_tool(name, args)
                 assert result.isError and ("Consent required" if mode == "PROFILE" else "HTTP 404") in str(
                     result.content
                 ), result
+            if mode == "PROFILE":
+                http.headers["Authorization"] = "Bearer " + os.environ["DRAFT"]
+                await asyncio.sleep(10)
+                refreshed = await session.call_tool("list_projects", {})
+                assert not refreshed.isError, refreshed
 
 
 if __name__ == "__main__":

@@ -446,6 +446,8 @@ class RuntimeJob(Base):
     """Private mapping from a platform job to its pinned ingestion request."""
 
     __tablename__ = "runtime_jobs"
+    mcp_request: Mapped[str | None] = mapped_column(String(64), unique=True)
+    mcp_source: Mapped[uuid.UUID | None] = mapped_column()
     mcp_actor: Mapped[str | None] = mapped_column(String(64))
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)

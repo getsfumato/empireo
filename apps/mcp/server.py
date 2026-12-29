@@ -15,7 +15,6 @@ from uuid import UUID
 
 import httpx
 import jwt
-from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import Context, FastMCP
@@ -88,12 +87,13 @@ class Clerk:
 
 
 class Reader:
-    def __init__(self):
+    def __init__(self, server):
+        self.server = server
         self.api = url("MCP_API_ORIGIN")
         self.key = Path(os.environ["MCP_SIGNING_KEY_FILE"]).read_bytes()
 
     async def call(self, path, tag=None, *, body=None, content=None, **params):
-        user = get_access_token()
+        user = self.server.get_context().request_context.request.user.access_token
         now = int(time.time())
         if not user or not user.subject or not user.expires_at or user.expires_at <= now:
             raise ValueError("Authentication required")
@@ -144,7 +144,6 @@ class Reader:
 def create_server():
     issuer = url("MCP_CLERK_ISSUER")
     resource = url("MCP_RESOURCE", "/mcp")
-    api = Reader()
     drafts = os.getenv("MCP_DRAFTS_ENABLED") == "1"
     server = FastMCP(
         "Vitruvio",
@@ -165,6 +164,8 @@ def create_server():
             allowed_origins=[resource.removesuffix("/mcp")],
         ),
     )
+
+    api = Reader(server)
 
     def read(fn):
         return server.tool(
@@ -294,7 +295,9 @@ def register_drafts(server, origin):
                     raise ValueError("Authentication expired")
                 return response.json()
         except (httpx.HTTPError, TimeoutError, json.JSONDecodeError, UnicodeError):
-            raise ValueError("Empireo unavailable. Check job status before retrying.") from None
+            raise ValueError(
+                "Empireo unavailable. Retry ingestion only with the same request UUID and document."
+            ) from None
 
     def tool(read):
         return server.tool(
@@ -310,16 +313,25 @@ def register_drafts(server, origin):
         owner: Slug,
         project: Slug,
         brain: Slug,
+        request_id: UUID,
         text: Annotated[str, Field(min_length=1, max_length=262144)],
         media_type: Literal["text/plain", "text/markdown"] = "text/plain",
         tag: Tag = None,
     ):
-        """Stage one UTF-8 document as an unsigned private draft. Requires drafts:write. Do not retry automatically."""
+        """Stage an unsigned draft with drafts:write. Reuse the same request UUID and arguments to resume."""
         return await call(
             ctx,
             "ingest_documents",
             "drafts:write",
-            dict(owner=owner, project=project, brain=brain, tag=tag, text=text, media_type=media_type),
+            dict(
+                request_id=str(request_id),
+                owner=owner,
+                project=project,
+                brain=brain,
+                tag=tag,
+                text=text,
+                media_type=media_type,
+            ),
         )
 
     @tool(True)

@@ -59,9 +59,9 @@ on this MCP deployment. Use a single process or sticky routing for stateful
 Streamable HTTP sessions with URL elicitation. The default service stays stateless.
 
 1. With `drafts:write`, call `ingest_documents` with owner, project, brain,
-   optional tag and one UTF-8 text or Markdown document in text and media_type.
-   This stages a private draft. Each invocation creates a distinct job. Avoid
-   automatic retries on ambiguous transport errors.
+   a fresh UUID in request_id, optional tag and one UTF-8 text or Markdown document in text and media_type.
+   This stages a private draft. If the response is lost or returns retry_same_request, repeat the exact call
+   with the same request_id to recover the existing reservation.
 2. Poll `ingestion_status` with job_id using the same account and client.
 3. With `signatures:request`, call `request_signature` with the completed job_id.
    Open the returned URL as the same user and verify the code. Clients that

@@ -243,7 +243,9 @@ async def exercise_mcp(app, client, signer, tmp_path, monkeypatch, owner, projec
                     except httpx.ConnectError:
                         pass
                     await asyncio.sleep(0.1)
-            env.update(PROFILE=signed(), DRAFT=signed(scope="profile drafts:write signatures:request"))
+            env.update(
+                PROFILE=signed(exp=int(time.time()) + 9), DRAFT=signed(scope="profile drafts:write signatures:request")
+            )
             agent = await start("draft_lifecycle.py")
             assert await asyncio.wait_for(agent.wait(), 30) == 0
     finally:
@@ -338,7 +340,13 @@ async def test_delegated_draft_boundary(client, reader_fixture, monkeypatch, tmp
             headers={"Content-Type": "application/json", "Authorization": "Bearer empireo_mcp_" + token},
         )
 
-    doc = dict(owner="alice", project="facultad", brain="simulacion", text="Hello")
+    doc = dict(
+        request_id="1082ba1e-1fb2-41b6-9c84-de4ab4a030a7",
+        owner="alice",
+        project="facultad",
+        brain="simulacion",
+        text="Hello",
+    )
     op = "ingest_documents"
     for override in (
         dict(scope="profile"),
@@ -348,7 +356,22 @@ async def test_delegated_draft_boundary(client, reader_fixture, monkeypatch, tmp
     ):
         assert (await call(op, doc, **override)).status_code == 401
     assert not sent
+    send = httpx.AsyncHTTPTransport.handle_async_request
+    attempts = []
+
+    async def lost_ack(self, request):
+        if request.method == "POST":
+            attempts.append(request.headers["Idempotency-Key"])
+            if len(attempts) == 1:
+                raise httpx.ReadTimeout("Lost response")
+        return await send(self, request)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", lost_ack)
+    pending = await call(op, doc)
+    assert pending.json()["retry_same_request"]
+    assert (await call(op, {**doc, "text": "Changed"})).status_code == 409
     response = await call(op, doc, jti="test-once")
+    assert attempts == [pending.json()["job_id"]] * 2
     assert response.status_code == 200, response.text
     assert (await call(op, doc, jti="test-once")).status_code == 401
     body = {"job_id": response.json()["job_id"]}

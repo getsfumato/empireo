@@ -71,6 +71,7 @@ Agent = Annotated[tuple[User, str], Depends(delegated)]
 
 
 class Document(runtime.Target):
+    request_id: UUID
     text: str = Field(min_length=1, max_length=262144)
     media_type: Literal["text/plain", "text/markdown"] = "text/plain"
 
@@ -95,10 +96,35 @@ async def owned_job(session, agent, body):
 @router.post("/ingest_documents")
 async def ingest_documents(body: Document, request: Request, agent: Agent, session: DbSession):
     user, actor = agent
-    target = runtime.Target.model_validate(body.model_dump(exclude={"text", "media_type"}))
-    staged = await runtime.stage_document(request, user, session, target, inline=(body.media_type, body.text.encode()))
-    draft = runtime.Draft(**target.model_dump(), source_id=staged["source_id"], media_type=body.media_type)
-    return await runtime.submit_draft(draft, request, user, session, agent=actor)
+    target = runtime.Target.model_validate(body.model_dump(exclude={"text", "media_type", "request_id"}))
+    key = hashlib.sha256(f"{actor}/{body.request_id.hex}".encode()).hexdigest()
+    prior = await session.scalar(
+        select(RuntimeJob).where(
+            RuntimeJob.mcp_request == key, RuntimeJob.mcp_actor == actor, RuntimeJob.user_id == user.id
+        )
+    )
+    if prior is None:
+        staged = await runtime.stage_document(
+            request, user, session, target, inline=(body.media_type, body.text.encode())
+        )
+        source_id = staged["source_id"]
+    else:
+        source_id = prior.mcp_source
+    draft = runtime.Draft(**target.model_dump(), source_id=source_id, media_type=body.media_type)
+    try:
+        return await runtime.submit_draft(
+            draft,
+            request,
+            user,
+            session,
+            agent=actor,
+            request_key=key,
+            document_hash=hashlib.sha256(body.text.encode()).hexdigest(),
+        )
+    except HTTPException as exc:
+        if exc.status_code in (502, 503, 504) and isinstance(exc.detail, dict) and exc.detail.get("job_id"):
+            return {"job_id": UUID(exc.detail["job_id"]), "status": "pending", "retry_same_request": True}
+        raise
 
 
 @router.post("/ingestion_status")

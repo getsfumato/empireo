@@ -167,7 +167,7 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
     return await submit_draft(body, request, user, session)
 
 
-async def submit_draft(body, request, user, session, *, agent=None):
+async def submit_draft(body, request, user, session, *, agent=None, request_key=None, document_hash=None):
     project, resource = await require_brain(session, body.owner, body.project, body.brain, user, write=True)
     head = next((h for h in resource.heads if h.tag == (body.tag or resource.default_tag)), None)
     if head is None:
@@ -192,6 +192,8 @@ async def submit_draft(body, request, user, session, *, agent=None):
     submission_key = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
     # The draft mode and its repository are left out, so reservations made before there were any still match.
     intent = [settings.pinned_draft_url, resource.repository, payload]
+    if agent is not None:
+        intent.extend([request_key, document_hash])
     request_hash = hashlib.sha256(json.dumps(intent, sort_keys=True).encode()).hexdigest()
     recover_until = None
     if settings.draft_upload_endpoint:
@@ -221,12 +223,14 @@ async def submit_draft(body, request, user, session, *, agent=None):
             brain_id=resource.id,
             tag=head.tag,
             mcp_actor=agent,
+            mcp_request=request_key,
+            mcp_source=body.source_id if agent else None,
             manifest_digest=head.manifest_digest,
             recover_until=recover_until,
             submission_key=submission_key,
             request_hash=request_hash,
         )
-        .on_conflict_do_nothing(index_elements=[RuntimeJob.submission_key])
+        .on_conflict_do_nothing()
     )
     job = await session.scalar(select(RuntimeJob).where(RuntimeJob.submission_key == submission_key))
     if job is None or job.request_hash != request_hash:
