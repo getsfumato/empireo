@@ -21,7 +21,7 @@ from boltzmann.exceptions import ReferenceNotFoundError
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from empireo_api.brains.clients import RegistryAccess, access_for
+from empireo_api.brains.clients import RegistryAccess, access_for, hosted_access
 from empireo_api.db import Brain
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import BrainFootprint
@@ -143,11 +143,11 @@ async def write_footprint(session: AsyncSession, brain_id: Any, found: Footprint
 
 
 async def measure_brain(session: AsyncSession, brain: Brain, key: SigningKey | None) -> Footprint | None:
-    """None for a brain that lives in a registry of somebody else: it takes no room here."""
+    """Its drafts count too. None for a brain that lives in a registry of somebody else: it takes no room here."""
     if brain.provider != "hosted":
         return None
     at = utcnow()
-    brain_id, default_tag = brain.id, brain.default_tag
+    brain_id, default_tag, drafts = brain.id, brain.default_tag, brain.draft_repository
     access = await access_for(session, brain, key)
     before = await session.get(BrainFootprint, brain_id)
     known = dict(before.blobs) if before else {}
@@ -156,5 +156,9 @@ async def measure_brain(session: AsyncSession, brain: Brain, key: SigningKey | N
     session_ = access.client.registry.session
     session_.request = functools.partial(session_.request, timeout=30)
     found = await asyncio.to_thread(read_footprint, access, known, default_tag)
+    if drafts is not None and key is not None:
+        pending = hosted_access(drafts, key, timeout=30)
+        more = await asyncio.to_thread(read_footprint, pending, {**known, **found.blobs})
+        found = Footprint({**found.blobs, **more.blobs}, found.branches)
     await write_footprint(session, brain_id, found, at)
     return found

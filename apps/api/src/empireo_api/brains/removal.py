@@ -15,7 +15,7 @@ from time import monotonic
 from typing import Any
 
 from boltzmann.exceptions import ReferenceNotFoundError
-from sqlalchemy import delete, func, null, select, update
+from sqlalchemy import delete, func, null, or_, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,11 +25,14 @@ from empireo_api.db import Brain, BrainHead, BrainInstall, Project, Proposal, Re
 from empireo_api.db.base import utcnow
 from empireo_api.locks import lock_held
 from empireo_api.registry_token.keys import SigningKey
+from empireo_api.settings import DRAFT_SUFFIX, MAX_DRAFT_TOKEN_TTL_SECONDS
 
 log = logging.getLogger("empireo.removal")
 
 # a token lasts a minute at most, and a request that began with it may take some more
 SETTLE_AFTER = timedelta(minutes=10)
+# those of a draft job last longer, and until then it may still publish
+DRAFT_SETTLE_AFTER = SETTLE_AFTER + timedelta(seconds=MAX_DRAFT_TOKEN_TTL_SECONDS)
 PER_RUN = 50
 RUN_SECONDS = 600  # the rest waits for the next run, well within the job's own limit
 DEADLOCK = "40P01"
@@ -41,8 +44,9 @@ class RemovalError(Exception):
 
 async def _let_go(session: AsyncSession, *which: Any) -> None:
     """Mark the names of these hosted brains as gone, in the transaction that deletes them."""
-    names = select(Brain.repository).where(Brain.provider == "hosted", *which)
-    await session.execute(update(RepositoryName).where(RepositoryName.name.in_(names)).values(gone_at=utcnow()))
+    hosted = (Brain.provider == "hosted", *which)
+    named = [RepositoryName.name.in_(select(c).where(*hosted)) for c in (Brain.repository, Brain.draft_repository)]
+    await session.execute(update(RepositoryName).where(or_(*named)).values(gone_at=utcnow()))
 
 
 async def _close_proposals(session: AsyncSession, *which: Any) -> None:
@@ -126,7 +130,10 @@ def untag(access: RegistryAccess) -> int:
 async def empty_repositories(session: AsyncSession, key: SigningKey) -> int:
     """Untag the repositories whose brain is gone. One that fails is tried again on the next run."""
     due = select(RepositoryName.name).where(
-        RepositoryName.gone_at < utcnow() - SETTLE_AFTER, RepositoryName.emptied_at.is_(None)
+        RepositoryName.gone_at < utcnow() - SETTLE_AFTER,
+        # a brain may spell its own name like this: it only waits longer
+        ~RepositoryName.name.endswith(DRAFT_SUFFIX) | (RepositoryName.gone_at < utcnow() - DRAFT_SETTLE_AFTER),
+        RepositoryName.emptied_at.is_(None),
     )
     names = list(await session.scalars(due.order_by(RepositoryName.gone_at).limit(PER_RUN)))
     await session.commit()
@@ -135,7 +142,7 @@ async def empty_repositories(session: AsyncSession, key: SigningKey) -> int:
         if monotonic() - started > RUN_SECONDS:
             break
         # nothing that has a brain is touched, whatever its mark says
-        if await session.scalar(select(Brain.id).where(Brain.repository == name)) is not None:
+        if await session.scalar(select(Brain.id).where(or_(Brain.repository == name, Brain.draft_repository == name))):
             log.error("a repository marked as gone has a brain: left as it is")
             await session.commit()
             continue

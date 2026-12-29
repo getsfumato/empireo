@@ -301,6 +301,32 @@ async def test_a_count_that_fails_leaves_the_one_before(client, alice, session_f
         assert (await session.get(BrainFootprint, UUID(brain["id"]))).blobs == {"sha256:a": 70}
 
 
+async def test_drafts_are_counted_with_their_brain(client, alice, session_factory, monkeypatch):
+    from empireo_api.brains import footprint
+    from empireo_api.registry_token.keys import SigningKey
+
+    brain = (await new_brain(client, alice, "a")).json()
+    source, drafts = brain["repository"], brain["repository"] + "-draft"
+    async with session_factory() as session:
+        (await session.get(Brain, UUID(brain["id"]))).draft_repository = drafts
+        await session.commit()
+    held = {source: Footprint({"sha256:a": 70}, 2), drafts: Footprint({"sha256:a": 70, "sha256:b": 5}, 1)}
+    asked = []
+
+    def read(access, known, default_tag="latest"):
+        asked.append((access.repository, known))
+        return held[access.repository]
+
+    monkeypatch.setattr(footprint, "read_footprint", read)
+    monkeypatch.setattr(jobs, "SessionLocal", session_factory)
+    monkeypatch.setattr(jobs, "signing_key", SigningKey.generate)
+    await jobs.job_measure({}, drafts)  # a push of a draft counts its brain again
+    assert asked == [(source, {}), (drafts, {"sha256:a": 70})]
+    async with session_factory() as session:
+        row = await session.get(BrainFootprint, UUID(brain["id"]))
+        assert row.blobs == {"sha256:a": 70, "sha256:b": 5} and row.branches == 2
+
+
 async def test_every_manifest_pushed_is_counted_even_one_that_is_not_indexed(client, app):
     def event(ident, media):
         return {"id": ident, "action": "push", "target": {"mediaType": media, "repository": "alice/p-a", "digest": A}}

@@ -78,14 +78,16 @@ reference with `owner`, `project`, `brain` and optional `tag`.
   (text/plain, text/markdown or application/pdf). It returns 202 and a platform
   job ID. Only owners and maintainers can submit drafts.
 - GET `/runtime/v1/ingestions/{job_id}` checks the submitter, current write access
-  and pinned tag again. It exposes job status only. A moved tag returns 409.
+  and pinned tag again. It exposes job status, and whether the job can be
+  started again. A moved tag returns 409.
 
 Keep EMPIREO_PINNED_DRAFT_URL unset until the private service supports the
 manifest precondition both on submission and worker execution, and can
-produce unsigned drafts in isolation. The existing publisher that requires
-signing keys or push access is incompatible. The configured URL must be an
-HTTPS ingestion endpoint accepting the service bearer. The API grants only
-repository-scoped pull access and never delegates signing.
+publish unsigned drafts to another repository (Vitruvio v0.40.0). The
+configured URL must be an HTTPS ingestion endpoint accepting the service
+bearer. The API grants pull access to the brain and push access only to its
+`-draft` repository, and never delegates signing
+([ADR-0019](../../adr/0019-draft-repositories.md)).
 
 A trusted staging process must place the input in
 `s3://<EMPIREO_DRAFT_SOURCE_BUCKET>/drafts/<user UUID hex>/<source UUID hex>`.
@@ -105,5 +107,8 @@ tag identifies one submission. Use a new source UUID for a new ingestion.
 The API commits a reservation before sending a request. If the response or the
 final database write is lost, the error includes the platform job ID. A pending
 job can be reconciled by repeating the original POST with identical parameters.
+The same POST starts a job again when its registry tokens expired before it
+ended (`CREDENTIAL_EXPIRED`). `EMPIREO_DRAFT_TOKEN_TTL_SECONDS` sets how long
+they last, an hour at most.
 A changed manifest or payload returns 409. Downgrading the reservation migration
 requires reconciling any outstanding reservations first.

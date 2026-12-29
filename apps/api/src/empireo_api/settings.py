@@ -14,6 +14,11 @@ from empireo_api.plans import PLANS
 # The registry hook accepts this value only when EMPIREO_ENV is exactly "development".
 DEV_HOOK_SECRET = "dev-registry-hook-secret"
 MAX_TOKEN_TTL_SECONDS = 60
+# A draft job waits, reads and publishes with the tokens it was sent with, so they last longer (ADR-0012). Only the
+# private runtime ever has them. No handle spells the subject.
+MAX_DRAFT_TOKEN_TTL_SECONDS = 3600
+DRAFT_SUBJECT = "empireo/drafts"
+DRAFT_SUFFIX = "-draft"
 
 SCRUBBED_ENV = (
     "VITRUVIO_REGISTRY_USERNAME",
@@ -103,6 +108,7 @@ class Settings(BaseSettings):
     pinned_draft_url: str = ""
     draft_idempotency_enabled: bool = False
     draft_source_bucket: str = ""
+    draft_token_ttl_seconds: int = Field(default=MAX_DRAFT_TOKEN_TTL_SECONDS, ge=60, le=MAX_DRAFT_TOKEN_TTL_SECONDS)
     runtime_token: str = Field(default="", repr=False)
     registry_host: str = "localhost:5050"
     registry_insecure: bool = True

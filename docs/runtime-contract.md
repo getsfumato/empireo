@@ -1,6 +1,6 @@
 # Private query gateway
 
-The minimum tested server is Vitruvio v0.37.4. Configure the HTTPS search
+The tested server is Vitruvio v0.46.0. Drafts need v0.40.0 or later. Configure the HTTPS search
 endpoint and service token together. Every search sends the authorized
 manifest digest and a short-lived repository pull token. An incompatible
 server fails closed. Never retry without the digest.
@@ -37,7 +37,8 @@ Set `EMPIREO_PINNED_SEARCH_URL` and `EMPIREO_PINNED_EXPLAIN_URL` to the
 private HTTPS endpoints ending in `/v1/search` and `/v1/explain`. Set
 `EMPIREO_RUNTIME_TOKEN` to the service bearer through secret storage.
 For a private CA, mount its PEM bundle and set `EMPIREO_RUNTIME_CA_FILE`.
-Leave both URLs empty to disable hosted reads. Leave draft settings disabled.
+Leave both URLs empty to disable hosted reads. Drafts have their own
+settings, below.
 
 Clients with a Clerk session POST to `/api/runtime/v1/search` or
 `/api/runtime/v1/explain` using the same JSON request.
@@ -66,7 +67,26 @@ Successful, reauthorized reads record one nonbillable `query.search` or
 `query.explain` event for the project owner. No query text, credentials
 or results are stored in these events. No billing provider is contacted.
 
-CI builds the query image from the pinned release commit. It uses disposable
+## Drafts
+
+Off unless `EMPIREO_PINNED_DRAFT_URL`, `EMPIREO_DRAFT_SOURCE_BUCKET` and `EMPIREO_DRAFT_IDEMPOTENCY_ENABLED` are all
+set. [ADR-0019](../adr/0019-draft-repositories.md) says why it is done this way. A submission sends:
+
+| What | Value |
+| --- | --- |
+| `Idempotency-Key` | The platform job ID, the same every time it is submitted |
+| `X-Registry-Authorization` | `pull` on the brain |
+| `X-Registry-Output-Authorization` | `pull` and `push` on the draft repository, nothing else |
+| `output.repository` | The brain's repository with `-draft` after it |
+| `publish` | `draft`: a governed brain is published unsigned |
+
+The worker publishes `ingest-<upstream job id>` there. The runtime and its workers must be allowed to reach the
+registry and to read `s3://<bucket>/drafts/`.
+
+A job whose tokens expired answers `status: failed` with `error.code` CREDENTIAL_EXPIRED and `retryable: true`. Repeat
+the same POST to start it again. Any other failure needs a new source ID.
+
+CI builds the server image from the pinned release commit. It uses disposable
 loopback HTTP registries for an anonymous smoke check and an authenticated
 private test. The private test uses signed synthetic identities, a real
 Distribution token verifier and PostgreSQL. It compares the ordered results

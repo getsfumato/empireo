@@ -90,4 +90,5 @@ with their reader routes. Close the database session before delegation and
 resolve the original route again before returning or accounting for a read.
 The query service selects an operator-approved embedding profile from the
 verified snapshot. [Hosted reads](../docs/runtime-contract.md) specifies
-the response, configuration and usage contract. Draft dispatch stays disabled.
+the response, configuration and usage contract. Draft dispatch stays disabled
+unless it is configured, and publishes as [ADR-0019](0019-draft-repositories.md) says.

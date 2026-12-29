@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 
 from arq import Retry, cron
 from arq.connections import RedisSettings
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from empireo_api.auth.clerk import users_from_settings
 from empireo_api.brains.clients import RegistryRefused, access_for
@@ -208,8 +208,9 @@ async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None
 
 async def job_measure(ctx: dict[str, Any], repository: str) -> None:
     """Count what a brain occupies. A count that fails leaves the one before it, and is tried again."""
+    here = or_(Brain.repository == repository, Brain.draft_repository == repository)
     async with SessionLocal() as session:
-        brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
+        brain = (await session.execute(select(Brain).where(here))).scalar_one_or_none()
         if brain is None:
             return
         try:

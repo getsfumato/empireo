@@ -34,6 +34,15 @@ jobs:
         image: registry:3
         ports:
           - 15987:5000
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -42,12 +51,12 @@ jobs:
         with:
           python-version: "3.11"
       - run: uv sync --locked --all-packages --all-groups
-      - name: Build isolated query image from Vitruvio v0.37.5
+      - name: Build the server image from Vitruvio v0.46.0
         run: |
           docker build -t query-contract \
-            'https://github.com/getsfumato/vitruvio.git#a68f83e46faa908eedd96a794bf26fb989e5cad5' \
+            'https://github.com/getsfumato/vitruvio.git#2eeee17c16b604492af6e9150e9584f549e39a94' \
             -f apps/server/Dockerfile
-      - name: Verify pinned search over HTTPS
+      - name: Verify pinned search and drafts over HTTPS
         run: |
           export VITRUVIO_SERVER_AUTH_TOKEN=$(openssl rand -hex 32)
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
@@ -58,9 +67,28 @@ jobs:
             -e VITRUVIO_SERVER_ALLOWED_REGISTRIES=localhost:15987,localhost:15988 query-contract \
             -m uvicorn vitruvio.server.query:app --host 127.0.0.1 --port 18443 \
             --ssl-keyfile /key --ssl-certfile /crt
-          trap 'docker rm -f query' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 2 --fail --cacert "$RUNNER_TEMP/crt" \
-            https://localhost:18443/health/live
+          # the ingestion API and a worker that handles one job each time the test starts it; it keeps its own database
+          cat > "$RUNNER_TEMP/drafts" <<EOF
+          VITRUVIO_SERVER_AUTH_TOKEN=$VITRUVIO_SERVER_AUTH_TOKEN
+          VITRUVIO_SERVER_INSECURE=1
+          VITRUVIO_SERVER_ALLOWED_REGISTRIES=localhost:15988
+          VITRUVIO_SERVER_REDIS_URL=redis://localhost:6379/1
+          VITRUVIO_SERVER_ALLOWED_S3_PREFIXES=s3://staged/drafts/
+          VITRUVIO_SERVER_S3_ENDPOINT=http://127.0.0.1:15989
+          AWS_ACCESS_KEY_ID=test
+          AWS_SECRET_ACCESS_KEY=test
+          AWS_DEFAULT_REGION=us-east-1
+          EOF
+          docker run -d --name ingest --network host --entrypoint python --env-file "$RUNNER_TEMP/drafts" \
+            -v "$RUNNER_TEMP/key:/key:ro" -v "$RUNNER_TEMP/crt:/crt:ro" query-contract \
+            -m uvicorn vitruvio.server.ingest:app --host 127.0.0.1 --port 18444 \
+            --ssl-keyfile /key --ssl-certfile /crt
+          export CONTRACT_WORKER="docker run --rm --network host --env-file $RUNNER_TEMP/drafts query-contract worker --once"
+          trap 'docker rm -f query ingest' EXIT
+          for port in 18443 18444; do
+            curl --retry 10 --retry-connrefused --retry-delay 2 --fail --cacert "$RUNNER_TEMP/crt" \
+              "https://localhost:$port/health/live"
+          done
           .venv/bin/python infra/scripts/check_runtime.py "$RUNNER_TEMP/crt"
           export CONTRACT_REGISTRY="$RUNNER_TEMP/registry" CONTRACT_CA="$RUNNER_TEMP/crt"
           docker cp "${{ job.services.registry.id }}:/bin/registry" "$CONTRACT_REGISTRY"

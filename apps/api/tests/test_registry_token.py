@@ -165,6 +165,18 @@ async def test_proxy_bearer(client, app, age, ttl, issuer, audience, valid):
         assert (response.headers.get("X-OCI-Valid") == "yes") is expected
 
 
+@pytest.mark.parametrize(
+    ("subject", "ttl", "valid"),
+    [("empireo/drafts", 3600, True), ("empireo/drafts", 3601, False), ("empireo/reader", 61, False), ("a", 61, False)],
+)
+async def test_only_a_draft_job_has_a_longer_bearer(client, app, subject, ttl, valid):
+    key = app.state.token_signing_key = SigningKey.generate()
+    identity = {"issuer": settings.token_issuer, "audience": SERVICE, "subject": subject}
+    token = mint(key, **identity, access=[], ttl_seconds=ttl).token
+    response = await client.get("/internal/oci/authorize", headers={"Authorization": f"Bearer {token}"})
+    assert (response.headers.get("X-OCI-Valid") == "yes") is valid
+
+
 def test_hosted_reader_renews_scoped_token_per_request():
     from empireo_api.brains.clients import hosted_access
 

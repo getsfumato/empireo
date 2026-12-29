@@ -1,4 +1,5 @@
-"""Private, opt-in runtime transport. Registry credentials are always pull-only."""
+"""Private, opt-in runtime transport. What is sent never writes to a brain: the source is pull-only, and a draft goes to
+the brain's own draft repository with a second token."""
 
 import re
 import ssl
@@ -7,8 +8,11 @@ from typing import Any
 import httpx
 from fastapi import HTTPException
 
-from empireo_api.registry_token.keys import mint
-from empireo_api.settings import settings
+from empireo_api.registry_token.keys import SigningKey, mint
+from empireo_api.settings import DRAFT_SUBJECT, settings
+
+# the registry tokens of a job ran out before it ended: submitting it again, with new ones, starts it again
+CREDENTIAL_EXPIRED = "CREDENTIAL_EXPIRED"
 
 
 def unavailable() -> HTTPException:
@@ -97,13 +101,15 @@ def _failure(response: httpx.Response) -> HTTPException:
     return invalid_response()
 
 
-async def _exchange(url: str, payload=None, token=None, *, submission_id=None) -> dict[str, Any]:
+async def _exchange(url: str, payload=None, token=None, *, output_token=None, submission_id=None) -> dict[str, Any]:
     check_endpoint(url)
     headers = {"Authorization": f"Bearer {settings.runtime_token}"}
     if submission_id is not None:
         headers["Idempotency-Key"] = str(submission_id)
     if token:
         headers["X-Registry-Authorization"] = f"Bearer {token}"
+    if output_token:
+        headers["X-Registry-Output-Authorization"] = f"Bearer {output_token}"
     try:
         tls = ssl.create_default_context(cafile=settings.runtime_ca_file) if settings.runtime_ca_file else True
         async with httpx.AsyncClient(verify=tls, timeout=15, follow_redirects=False, trust_env=False) as client:
@@ -123,22 +129,43 @@ async def _exchange(url: str, payload=None, token=None, *, submission_id=None) -
         raise invalid_response() from None
 
 
-async def submit(url, resource, head, key, parameters, *, submission_id=None):
-    check_endpoint(url)
-    if key is None:
-        raise misconfigured()
-    if resource.provider != "hosted" or not resource.repository.startswith(settings.registry_host + "/"):
+def _hosted_name(repository: str) -> str:
+    host, _, name = repository.partition("/")
+    if host != settings.registry_host or not name:
         raise unavailable()
-    token = mint(
+    return name
+
+
+def _registry_token(key: SigningKey, repository: str, actions: list[str], *, draft: bool) -> str:
+    return mint(
         key,
         issuer=settings.token_issuer,
         audience=settings.token_service,
-        subject="empireo/reader",
-        access=[{"type": "repository", "name": resource.repository.split("/", 1)[1], "actions": ["pull"]}],
-        ttl_seconds=min(120, settings.token_ttl_seconds),
+        subject=DRAFT_SUBJECT if draft else "empireo/reader",
+        access=[{"type": "repository", "name": _hosted_name(repository), "actions": actions}],
+        ttl_seconds=settings.draft_token_ttl_seconds if draft else settings.token_ttl_seconds,
     ).token
+
+
+async def submit(url, resource, head, key, parameters, *, output=None, submission_id=None):
+    """`output` is the repository a job publishes to. Without it nothing can be written anywhere."""
+    check_endpoint(url)
+    if key is None:
+        raise misconfigured()
+    if resource.provider != "hosted":
+        raise unavailable()
+    draft = output is not None
+    token = _registry_token(key, resource.repository, ["pull"], draft=draft)
     target = dict(repository=resource.repository, tag=head.tag, expected_manifest_digest=head.manifest_digest)
-    return await _exchange(url, {**parameters, "brain": target}, token, submission_id=submission_id)
+    body = {**parameters, "brain": target}
+    if not draft:
+        return await _exchange(url, body, token, submission_id=submission_id)
+    if output == resource.repository:
+        raise misconfigured()
+    # pull as well: a worker that takes over looks for what the one before it may have published
+    output_token = _registry_token(key, output, ["pull", "push"], draft=True)
+    body["output"] = {"repository": output}
+    return await _exchange(url, body, token, output_token=output_token, submission_id=submission_id)
 
 
 async def _query(url, resource, head, key, parameters):
@@ -214,4 +241,6 @@ async def draft_status(job):
     error = data.get("error")
     if isinstance(error, dict) and error.get("code") == "MANIFEST_CHANGED":
         raise changed()
+    if state == "failed" and isinstance(error, dict) and error.get("code") == CREDENTIAL_EXPIRED:
+        return {"job_id": job.id, "status": state, "error": {"code": CREDENTIAL_EXPIRED, "retryable": True}}
     return {"job_id": job.id, "status": state}

@@ -15,11 +15,12 @@ from sqlalchemy.orm import selectinload
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.brains.reader import gateway
 from empireo_api.brains.reader.router import ExplainResult, SearchIn, SearchResult, explain, search
-from empireo_api.db import Brain, BrainHead, Project
+from empireo_api.db import Brain, BrainHead, Project, RepositoryName
 from empireo_api.db.models import RuntimeJob
+from empireo_api.limits import storage_full
 from empireo_api.projects.service import require_brain
 from empireo_api.registry_token.access import can_write
-from empireo_api.settings import settings
+from empireo_api.settings import DRAFT_SUFFIX, settings
 
 router = APIRouter(prefix="/runtime/v1", tags=["runtime"])
 
@@ -51,13 +52,35 @@ async def query_plan(body: Search, request: Request, response: Response, user: C
     return await explain(request, response, body.owner, body.project, body.brain, body, user, session, body.tag)
 
 
+async def _draft_repository(session: DbSession, brain: Brain) -> str:
+    """Where drafts of this brain are published. The name is given out with the first one, and like any other is given
+    out once: a brain that already spells it keeps it."""
+    row = select(Brain.draft_repository).where(Brain.id == brain.id).with_for_update(key_share=True)
+    held = (await session.execute(row)).one_or_none()
+    if held is None:
+        raise HTTPException(404, {"code": "not_found"})
+    if held[0] is not None:
+        return held[0]
+    name = brain.repository + DRAFT_SUFFIX
+    taken = insert(RepositoryName).values(name=name).on_conflict_do_nothing().returning(RepositoryName.name)
+    if await session.scalar(taken) is None:
+        raise HTTPException(409, {"code": "repository_taken", "message": f"{name} already names another brain"})
+    # nothing of the brain itself changed
+    await session.execute(
+        update(Brain).where(Brain.id == brain.id).values(draft_repository=name, updated_at=Brain.updated_at)
+    )
+    return name
+
+
 @router.post("/ingestions", status_code=202)
 async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSession):
-    _, resource = await require_brain(session, body.owner, body.project, body.brain, user, write=True)
+    project, resource = await require_brain(session, body.owner, body.project, body.brain, user, write=True)
     head = next((h for h in resource.heads if h.tag == (body.tag or resource.default_tag)), None)
     if head is None:
         raise HTTPException(404, {"code": "no_head"})
     if not settings.draft_source_bucket or not settings.draft_idempotency_enabled:
+        raise gateway.unavailable()
+    if resource.provider != "hosted":
         raise gateway.unavailable()
     gateway.check_endpoint(settings.pinned_draft_url)
     source = f"s3://{settings.draft_source_bucket}/drafts/{user.id.hex}/{body.source_id.hex}"
@@ -71,8 +94,11 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
     # default tag must find the original reservation before checking the pin.
     scope = [user.id.hex, resource.id.hex, body.source_id.hex, body.tag]
     submission_key = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
+    # The draft mode and its repository are left out, so reservations made before there were any still match.
     intent = [settings.pinned_draft_url, resource.repository, payload]
     request_hash = hashlib.sha256(json.dumps(intent, sort_keys=True).encode()).hexdigest()
+    # Before the reservation, which holds the brain's row: two first drafts would each wait for the other.
+    output = await _draft_repository(session, resource)
     await session.execute(
         insert(RuntimeJob)
         .values(
@@ -90,10 +116,16 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
         raise HTTPException(409, {"code": "SUBMISSION_CONFLICT"})
     if job.tag != head.tag or job.manifest_digest != head.manifest_digest:
         raise gateway.changed()
+    full = await storage_full(session, project.owner_user_id)
     await session.commit()
     await session.close()
     if job.upstream_id is not None:
-        return await gateway.draft_status(job)
+        state = await gateway.draft_status(job)
+        if state.get("error", {}).get("code") != gateway.CREDENTIAL_EXPIRED:
+            return state
+    # the same rule as for a push of their own (registry_token/access.py)
+    if full:
+        raise HTTPException(402, {"code": "storage_limit", "message": "the owner's plan has no storage left"})
 
     # Concurrent or interrupted attempts always use the same upstream key.
     # Never automatically repeat an ambiguous POST.
@@ -103,7 +135,8 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
             resource,
             head,
             getattr(request.app.state, "token_signing_key", None),
-            payload,
+            {**payload, "publish": "draft"},
+            output=output,
             submission_id=job.id,
         )
         try:
