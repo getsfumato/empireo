@@ -130,3 +130,21 @@ contains two short-lived, repository-scoped pull tokens (base_token and draft_to
 Distribution scopes cover a whole repository, including other tags. Only current writers of that brain can obtain
 these credentials. Check both downloaded manifests against base_digest and draft_digest and verify the proposed
 snapshot independently. Never print or persist the tokens. A review is not approval.
+
+## Verified SSH publication
+
+Leave promotion disabled unless Empireo is the exclusive writer. Distribution grants push
+per repository and cannot atomically compare and swap a tag. Configure
+`EMPIREO_PROTECTED_REPOSITORIES` as a JSON list of complete hosted references
+(including the registry host) on every API and worker. Remove external push paths,
+drain uploads and wait for every previously issued push credential to expire. Verify
+that even the owner can now only pull. Only then enable both
+`EMPIREO_PROMOTION_ENABLED` and `EMPIREO_ALLOW_SSH_APPROVAL`. Disable promotion
+and reconcile outstanding claims before removing protection.
+
+A human explicitly selects `confirmation: "ssh"` when opening a request. The default
+passkey flow stays closed. Use a signed-in Vitruvio CLI to review and approve with a
+verified key. A five-minute challenge is consumed when Empireo accepts the signature.
+The worker reconciles publishing requests every two minutes. If a claim remains
+unresolved, check the tag, signature referrer, access, key validity and storage limit.
+Do not reset a claim manually while a registry write could still be in flight.

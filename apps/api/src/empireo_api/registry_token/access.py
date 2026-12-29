@@ -83,6 +83,8 @@ async def grant(session: AsyncSession, account: Account | None, scope: ScopeRequ
         and (brain.visibility == "public" or (account and account.can_pull))
     ):
         allowed.append("pull")
+    if brain.repository in settings.protected_repositories:
+        return allowed
     if "push" in scope.actions and account is not None and account.can_write and can_write(brain.project, user):
         if await storage_full(session, brain.project.owner_user_id):
             return allowed

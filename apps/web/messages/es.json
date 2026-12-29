@@ -129,6 +129,10 @@
     "noDescription": "Sin descripción"
   },
   "Signing": {
+    "publishing": "Publicando",
+    "approved": "Aprobada",
+    "failed": "Falló la publicación",
+    "ssh": "Revisá y aprobá con tu clave SSH verificada en la CLI.",
     "excluded": "Bloques excluidos",
     "withdrawn": "Retiros",
     "cascaded": "Cambios en cascada",
