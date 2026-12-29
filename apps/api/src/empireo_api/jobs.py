@@ -15,7 +15,7 @@ from arq.connections import RedisSettings
 from sqlalchemy import delete, or_, select
 
 from empireo_api.auth.clerk import users_from_settings
-from empireo_api.brains.clients import RegistryRefused, access_for
+from empireo_api.brains.clients import RegistryRefused, access_for, hosted_access
 from empireo_api.brains.footprint import measure_brain
 from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import _finish, evict_if_needed
@@ -23,7 +23,7 @@ from empireo_api.brains.reader.service import InstallRefused, install
 from empireo_api.brains.removal import drop_installs, empty_repositories
 from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import DraftSource
+from empireo_api.db.models import DraftSource, PublicationFence, RuntimeJob, SigningRequest, User
 from empireo_api.limits import record_holdings, unmeasured
 from empireo_api.locks import JobLock, lock_held
 from empireo_api.registry_token.keys import SigningKey
@@ -338,11 +338,71 @@ async def job_expire_sources(ctx: dict[str, Any]) -> None:
         await session.commit()
 
 
+async def job_resume_publications(ctx: dict[str, Any]) -> None:
+    from empireo_api.signing import finish
+
+    key = signing_key()
+    if key is None or not settings.promotion_enabled:
+        return
+    async with SessionLocal() as session:
+        claims = (
+            await session.execute(
+                select(SigningRequest.code, RuntimeJob.user_id)
+                .join(RuntimeJob)
+                .where(SigningRequest.status == "publishing")
+            )
+        ).all()
+        orphans = (
+            await session.scalars(
+                select(PublicationFence).where(
+                    ~select(SigningRequest.id)
+                    .where(
+                        SigningRequest.repository == PublicationFence.repository, SigningRequest.status == "publishing"
+                    )
+                    .exists()
+                )
+            )
+        ).all()
+    for orphan in orphans:
+        if (
+            orphan.repository not in settings.protected_repositories
+            or orphan.repository.partition("/")[0] != settings.registry_host
+        ):
+            continue
+        async with SessionLocal() as session:
+            try:
+                fence = await session.get(PublicationFence, orphan.repository, with_for_update=True)
+                if await session.scalar(
+                    select(SigningRequest.id).where(
+                        SigningRequest.repository == orphan.repository, SigningRequest.status == "publishing"
+                    )
+                ):
+                    continue
+                if fence is None or fence.tag != orphan.tag or fence.draft_digest != orphan.draft_digest:
+                    continue
+                access = hosted_access(fence.repository, key, timeout=20)
+                current = await asyncio.to_thread(asyncio.run, access.client.resolve(access.repository, fence.tag))
+                if str(current.digest) == fence.draft_digest:
+                    await session.delete(fence)
+                    await session.commit()
+            except Exception:  # noqa: BLE001 - keep unresolved writes fenced
+                log.warning("Could not reconcile an orphaned publication")
+    for code, user_id in claims:
+        async with SessionLocal() as session:
+            try:
+                user = await session.get(User, user_id)
+                if user is not None:
+                    await finish(session, user, key, code)
+            except Exception:  # noqa: BLE001 - retry each claim independently, without leaking private data
+                log.warning("Could not reconcile a publication")
+
+
 class WorkerSettings:
     functions = [job_index, job_install, job_measure, job_plan]
     cron_jobs = [
         cron(job_settle_closings, minute=set(range(0, 60, 5))),
         cron(job_settle_customers, minute=set(range(2, 60, 5))),
+        cron(job_resume_publications, minute=set(range(0, 60, 2))),
         cron(job_expire_sources, minute=12),
         cron(job_record_holdings, minute=17),
         cron(job_send_usage, minute=27),

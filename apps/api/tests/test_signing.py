@@ -22,6 +22,8 @@ def test_review_status(state):
     job = SimpleNamespace(id="job", tag="latest", manifest_digest="base")
     brain = SimpleNamespace(repository="repo")
     item = SimpleNamespace(
+        confirmation="passkey",
+        approved_at=None,
         status="rejected" if state == "rejected" else "pending",
         expires_at=utcnow() + timedelta(hours=-1 if state in ("expired", "rejected") else 1),
         id="item",

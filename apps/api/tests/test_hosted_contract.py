@@ -86,7 +86,7 @@ def registry(app, tmp_path, monkeypatch):
         process.wait(timeout=10)
 
 
-async def publish(repository, key, root, *, marker=None):
+async def publish(repository, key, root, *, marker=None, signers=None):
     from check_platform import PLAIN_TEXT, signed_brain
 
     token = mint(
@@ -101,6 +101,8 @@ async def publish(repository, key, root, *, marker=None):
     remote.auth.set_token_auth(token.token)
     client = OrasRegistryClient(insecure=True, registry=remote)
     brain, actor, signer = signed_brain(root)
+    if signers is not None:
+        signers.append(signer)
     request = RegistrationRequest(actor=actor, media_type="text/markdown", normalize_with=PLAIN_TEXT.name)
     brain.register(b"# Platform notes\nMore platform content.\n", request)
     if marker is not None:
@@ -341,10 +343,14 @@ def staged():
 
 
 @pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
+@pytest.mark.parametrize("approve", [False, "before", "after", "expired", "timeout", "commit"])
 async def test_a_draft_ends_in_its_own_repository(
-    client, auth, registry, session_factory, monkeypatch, tmp_path, staged
+    client, auth, registry, session_factory, monkeypatch, tmp_path, staged, approve
 ):
     """The whole path with the released server. CONTRACT_WORKER handles one job and exits."""
+    from empireo_api import locks
+
+    monkeypatch.setattr(locks, "_client", None)
     for name, value in {
         "pinned_draft_url": "https://localhost:18444/v1/ingestions",
         "draft_source_bucket": "staged",
@@ -363,7 +369,8 @@ async def test_a_draft_ends_in_its_own_repository(
     async with session_factory() as session:
         brain = (await session.execute(select(Brain))).scalar_one()
         source = brain.repository
-        await publish(source, registry, tmp_path)
+        signers = []
+        await publish(source, registry, tmp_path, signers=signers)
         index = await asyncio.to_thread(fetch_index, hosted_access(source, registry), ["latest"])
         await apply_index(session, brain, index)
         await session.commit()
@@ -447,6 +454,12 @@ async def test_a_draft_ends_in_its_own_repository(
     payload = {"job_id": completed["job_id"]}
     from empireo_api import signing
 
+    if approve:
+        monkeypatch.setattr(settings, "protected_repositories", [source])
+        monkeypatch.setattr(settings, "promotion_enabled", True)
+        monkeypatch.setattr(settings, "allow_ssh_approval", True)
+        payload["confirmation"] = "ssh"
+
     started, release = threading.Event(), threading.Event()
     calls = []
     original = signing._isolated_plan
@@ -479,6 +492,149 @@ async def test_a_draft_ends_in_its_own_repository(
     assert (await client.get(detail, headers=other)).status_code == 404
     assert (await client.post(detail + "/reject", headers=other)).status_code == 404
     assert (await client.get(detail + "/plan", headers=owner)).json()["summary"]["theirs"] == review["snapshot"]
-    assert (await client.post(detail + "/reject", headers=owner)).json()["status"] == "rejected"
-    assert (await client.post(detail + "/reject", headers=owner)).status_code == 409
+    if not approve:
+        assert (await client.post(detail + "/reject", headers=owner)).json()["status"] == "rejected"
+        assert (await client.post(detail + "/reject", headers=owner)).status_code == 409
+        assert await tags(source) == before
+        return
+
+    from empireo_api import jobs, promotion
+    from empireo_api.db import PersonalAccessToken, SshKey
+    from empireo_api.db.base import utcnow
+    from empireo_api.tokens.service import mint as mint_device
+
+    signer = signers[0]
+    public = signer.public_key
+    device = mint_device()
+    cli = {"Authorization": "Bearer " + device.plain}
+    async with session_factory() as session:
+        uid = await session.scalar(select(RuntimeJob.user_id))
+        session.add(
+            SshKey(
+                user_id=uid,
+                fingerprint=public.fingerprint,
+                public_key=public.authorized_key,
+                key_type="ssh-ed25519",
+                verified_at=utcnow(),
+            )
+        )
+        session.add(
+            PersonalAccessToken(
+                user_id=uid,
+                name="cli",
+                client="cli",
+                prefix=device.prefix,
+                token_hash=device.token_hash,
+                scopes=["api:write", "registry:write"],
+            )
+        )
+        await session.commit()
+    binding = {k: review[k] for k in signing.Binding.model_fields if k != "fingerprint"}
+    binding["fingerprint"] = public.fingerprint
+    challenge = detail + "/challenge"
+    assert (await client.post(challenge, headers=cli, json={**binding, "tag": "other"})).status_code == 409
+    issued = await client.post(challenge, headers=cli, json=binding)
+    assert issued.is_success, issued.text
+    local, _ = await asyncio.to_thread(
+        promotion.load_verified,
+        tmp_path / "signer",
+        hosted_access(drafts, registry),
+        f"ingest-{upstream.hex}",
+        review["draft_digest"],
+    )
+    from boltzmann.authenticity import sshsig
+
+    record = local.sign(signer)
+    signature = record.model_dump(mode="json")
+
+    def proof(nonce):
+        msg = json.dumps(
+            {"binding": binding, "nonce": nonce, "record_digest": str(record.digest)},
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+        return sshsig.sign(msg, signer, namespace="empireo-approval-v1").armored()
+
+    submit = detail + "/signatures"
+    signed = {"signature": signature, "nonce": issued.json()["nonce"]}
+    signed["proof"] = proof(signed["nonce"])
+    signed["nonce"] = (await client.post(challenge, headers=cli, json=binding)).json()["nonce"]
+    assert (await client.post(submit, headers=cli, json=signed)).status_code == 422
+    signed["proof"] = proof(signed["nonce"])
+    assert (await client.post(submit, headers=cli, json={**signed, "nonce": "A" * 43})).status_code == 422
     assert await tags(source) == before
+
+    async def interrupted(*args, **kwargs):
+        raise TimeoutError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(signing, "finish" if approve == "before" else "index_brain", interrupted)
+        if approve == "expired":
+            from datetime import timedelta
+
+            publish_real = promotion.publish
+
+            def delayed(*args):
+                patch.setattr(signing, "utcnow", lambda: utcnow() + timedelta(days=2))
+                return publish_real(*args)
+
+            patch.setattr(promotion, "publish", delayed)
+        if approve == "commit":
+            from datetime import timedelta
+
+            from empireo_api.db.models import PublicationFence
+            from sqlalchemy.ext.asyncio import AsyncSession
+
+            commit = AsyncSession.commit
+
+            async def delay_commit(session):
+                dispatch = any(isinstance(row, PublicationFence) for row in session.new)
+                await commit(session)
+                if dispatch:
+                    patch.setattr(signing, "utcnow", lambda: utcnow() + timedelta(days=2))
+
+            patch.setattr(AsyncSession, "commit", delay_commit)
+        if approve == "timeout":
+
+            def lost_response(*args):
+                authorize = args[-1]
+                authorize(hosted_access(drafts, registry), hosted_access(source, registry))
+                raise TimeoutError
+
+            patch.setattr(promotion, "publish", lost_response)
+        accepted = await client.post(submit, headers=cli, json=signed)
+        assert accepted.is_success, accepted.text
+        if approve == "commit":
+            assert accepted.json()["status"] == "failed"
+            async with session_factory() as session:
+                assert await session.get(PublicationFence, source) is None
+            assert (await tags(source))["latest"] == before["latest"]
+            return
+        assert accepted.json()["status"] == "publishing"
+    if approve == "after":
+        assert (await tags(source))["latest"] == (await tags(drafts))[f"ingest-{upstream.hex}"]
+    monkeypatch.setattr(jobs, "SessionLocal", session_factory)
+    monkeypatch.setattr(jobs, "signing_key", lambda: registry)
+    with monkeypatch.context() as patch:
+        patch.setattr(signing, "can_write", lambda *_: False)
+        await jobs.job_resume_publications({})
+        await jobs.job_resume_publications({})
+    if approve == "timeout":
+        assert (await client.get(detail, headers=owner)).json()["status"] == "publishing"
+        assert await tags(source) == before
+        from empireo_api.db.models import PublicationFence
+
+        async with session_factory() as session:
+            await session.delete(await session.scalar(select(RuntimeJob)))
+            await session.commit()
+        await jobs.job_resume_publications({})
+        async with session_factory() as session:
+            assert await session.get(PublicationFence, source) is not None
+        return
+    expected = "approved" if approve == "after" else "failed"
+    assert (await client.get(detail, headers=owner)).json()["status"] == expected
+    if approve == "before":
+        assert await tags(source) == before
+    if approve == "expired":
+        assert (await tags(source))["latest"] == before["latest"]
+    assert (await client.post(submit, headers=cli, json=signed)).status_code == 409

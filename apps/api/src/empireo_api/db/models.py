@@ -473,6 +473,16 @@ class DraftSource(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
+class PublicationFence(Base):
+    """Registry writes outlive user, job and project deletion."""
+
+    __tablename__ = "publication_fences"
+    request_id: Mapped[uuid.UUID] = mapped_column()
+    repository: Mapped[str] = mapped_column(String(300), primary_key=True)
+    tag: Mapped[str] = mapped_column(String(128))
+    draft_digest: Mapped[str] = mapped_column(String(71))
+
+
 class SigningRequest(Base):
     """One review of the immutable result of a runtime job."""
 
@@ -487,3 +497,13 @@ class SigningRequest(Base):
     status: Mapped[str] = mapped_column(String(16), default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    confirmation: Mapped[str] = mapped_column(String(16), server_default="passkey")
+    nonce_hash: Mapped[str | None] = mapped_column(String(64))
+    challenge_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fingerprint: Mapped[str | None] = mapped_column(String(64))
+    signature: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        Index("uq_publishing_repo", "repository", unique=True, postgresql_where=text("status = 'publishing'")),
+    )

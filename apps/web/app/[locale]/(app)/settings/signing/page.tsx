@@ -15,7 +15,8 @@ type Review = {
   draft_digest: string;
   snapshot: string;
   expires_at: string;
-  status: "pending" | "stale" | "expired" | "rejected";
+  status: "pending" | "stale" | "expired" | "rejected" | "publishing" | "approved" | "failed";
+  confirmation: "passkey" | "ssh";
 };
 
 const inbox = "/signing-requests";
@@ -72,7 +73,7 @@ export default async function SigningPage({ params, searchParams }: PageProps<"/
       <header className="pagehead"><h1>{review.repository}:{review.tag}</h1></header>
       <p>{t(review.status)} · <code>{code}</code></p>
       <p>{t("expires")} {format.dateTime(new Date(review.expires_at), { dateStyle: "medium", timeStyle: "short" })}</p>
-      <p>{t("confirmation")}</p>
+      <p>{t(review.confirmation === "ssh" ? "ssh" : "confirmation")}</p>
       <dl>
         {([["base", review.base_digest], ["draft", review.draft_digest], ["snapshot", review.snapshot]] as const).map(([label, digest]) => (
           <div key={label}><dt>{t(label)}</dt><dd><code style={{ overflowWrap: "anywhere" }}>{digest}</code></dd></div>
