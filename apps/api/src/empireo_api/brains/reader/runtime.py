@@ -83,6 +83,8 @@ async def stage(request: Request, user: CurrentUser, session: DbSession, target:
     project, brain = await require_brain(session, target.owner, target.project, target.brain, user, write=True)
     if not (settings.draft_upload_endpoint and settings.draft_source_bucket and settings.draft_idempotency_enabled):
         raise gateway.unavailable()
+    if not settings.draft_upload_access_key or not settings.draft_upload_secret_key:
+        raise gateway.misconfigured()
     if not staging_endpoint_allowed(settings.draft_upload_endpoint):
         raise gateway.misconfigured()
     if brain.provider != "hosted":

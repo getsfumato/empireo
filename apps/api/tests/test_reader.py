@@ -736,6 +736,8 @@ async def test_draft_retry_recovers_lost_ack(client, installed, session_factory,
     monkeypatch.setattr(settings, "draft_idempotency_enabled", True)
     if failure == "cleanup":
         monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+        monkeypatch.setattr(settings, "draft_upload_access_key", "test")
+        monkeypatch.setattr(settings, "draft_upload_secret_key", "test")
         monkeypatch.setattr(runtime, "put_draft", lambda *args: None)
         response = await client.post(
             "/api/runtime/v1/sources",
@@ -1034,6 +1036,8 @@ async def test_staged_text_is_bound_to_the_authorized_brain(client, installed, m
     _, owner = installed
     await _expired_draft(client, monkeypatch, owner)
     monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+    monkeypatch.setattr(settings, "draft_upload_access_key", "test")
+    monkeypatch.setattr(settings, "draft_upload_secret_key", "test")
     sent = []
     monkeypatch.setattr(runtime, "put_draft", lambda *args: sent.append(args))
     target = {"owner": "alice", "project": "facultad", "brain": "simulacion"}
@@ -1052,7 +1056,14 @@ async def test_staged_text_is_bound_to_the_authorized_brain(client, installed, m
     assert (await upload(content)).status_code == 503
     assert not sent
     monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+    monkeypatch.setattr(settings, "draft_upload_access_key", "test")
+    monkeypatch.setattr(settings, "draft_upload_secret_key", "test")
     monkeypatch.setattr(settings, "draft_staging_bytes", len(content))
+    for key in ("draft_upload_access_key", "draft_upload_secret_key"):
+        with monkeypatch.context() as missing:
+            missing.setattr(settings, key, "")
+            assert (await upload(content)).status_code == 503
+    assert not sent
     response = await upload(content)
     assert (await upload(content)).status_code == 429
     assert response.status_code == 201, response.text
@@ -1080,6 +1091,8 @@ async def test_staging_rechecks_write_access_after_reading(client, installed, mo
     _, owner = installed
     await _expired_draft(client, monkeypatch, owner)
     monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+    monkeypatch.setattr(settings, "draft_upload_access_key", "test")
+    monkeypatch.setattr(settings, "draft_upload_secret_key", "test")
     authorized = True
     check = runtime.require_brain
 
