@@ -343,7 +343,7 @@ def staged():
 
 
 @pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
-@pytest.mark.parametrize("approve", [False, "before", "after", "expired", "timeout"])
+@pytest.mark.parametrize("approve", [False, "before", "after", "expired", "timeout", "commit"])
 async def test_a_draft_ends_in_its_own_repository(
     client, auth, registry, session_factory, monkeypatch, tmp_path, staged, approve
 ):
@@ -579,6 +579,21 @@ async def test_a_draft_ends_in_its_own_repository(
                 return publish_real(*args)
 
             patch.setattr(promotion, "publish", delayed)
+        if approve == "commit":
+            from datetime import timedelta
+
+            from empireo_api.db.models import PublicationFence
+            from sqlalchemy.ext.asyncio import AsyncSession
+
+            commit = AsyncSession.commit
+
+            async def delay_commit(session):
+                dispatch = any(isinstance(row, PublicationFence) for row in session.new)
+                await commit(session)
+                if dispatch:
+                    patch.setattr(signing, "utcnow", lambda: utcnow() + timedelta(days=2))
+
+            patch.setattr(AsyncSession, "commit", delay_commit)
         if approve == "timeout":
 
             def lost_response(*args):
@@ -589,6 +604,12 @@ async def test_a_draft_ends_in_its_own_repository(
             patch.setattr(promotion, "publish", lost_response)
         accepted = await client.post(submit, headers=cli, json=signed)
         assert accepted.is_success, accepted.text
+        if approve == "commit":
+            assert accepted.json()["status"] == "failed"
+            async with session_factory() as session:
+                assert await session.get(PublicationFence, source) is None
+            assert (await tags(source))["latest"] == before["latest"]
+            return
         assert accepted.json()["status"] == "publishing"
     if approve == "after":
         assert (await tags(source))["latest"] == (await tags(drafts))[f"ingest-{upstream.hex}"]

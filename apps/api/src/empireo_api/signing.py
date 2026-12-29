@@ -495,11 +495,32 @@ async def finish(session, user, key, code, *, prepared=None):
                         raise gateway.changed()
 
                     session.add(
-                        PublicationFence(repository=request.repository, tag=job.tag, draft_digest=request.draft_digest)
+                        PublicationFence(
+                            request_id=request.id,
+                            repository=request.repository,
+                            tag=job.tag,
+                            draft_digest=request.draft_digest,
+                        )
                     )
+                    dispatch_id = request.id
                     request.dispatched_at = utcnow()
                     await session.commit()
                     if request.expires_at <= utcnow() or lock.lost:
+                        # Still inside the guard, so this dispatch definitely never reached ORAS.
+                        pending_row = await session.get(
+                            SigningRequest, request.id, with_for_update=True, populate_existing=True
+                        )
+                        held = await session.get(PublicationFence, target.repository, with_for_update=True)
+                        if (
+                            held is not None
+                            and held.request_id == dispatch_id
+                            and (pending_row is None or pending_row.status == "publishing")
+                        ):
+                            if pending_row is not None:
+                                pending_row.status = "failed"
+                                pending_row.dispatched_at = None
+                            await session.delete(held)
+                            await session.commit()
                         raise gateway.changed()
 
                 def authorize(source, target):
@@ -520,7 +541,12 @@ async def finish(session, user, key, code, *, prepared=None):
         if row[2] != item.draft_digest or item.status != "publishing":
             raise gateway.changed()
         fence = await session.get(PublicationFence, item.repository)
-        if fence is None or fence.tag != job.tag or fence.draft_digest != item.draft_digest:
+        if (
+            fence is None
+            or fence.request_id != item.id
+            or fence.tag != job.tag
+            or fence.draft_digest != item.draft_digest
+        ):
             raise gateway.changed()
         await session.delete(fence)
         item.status = "approved"

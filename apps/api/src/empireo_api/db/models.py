@@ -477,6 +477,7 @@ class PublicationFence(Base):
     """Registry writes outlive user, job and project deletion."""
 
     __tablename__ = "publication_fences"
+    request_id: Mapped[uuid.UUID] = mapped_column()
     repository: Mapped[str] = mapped_column(String(300), primary_key=True)
     tag: Mapped[str] = mapped_column(String(128))
     draft_digest: Mapped[str] = mapped_column(String(71))

@@ -13,6 +13,7 @@ depends_on = None
 def upgrade() -> None:
     op.create_table(
         "publication_fences",
+        sa.Column("request_id", sa.Uuid(), nullable=False),
         sa.Column("repository", sa.String(300), primary_key=True),
         sa.Column("tag", sa.String(128), nullable=False),
         sa.Column("draft_digest", sa.String(71), nullable=False),
