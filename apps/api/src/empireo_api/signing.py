@@ -7,21 +7,22 @@ from datetime import timedelta
 from pathlib import Path
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import defer, selectinload
 
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.brains.clients import hosted_access
 from empireo_api.brains.reader import gateway
 from empireo_api.brains.reader.cache import ensure_install
-from empireo_api.db import Brain, BrainHead, Project
+from empireo_api.db import Brain, BrainHead, Project, ProjectMember
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import RuntimeJob, SigningRequest
+from empireo_api.locks import JobLock
 from empireo_api.proposals.planner import _isolated_plan
-from empireo_api.registry_token.access import can_write
+from empireo_api.registry_token.access import WRITE_ROLES, can_write
 
 router = APIRouter(prefix="/signing-requests", tags=["signing"])
 
@@ -109,57 +110,72 @@ async def create(body: CreateRequest, request: Request, user: CurrentUser, sessi
         raise gateway.unavailable()
     repository, output, base = brain.repository, brain.draft_repository, job.manifest_digest
     await session.close()
-    result = await gateway.draft_status(job, output)
-    digest = result.get("draft_digest")
-    if result["status"] != "completed" or not digest:
-        raise HTTPException(409, {"code": "no_completed_draft"})
-    install = await ensure_install(session, brain, job.tag, base, key)
-    if install.state != "ready":
-        raise HTTPException(503, {"code": "install_pending"}, headers={"Retry-After": "5"})
-    # ensure_install can commit. Lock afterwards, then use a fresh statement snapshot
-    # so a waiter sees the first planner's newly committed request.
-    await session.execute(select(RuntimeJob.id).where(condition, RuntimeJob.user_id == user.id).with_for_update())
-    row = await one(session, user, condition)
-    if row[3]:
-        return describe(row)
-    if row[2] != base or row[1].repository != repository or row[1].draft_repository != output:
-        raise gateway.changed()
-    source = hosted_access(output, key, timeout=15)
-    source = replace(source, client=PinnedDraft(source.client, digest))
-    try:
-        outcome = await asyncio.to_thread(_isolated_plan, Path(install.path), source, f"ingest-{job.upstream_id.hex}")
-    except HTTPException:
-        raise
-    except Exception:  # noqa: BLE001 - registry and SDK exceptions may include private data
-        raise HTTPException(502, {"code": "plan_failed"}) from None
-    if outcome["contained"]:
-        raise HTTPException(409, {"code": "already_in_history"})
-    row = await one(session, user, condition)
-    if row[3]:
-        return describe(row)
-    if row[2] != base or row[1].repository != repository or row[1].draft_repository != output:
-        raise gateway.changed()
-    await session.execute(
-        insert(SigningRequest)
-        .values(
-            code=secrets.token_hex(8).upper(),
-            job_id=job.id,
-            repository=repository,
-            draft_digest=digest,
-            snapshot=outcome["theirs"],
-            summary=outcome["summary"],
-            expires_at=utcnow() + timedelta(hours=24),
+    lock = JobLock("signing-plan", str(job.id))
+    async with lock.hold() as acquired:
+        if not acquired:
+            raise HTTPException(409, {"code": "planning"}, headers={"Retry-After": "5"})
+        result = await gateway.draft_status(job, output)
+        digest = result.get("draft_digest")
+        if result["status"] != "completed" or not digest:
+            raise HTTPException(409, {"code": "no_completed_draft"})
+        install = await ensure_install(session, brain, job.tag, base, key)
+        if install.state != "ready":
+            raise HTTPException(503, {"code": "install_pending"}, headers={"Retry-After": "5"})
+        row = await one(session, user, condition)
+        if row[3]:
+            return describe(row)
+        if row[2] != base or row[1].repository != repository or row[1].draft_repository != output:
+            raise gateway.changed()
+        workspace = Path(install.path)
+        await session.close()
+        source = hosted_access(output, key, timeout=15)
+        source = replace(source, client=PinnedDraft(source.client, digest))
+        try:
+            outcome = await asyncio.to_thread(_isolated_plan, workspace, source, f"ingest-{job.upstream_id.hex}")
+        except HTTPException:
+            raise
+        except Exception:  # noqa: BLE001 - registry and SDK exceptions may include private data
+            raise HTTPException(502, {"code": "plan_failed"}) from None
+        if lock.lost or not await lock.owned():
+            raise gateway.unavailable()
+        if outcome["contained"]:
+            raise HTTPException(409, {"code": "already_in_history"})
+        row = await one(session, user, condition)
+        if row[3]:
+            return describe(row)
+        if row[2] != base or row[1].repository != repository or row[1].draft_repository != output:
+            raise gateway.changed()
+        await session.execute(
+            insert(SigningRequest)
+            .values(
+                code=secrets.token_hex(8).upper(),
+                job_id=job.id,
+                repository=repository,
+                draft_digest=digest,
+                snapshot=outcome["theirs"],
+                summary=outcome["summary"],
+                expires_at=utcnow() + timedelta(hours=24),
+            )
+            .on_conflict_do_nothing(index_elements=[SigningRequest.job_id])
         )
-        .on_conflict_do_nothing(index_elements=[SigningRequest.job_id])
-    )
-    await session.commit()
-    return describe(await one(session, user, condition))
+        await session.commit()
+        return describe(await one(session, user, condition))
 
 
 @router.get("")
-async def inbox(user: CurrentUser, session: DbSession):
+async def inbox(user: CurrentUser, session: DbSession, offset: int = Query(0, ge=0, le=2147483647)):
     rows = await session.execute(
-        owned(user).where(SigningRequest.id.is_not(None)).order_by(SigningRequest.created_at.desc())
+        owned(user)
+        .options(defer(SigningRequest.summary))
+        .join(Project, Project.id == Brain.project_id)
+        .where(
+            SigningRequest.id.is_not(None),
+            (Project.owner_user_id == user.id)
+            | Project.members.any((ProjectMember.user_id == user.id) & ProjectMember.role.in_(WRITE_ROLES)),
+        )
+        .order_by(SigningRequest.created_at.desc(), SigningRequest.id.desc())
+        .offset(offset)
+        .limit(50)
     )
     return [describe(row) for row in rows if can_write(row[1].project, user)]
 

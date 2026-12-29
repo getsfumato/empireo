@@ -129,6 +129,8 @@
     "noDescription": "No description"
   },
   "Signing": {
+    "previous": "Previous",
+    "next": "Next",
     "title": "Signing requests",
     "empty": "No signing requests yet.",
     "pending": "Pending",

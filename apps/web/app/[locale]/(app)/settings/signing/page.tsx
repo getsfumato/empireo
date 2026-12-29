@@ -26,9 +26,10 @@ export default async function SigningPage({ params, searchParams }: PageProps<"/
   await requireOnboarded(locale as Locale);
   const t = await getTranslations("Signing");
   const format = await getFormatter();
-  const { code } = await searchParams;
+  const { code, offset } = await searchParams;
   if (!code) {
-    const rows = await apiFetch<Review[]>(inbox);
+    const start = typeof offset === "string" && /^\d{1,9}$/.test(offset) ? Number(offset) : 0;
+    const rows = await apiFetch<Review[]>(inbox + "?offset=" + start);
     return (
       <>
         <header className="pagehead"><h1>{t("title")}</h1></header>
@@ -43,6 +44,8 @@ export default async function SigningPage({ params, searchParams }: PageProps<"/
             </li>
           ))}
         </ul>
+        {start > 0 && <Link href={"/settings/signing?offset=" + Math.max(0, start - 50)}>{t("previous")}</Link>}
+        {rows.length === 50 && <Link href={"/settings/signing?offset=" + (start + 50)}>{t("next")}</Link>}
       </>
     );
   }

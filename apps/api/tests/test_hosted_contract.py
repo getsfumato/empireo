@@ -447,19 +447,26 @@ async def test_a_draft_ends_in_its_own_repository(
     payload = {"job_id": completed["job_id"]}
     from empireo_api import signing
 
+    started, release = threading.Event(), threading.Event()
     calls = []
     original = signing._isolated_plan
 
     def counted(*args):
         calls.append(1)
+        started.set()
+        assert release.wait(15)
         return original(*args)
 
     monkeypatch.setattr(signing, "_isolated_plan", counted)
-    opened, concurrent = await asyncio.gather(
-        client.post(inbox, headers=owner, json=payload),
-        client.post(inbox, headers=owner, json=payload),
-    )
-    assert concurrent.json() == opened.json()
+    opening = asyncio.create_task(client.post(inbox, headers=owner, json=payload))
+    try:
+        assert await asyncio.to_thread(started.wait, 10)
+        concurrent = await asyncio.wait_for(client.post(inbox, headers=owner, json=payload), 5)
+        assert concurrent.status_code == 409 and concurrent.json()["detail"]["code"] == "planning"
+        assert (await client.get(inbox, headers=owner)).json() == []
+    finally:
+        release.set()
+        opened = await opening
     assert len(calls) == 1
     assert opened.status_code == 200, opened.text
     review = opened.json()

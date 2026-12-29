@@ -129,6 +129,8 @@
     "noDescription": "Sin descripción"
   },
   "Signing": {
+    "previous": "Anterior",
+    "next": "Siguiente",
     "title": "Solicitudes de firma",
     "empty": "Todavía no hay solicitudes de firma.",
     "pending": "Pendiente",
