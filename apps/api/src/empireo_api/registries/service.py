@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 
 from sqlalchemy import select
@@ -13,13 +14,28 @@ from empireo_api.db.base import utcnow
 from empireo_api.registries.crypto import CredentialsUnavailable, decrypt, needs_rotate, rotate
 from empireo_api.registries.hosts import canonical_host
 from empireo_api.registries.providers import CapabilityReport, DecryptedCredential, UnknownProvider, for_host
+from empireo_api.registries.providers.oci import ProviderError
 from empireo_api.registries.ssrf import SsrfRejected, assert_safe_host, connect_host
 
 log = logging.getLogger("empireo.registries")
 
+# OCI distribution repository name: lowercase path components.
+_REPOSITORY_NAME = re.compile(r"^[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)+$")
+
 
 def repository_name(repository: str) -> str:
     return repository.split("/", 1)[1] if "/" in repository else repository
+
+
+def parse_sample_repository(value: str, host: str) -> str:
+    """Return the repository name. Strip the host only when the first segment is that host or a Docker alias."""
+    raw = value.strip().strip("/")
+    first, _, rest = raw.partition("/")
+    if rest and canonical_host(first) == canonical_host(host):
+        raw = rest
+    if not _REPOSITORY_NAME.fullmatch(raw):
+        raise ProviderError("bad_repository", "a repository is <namespace>/<name> or <host>/<namespace>/<name>")
+    return raw
 
 
 async def guard_host(host: str) -> None:
@@ -33,10 +49,11 @@ def decrypted(credential: RegistryCredential) -> DecryptedCredential:
     return DecryptedCredential(username=credential.username, secret=secret, config=dict(credential.config or {}))
 
 
-def apply_report(credential: RegistryCredential, report: CapabilityReport) -> None:
+def apply_report(credential: RegistryCredential, report: CapabilityReport, *, probed_repository: bool) -> None:
     credential.status = report.status
-    credential.can_pull = report.can_pull
-    credential.can_push = report.can_push
+    if probed_repository:
+        credential.can_pull = report.can_pull
+        credential.can_push = report.can_push
     credential.last_checked_at = utcnow()
     credential.last_error_code = report.error_code
     log.info(
@@ -47,6 +64,17 @@ def apply_report(credential: RegistryCredential, report: CapabilityReport) -> No
         credential.can_pull,
         credential.can_push,
     )
+
+
+def _remember_sample(credential: RegistryCredential, sample_repo: str) -> None:
+    config = dict(credential.config or {})
+    config["sample_repository"] = sample_repo
+    credential.config = config
+
+
+def stored_sample(credential: RegistryCredential) -> str | None:
+    value = (credential.config or {}).get("sample_repository")
+    return value if isinstance(value, str) and value else None
 
 
 async def probe_credential(
@@ -65,19 +93,21 @@ async def probe_credential(
         report = CapabilityReport(False, False, False, None, "unknown_provider", "unreachable")
     except SsrfRejected as exc:
         report = CapabilityReport(False, False, False, None, exc.code, "unreachable")
-    apply_report(credential, report)
+    apply_report(credential, report, probed_repository=sample_repo is not None)
     if sample_repo:
+        _remember_sample(credential, sample_repo)
         await _apply_brain_push(session, credential.id, sample_repo, report.can_push)
     return report
 
 
 async def probe_linked_brains(session: AsyncSession, credential: RegistryCredential) -> CapabilityReport:
     brains = (await session.execute(select(Brain).where(Brain.external_credential_id == credential.id))).scalars().all()
-    last = CapabilityReport(False, False, False, None, None, "unverified")
     if not brains:
-        return await probe_credential(session, credential, None)
+        sample = stored_sample(credential)
+        return await probe_credential(session, credential, sample)
     pull = False
     push = False
+    last = CapabilityReport(False, False, False, None, None, "unverified")
     for brain in brains:
         last = await probe_credential(session, credential, repository_name(brain.repository))
         brain.external_can_push = last.can_push

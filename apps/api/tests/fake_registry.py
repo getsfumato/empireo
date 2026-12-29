@@ -26,6 +26,10 @@ class FakeRegistry:
         self.unreachable: set[str] = set()
         self.cancelled: list[str] = []
         self.requests: list[tuple[str, str]] = []
+        self.credential_hosts: list[str] = []
+        self.realm_hosts: dict[str, str] = {}
+        self.upload_location: str | None = None
+        self.omit_upload_location = False
 
     def reset(self) -> None:
         self.auth_mode.clear()
@@ -33,6 +37,10 @@ class FakeRegistry:
         self.unreachable.clear()
         self.cancelled.clear()
         self.requests.clear()
+        self.credential_hosts.clear()
+        self.realm_hosts.clear()
+        self.upload_location = None
+        self.omit_upload_location = False
 
     async def resolve(self, host: str, port: int) -> list[str]:
         if host in {"localhost", "localhost.localdomain"}:
@@ -59,19 +67,26 @@ class FakeRegistry:
         req = httpx.Request(method, url)
 
         if parts.path.rstrip("/").endswith("/token") or parts.path.endswith("/token"):
+            if auth or headers.get("authorization"):
+                self.credential_hosts.append(host)
             return self._token(req, parts, headers, auth, host)
 
+        realm_host = self.realm_hosts.get(host, host)
         if parts.path.rstrip("/") == "/v2":
             if self._authorized(headers, auth, host, need_push=False):
                 return httpx.Response(200, request=req)
             challenge = (
-                f'Bearer realm="https://{host}/token",service="{host}"' if mode == "bearer" else f'Basic realm="{host}"'
+                f'Bearer realm="https://{realm_host}/token",service="{host}"'
+                if mode == "bearer"
+                else f'Basic realm="{host}"'
             )
             return httpx.Response(401, headers={"WWW-Authenticate": challenge}, request=req)
 
         if not self._authorized(headers, auth, host, need_push=False):
             challenge = (
-                f'Bearer realm="https://{host}/token",service="{host}"' if mode == "bearer" else f'Basic realm="{host}"'
+                f'Bearer realm="https://{realm_host}/token",service="{host}"'
+                if mode == "bearer"
+                else f'Basic realm="{host}"'
             )
             return httpx.Response(401, headers={"WWW-Authenticate": challenge}, request=req)
 
@@ -82,10 +97,14 @@ class FakeRegistry:
         if method == "POST" and parts.path.endswith("/blobs/uploads/"):
             if not self._authorized(headers, auth, host, need_push=True):
                 return httpx.Response(403, request=req)
-            location = f"https://{host}{parts.path}session-1"
+            if self.omit_upload_location:
+                return httpx.Response(202, request=req)
+            location = self.upload_location or f"https://{host}{parts.path}session-1"
             return httpx.Response(202, headers={"Location": location}, request=req)
-        if method == "DELETE" and "/blobs/uploads/" in parts.path:
+        if method == "DELETE":
             self.cancelled.append(url)
+            if "/blobs/uploads/" in parts.path:
+                return httpx.Response(204, request=req)
             return httpx.Response(204, request=req)
         return httpx.Response(404, request=req)
 

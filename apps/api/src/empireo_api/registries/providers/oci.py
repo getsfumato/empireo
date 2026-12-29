@@ -21,6 +21,7 @@ from empireo_api.registries.providers.base import (
     NormalizedRef,
     WebhookPushEvent,
 )
+from empireo_api.registries.realms import realm_may_receive_credentials
 from empireo_api.registries.ssrf import SsrfRejected, assert_safe_host, assert_safe_url, connect_host
 
 log = logging.getLogger("empireo.registries")
@@ -120,9 +121,14 @@ class OciProvider:
 
     def validate_config(self, host: str, config: dict[str, Any]) -> None:
         if config:
-            extra = set(config) - {"sample_repository"}
+            extra = set(config) - {"sample_repository", "token_realm_hosts"}
             if extra:
                 raise ProviderError("bad_config", "generic OCI credentials take no provider-specific secrets in config")
+            realms = config.get("token_realm_hosts")
+            if realms is not None and (
+                not isinstance(realms, list) or any(not isinstance(item, str) or not item.strip() for item in realms)
+            ):
+                raise ProviderError("bad_config", "token_realm_hosts must be a list of hostnames")
         canonical_host(host)
 
     async def authenticate(
@@ -144,7 +150,9 @@ class OciProvider:
         if scheme != "bearer" or "realm" not in params:
             raise ProviderError("auth_failed", "the registry challenge is not Bearer or Basic")
         scope = params.get("scope") or f"repository:{ref.name}:{','.join(actions)}"
-        token = await self._exchange(params["realm"], params.get("service"), scope, cred)
+        token = await self._exchange(
+            params["realm"], params.get("service"), scope, cred, ref.host, cred.config if cred else {}
+        )
         return DelegatedAuth(scheme="Bearer", value=token)
 
     async def check_capabilities(
@@ -185,9 +193,13 @@ class OciProvider:
                 error = exc.code
             except (ProviderError, RegistryHttpError) as exc:
                 error = getattr(exc, "code", "unreachable")
-        status = "active" if error is None else ("auth_failed" if error == "auth_failed" else "unreachable")
-        if error is None and ping.status_code == 401 and auth.scheme:
+        if error is not None:
+            status = "auth_failed" if error == "auth_failed" else "unreachable"
+        elif sample_repo:
             status = "active"
+        else:
+            # /v2/ answered, but pull and push were not probed, so capabilities stay unverified.
+            status = "unverified"
         return CapabilityReport(True, can_pull, can_push, auth_scheme or auth.scheme, error, status)
 
     async def head_manifest(
@@ -229,11 +241,19 @@ class OciProvider:
         scope = params.get("scope")
         if name:
             scope = f"repository:{name}:{','.join(actions)}"
-        token = await self._exchange(params["realm"], params.get("service"), scope, cred)
+        token = await self._exchange(
+            params["realm"], params.get("service"), scope, cred, canonical_host(dial), cred.config if cred else {}
+        )
         return DelegatedAuth(scheme="Bearer", value=token)
 
     async def _exchange(
-        self, realm: str, service: str | None, scope: str | None, cred: DecryptedCredential | None
+        self,
+        realm: str,
+        service: str | None,
+        scope: str | None,
+        cred: DecryptedCredential | None,
+        registry_host: str,
+        config: dict[str, Any],
     ) -> str:
         await assert_safe_url(realm, allow_query=True)
         parts = urlsplit(realm)
@@ -244,7 +264,14 @@ class OciProvider:
             query["scope"] = scope
         url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), ""))
         headers: dict[str, str] = {}
-        auth = (cred.username, cred.secret) if cred is not None else None
+        auth = None
+        if cred is not None:
+            if not realm_may_receive_credentials(registry_host, realm, config):
+                raise ProviderError(
+                    "untrusted_realm",
+                    "the registry named a token host that is not trusted for this credential",
+                )
+            auth = (cred.username, cred.secret)
         response = await self._request("GET", url, headers=headers, auth=auth)
         if response.status_code in {401, 403}:
             raise ProviderError("auth_failed", "the registry refused the credential")
@@ -297,13 +324,23 @@ class OciProvider:
         if started.status_code != 202:
             return False
         location = started.headers.get("location")
-        if location:
-            cancel = urljoin(f"https://{dial}/v2/{name}/blobs/uploads/", location)
-            try:
-                await assert_safe_url(cancel, allow_query=True)
-                await self._request("DELETE", cancel, headers=_auth_header(auth))
-            except (SsrfRejected, RegistryHttpError, ProviderError):
-                log.info("upload session cancel did not complete for host %s", dial)
+        if not location:
+            log.info("upload session on %s returned no Location to cancel", dial)
+            raise ProviderError("probe_cancel_failed", "the registry started an upload without a cancel URL")
+        cancel = urljoin(f"https://{dial}/v2/{name}/blobs/uploads/", location)
+        cancel_host = (urlsplit(cancel).hostname or "").lower()
+        if cancel_host != dial.lower():
+            log.info("upload session cancel refused for host %s", dial)
+            raise ProviderError("probe_cancel_failed", "the upload cancel URL left the registry host")
+        try:
+            await assert_safe_url(cancel, allow_query=True)
+            cancelled = await self._request("DELETE", cancel, headers=_auth_header(auth))
+        except (SsrfRejected, RegistryHttpError, ProviderError) as exc:
+            log.info("upload session cancel did not complete for host %s", dial)
+            raise ProviderError("probe_cancel_failed", "the upload session could not be cancelled") from exc
+        if cancelled.status_code not in {202, 204}:
+            log.info("upload session cancel on %s returned %s", dial, cancelled.status_code)
+            raise ProviderError("probe_cancel_failed", "the upload session could not be cancelled")
         return True
 
     async def _request(self, method: str, url: str, **kwargs: Any) -> Any:

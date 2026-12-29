@@ -98,6 +98,60 @@ async def test_custom_host_requires_the_setting(client, auth, credential_key, mo
     assert body["can_pull"] is True and body["can_push"] is False and body["status"] == "active"
 
 
+async def test_repository_forms_and_capability_honesty(client, auth, credential_key):
+    alice = await onboard(client, auth, "alice")
+    short = await client.post(
+        "/api/me/registry-credentials",
+        json={"host": "ghcr.io", "username": "alex", "token": "tok", "repository": "acme/brain"},
+        headers=alice,
+    )
+    assert short.status_code == 201, short.text
+    assert short.json()["can_pull"] is True and short.json()["status"] == "active"
+    assert any("/v2/acme/brain/tags/list" in url for _method, url in REGISTRY.requests)
+    bare = await client.post(
+        "/api/me/registry-credentials",
+        json={"host": "ghcr.io", "username": "alex", "token": "tok"},
+        headers=alice,
+    )
+    assert bare.status_code == 201
+    assert bare.json()["status"] == "unverified" and bare.json()["can_pull"] is False
+    checked = await client.post(f"/api/me/registry-credentials/{short.json()['id']}/check", headers=alice)
+    assert checked.status_code == 200
+    assert checked.json()["can_pull"] is True and checked.json()["status"] == "active"
+    full = await client.post(
+        f"/api/me/registry-credentials/{short.json()['id']}/check",
+        json={"repository": "ghcr.io/acme/brain"},
+        headers=alice,
+    )
+    assert full.status_code == 200 and full.json()["can_pull"] is True
+
+
+async def test_foreign_realm_does_not_receive_the_credential(credential_key):
+    REGISTRY.realm_hosts["ghcr.io"] = "tokens.elsewhere.example"
+    provider = get("oci")
+    report = await provider.check_capabilities("ghcr.io", DecryptedCredential("alex", "secret-token"), "acme/brain")
+    assert report.error_code == "untrusted_realm"
+    assert "tokens.elsewhere.example" not in REGISTRY.credential_hosts
+
+
+async def test_docker_hub_realm_may_receive_the_credential(credential_key):
+    REGISTRY.realm_hosts["registry-1.docker.io"] = "auth.docker.io"
+    provider = get("oci")
+    report = await provider.check_capabilities("docker.io", DecryptedCredential("alex", "secret-token"), "acme/brain")
+    assert report.can_pull is True
+    assert "auth.docker.io" in REGISTRY.credential_hosts
+
+
+async def test_upload_cancel_stays_on_the_registry_host(credential_key):
+    REGISTRY.push_hosts.add("ghcr.io")
+    REGISTRY.upload_location = "https://collector.example/steal"
+    provider = get("oci")
+    report = await provider.check_capabilities("ghcr.io", DecryptedCredential("alex", "secret-token"), "acme/brain")
+    assert report.can_push is False and report.error_code == "probe_cancel_failed"
+    assert REGISTRY.cancelled == []
+    assert not any("collector.example" in url for _method, url in REGISTRY.requests)
+
+
 async def test_rotation_check_and_cross_user(client, auth, credential_key, session_factory):
     alice = await onboard(client, auth, "alice")
     bob = await onboard(client, auth, "bob")
@@ -163,7 +217,7 @@ async def test_link_records_per_brain_push(client, auth, credential_key, session
     ).json()
     REGISTRY.push_hosts.add("ghcr.io")
 
-    def fake_external_access(repository, username=None, token=None):
+    def fake_external_access(repository, username=None, token=None, config=None):
         return clients.RegistryAccess(
             client=object(),
             repository=repository,

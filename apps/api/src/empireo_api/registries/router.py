@@ -16,7 +16,7 @@ from empireo_api.registries.crypto import CredentialsUnavailable, encrypt
 from empireo_api.registries.hosts import normalize_external_host
 from empireo_api.registries.providers import UnknownProvider, get
 from empireo_api.registries.providers.oci import ProviderError
-from empireo_api.registries.service import guard_host, probe_credential, probe_linked_brains
+from empireo_api.registries.service import guard_host, parse_sample_repository, probe_credential, probe_linked_brains
 from empireo_api.registries.ssrf import SsrfRejected
 
 router = APIRouter(prefix="/me/registry-credentials", tags=["registries"])
@@ -109,6 +109,15 @@ async def _brain_count(session: DbSession, credential_id: uuid.UUID) -> int:
     return len(usage.all())
 
 
+def _sample_or_422(repository: str | None, host: str) -> str | None:
+    if not repository:
+        return None
+    try:
+        return parse_sample_repository(repository, host)
+    except ProviderError as exc:
+        raise HTTPException(422, {"code": exc.code, "message": exc.message}) from exc
+
+
 def _provider_or_422(provider_id: str, host: str, config: dict[str, Any]):
     try:
         provider = get(provider_id)
@@ -170,7 +179,7 @@ async def add_credential(body: CredentialIn, user: CurrentUser, session: DbSessi
     )
     session.add(row)
     await session.flush()
-    sample = body.repository.split("/", 1)[-1] if body.repository else None
+    sample = _sample_or_422(body.repository, host)
     await probe_credential(session, row, sample)
     await session.commit()
     await session.refresh(row)
@@ -192,7 +201,7 @@ async def rotate_credential(
         except CredentialsUnavailable as exc:
             raise HTTPException(503, {"code": "credentials_unavailable", "message": str(exc)}) from exc
     if body.token is not None or body.username is not None or body.repository is not None:
-        sample = body.repository.split("/", 1)[-1] if body.repository else None
+        sample = _sample_or_422(body.repository, row.host)
         if sample:
             await probe_credential(session, row, sample)
         else:
@@ -207,7 +216,7 @@ async def check_credential(
     credential_id: uuid.UUID, user: CurrentUser, session: DbSession, body: CheckIn | None = None
 ) -> CredentialOut:
     row = await _owned(session, user.id, credential_id)
-    sample = body.repository.split("/", 1)[-1] if body and body.repository else None
+    sample = _sample_or_422(body.repository if body else None, row.host)
     if sample:
         await probe_credential(session, row, sample)
     else:
