@@ -492,6 +492,7 @@ class SigningRequest(Base):
     challenge_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fingerprint: Mapped[str | None] = mapped_column(String(64))
     signature: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __table_args__ = (
         Index("uq_publishing_repo", "repository", unique=True, postgresql_where=text("status = 'publishing'")),

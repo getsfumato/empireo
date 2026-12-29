@@ -148,3 +148,9 @@ verified key. A five-minute challenge is consumed when Empireo accepts the signa
 The worker reconciles publishing requests every two minutes. If a claim remains
 unresolved, check the tag, signature referrer, access, key validity and storage limit.
 Do not reset a claim manually while a registry write could still be in flight.
+
+A non-null `dispatched_at` reserves the repository across process restarts and
+network timeouts. Workers only reconcile the exact signed result. If it never
+appears, stop publishers, fence and drain all outstanding registry writes, then
+verify the tag against the recorded base before administratively failing the
+claim. Expiry or a single read of the base is insufficient evidence.

@@ -19,6 +19,7 @@ def upgrade() -> None:
     op.add_column("signing_requests", sa.Column("fingerprint", sa.String(64)))
     op.add_column("signing_requests", sa.Column("signature", JSONB()))
     op.add_column("signing_requests", sa.Column("approved_at", sa.DateTime(timezone=True)))
+    op.add_column("signing_requests", sa.Column("dispatched_at", sa.DateTime(timezone=True)))
     op.create_index(
         "uq_publishing_repo",
         "signing_requests",
@@ -30,5 +31,13 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_index("uq_publishing_repo", table_name="signing_requests")
-    for field in ("approved_at", "signature", "fingerprint", "challenge_expires", "nonce_hash", "confirmation"):
+    for field in (
+        "dispatched_at",
+        "approved_at",
+        "signature",
+        "fingerprint",
+        "challenge_expires",
+        "nonce_hash",
+        "confirmation",
+    ):
         op.drop_column("signing_requests", field)

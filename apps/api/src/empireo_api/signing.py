@@ -428,6 +428,10 @@ async def finish(session, user, key, code, *, prepared=None):
         signature = SignatureRecord.model_validate(item.signature)
         access = hosted_access(item.repository, key, timeout=20)
         current = await asyncio.to_thread(asyncio.run, access.client.resolve(access.repository, job.tag))
+        # A timed-out PUT can still commit. Until the exact target is visible,
+        # only an operator who has fenced the registry may release this claim.
+        if item.dispatched_at is not None and str(current.digest) != item.draft_digest:
+            return
         if str(current.digest) != item.draft_digest and (
             str(current.digest) != job.manifest_digest
             or item.expires_at <= utcnow()
@@ -475,12 +479,18 @@ async def finish(session, user, key, code, *, prepared=None):
                         not can_write(fresh.project, user)
                         or fresh.repository != target.repository
                         or fresh.draft_repository != source.repository
+                        or request.dispatched_at is not None
                         or request.status != "publishing"
                         or await storage_full(session, fresh.project.owner_user_id)
                         or lock.lost
                         or not await lock.owned()
                         or request.expires_at <= utcnow()
                     ):
+                        raise gateway.changed()
+
+                    request.dispatched_at = utcnow()
+                    await session.commit()
+                    if request.expires_at <= utcnow() or lock.lost:
                         raise gateway.changed()
 
                 def authorize(source, target):
