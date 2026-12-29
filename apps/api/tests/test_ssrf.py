@@ -52,6 +52,7 @@ def test_empireo_registry_host_is_rejected(monkeypatch):
         "::1",
         "fe80::1",
         "fc00::1",
+        "fec0::1",
     ],
 )
 async def test_dns_answers_in_blocked_ranges_are_rejected(ip):

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, HTTPException, Query, Request
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
@@ -306,12 +308,19 @@ async def link_brain(
             409, {"code": "brain_exists", "message": "that brain or repository is already registered"}
         ) from exc
     await session.refresh(brain)
+    brain_id = brain.id
     errors: dict[str, str] = {}
     try:
         await probe_brain(session, brain)
         await session.commit()
     except Exception:  # noqa: BLE001 - linking stands even if the capability probe cannot finish
-        brain.external_can_push = False
+        logging.getLogger("empireo.registries").info("capability probe failed while linking brain %s", brain_id)
+        await session.rollback()
+        brain = await session.get(Brain, brain_id)
+        if brain is not None:
+            brain.external_can_push = False
+            await session.commit()
+            await session.refresh(brain)
     try:
         result = await index_brain(session, brain, getattr(request.app.state, "token_signing_key", None))
         errors = dict(result.errors)
