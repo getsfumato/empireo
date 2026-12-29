@@ -192,7 +192,7 @@ def test_missing_service_is_told_from_a_broken_one(monkeypatch):
         assert (caught.value.status_code, caught.value.detail) == (503, detail)
 
 
-@pytest.mark.parametrize("case", ["valid", "other", "tag", "digest", "missing", "partial", "unchanged"])
+@pytest.mark.parametrize("case", ["valid", "other", "tag", "digest", "missing", "partial", "unchanged", "conflict"])
 async def test_draft_output_identity(monkeypatch, case):
     from uuid import uuid4
 
@@ -216,10 +216,15 @@ async def test_draft_output_identity(monkeypatch, case):
             "changed": case != "unchanged",
             "output": None if case in ("missing", "unchanged") else output,
         }
-        return {"job_id": job.upstream_id.hex, "status": state, "result": result}
+        error = {"code": "MANIFEST_CHANGED"} if case == "conflict" else None
+        return {"job_id": job.upstream_id.hex, "status": state, "result": result, "error": error}
 
     monkeypatch.setattr(gateway, "_exchange", fetch)
-    if case in ("other", "tag", "digest", "missing"):
+    if case == "conflict":
+        with pytest.raises(HTTPException) as conflict:
+            await gateway.draft_status(job, repo)
+        assert conflict.value.status_code == 409
+    elif case in ("other", "tag", "digest", "missing"):
         with pytest.raises(HTTPException) as error:
             await gateway.draft_status(job, repo)
         assert error.value.status_code == 502

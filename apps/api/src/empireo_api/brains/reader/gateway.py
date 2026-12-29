@@ -233,6 +233,9 @@ async def draft_status(job, repository: str | None):
     state = data.get("status")
     if state not in ("queued", "running", "completed", "failed", "partial"):
         raise invalid_response()
+    error = data.get("error")
+    if isinstance(error, dict) and error.get("code") == "MANIFEST_CHANGED":
+        raise changed()
     if state in ("completed", "partial"):
         result = data.get("result")
         source = result.get("input") if isinstance(result, dict) else None
@@ -253,9 +256,6 @@ async def draft_status(job, repository: str | None):
             # A partial result can have an artifact, but cannot be submitted for signing.
             if state == "completed":
                 return {"job_id": job.id, "status": state, "draft_digest": digest}
-    error = data.get("error")
-    if isinstance(error, dict) and error.get("code") == "MANIFEST_CHANGED":
-        raise changed()
     if state == "failed" and isinstance(error, dict) and error.get("code") == CREDENTIAL_EXPIRED:
         return {"job_id": job.id, "status": state, "error": {"code": CREDENTIAL_EXPIRED, "retryable": True}}
     return {"job_id": job.id, "status": state}
