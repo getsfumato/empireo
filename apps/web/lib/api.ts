@@ -297,6 +297,10 @@ export type SearchOut = { matches: SearchMatch[]; all_verified: boolean; verifie
 export type Verdict = { block: string; memory_type: string; status: string; issues: string[]; conflicts_with: string[]; missing_evidence: Record<string, unknown>; title: string | null };
 export type Strategy = { strategy: string; parents: number; snapshots_written: number; keeps_their_snapshots: boolean; mints_new_identities: boolean; their_signatures_survive: boolean };
 export type PlanSummary = {
+  excluded?: unknown;
+  withdrawn?: unknown;
+  cascaded?: unknown;
+  untransferred?: unknown;
   ancestor: string | null;
   theirs: string | null;
   is_noop: boolean;

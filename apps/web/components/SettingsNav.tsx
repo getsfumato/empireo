@@ -19,6 +19,7 @@ export function SettingsNav() {
     { segment: "account", href: "/settings/account", label: t("account"), icon: "sliders" },
     { segment: "billing", href: "/settings/billing", label: t("billing"), icon: "card" },
     { segment: "keys", href: "/settings/keys", label: t("keys"), icon: "key" },
+    { segment: "signing", href: "/settings/signing", label: t("signing"), icon: "key" },
     { segment: "tokens", href: "/settings/tokens", label: t("tokens"), icon: "lock" },
     { segment: "registries", href: "/settings/registries", label: t("registries"), icon: "layers" },
   ] as const;
