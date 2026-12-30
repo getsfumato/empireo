@@ -84,8 +84,9 @@ repository-scoped token saved under Settings › Registries; a saved token is on
 was saved for. Settings › Registries lets you pick Docker Hub, GHCR, Amazon ECR, Harbor or generic OCI,
 test the connection, rotate the secret, and remove a credential. A credential in use asks before Empireo
 forgets it. The page shows `Read-only` or `Read + Write` from the last probe and never shows the stored
-secret. Harbor uses a project robot account on a custom HTTPS host, which the operator enables with
-`EMPIREO_ALLOW_CUSTOM_EXTERNAL_REGISTRIES=true`. ECR uses an IAM access key that can call
+secret. Harbor uses a project robot account on a custom HTTPS host. The operator can allow every
+custom host with `EMPIREO_ALLOW_CUSTOM_EXTERNAL_REGISTRIES=true`, or list specific hosts in
+`EMPIREO_EXTERNAL_REGISTRY_HOSTS` while that flag stays off. ECR uses an IAM access key that can call
 `ecr:GetAuthorizationToken` and the target repository. Empireo polls the linked tag with a conditional `HEAD`
 and re-reads when the digest changes. The brain Settings page shows the last sync, any sync error, and
 webhook controls. You can also point a Harbor `PUSH_ARTIFACT` webhook, or a CI HMAC
