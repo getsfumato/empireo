@@ -529,7 +529,7 @@ async def test_a_draft_ends_in_its_own_repository(
 
         from empireo_api.brains import retention
         from empireo_api.db.base import utcnow
-        from empireo_api.db.models import DraftRetention
+        from empireo_api.db.models import DraftRetention, PublicationFence
 
         async with session_factory() as session:
             assert await retention.collect(session, registry) == 0
@@ -544,6 +544,15 @@ async def test_a_draft_ends_in_its_own_repository(
         assert (await client.post(detail + "/reject", headers=owner)).status_code == 409
         async with session_factory() as session:
             expiry = await session.scalar(select(DraftRetention))
+            fence = PublicationFence(
+                request_id=UUID(review["id"]), repository=source, tag="latest", draft_digest=review["draft_digest"]
+            )
+            session.add(fence)
+            expiry.next_attempt = utcnow()
+            await session.commit()
+            assert await retention.collect(session, registry) == 0
+            assert f"ingest-{upstream.hex}" in await tags(drafts)
+            await session.delete(fence)
             expiry.next_attempt = utcnow()
             await session.commit()
             assert await retention.collect(session, registry) == 1
