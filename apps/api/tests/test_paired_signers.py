@@ -15,7 +15,7 @@ from tests.test_projects import onboard
 BASE = "/api/cli/signer"
 
 
-async def test_signer_notification_lifecycle(client, auth, session_factory, monkeypatch):
+async def test_signer_notification_lifecycle(app, client, auth, session_factory, monkeypatch):
     origin = "https://example.test"
     monkeypatch.setattr(settings, "public_api_url", origin + "/api")
     alice = {**await onboard(client, auth, "alice"), "origin": origin}
@@ -91,6 +91,26 @@ async def test_signer_notification_lifecycle(client, auth, session_factory, monk
         return await client.get(BASE + "/poll", headers=headers, params={"pairing": status["pairing"], **params})
 
     assert (await poll(other)).status_code == 403
+    import os
+
+    if os.getenv("RELEASED_CLIENT"):
+        from tests.released_signer import exercise
+
+        async with session_factory() as session:
+            bob_id = await session.scalar(select(User.id).where(User.handle == "bob"))
+            device = mint()
+            session.add(
+                PersonalAccessToken(
+                    user_id=bob_id,
+                    client="cli",
+                    name="other",
+                    prefix=device.prefix,
+                    token_hash=device.token_hash,
+                    scopes=["api:write", "registry:write"],
+                )
+            )
+            await session.commit()
+        await exercise(app, login.plain, device.plain, [f"{i:016X}" for i in range(51)])
     page = (await poll()).json()
     assert page == {"codes": [f"{i:016X}" for i in range(50)], "more": True}
     assert (await poll(after=page["codes"][-1])).json() == {"codes": [f"{50:016X}"], "more": False}

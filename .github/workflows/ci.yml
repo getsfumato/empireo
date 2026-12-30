@@ -96,6 +96,14 @@ jobs:
           uv sync --project apps/mcp --locked --python 3.11
           export MCP_TEST_PYTHON="$PWD/apps/mcp/.venv/bin/python"
           PYTHONPATH=infra/scripts .venv/bin/python -m pytest apps/api/tests/test_hosted_contract.py -q
+      - name: Check paired notifications with the released CLI and two test accounts
+        run: |
+          mkdir wheels
+          sh infra/scripts/released-runtime.sh
+          uv venv .client
+          uv pip install --python .client/bin/python --find-links wheels wheels/*.whl
+          export RELEASED_CLIENT="$PWD/.client/bin/python"
+          .venv/bin/python -m pytest apps/api/tests/test_paired_signers.py -q
 
   web:
     runs-on: ubuntu-latest
