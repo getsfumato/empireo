@@ -62,8 +62,17 @@ brings its own credential may name a public HTTPS registry. Set
 `VITRUVIO_SERVER_JOB_CREDENTIAL_KEY` on ingest and worker. Do not set
 `VITRUVIO_REGISTRY_*` on the API. External ingestion stays disabled.
 
-A refused credential returns 502 `EXTERNAL_AUTH_FAILED`. A digest mismatch
-returns 409 `MANIFEST_CHANGED`. Unauthorized readers still see 404.
+A refused credential returns 502 `EXTERNAL_AUTH_FAILED`. A registry that is
+down or times out returns 502 `REGISTRY_FAILED`. A 429 from any adapter
+returns 502 `EXTERNAL_RATE_LIMITED`. A digest mismatch returns 409
+`MANIFEST_CHANGED`. Unauthorized readers still see 404.
+
+A public registry that answers `/v2/` with 200 and has no stored credential
+cannot mint a token. Vitruvio Server 0.52.0 still requires a non-empty
+`X-Registry-Authorization` value and always forwards it, and it has no
+anonymous-delegation scheme. Empireo therefore sends `Bearer anonymous` in
+that case. A registry that rejects unknown bearer tokens needs a Vitruvio
+change that can delegate an anonymous pull.
 
 Clients with a Clerk session POST to `/api/runtime/v1/search` or
 `/api/runtime/v1/explain` using the same JSON request.
