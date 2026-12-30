@@ -7,9 +7,7 @@ complete entitlement even while billing is off, so enabling the query flag canno
 
 from __future__ import annotations
 
-import contextlib
 import logging
-import re
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -187,50 +185,89 @@ QUERY_EVENTS = ("query.search", "query.explain")
 PAGE_EVENT = "runtime.pages"
 EMBEDDING_EVENT = "runtime.embedding_tokens"
 MTOKENS = 1_000_000
-IDEMPOTENCY = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 # Redis holds the month's counter; two extra days cover a late write at the boundary
 QUOTA_TTL_PAD = timedelta(days=2)
+# an unfinished reservation is given back after this, so a crash cannot keep the allowance
+HOLD_TTL_SECONDS = 120
 
-_RESERVE = """
+_CLEAN = """
+local expired = redis.call('ZRANGEBYSCORE', KEYS[3], '-inf', ARGV[1])
+for _, id in ipairs(expired) do
+  local amt = tonumber(redis.call('HGET', KEYS[2], id) or '0')
+  redis.call('HDEL', KEYS[2], id)
+  redis.call('ZREM', KEYS[3], id)
+  if amt > 0 and redis.call('EXISTS', KEYS[1]) == 1 then
+    local nxt = redis.call('DECRBY', KEYS[1], amt)
+    if nxt < 0 then
+      redis.call('SET', KEYS[1], 0)
+    end
+  end
+end
+"""
+
+_RESERVE = (
+    _CLEAN
+    + """
 if redis.call('EXISTS', KEYS[1]) == 0 then
-  redis.call('SET', KEYS[1], ARGV[4])
-  redis.call('EXPIRE', KEYS[1], ARGV[3])
+  redis.call('SET', KEYS[1], ARGV[6])
+  redis.call('EXPIRE', KEYS[1], ARGV[5])
 end
 local current = tonumber(redis.call('GET', KEYS[1]))
-local amount = tonumber(ARGV[1])
-local limit = tonumber(ARGV[2])
+local amount = tonumber(ARGV[3])
+local limit = tonumber(ARGV[4])
 if limit >= 0 and current + amount > limit then
   return {0, current}
 end
 local nxt = redis.call('INCRBY', KEYS[1], amount)
+redis.call('HSET', KEYS[2], ARGV[2], amount)
+redis.call('ZADD', KEYS[3], ARGV[7], ARGV[2])
+redis.call('EXPIRE', KEYS[2], ARGV[5])
+redis.call('EXPIRE', KEYS[3], ARGV[5])
 return {1, nxt}
 """
+)
 
-_RELEASE = """
-if redis.call('EXISTS', KEYS[1]) == 0 then
+_RELEASE = (
+    _CLEAN
+    + """
+local amt = tonumber(redis.call('HGET', KEYS[2], ARGV[2]) or '0')
+if amt <= 0 then
   return 0
 end
-local nxt = redis.call('DECRBY', KEYS[1], ARGV[1])
-if nxt < 0 then
-  redis.call('SET', KEYS[1], 0)
-  return 0
+redis.call('HDEL', KEYS[2], ARGV[2])
+redis.call('ZREM', KEYS[3], ARGV[2])
+if redis.call('EXISTS', KEYS[1]) == 1 then
+  local nxt = redis.call('DECRBY', KEYS[1], amt)
+  if nxt < 0 then
+    redis.call('SET', KEYS[1], 0)
+    return 0
+  end
+  return nxt
 end
-return nxt
+return 0
+"""
+)
+
+_COMMIT = """
+redis.call('HDEL', KEYS[1], ARGV[1])
+redis.call('ZREM', KEYS[2], ARGV[1])
+return 1
 """
 
 
 @dataclass
 class QuotaHold:
-    """A reserved slice of a monthly runtime meter. `replay` means this idempotency key already counted."""
+    """A reserved slice of a monthly runtime meter."""
 
     owner: UUID
     meter: Limit
     amount: int
     redis_key: str | None
-    hold_key: str | None
+    holds_key: str | None
+    expiry_key: str | None
+    hold_id: str | None
     external_id: str
     billable: bool
-    replay: bool = False
     reserved: bool = False
 
 
@@ -257,14 +294,12 @@ def quota_key(owner: UUID, meter: Limit, start: datetime) -> str:
     return f"empireo:quota:{owner}:{meter}:{start:%Y-%m}"
 
 
-def idempotency_key(value: str | None) -> str | None:
-    if value is None or value == "":
-        return None
-    if not IDEMPOTENCY.fullmatch(value):
-        raise HTTPException(
-            422, {"code": "bad_idempotency_key", "message": "Idempotency-Key is 1 to 128 safe characters"}
-        )
-    return value
+def holds_key(owner: UUID, meter: Limit, start: datetime) -> str:
+    return f"empireo:quota:holds:{owner}:{meter}:{start:%Y-%m}"
+
+
+def expiry_key(owner: UUID, meter: Limit, start: datetime) -> str:
+    return f"empireo:quota:expiry:{owner}:{meter}:{start:%Y-%m}"
 
 
 def _event_names(meter: Limit) -> tuple[str, ...]:
@@ -309,14 +344,10 @@ async def used_this_month(session: AsyncSession, owner: UUID, meter: Limit, now:
             UsageEvent.name.in_(_event_names(meter)),
             UsageEvent.occurred_at >= start,
             UsageEvent.occurred_at < end,
+            UsageEvent.details["billable"].as_boolean().is_(True),
         )
     )
     return int(total or 0)
-
-
-async def recorded_query(session: AsyncSession, external_id: str) -> bool:
-    found = await session.scalar(select(UsageEvent.id).where(UsageEvent.external_id == external_id))
-    return found is not None
 
 
 def _unavailable() -> HTTPException:
@@ -338,76 +369,73 @@ async def reserve_runtime(
     *,
     external_id: str,
     billable: bool,
-    idempotency: str | None = None,
 ) -> QuotaHold:
     """Take `amount` from the month before the work runs. Concurrent callers cannot pass the ceiling."""
     if amount < 0:
         raise ValueError("usage must be nonnegative")
     entitlement = await session.get(Entitlement, owner)
     ceiling = _ceiling(entitlement, meter)
-    hold = QuotaHold(owner, meter, amount, None, None, external_id, billable)
-    if idempotency and await recorded_query(session, external_id):
-        hold.replay = True
-        return hold
+    hold = QuotaHold(owner, meter, amount, None, None, None, None, external_id, billable)
     if ceiling is False:
         return hold
     start, end = month_bounds()
-    key = quota_key(owner, meter, start)
-    hold_key = f"empireo:quota:hold:{owner}:{meter}:{idempotency}" if idempotency else None
+    key, held, expiry = quota_key(owner, meter, start), holds_key(owner, meter, start), expiry_key(owner, meter, start)
     ttl = max(int((end + QUOTA_TTL_PAD - utcnow()).total_seconds()), 60)
+    now = int(utcnow().timestamp())
+    hold_id = str(uuid4())
     try:
         client = await redis_client()
-        if hold_key is not None and not await client.set(hold_key, external_id, nx=True, ex=ttl):
-            hold.replay = True
-            hold.hold_key = hold_key
-            return hold
         seed = await used_this_month(session, owner, meter)
         limit = -1 if ceiling is None else int(ceiling)
-        taken = await client.eval(_RESERVE, 1, key, amount, limit, ttl, seed)
+        taken = await client.eval(
+            _RESERVE, 3, key, held, expiry, now, hold_id, amount, limit, ttl, seed, now + HOLD_TTL_SECONDS
+        )
     except HTTPException:
         raise
     except Exception:
         log.error("runtime quota store is unavailable")
-        if hold_key is not None:
-            with contextlib.suppress(Exception):
-                await (await redis_client()).delete(hold_key)
         raise _unavailable() from None
     ok, _current = int(taken[0]), int(taken[1])
     if not ok:
-        if hold_key is not None:
-            await client.delete(hold_key)
         raise _exceeded(meter, int(ceiling or 0))
-    hold.redis_key, hold.hold_key, hold.reserved = key, hold_key, True
+    hold.redis_key, hold.holds_key, hold.expiry_key, hold.hold_id, hold.reserved = key, held, expiry, hold_id, True
     return hold
 
 
-async def release_runtime(hold: QuotaHold | None) -> None:
-    """Give back a reservation after a failed query. A replay never reserved."""
-    if hold is None or not hold.reserved or hold.redis_key is None:
+async def commit_runtime(hold: QuotaHold | None) -> None:
+    """Keep a successful reservation. The month's counter stays; the crash timer goes."""
+    if hold is None or not hold.reserved or hold.holds_key is None or hold.hold_id is None:
         return
     try:
         client = await redis_client()
-        await client.eval(_RELEASE, 1, hold.redis_key, hold.amount)
-        if hold.hold_key is not None:
-            await client.delete(hold.hold_key)
+        await client.eval(_COMMIT, 2, hold.holds_key, hold.expiry_key, hold.hold_id)
+    except Exception:
+        log.error("could not commit a runtime quota reservation")
+    hold.reserved = False
+
+
+async def release_runtime(hold: QuotaHold | None) -> None:
+    """Give back a reservation after a failed or cancelled query."""
+    if hold is None or not hold.reserved or hold.redis_key is None or hold.hold_id is None:
+        return
+    try:
+        client = await redis_client()
+        await client.eval(
+            _RELEASE, 3, hold.redis_key, hold.holds_key, hold.expiry_key, int(utcnow().timestamp()), hold.hold_id
+        )
     except Exception:
         log.error("could not release a runtime quota reservation")
     hold.reserved = False
 
 
-async def prepare_query(
-    session: AsyncSession, owner: UUID, *, external: bool, operation: str, idempotency: str | None
-) -> QuotaHold:
+async def prepare_query(session: AsyncSession, owner: UUID, *, external: bool) -> QuotaHold:
     """Authorize paid BYO runtime and reserve one query before the gateway runs."""
-    key = idempotency_key(idempotency)
     entitlement = await session.get(Entitlement, owner)
     if external:
         entitlement = await require_runtime_plan(session, owner)
-    external_id = f"query:{operation}:{owner}:{key}" if key else str(uuid4())
+    external_id = str(uuid4())
     billable = query_billable(entitlement, external=external)
     ceiling = _ceiling(entitlement, "queries")
     if not external and ceiling is False:
-        return QuotaHold(owner, "queries", 1, None, None, external_id, billable)
-    return await reserve_runtime(
-        session, owner, "queries", 1, external_id=external_id, billable=billable, idempotency=key
-    )
+        return QuotaHold(owner, "queries", 1, None, None, None, None, external_id, billable)
+    return await reserve_runtime(session, owner, "queries", 1, external_id=external_id, billable=billable)

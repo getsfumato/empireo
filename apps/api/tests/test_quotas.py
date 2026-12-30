@@ -177,18 +177,51 @@ async def test_runtime_and_complete_can_query_a_byo_brain(client, auth, session_
     assert all(event.details["billable"] is True for event in events)
 
 
-async def test_query_quota_stops_at_the_plan_and_retries_count_once(client, auth, session_factory, runtime):
+async def test_query_quota_stops_at_the_plan(client, auth, session_factory, runtime):
     headers, owner = await _owner(client, auth, session_factory)
     await _brain(session_factory, owner, provider="external")
     await _entitle(session_factory, owner, "runtime", queries=2)
-    first = await client.post(SEARCH, headers={**headers, "Idempotency-Key": "same-query"}, json={"text": "platform"})
-    retry = await client.post(SEARCH, headers={**headers, "Idempotency-Key": "same-query"}, json={"text": "platform"})
+    first = await client.post(SEARCH, headers=headers, json={"text": "platform"})
     second = await client.post(EXPLAIN, headers=headers, json={"text": "platform"})
     third = await client.post(SEARCH, headers=headers, json={"text": "platform"})
-    assert first.status_code == retry.status_code == second.status_code == 200
+    assert first.status_code == second.status_code == 200
     assert third.status_code == 402 and third.json()["detail"]["code"] == "queries_limit"
     events = await _events(session_factory)
     assert len(events) == 2
+
+
+async def test_an_idempotency_key_does_not_buy_free_queries(client, auth, session_factory, runtime):
+    headers, owner = await _owner(client, auth, session_factory)
+    await _brain(session_factory, owner, provider="external")
+    await _entitle(session_factory, owner, "runtime", queries=1)
+    keyed = {**headers, "Idempotency-Key": "same-query"}
+    first = await client.post(SEARCH, headers=keyed, json={"text": "platform"})
+    reused = await client.post(SEARCH, headers=keyed, json={"text": "different"})
+    explain = await client.post(EXPLAIN, headers=keyed, json={"text": "platform"})
+    assert first.status_code == 200
+    assert reused.status_code == 402 and reused.json()["detail"]["code"] == "queries_limit"
+    assert explain.status_code == 402
+    events = await _events(session_factory)
+    assert len(events) == 1
+
+    bob = await onboard(client, auth, "bob")
+    stolen = await client.post(SEARCH, headers={**bob, "Idempotency-Key": "same-query"}, json={"text": "platform"})
+    assert stolen.status_code == 402
+
+
+async def test_concurrent_reuse_of_one_key_still_stops_at_the_limit(client, auth, session_factory, runtime):
+    headers, owner = await _owner(client, auth, session_factory)
+    await _brain(session_factory, owner, provider="external")
+    await _entitle(session_factory, owner, "runtime", queries=1)
+    keyed = {**headers, "Idempotency-Key": "burst"}
+
+    async def once():
+        return await client.post(SEARCH, headers=keyed, json={"text": "platform"})
+
+    answers = await asyncio.gather(*[once() for _ in range(8)])
+    assert sum(answer.status_code == 200 for answer in answers) == 1
+    assert sum(answer.status_code == 402 for answer in answers) == 7
+    assert len(await _events(session_factory)) == 1
 
 
 async def test_concurrent_queries_cannot_pass_the_limit(client, auth, session_factory, runtime):
@@ -203,6 +236,75 @@ async def test_concurrent_queries_cannot_pass_the_limit(client, auth, session_fa
     assert sum(answer.status_code == 200 for answer in answers) == 5
     assert sum(answer.status_code == 402 for answer in answers) == 7
     assert len(await _events(session_factory)) == 5
+
+
+async def test_a_cancelled_query_releases_its_reservation(client, auth, session_factory, runtime, monkeypatch):
+    headers, owner = await _owner(client, auth, session_factory)
+    await _brain(session_factory, owner, provider="external")
+    await _entitle(session_factory, owner, "runtime", queries=1)
+    started = asyncio.Event()
+
+    async def slow(resource, head, key, **params):
+        started.set()
+        await asyncio.sleep(30)
+        return {
+            "manifest_digest": head.manifest_digest,
+            "embedding": {"declared": [], "effective": [], "semantic": True},
+            "matches": [],
+        }
+
+    monkeypatch.setattr("empireo_api.brains.reader.gateway.ranked_search", slow)
+    task = asyncio.create_task(client.post(SEARCH, headers=headers, json={"text": "platform"}))
+    await started.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert await _events(session_factory) == []
+
+    async def ok(resource, head, key, **params):
+        return {
+            "manifest_digest": head.manifest_digest,
+            "embedding": {"declared": [], "effective": [], "semantic": True},
+            "matches": [],
+        }
+
+    monkeypatch.setattr("empireo_api.brains.reader.gateway.ranked_search", ok)
+    assert (await client.post(SEARCH, headers=headers, json={"text": "platform"})).status_code == 200
+
+
+async def test_an_abandoned_reservation_expires(client, auth, session_factory, redis_url, monkeypatch):
+    _headers, owner = await _owner(client, auth, session_factory)
+    await _entitle(session_factory, owner, "runtime", queries=1)
+    monkeypatch.setattr(limits, "HOLD_TTL_SECONDS", 1)
+    async with session_factory() as session:
+        held = await limits.reserve_runtime(session, owner, "queries", 1, external_id=str(uuid4()), billable=True)
+        assert held.reserved
+        with pytest.raises(HTTPException) as blocked:
+            await limits.reserve_runtime(session, owner, "queries", 1, external_id=str(uuid4()), billable=True)
+        assert blocked.value.detail["code"] == "queries_limit"
+    await asyncio.sleep(1.2)
+    async with session_factory() as session:
+        again = await limits.reserve_runtime(session, owner, "queries", 1, external_id=str(uuid4()), billable=True)
+        assert again.reserved
+        await limits.release_runtime(again)
+
+
+async def test_rebuild_counts_only_metered_usage(client, auth, session_factory, runtime, redis_url):
+    headers, owner = await _owner(client, auth, session_factory)
+    await _brain(session_factory, owner, provider="hosted", slug="hosted")
+    await _brain(session_factory, owner, provider="external")
+    for _ in range(3):
+        hosted = await client.post("/api/b/alice/facultad/hosted/search", headers=headers, json={"text": "platform"})
+        assert hosted.status_code == 200, hosted.text
+    await _entitle(session_factory, owner, "runtime", queries=2)
+    from empireo_api.locks import redis_client
+
+    await (await redis_client()).flushdb()
+    first = await client.post(SEARCH, headers=headers, json={"text": "platform"})
+    second = await client.post(SEARCH, headers=headers, json={"text": "platform"})
+    third = await client.post(SEARCH, headers=headers, json={"text": "platform"})
+    assert first.status_code == second.status_code == 200
+    assert third.status_code == 402 and third.json()["detail"]["code"] == "queries_limit"
 
 
 async def test_a_failed_query_does_not_consume_quota(client, auth, session_factory, runtime, monkeypatch):

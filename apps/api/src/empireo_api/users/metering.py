@@ -35,7 +35,7 @@ async def record_query(
     *,
     billable: bool,
 ) -> bool:
-    """One successful query. The same external id is stored once, including a retried Idempotency-Key."""
+    """One successful query. The same external id is stored once."""
     return await record(
         session,
         owner,

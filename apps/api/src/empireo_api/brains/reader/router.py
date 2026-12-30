@@ -25,7 +25,7 @@ from empireo_api.brains.reader.cache import (
 )
 from empireo_api.brains.reader.media import normalize_media_type, stream_content
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
-from empireo_api.limits import prepare_query, release_runtime
+from empireo_api.limits import commit_runtime, prepare_query, release_runtime
 from empireo_api.projects.service import require_brain
 from empireo_api.users.metering import record_query
 
@@ -296,6 +296,7 @@ async def _query(request, response, owner, project, brain, body, user, session, 
     delegate = gateway.ranked_search if operation == "search" else gateway.explain
     project_row, resource, head, _ = await locate(session, owner, project, brain, user, tag)
     hold = None
+    committed = False
     try:
         # Flag first: a gated deployment still answers 503, not a plan error.
         registry_auth = None
@@ -305,8 +306,6 @@ async def _query(request, response, owner, project, brain, body, user, session, 
             session,
             project_row.owner_user_id,
             external=resource.provider != "hosted",
-            operation=operation,
-            idempotency=request.headers.get("idempotency-key"),
         )
         if resource.provider != "hosted":
             registry_auth = await _external_query_auth(session, resource)
@@ -343,8 +342,11 @@ async def _query(request, response, owner, project, brain, body, user, session, 
             billable=hold.billable,
         )
         await session.commit()
-    except Exception:
-        await release_runtime(hold)
+        committed = True
+        await commit_runtime(hold)
+    except BaseException:
+        if not committed:
+            await asyncio.shield(release_runtime(hold))
         raise
     response.headers["Cache-Control"] = "private, no-store"
     return evidence
