@@ -36,6 +36,7 @@ from empireo_api.registries.providers.oci import (
     ProviderError,
     _auth_header,
     _repo_name,
+    retry_after_from,
 )
 from empireo_api.registries.realms import same_registry_endpoint
 from empireo_api.registries.ssrf import SsrfRejected, assert_safe_host, assert_safe_url
@@ -200,14 +201,19 @@ class EcrProvider:
         await assert_safe_host(ref.connect_host)
         headers = {"Accept": _MANIFEST_ACCEPT, **_auth_header(auth)}
         if etag:
-            headers["If-None-Match"] = etag
+            headers["If-None-Match"] = etag if etag.startswith('"') or etag.startswith("W/") else f'"{etag}"'
         response = await self._request(
             "HEAD", f"https://{ref.connect_host}/v2/{ref.name}/manifests/{tag}", headers=headers
         )
         if response.status_code == 404:
             raise ProviderError("EXTERNAL_REPO_NOT_FOUND", "that ECR repository does not exist")
         digest = response.headers.get("docker-content-digest")
-        return HeadResult(digest=digest, etag=response.headers.get("etag"), status=response.status_code)
+        return HeadResult(
+            digest=digest,
+            etag=response.headers.get("etag"),
+            status=response.status_code,
+            retry_after=retry_after_from(response),
+        )
 
     def verify_webhook(self, headers: Mapping[str, str], body: bytes, secret: str) -> list[WebhookPushEvent]:
         raise NotImplementedError("Amazon ECR does not share Harbor's webhook signature scheme")
@@ -325,8 +331,13 @@ class EcrProvider:
         except Exception as exc:  # noqa: BLE001 - never leak request details that could include a token
             log.info("registry request failed: %s", type(exc).__name__)
             raise RegistryHttpError("unreachable", "the registry could not be reached") from exc
-        if response.status_code == 429:
-            raise ProviderError("rate_limited", "the registry rate limit was exceeded")
+        # Query and probe calls map 429 to rate_limited. HEAD stays a response so polling can honour Retry-After.
+        if response.status_code == 429 and method.upper() != "HEAD":
+            raise ProviderError(
+                "rate_limited",
+                "the registry rate limit was exceeded",
+                retry_after=retry_after_from(response),
+            )
         return response
 
 

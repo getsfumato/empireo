@@ -107,6 +107,10 @@ async def probe_credential(
     if sample_repo:
         _remember_sample(credential, sample_repo)
         await _apply_brain_push(session, credential.id, sample_repo, report.can_push)
+    if report.status == "active":
+        from empireo_api.registries.sync import reset_poll_schedule
+
+        await reset_poll_schedule(session, credential.id)
     return report
 
 

@@ -183,6 +183,13 @@ async def test_dockerhub_rate_limit_is_distinct(credential_key):
     )
     assert report.error_code == "rate_limited"
     assert report.can_pull is False
+    provider = get("dockerhub")
+    ref = provider.normalize_ref("docker.io/acme/brain")
+    with pytest.raises(ProviderError) as raised:
+        await provider.authenticate(ref, DecryptedCredential("alex", "dckr_pat"), ("pull",))
+    assert raised.value.code == "rate_limited"
+    assert raised.value.retry_after == 120
+    assert "Docker Hub" in raised.value.message
 
 
 async def test_invalid_credentials_fail_closed(credential_key):

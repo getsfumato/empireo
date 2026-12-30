@@ -12,7 +12,7 @@ from typing import Any
 
 from empireo_api.registries.hosts import DOCKER_ALIASES, canonical_host
 from empireo_api.registries.providers.base import DelegatedAuth, HeadResult, NormalizedRef
-from empireo_api.registries.providers.oci import OciProvider, ProviderError
+from empireo_api.registries.providers.oci import OciProvider, ProviderError, retry_after_from
 from empireo_api.registries.ssrf import connect_host
 
 DOCKER_HUB_HOSTS = {"docker.io", *DOCKER_ALIASES}
@@ -45,15 +45,23 @@ class DockerHubProvider(OciProvider):
     async def head_manifest(
         self, ref: NormalizedRef, tag: str, auth: DelegatedAuth, etag: str | None = None
     ) -> HeadResult:
-        result = await super().head_manifest(ref, tag, auth, etag)
-        if result.status == 429:
-            raise ProviderError("rate_limited", "Docker Hub pull rate limit exceeded")
-        return result
+        return await super().head_manifest(ref, tag, auth, etag)
 
     async def _request(self, method: str, url: str, **kwargs: Any) -> Any:
         try:
-            return await super()._request(method, url, **kwargs)
+            response = await super()._request(method, url, **kwargs)
         except ProviderError as exc:
             if exc.code == "rate_limited":
-                raise ProviderError("rate_limited", "Docker Hub pull rate limit exceeded") from exc
+                raise ProviderError(
+                    "rate_limited",
+                    "Docker Hub pull rate limit exceeded",
+                    retry_after=exc.retry_after,
+                ) from exc
             raise
+        if response.status_code == 429 and method.upper() != "HEAD":
+            raise ProviderError(
+                "rate_limited",
+                "Docker Hub pull rate limit exceeded",
+                retry_after=retry_after_from(response),
+            )
+        return response

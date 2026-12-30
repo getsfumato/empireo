@@ -38,10 +38,11 @@ _MANIFEST_ACCEPT = ", ".join(
 
 
 class ProviderError(Exception):
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, *, retry_after: int | None = None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        self.retry_after = retry_after
 
 
 def parse_challenge(header: str | None) -> tuple[str, dict[str, str]]:
@@ -60,6 +61,23 @@ def parse_challenge(header: str | None) -> tuple[str, dict[str, str]]:
 def _basic_value(username: str, secret: str) -> str:
     token = base64.b64encode(f"{username}:{secret}".encode()).decode("ascii")
     return token
+
+
+def _retry_after_seconds(value: str | None) -> int | None:
+    if not value:
+        return None
+    try:
+        seconds = int(value.strip())
+    except ValueError:
+        return None
+    return seconds if seconds > 0 else None
+
+
+def retry_after_from(response: Any) -> int | None:
+    headers = getattr(response, "headers", None) or {}
+    getter = getattr(headers, "get", None)
+    raw = getter("retry-after") if callable(getter) else None
+    return _retry_after_seconds(raw)
 
 
 def _auth_header(auth: DelegatedAuth) -> dict[str, str]:
@@ -211,15 +229,22 @@ class OciProvider:
         await assert_safe_host(ref.connect_host)
         headers = {"Accept": _MANIFEST_ACCEPT, **_auth_header(auth)}
         if etag:
-            headers["If-None-Match"] = etag
+            headers["If-None-Match"] = etag if etag.startswith('"') or etag.startswith("W/") else f'"{etag}"'
         response = await self._request(
             "HEAD", f"https://{ref.connect_host}/v2/{ref.name}/manifests/{tag}", headers=headers
         )
         digest = response.headers.get("docker-content-digest")
-        return HeadResult(digest=digest, etag=response.headers.get("etag"), status=response.status_code)
+        return HeadResult(
+            digest=digest,
+            etag=response.headers.get("etag"),
+            status=response.status_code,
+            retry_after=retry_after_from(response),
+        )
 
     def verify_webhook(self, headers: Mapping[str, str], body: bytes, secret: str) -> list[WebhookPushEvent]:
-        raise NotImplementedError("generic OCI registries do not share a webhook signature scheme")
+        from empireo_api.registries.webhook_auth import hmac_push_events
+
+        return hmac_push_events(headers, body, secret)
 
     async def registry_client_auth(self, ref: NormalizedRef, cred: DecryptedCredential) -> tuple[str, str]:
         del ref
@@ -359,6 +384,12 @@ class OciProvider:
         except Exception as exc:  # noqa: BLE001 - never leak request details that could include a token
             log.info("registry request failed: %s", type(exc).__name__)
             raise RegistryHttpError("unreachable", "the registry could not be reached") from exc
-        if response.status_code == 429:
-            raise ProviderError("rate_limited", "the registry rate limit was exceeded")
+        # Query, probe and token calls map 429 to rate_limited. HEAD stays a response so polling can
+        # read Retry-After and back off without treating the limit as an unreachable registry.
+        if response.status_code == 429 and method.upper() != "HEAD":
+            raise ProviderError(
+                "rate_limited",
+                "the registry rate limit was exceeded",
+                retry_after=retry_after_from(response),
+            )
         return response

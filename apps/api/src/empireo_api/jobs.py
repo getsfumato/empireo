@@ -85,6 +85,15 @@ async def queue_index(repository: str, tags: list[str] | None) -> None:
     await enqueue("job_index", repository, tags, job_id=_job_id("index", repository))
 
 
+async def queue_external_sync(brain_id: str) -> None:
+    pool = await _pool_conn()
+    job_id = _job_id("extsync", brain_id)
+    queued = await pool.enqueue_job("job_sync_external", brain_id, _job_id=job_id)
+    if queued is None:
+        log.warning("did not enqueue job_sync_external (%s)", job_id)
+        raise RuntimeError("enqueue_failed")
+
+
 async def queue_measure(repository: str) -> None:
     await enqueue("job_measure", repository, job_id=_job_id("measure", repository))
 
@@ -194,6 +203,31 @@ async def job_install(ctx: dict[str, Any], manifest_digest: str) -> None:
         row = await session.get(BrainInstall, manifest_digest)
     if row is not None and row.state == "installing":
         await enqueue("job_install", manifest_digest, job_id=_job_id("install", manifest_digest), defer_by=5)
+
+
+async def job_sync_external(ctx: dict[str, Any], brain_id: str) -> None:
+    """HEAD the registry, then reindex. The webhook or poller that queued this never supplies the digest."""
+    from empireo_api.registries.sync import reindex_brain, release_queue_slot
+
+    try:
+        async with SessionLocal() as session:
+            brain = await session.get(Brain, UUID(brain_id))
+            if brain is None or brain.provider != "external":
+                return
+            outcome = await reindex_brain(session, brain, signing_key())
+            await session.refresh(brain)
+            # Failures and busy runs keep sync_pending for the poller, which honours next_poll_at.
+            if brain.sync_pending and outcome in {"indexed", "unchanged"}:
+                await queue_external_sync(brain_id)
+    finally:
+        await release_queue_slot(brain_id)
+
+
+async def cron_poll_external_brains(ctx: dict[str, Any]) -> int:
+    from empireo_api.registries.sync import poll_due_brains
+
+    async with SessionLocal() as session:
+        return await poll_due_brains(session, signing_key())
 
 
 async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None = None) -> None:
@@ -408,8 +442,9 @@ async def job_resume_publications(ctx: dict[str, Any]) -> None:
 
 
 class WorkerSettings:
-    functions = [job_index, job_install, job_measure, job_plan]
+    functions = [job_index, job_install, job_measure, job_plan, job_sync_external]
     cron_jobs = [
+        cron(cron_poll_external_brains, minute=set(range(0, 60))),
         cron(job_settle_closings, minute=set(range(0, 60, 5))),
         cron(job_settle_customers, minute=set(range(2, 60, 5))),
         cron(job_resume_publications, minute=set(range(0, 60, 2))),

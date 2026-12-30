@@ -160,6 +160,12 @@ class Brain(Base):
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     sync_error_code: Mapped[str | None] = mapped_column(String(64))
     webhook_secret_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
+    # polling: last HEAD validator, backoff, and a durable trigger that survives a failed enqueue
+    sync_etag: Mapped[str | None] = mapped_column(String(128))
+    next_poll_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    poll_failures: Mapped[int] = mapped_column(Integer, default=0)
+    sync_pending: Mapped[bool] = mapped_column(Boolean, default=False)
+    sync_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 

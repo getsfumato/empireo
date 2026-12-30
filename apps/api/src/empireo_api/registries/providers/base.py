@@ -51,6 +51,7 @@ class HeadResult:
     digest: str | None
     etag: str | None
     status: int
+    retry_after: int | None = None
 
 
 @dataclass

@@ -83,9 +83,13 @@ pushed: empireo reads it where it is, and your pushes keep going there. Read ano
 repository-scoped token saved under Settings › Registries; a saved token is only ever offered to the host it
 was saved for. Harbor uses a project robot account on a custom HTTPS host, which the operator enables with
 `EMPIREO_ALLOW_CUSTOM_EXTERNAL_REGISTRIES=true`. ECR uses an IAM access key that can call
-`ecr:GetAuthorizationToken` and the target repository. Those registries do not notify empireo, so re-read the
-brain from its Settings after you push. Remote search and explain against a linked registry stay off until the
-operator sets `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`.
+`ecr:GetAuthorizationToken` and the target repository. Empireo polls the linked tag with a conditional `HEAD`
+and re-reads when the digest changes. You can also point a Harbor `PUSH_ARTIFACT` webhook, or a CI HMAC
+webhook, at `POST /api/webhooks/registry/{brain_id}` after creating a secret with
+`POST /api/b/{owner}/{project}/{brain}/webhook`. Harbor's Auth Header is the `Authorization` value Empireo
+returns once (`Bearer <secret>`); Harbor does not send an HMAC signature. The webhook only asks Empireo to
+re-check the registry. Manual re-read from Settings still works. Remote search and explain against a linked
+registry stay off until the operator sets `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`.
 
 ## 6. Propose knowledge to someone else's brain
 

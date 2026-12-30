@@ -98,6 +98,11 @@ erDiagram
         timestamptz last_synced_at
         text sync_error_code
         bytea webhook_secret_ciphertext "nullable"
+        text sync_etag "nullable HEAD validator"
+        timestamptz next_poll_at
+        int poll_failures
+        bool sync_pending
+        timestamptz sync_requested_at
         timestamptz created_at
     }
     BRAIN_HEAD {
