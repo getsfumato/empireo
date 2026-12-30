@@ -73,6 +73,7 @@ jobs:
           VITRUVIO_SERVER_INSECURE=1
           VITRUVIO_SERVER_ALLOWED_REGISTRIES=localhost:15988
           VITRUVIO_SERVER_REDIS_URL=redis://localhost:6379/1
+          VITRUVIO_SERVER_JOB_CREDENTIAL_KEY=$(openssl rand -base64 32 | tr -- "+/" "-_")
           VITRUVIO_SERVER_ALLOWED_S3_PREFIXES=s3://staged/drafts/
           VITRUVIO_SERVER_S3_ENDPOINT=http://127.0.0.1:15989
           AWS_ACCESS_KEY_ID=test

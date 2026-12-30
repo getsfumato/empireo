@@ -238,3 +238,16 @@ Disabling the worker flag pauses collection without resetting recorded deadlines
 Quota reservations, staged bytes, accepted jobs and approved promotions are
 internal events. A retry of the same upstream job or promotion does not create
 another event. The billing exporter only sends the configured storage overage.
+
+Vitruvio Server 0.52.0 requires a dedicated Fernet key in
+`VITRUVIO_SERVER_JOB_CREDENTIAL_KEY` on both ingest and worker. Generate it
+once per deployment with `Fernet.generate_key()`, store it in the secret
+manager and keep it independent of the gateway token. Retain the previous key
+during rotation until queued work drains.
+
+A timed-out submission may have reached the server. Retry with the same account,
+source, target and idempotency key before the recovery window closes. The
+upstream recording must be linked before the tag can be scheduled. Without a
+successful retry an unlinked tag may remain. Audit unresolved submissions
+against the registry before manual maintenance. Never remove a tag by age
+alone or delete a digest that another tag could share.

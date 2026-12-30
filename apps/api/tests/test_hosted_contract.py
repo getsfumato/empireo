@@ -410,8 +410,31 @@ async def test_a_draft_ends_in_its_own_repository(
 
     # its tokens run out while it waits
     monkeypatch.setattr(settings, "draft_token_ttl_seconds", 1)
+    lost_id = None
+    if not approve:
+        from empireo_api.brains.reader import gateway
+        from fastapi import HTTPException
+
+        submit_real = gateway.submit
+
+        async def lost_acceptance(*args, **kwargs):
+            nonlocal lost_id
+            lost_id = (await submit_real(*args, **kwargs))["job_id"]
+            raise HTTPException(504, {"code": "RUNTIME_TIMEOUT"})
+
+        with monkeypatch.context() as patch:
+            patch.setattr(gateway, "submit", lost_acceptance)
+            lost = await client.post(path, headers=owner, json=body)
+            assert lost.status_code == 504, lost.text
+
     first = await client.post(path, headers=owner, json=body)
     assert first.status_code == 202, first.text
+    if not approve:
+        from uuid import UUID
+
+        assert first.json()["job_id"] == lost.json()["detail"]["job_id"]
+        async with session_factory() as session:
+            assert await session.scalar(select(RuntimeJob.upstream_id)) == UUID(lost_id)
     await asyncio.sleep(2)
     await work()
     status = f"{path}/{first.json()['job_id']}"
