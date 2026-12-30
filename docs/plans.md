@@ -37,7 +37,9 @@ reaches the runtime consumes quota. A client `Idempotency-Key` does not skip tha
 query result is not stored. A failed or cancelled query releases the reservation and writes no usage. An
 unfinished reservation expires on its own after two minutes. If Redis cannot be reached, the metered call
 returns `503 QUOTA_UNAVAILABLE`. Postgres billable query events stay authoritative: Redis only adds live
-holds, so a failed Redis commit or a crash after the ledger write cannot give the query back.
+holds, so a failed Redis commit or a crash after the ledger write cannot give the query back. A reservation
+rechecks committed usage after taking its hold, so a query that finishes during another reservation still
+counts.
 
 Pages and embedding tokens are plan limits, but current search and explain paths do not report those
 quantities, and remote ingestion is still closed. Those meters stay unenforced until a path produces the

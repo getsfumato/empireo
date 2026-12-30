@@ -224,6 +224,49 @@ async def test_concurrent_reuse_of_one_key_still_stops_at_the_limit(client, auth
     assert len(await _events(session_factory)) == 1
 
 
+async def test_a_query_that_finishes_during_another_reservation_still_counts(
+    client, auth, session_factory, runtime, monkeypatch
+):
+    headers, owner = await _owner(client, auth, session_factory)
+    await _brain(session_factory, owner, provider="external")
+    await _entitle(session_factory, owner, "runtime", queries=1)
+    started = asyncio.Event()
+    release = asyncio.Event()
+    first = {"value": True}
+
+    async def search(resource, head, key, **params):
+        if first["value"]:
+            first["value"] = False
+            started.set()
+            await release.wait()
+        return {
+            "manifest_digest": head.manifest_digest,
+            "embedding": {"declared": [], "effective": [], "semantic": True},
+            "matches": [],
+        }
+
+    monkeypatch.setattr("empireo_api.brains.reader.gateway.ranked_search", search)
+    pending = asyncio.create_task(client.post(SEARCH, headers=headers, json={"text": "platform"}))
+    await started.wait()
+
+    real = limits.used_this_month
+    seen = {"n": 0}
+
+    async def stale_then_finish(session, owner_id, meter, now=None):
+        value = await real(session, owner_id, meter, now)
+        seen["n"] += 1
+        if seen["n"] == 1:
+            release.set()
+            await pending
+        return value
+
+    monkeypatch.setattr(limits, "used_this_month", stale_then_finish)
+    second = await client.post(SEARCH, headers=headers, json={"text": "platform"})
+    assert (await pending).status_code == 200
+    assert second.status_code == 402 and second.json()["detail"]["code"] == "queries_limit"
+    assert len(await _events(session_factory)) == 1
+
+
 async def test_concurrent_queries_cannot_pass_the_limit(client, auth, session_factory, runtime):
     headers, owner = await _owner(client, auth, session_factory)
     await _brain(session_factory, owner, provider="external")

@@ -365,6 +365,8 @@ async def reserve_runtime(
     hold_id = str(uuid4())
     try:
         client = await redis_client()
+        # Holds first, then Postgres: a query that finishes between the two reads stays visible in one of them.
+        await client.eval(_CLEAN, 2, held, expiry, now)
         seed = await used_this_month(session, owner, meter)
         limit = -1 if ceiling is None else int(ceiling)
         taken = await client.eval(
@@ -379,6 +381,17 @@ async def reserve_runtime(
     if not ok:
         raise _exceeded(meter, int(ceiling or 0))
     hold.holds_key, hold.expiry_key, hold.hold_id, hold.reserved = held, expiry, hold_id, True
+    # The Postgres seed can still be stale. Recheck committed usage after the hold is visible.
+    try:
+        committed = await used_this_month(session, owner, meter)
+        live = sum(int(value) for value in await client.hvals(held))
+    except Exception:
+        await release_runtime(hold)
+        log.error("runtime quota store is unavailable")
+        raise _unavailable() from None
+    if ceiling is not None and committed + live > int(ceiling):
+        await release_runtime(hold)
+        raise _exceeded(meter, int(ceiling))
     return hold
 
 
