@@ -86,6 +86,11 @@ class HoldingOut(BaseModel):
     storage_full: bool
 
 
+class OcrOut(BaseModel):
+    recipient: str
+    enabled: bool
+
+
 class BrainOut(BaseModel):
     brain: BrainSummary
     owner: str
@@ -100,6 +105,8 @@ class BrainOut(BaseModel):
     install: InstallOut | None = None
     # for those who can push to a brain hosted here
     holding: HoldingOut | None = None
+    # for the same people, when the deployment has a model for scanned pages
+    ocr: OcrOut | None = None
 
 
 async def _handles(session, ids: set[uuid.UUID]) -> dict[uuid.UUID, str | None]:
@@ -120,6 +127,13 @@ async def holding_out(session, project: Project, brain: Brain, user: User | None
         branch_limit=limits.get("branches"),
         storage_full=await storage_full(session, project.owner_user_id),
     )
+
+
+def ocr_out(project: Project, brain: Brain, user: User | None) -> OcrOut | None:
+    recipient = settings.ocr_recipient
+    if recipient is None or brain.provider != "hosted" or not can_write(project, user):
+        return None
+    return OcrOut(recipient=recipient, enabled=brain.ocr_recipient == recipient)
 
 
 async def brain_out(
@@ -221,6 +235,7 @@ async def brain_out(
         pull_reference=brain.repository,
         install=install,
         holding=await holding_out(session, project_row, brain, user),
+        ocr=ocr_out(project_row, brain, user),
     )
 
 
@@ -391,6 +406,12 @@ async def patch_brain(
         require_owner(parent, user)
     if body.visibility == "private" and row.visibility != "private" and row.provider == "hosted":
         await require_private_room(session, parent.owner_user_id)
+    if body.ocr_recipient is not None and (body.ocr_recipient or None) != row.ocr_recipient:
+        require_owner(parent, user, "only the owner decides who reads scanned pages")
+        if body.ocr_recipient and (row.provider != "hosted" or body.ocr_recipient != settings.ocr_recipient):
+            # what the owner agreed to is not what would happen
+            raise HTTPException(409, {"code": "ocr_changed", "message": "the model that reads pages has changed"})
+        row.ocr_recipient = body.ocr_recipient or None
     if body.description is not None:
         row.description = body.description
     if body.visibility is not None:

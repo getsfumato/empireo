@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -113,6 +114,15 @@ class Settings(BaseSettings):
     # The legacy single key is appended when it is not already in this list, so rotation is additive.
     credential_keys: list[str] = Field(default_factory=list, repr=False)
 
+    @property
+    def ocr_recipient(self) -> str | None:
+        """Who receives the pages, as a person is told before agreeing to it. None when no model is configured."""
+        if not self.ocr_provider or not self.ocr_model:
+            return None
+        if self.ocr_base_url:
+            return urlsplit(self.ocr_base_url).hostname
+        return self.ocr_provider
+
     @field_validator("credential_keys", mode="before")
     @classmethod
     def _split_credential_keys(cls, value: object) -> object:
@@ -140,6 +150,11 @@ class Settings(BaseSettings):
     allow_ssh_approval: bool = False
     passkey_origin: str = ""
     draft_staging_bytes: int = Field(default=64 * 1024 * 1024, ge=0)
+    # Who reads the scanned pages of drafts. The key is the worker's; it never comes here.
+    ocr_provider: Literal["", "openrouter", "openai", "anthropic", "ollama", "openai-compatible"] = ""
+    ocr_model: str = Field(default="", max_length=200)
+    ocr_base_url: str = Field(default="", max_length=300, repr=False)
+    ocr_max_pages: int = Field(default=100, ge=1, le=2048)
     draft_upload_endpoint: str = Field(default="", repr=False)
     draft_upload_access_key: str = Field(default="", repr=False)
     draft_upload_secret_key: str = Field(default="", repr=False)

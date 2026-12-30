@@ -151,6 +151,8 @@ class Brain(Base):
     # where the runtime publishes drafts of this brain; null until the first one
     draft_repository: Mapped[str | None] = mapped_column(String(300), unique=True)
     default_tag: Mapped[str] = mapped_column(String(128), default="latest")
+    # who the owner agreed to send scanned pages of drafts to; a different one needs a new yes
+    ocr_recipient: Mapped[str | None] = mapped_column(String(300))
     # external brains only: the credential offered to their registry, owned by whoever linked the brain
     external_credential_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("registry_credentials.id", ondelete="SET NULL")
@@ -478,6 +480,8 @@ class RuntimeJob(Base):
     recover_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submission_key: Mapped[str | None] = mapped_column(String(64), unique=True)
     request_hash: Mapped[str | None] = mapped_column(String(64))
+    # config.ingest.ocr as first sent: a retry must repeat the same request
+    ocr: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     tag: Mapped[str] = mapped_column(String(128))
     manifest_digest: Mapped[str] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

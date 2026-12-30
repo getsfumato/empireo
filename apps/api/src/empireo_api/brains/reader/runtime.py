@@ -185,6 +185,19 @@ async def ingest(body: Draft, request: Request, user: CurrentUser, session: DbSe
     return await submit_draft(body, request, user, session)
 
 
+def _ocr(brain: Brain, media: str) -> dict | None:
+    """The model that may read the scanned pages of this document, when the owner agreed to it."""
+    if media not in {PDF, WORD} or settings.ocr_recipient is None or brain.ocr_recipient != settings.ocr_recipient:
+        return None
+    chosen = {
+        "enabled": True,
+        "provider": settings.ocr_provider,
+        "model": settings.ocr_model,
+        "max_pages": settings.ocr_max_pages,
+    }
+    return chosen | ({"base_url": settings.ocr_base_url} if settings.ocr_base_url else {})
+
+
 async def submit_draft(body, request, user, session, *, agent=None, request_key=None, document_hash=None):
     project, resource = await require_brain(session, body.owner, body.project, body.brain, user, write=True)
     head = next((h for h in resource.heads if h.tag == (body.tag or resource.default_tag)), None)
@@ -247,6 +260,7 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
             recover_until=recover_until,
             submission_key=submission_key,
             request_hash=request_hash,
+            ocr=_ocr(resource, body.media_type),
         )
         .on_conflict_do_nothing()
     )
@@ -270,6 +284,10 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
     if full:
         raise HTTPException(402, {"code": "storage_limit", "message": "the owner's plan has no storage left"})
 
+    if job.ocr:
+        # As the first attempt sent it, whatever the owner or the operator changed since. The runtime refuses another
+        # body under the same key.
+        payload["config"]["ingest"] = {"ocr": job.ocr}
     # Concurrent or interrupted attempts always use the same upstream key.
     # Never automatically repeat an ambiguous POST.
     try:

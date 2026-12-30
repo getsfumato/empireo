@@ -498,6 +498,9 @@
     "saving": "Saving…",
     "syncing": "Re-reading…",
     "publicWhy": "Anyone will be able to pull {repository} and every snapshot in its history, without an account, from the next registry token (within minutes). Making it private again stops new pulls, not copies already taken.",
+    "scans": "Scanned pages",
+    "scansRead": "Send scanned pages to {recipient} to be read",
+    "scansHint": "Drafts made from a PDF or Word file keep their text either way. Pages that are only a picture are sent to {recipient}, outside Empireo, when this is on; otherwise they are listed as unread. It applies to drafts submitted from then on.",
     "publicConfirm": "Make public and save",
     "publicWhyExternal": "Anyone will be able to read this brain’s blocks, catalog and search here, without an account. Empireo reads {repository} with your credential to show them; who can pull from the registry itself does not change.",
     "branches": "{count, plural, =0 {No branches} one {# branch} other {# branches}} published{limit, plural, =-1 {} other {; the plan includes #}}. The default tag does not count."
@@ -808,6 +811,7 @@
     "haveAccount": "Already have an account?"
   },
   "Errors": {
+    "ocr_changed": "The model that reads scanned pages has changed, so nothing was saved. Reload to see who would receive them.",
     "network": "The request did not reach Empireo, or its answer did not come back, so it may not have been saved. Check your connection and reload before trying again.",
     "server": "Empireo failed on its side, so it may not have been saved. Reload to see, and try again in a moment.",
     "unmapped": "Nothing changed. Empireo said: “{message}”",

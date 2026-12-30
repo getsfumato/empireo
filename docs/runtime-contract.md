@@ -130,6 +130,24 @@ Completed jobs with changes include a `draft_digest` in the gateway response. Th
 repository, job-specific tag and SHA-256 digest format. Partial and unchanged results omit this field. The digest
 identifies the expected manifest. Reviewers must verify it against the registry before signing.
 
+## Scanned pages
+
+The runtime extracts the text of PDF and Word files. Pages that are only a picture stay unread unless a model reads
+them, and that takes two decisions:
+
+1. The operator sets `EMPIREO_OCR_PROVIDER` and `EMPIREO_OCR_MODEL`, and `EMPIREO_OCR_BASE_URL` for a provider without an
+   address of its own. `EMPIREO_OCR_MAX_PAGES` limits each job (100 by default). The API never holds the key: it belongs
+   to the Vitruvio worker. List the model first in `VITRUVIO_SERVER_ALLOWED_OCR_MODELS`, and the address in
+   `VITRUVIO_SERVER_ALLOWED_OCR_URLS`, or the runtime refuses the jobs.
+2. The brain's owner turns it on in the brain's settings, which name who receives the pages. The brain keeps that name.
+   When the operator moves to another provider or host, no page is sent until the owner agrees again.
+
+The configuration is stored with the job and repeated on every retry, because the runtime refuses a different body under
+the same `Idempotency-Key`. A change of either decision therefore applies to later submissions, not to a job already
+reserved. Text documents never carry it.
+
+The status of a finished job has `pages` with `total`, `unread` and `read` when its document has any.
+
 ## Managed document staging
 
 Apply the draft_sources migration first. Configure a dedicated private bucket with a two-day lifecycle on

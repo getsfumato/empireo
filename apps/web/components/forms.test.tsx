@@ -407,6 +407,26 @@ describe("irreversible actions ask first", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  it("names who receives scanned pages, and sends that name with the yes", async () => {
+    api.mockResolvedValue({});
+    render(<BrainSettings canPublish owner="ada" project="p" brain={brain} ocr={{ recipient: "openrouter", enabled: false }} />);
+    fireEvent.submit(document.querySelector("form")!);
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(String(api.mock.calls[0][1]?.body))).not.toHaveProperty("ocr_recipient");
+    await waitFor(() => expect(screen.getByRole("button", { name: "save" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.submit(document.querySelector("form")!);
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String(api.mock.calls[1][1]?.body)).ocr_recipient).toBe("openrouter");
+  });
+
+  it("leaves scanned pages to the owner, and says nothing without a model", () => {
+    const { rerender } = render(<BrainSettings owner="ada" project="p" brain={brain} ocr={{ recipient: "openrouter", enabled: true }} />);
+    expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true);
+    rerender(<BrainSettings owner="ada" project="p" brain={brain} ocr={null} />);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
   it("saves a private brain's description without asking", async () => {
     api.mockResolvedValue({});
     render(<BrainSettings canPublish owner="ada" project="p" brain={brain} />);
