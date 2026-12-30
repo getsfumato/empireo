@@ -77,8 +77,7 @@ async def test_authenticate_does_not_let_a_challenge_widen_pull_scope(credential
                 "status_code": 401,
                 "headers": {
                     "www-authenticate": (
-                        'Bearer realm="https://ghcr.io/token",service="ghcr.io",'
-                        'scope="repository:acme/brain:pull,push"'
+                        'Bearer realm="https://ghcr.io/token",service="ghcr.io",scope="repository:acme/brain:pull,push"'
                     )
                 },
             },
@@ -100,6 +99,19 @@ async def test_head_manifest_uses_delegated_auth(credential_key):
     auth = await provider.authenticate(ref, DecryptedCredential("alex", "secret-token"), ("pull",))
     head = await provider.head_manifest(ref, "latest", auth)
     assert head.status == 200 and head.digest is not None
+
+
+async def test_registry_options_follow_operator_flags(client, auth, monkeypatch):
+    alice = await onboard(client, auth, "alice")
+    body = (await client.get("/api/me/registry-credentials/options", headers=alice)).json()
+    assert set(body) == {"providers", "allowed_hosts", "allow_custom_hosts", "external_runtime_enabled"}
+    assert "token" not in body and "secret" not in str(body).lower()
+    assert body["allow_custom_hosts"] is False
+    monkeypatch.setattr(settings, "allow_custom_external_registries", True)
+    monkeypatch.setattr(settings, "external_runtime_enabled", True)
+    flagged = (await client.get("/api/me/registry-credentials/options", headers=alice)).json()
+    assert flagged["allow_custom_hosts"] is True and flagged["external_runtime_enabled"] is True
+    assert "harbor" in flagged["providers"] and "ecr" in flagged["providers"]
 
 
 async def test_custom_host_requires_the_setting(client, auth, credential_key, monkeypatch):

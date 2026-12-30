@@ -123,6 +123,9 @@ def brain_summary(brain: Brain) -> BrainSummary:
         credential_id=brain.external_credential_id,
         created_at=brain.created_at,
         head=head_out(brain),
+        external_can_push=brain.external_can_push if brain.provider == "external" else False,
+        last_synced_at=brain.last_synced_at if brain.provider == "external" else None,
+        sync_error_code=brain.sync_error_code if brain.provider == "external" else None,
     )
 
 

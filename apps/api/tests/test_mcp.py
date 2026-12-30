@@ -14,6 +14,7 @@ import httpx
 import jwt
 import pytest
 import uvicorn
+from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from empireo_api.auth.mcp import READ_ROUTES
@@ -24,6 +25,12 @@ from fastapi.responses import RedirectResponse
 from tests.test_projects import onboard
 from tests.test_reader import BLOB, BLOCK
 from tests.test_reader import installed as reader_fixture  # noqa: F401
+
+
+@pytest.fixture
+def credential_key(monkeypatch):
+    monkeypatch.setattr(settings, "credential_key", Fernet.generate_key().decode())
+    monkeypatch.setattr(settings, "credential_keys", [])
 
 
 def keypair(tmp_path, monkeypatch):
@@ -386,3 +393,140 @@ async def test_delegated_draft_boundary(client, reader_fixture, monkeypatch, tmp
     assert (await call("request_signature", body)).status_code == 409
     for op in ("ingestion_status", "request_signature", "signature_request_status"):
         assert (await call(op, body, client_id="other")).status_code == 404
+
+
+async def test_mcp_byo_search_explain_and_writes(client, auth, session_factory, credential_key, monkeypatch, tmp_path):
+    """MCP search/explain and draft tools go through the Empireo API for BYO brains."""
+    from empireo_api.db.models import Entitlement
+
+    from tests.test_byo_drafts import _runtime as draft_runtime
+    from tests.test_external import DIGEST, SECRET, _ok_runtime, _runtime, _seed
+
+    source = Path(__file__).resolve().parents[2] / "mcp" / "server.py"
+    text = source.read_text()
+    assert "MCP_API_ORIGIN" in text
+    assert "ghcr.io" not in text and "docker.io" not in text and "vitruvio.runtime" not in text
+    assert "async def sign(" not in text and "async def approve(" not in text
+
+    key = keypair(tmp_path, monkeypatch)
+    _runtime(monkeypatch)
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    alice = await onboard(client, auth, "alice")
+    bob = await onboard(client, auth, "bob")
+    assert (await client.post("/api/projects", json={"slug": "facultad"}, headers=alice)).status_code == 201
+    from tests.fake_registry import REGISTRY
+
+    REGISTRY.realm_hosts["registry-1.docker.io"] = "auth.docker.io"
+    REGISTRY.expected_basic["ghcr.io"] = ("alex", SECRET)
+    cred = (
+        await client.post(
+            "/api/me/registry-credentials",
+            json={"host": "ghcr.io", "username": "alex", "token": SECRET, "provider": "ghcr"},
+            headers=alice,
+        )
+    ).json()
+    await _seed(session_factory, repository="docker.io/acme/public", visibility="public", slug="public")
+    await _seed(
+        session_factory,
+        repository="ghcr.io/acme/secret",
+        visibility="private",
+        credential_id=cred["id"],
+        slug="secret",
+    )
+
+    def mcp_headers(target, sub="user_alice"):
+        now = int(time.time())
+        token = jwt.encode(
+            dict(sub=sub, iss="empireo-mcp", aud="empireo-api-read", iat=now, exp=now + 25, target=target),
+            key,
+            algorithm="EdDSA",
+        )
+        return {"Authorization": "Bearer empireo_mcp_" + token}
+
+    for slug in ("public", "secret"):
+        for op in ("search", "explain"):
+            path = f"/api/b/alice/facultad/{slug}/{op}"
+            response = await client.post(path, headers=mcp_headers("POST " + path), json={"text": "platform"})
+            assert response.status_code == 200, response.text
+    denied = "/api/b/alice/facultad/secret/search"
+    hidden = await client.post(denied, headers=mcp_headers("POST " + denied, sub="user_bob"), json={"text": "x"})
+    assert hidden.status_code == 404
+    assert bob
+
+    draft_runtime(monkeypatch)
+    from datetime import UTC, datetime, timedelta
+    from uuid import uuid4
+
+    from empireo_api.brains.reader import gateway
+    from empireo_api.db import Brain, User
+    from empireo_api.db.models import DraftSource
+    from sqlalchemy import select
+
+    async with session_factory() as session:
+        owner = (await session.execute(select(User).where(User.handle == "alice"))).scalar_one().id
+        readonly = await session.scalar(select(Brain).where(Brain.slug == "secret"))
+        readonly.external_can_push = False
+        await session.commit()
+    headers = alice
+    refused = await client.post(
+        "/api/runtime/v1/ingestions",
+        headers=headers,
+        json={
+            "owner": "alice",
+            "project": "facultad",
+            "brain": "secret",
+            "source_id": "1082ba1e-1fb2-41b6-9c84-de4ab4a030a7",
+            "media_type": "text/plain",
+        },
+    )
+    assert refused.status_code == 403
+    assert refused.json()["detail"]["code"] == "EXTERNAL_WRITE_NOT_GRANTED"
+    writable_id = await _seed(
+        session_factory,
+        repository="ghcr.io/acme/writable",
+        visibility="private",
+        credential_id=cred["id"],
+        slug="writable",
+    )
+    async with session_factory() as session:
+        writable = await session.get(Brain, writable_id)
+        writable.external_can_push = True
+        await session.merge(Entitlement(user_id=owner, plan="runtime", source="manual", capabilities={}))
+        source_id = uuid4()
+        session.add(
+            DraftSource(
+                id=source_id,
+                user_id=owner,
+                brain_id=writable_id,
+                media_type="text/plain",
+                digest=DIGEST,
+                bucket="staged",
+                expires_at=datetime.now(UTC) + timedelta(hours=1),
+            )
+        )
+        await session.commit()
+
+    async def mirrored(session, brain, tag, digest, key):
+        return None
+
+    async def submit(url, resource, head, key, parameters, *, output=None, submission_id=None, registry_auth=None):
+        return {"job_id": uuid4().hex}
+
+    monkeypatch.setattr("empireo_api.signing.mirror_external_head", mirrored)
+    monkeypatch.setattr(gateway, "submit", submit)
+    accepted = await client.post(
+        "/api/runtime/v1/ingestions",
+        headers=headers,
+        json={
+            "owner": "alice",
+            "project": "facultad",
+            "brain": "writable",
+            "source_id": str(source_id),
+            "media_type": "text/plain",
+        },
+    )
+    assert accepted.status_code == 202, accepted.text
+    # Agents never sign: MCP draft tools can request a human review and nothing else.
+    assert "request_signature" in text
+    assert "Never signs" in text
