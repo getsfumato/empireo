@@ -92,7 +92,12 @@ auth host (`auth.docker.io` for Docker Hub), or is listed in `config.token_realm
 token server is on another host, such as GitLab, must list that host in `config.token_realm_hosts`. Sibling hosts
 are not trusted merely because they share a public suffix. ECR reads exchange the stored IAM key for the
 temporary `AWS:<token>` Basic credential; the long-lived secret is never sent to the registry.
-Remote runtime queries against external brains stay blocked.
+Remote `search` and `explain` for an external brain reuse the same `RegistryProvider.authenticate()` path and
+send only pull access to Vitruvio Server, as Bearer or Basic. ECR forwards the temporary registry password,
+never the IAM secret. Queries stay pinned to the authorized manifest digest. Ingestion of external brains stays
+off. The capability is gated by `EMPIREO_EXTERNAL_RUNTIME_ENABLED` (default false) until query quotas land.
+Vitruvio Server 0.52.0 must allow delegated public registries
+(`VITRUVIO_SERVER_ALLOW_DELEGATED_PUBLIC_REGISTRIES=1`) and keep a job credential key.
 
 ## Reading a brain
 

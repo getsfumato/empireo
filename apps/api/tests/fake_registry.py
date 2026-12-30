@@ -36,6 +36,7 @@ class FakeRegistry:
         self.auth_headers: list[str] = []
         self.harbor_hosts: set[str] = set()
         self.expected_basic: dict[str, tuple[str, str]] = {}
+        self.open_hosts: set[str] = set()
 
     def reset(self) -> None:
         self.auth_mode.clear()
@@ -53,6 +54,7 @@ class FakeRegistry:
         self.auth_headers.clear()
         self.harbor_hosts.clear()
         self.expected_basic.clear()
+        self.open_hosts.clear()
 
     async def resolve(self, host: str, port: int) -> list[str]:
         if host in {"localhost", "localhost.localdomain"}:
@@ -90,6 +92,10 @@ class FakeRegistry:
             )
         mode = self.auth_mode.get(host, "bearer")
         req = httpx.Request(method, url)
+        if host in self.open_hosts:
+            if parts.path.rstrip("/") == "/v2":
+                return httpx.Response(200, request=req)
+            return httpx.Response(200, json={"tags": ["latest"]}, request=req)
 
         if parts.path.rstrip("/").endswith("/token") or parts.path.endswith("/token"):
             if auth or headers.get("authorization"):
@@ -163,7 +169,12 @@ class FakeRegistry:
         auth: tuple[str, str] | None,
         host: str,
     ) -> httpx.Response:
-        if not self._basic_ok(headers, auth, host):
+        expected = self.expected_basic.get(host)
+        presented = bool(auth) or bool(headers.get("authorization"))
+        if not presented:
+            if expected is not None:
+                return httpx.Response(401, request=req)
+        elif not self._basic_ok(headers, auth, host):
             return httpx.Response(401, request=req)
         scope = parse_qs(parts.query).get("scope", [""])[0]
         actions = ["pull"]

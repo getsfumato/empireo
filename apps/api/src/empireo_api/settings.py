@@ -98,6 +98,9 @@ class Settings(BaseSettings):
     external_registry_hosts: list[str] = Field(default_factory=lambda: ["docker.io", "ghcr.io"])
     # When true, a public HTTPS hostname that passes the SSRF guard may be used even if it is not on the allow-list.
     allow_custom_external_registries: bool = False
+    # Remote search/explain against BYO registries. Off until query quotas land (#177), so production cannot
+    # open unmetered paid runtime to every account. Hosted queries ignore this flag.
+    external_runtime_enabled: bool = False
     # Fernet key (urlsafe base64, 32 bytes) for stored registry credentials: `python -c "from cryptography.fernet import
     # Fernet; print(Fernet.generate_key().decode())"`. Without it, credentials cannot be saved.
     credential_key: str | None = Field(default=None, repr=False)

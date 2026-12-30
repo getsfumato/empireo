@@ -53,6 +53,8 @@ async def test_read_boundary(app, client, auth, tmp_path, monkeypatch):
 
     path = "/api/projects/index"
     assert (await client.get(path, headers=headers("GET " + path))).is_success
+    assert ("POST", "/api/b/{owner}/{project}/{brain}/search") in READ_ROUTES
+    assert ("POST", "/api/b/{owner}/{project}/{brain}/explain") in READ_ROUTES
     for h in (headers("GET " + path, -1), headers("GET " + path, 100), headers("GET /api/me")):
         assert (await client.get(path, headers=h)).status_code == 401
     assert (await client.get(path, headers=headers("GET " + path, sub="unknown"))).status_code == 403

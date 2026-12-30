@@ -186,3 +186,426 @@ async def test_access_policy(session_factory, credential_key, monkeypatch):
         assert calls == [("docker.io/x/a", None, None), ("ghcr.io/x/b", "u", "t")]
         with pytest.raises(clients.RegistryRefused):
             await clients.access_for(session, forbidden, None)
+
+
+DIGEST = "sha256:" + "ab" * 32
+SECRET = "dckr_pat_query_secret"
+ECR_HOST = "123456789012.dkr.ecr.us-east-1.amazonaws.com"
+IAM_KEY = "AKIAEXAMPLEKEYID01"
+IAM_SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+ECR_PASSWORD = "ecr-temporary-password"
+
+
+def _runtime(monkeypatch):
+    monkeypatch.setattr(settings, "external_runtime_enabled", True)
+    monkeypatch.setattr(settings, "pinned_search_url", "https://runtime.example/v1/search")
+    monkeypatch.setattr(settings, "pinned_explain_url", "https://runtime.example/v1/explain")
+    monkeypatch.setattr(settings, "runtime_token", "service")
+
+
+async def _project(client, auth, handle="alice"):
+    headers = await onboard(client, auth, handle)
+    assert (await client.post("/api/projects", json={"slug": "facultad"}, headers=headers)).status_code == 201
+    return headers
+
+
+async def _seed(
+    session_factory,
+    *,
+    repository: str,
+    visibility: str = "public",
+    credential_id=None,
+    slug: str = "book",
+    handle: str = "alice",
+):
+    from empireo_api.db import BrainHead, Project, User
+
+    async with session_factory() as session:
+        user = (await session.execute(select(User).where(User.handle == handle))).scalar_one()
+        project = (
+            await session.execute(select(Project).where(Project.owner_user_id == user.id, Project.slug == "facultad"))
+        ).scalar_one()
+        brain = Brain(
+            project_id=project.id,
+            slug=slug,
+            provider="external",
+            repository=repository,
+            visibility=visibility,
+            external_credential_id=credential_id,
+        )
+        session.add(brain)
+        await session.flush()
+        session.add(
+            BrainHead(
+                brain_id=brain.id,
+                tag="latest",
+                manifest_digest=DIGEST,
+                snapshot_digest=DIGEST,
+                module_summary={},
+            )
+        )
+        await session.commit()
+        return brain.id
+
+
+def _ok_runtime(monkeypatch, captured):
+    from empireo_api.brains.reader import gateway
+
+    async def exchange(url, payload=None, token=None, *, output_token=None, submission_id=None):
+        captured.append({"url": url, "json": payload, "token": token})
+        explain = str(url).endswith("/explain")
+        data = {"manifest_digest": payload["brain"]["expected_manifest_digest"]}
+        if explain:
+            data["explanation"] = {"chosen": {"operators": [{"op": "Resolve"}]}, "degradations": []}
+        else:
+            data["evidence"] = {"matches": []}
+            data["embedding"] = {"declared": [], "effective": [], "semantic": True}
+        return data
+
+    monkeypatch.setattr(gateway, "_exchange", exchange)
+
+
+@pytest.mark.parametrize(
+    "repository,provider,host,username,secret,scheme,runtime_repo",
+    [
+        ("docker.io/acme/brain", "dockerhub", "docker.io", "alex", SECRET, "Bearer", "registry-1.docker.io/acme/brain"),
+        ("ghcr.io/acme/brain", "ghcr", "ghcr.io", "alex", SECRET, "Bearer", "ghcr.io/acme/brain"),
+        (
+            "harbor.acme.test/team/brain",
+            "harbor",
+            "harbor.acme.test",
+            "robot$team+empireo",
+            SECRET,
+            "Bearer",
+            "harbor.acme.test/team/brain",
+        ),
+        (
+            "registry.example.test/acme/brain",
+            "oci",
+            "registry.example.test",
+            "alex",
+            SECRET,
+            "Bearer",
+            "registry.example.test/acme/brain",
+        ),
+    ],
+)
+async def test_external_search_across_bearer_adapters(
+    client,
+    auth,
+    session_factory,
+    credential_key,
+    monkeypatch,
+    repository,
+    provider,
+    host,
+    username,
+    secret,
+    scheme,
+    runtime_repo,
+):
+    from tests.fake_registry import REGISTRY
+
+    _runtime(monkeypatch)
+    monkeypatch.setattr(settings, "allow_custom_external_registries", True)
+    if host == "docker.io":
+        REGISTRY.realm_hosts["registry-1.docker.io"] = "auth.docker.io"
+        REGISTRY.expected_basic["auth.docker.io"] = (username, secret)
+        REGISTRY.expected_basic["registry-1.docker.io"] = (username, secret)
+    elif host == "harbor.acme.test":
+        REGISTRY.harbor_hosts.add(host)
+        REGISTRY.expected_basic[host] = (username, secret)
+    else:
+        REGISTRY.expected_basic[host] = (username, secret)
+    alice = await _project(client, auth)
+    cred = (
+        await client.post(
+            "/api/me/registry-credentials",
+            json={"host": host, "username": username, "token": secret, "provider": provider},
+            headers=alice,
+        )
+    ).json()
+    await _seed(session_factory, repository=repository, visibility="private", credential_id=cred["id"])
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    for path in ("/api/b/alice/facultad/book/search", "/api/runtime/v1/search"):
+        body = {"text": "platform", "limit": 5}
+        if path.startswith("/api/runtime"):
+            body.update(owner="alice", project="facultad", brain="book")
+        response = await client.post(path, headers=alice, json=body)
+        assert response.status_code == 200, response.text
+        assert response.json()["manifest_digest"] == DIGEST
+        assert secret not in response.text
+    assert captured[0]["token"].scheme == scheme and captured[0]["token"].value
+    assert SECRET not in captured[0]["token"].value
+    assert captured[0]["json"]["brain"] == {
+        "repository": runtime_repo,
+        "tag": "latest",
+        "expected_manifest_digest": DIGEST,
+    }
+    explain = await client.post("/api/b/alice/facultad/book/explain", headers=alice, json={"text": "platform"})
+    assert explain.status_code == 200, explain.text
+    runtime_explain = await client.post(
+        "/api/runtime/v1/explain",
+        headers=alice,
+        json={"owner": "alice", "project": "facultad", "brain": "book", "text": "platform"},
+    )
+    assert runtime_explain.status_code == 200, runtime_explain.text
+    assert all(secret not in str(item["token"].value) for item in captured)
+
+
+async def test_external_basic_and_ecr_forward_temporary_credentials(
+    client, auth, session_factory, credential_key, monkeypatch
+):
+    import base64
+    from datetime import UTC, datetime, timedelta
+
+    from tests.fake_registry import REGISTRY
+
+    _runtime(monkeypatch)
+    monkeypatch.setattr(settings, "allow_custom_external_registries", True)
+    REGISTRY.auth_mode["basic.example.test"] = "basic"
+    REGISTRY.expected_basic["basic.example.test"] = ("alex", SECRET)
+    alice = await _project(client, auth)
+    basic = (
+        await client.post(
+            "/api/me/registry-credentials",
+            json={"host": "basic.example.test", "username": "alex", "token": SECRET, "provider": "oci"},
+            headers=alice,
+        )
+    ).json()
+    await _seed(
+        session_factory,
+        repository="basic.example.test/acme/brain",
+        visibility="private",
+        credential_id=basic["id"],
+        slug="basic",
+    )
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    response = await client.post("/api/b/alice/facultad/basic/search", headers=alice, json={"text": "platform"})
+    assert response.status_code == 200, response.text
+    token = captured[0]["token"]
+    assert token.scheme == "Basic"
+    decoded = base64.b64decode(token.value).decode()
+    assert decoded == f"alex:{SECRET}"
+
+    def fake_token(self, parsed, cred):
+        assert cred.secret == IAM_SECRET
+        blob = base64.b64encode(f"AWS:{ECR_PASSWORD}".encode()).decode()
+        return {
+            "authorizationData": [
+                {
+                    "authorizationToken": blob,
+                    "expiresAt": datetime.now(UTC) + timedelta(hours=12),
+                    "proxyEndpoint": f"https://{ECR_HOST}",
+                }
+            ]
+        }
+
+    monkeypatch.setattr(
+        "empireo_api.registries.providers.ecr.EcrProvider._call_get_authorization_token",
+        fake_token,
+    )
+    REGISTRY.auth_mode[ECR_HOST] = "basic"
+    REGISTRY.expected_basic[ECR_HOST] = ("AWS", ECR_PASSWORD)
+    ecr = (
+        await client.post(
+            "/api/me/registry-credentials",
+            json={"host": ECR_HOST, "username": IAM_KEY, "token": IAM_SECRET, "provider": "ecr"},
+            headers=alice,
+        )
+    ).json()
+    await _seed(
+        session_factory,
+        repository=f"{ECR_HOST}/acme/brain",
+        visibility="private",
+        credential_id=ecr["id"],
+        slug="ecr",
+    )
+    captured.clear()
+    response = await client.post("/api/b/alice/facultad/ecr/search", headers=alice, json={"text": "platform"})
+    assert response.status_code == 200, response.text
+    token = captured[0]["token"]
+    assert token.scheme == "Basic"
+    decoded = base64.b64decode(token.value).decode()
+    assert decoded == f"AWS:{ECR_PASSWORD}"
+    assert IAM_SECRET not in token.value and IAM_KEY not in response.text and IAM_SECRET not in response.text
+
+
+async def test_public_external_search_without_stored_credential(
+    client, auth, session_factory, credential_key, monkeypatch
+):
+    from tests.fake_registry import REGISTRY
+
+    _runtime(monkeypatch)
+    REGISTRY.realm_hosts["registry-1.docker.io"] = "auth.docker.io"
+    await _project(client, auth)
+    await _seed(session_factory, repository="docker.io/acme/public", visibility="public")
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    response = await client.post("/api/b/alice/facultad/book/search", json={"text": "platform"})
+    assert response.status_code == 200, response.text
+    assert captured[0]["token"].scheme == "Bearer" and captured[0]["token"].value
+    assert captured[0]["json"]["brain"]["expected_manifest_digest"] == DIGEST
+
+
+async def test_external_query_authorization_revocation_ssrf_and_gate(
+    client, auth, session_factory, credential_key, monkeypatch, caplog
+):
+    import logging
+
+    from tests.fake_registry import REGISTRY
+
+    alice = await _project(client, auth)
+    bob = await onboard(client, auth, "bob")
+    REGISTRY.expected_basic["ghcr.io"] = ("alex", SECRET)
+    cred = (
+        await client.post(
+            "/api/me/registry-credentials",
+            json={"host": "ghcr.io", "username": "alex", "token": SECRET, "provider": "ghcr"},
+            headers=alice,
+        )
+    ).json()
+    await _seed(
+        session_factory, repository="ghcr.io/acme/secret", visibility="private", credential_id=cred["id"], slug="secret"
+    )
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    denied = await client.post("/api/b/alice/facultad/secret/search", headers=bob, json={"text": "platform"})
+    assert denied.status_code == 404
+    assert captured == []
+    gated = await client.post("/api/b/alice/facultad/secret/search", headers=alice, json={"text": "platform"})
+    assert gated.status_code == 503 and gated.json()["detail"]["code"] == "RUNTIME_UNAVAILABLE"
+    _runtime(monkeypatch)
+    with caplog.at_level(logging.DEBUG):
+        ok = await client.post("/api/b/alice/facultad/secret/search", headers=alice, json={"text": "platform"})
+    assert ok.status_code == 200, ok.text
+    assert SECRET not in caplog.text and SECRET not in ok.text
+    moved = []
+    from empireo_api.brains.reader import gateway
+
+    async def stale_exchange(url, payload=None, token=None, *, output_token=None, submission_id=None):
+        moved.append(payload)
+        return {
+            "manifest_digest": "sha256:" + "cd" * 32,
+            "evidence": {"matches": ["leaked"]},
+            "embedding": {"declared": [], "effective": [], "semantic": True},
+        }
+
+    monkeypatch.setattr(gateway, "_exchange", stale_exchange)
+    mismatch = await client.post("/api/b/alice/facultad/secret/search", headers=alice, json={"text": "platform"})
+    assert mismatch.status_code == 409 and mismatch.json()["detail"] == {"code": "MANIFEST_CHANGED"}
+    assert "leaked" not in mismatch.text
+    deleted = await client.delete(f"/api/me/registry-credentials/{cred['id']}?force=true", headers=alice)
+    assert deleted.status_code == 204
+    revoked = await client.post("/api/b/alice/facultad/secret/search", headers=alice, json={"text": "platform"})
+    assert revoked.status_code == 502
+    assert revoked.json()["detail"]["code"] == "EXTERNAL_AUTH_FAILED"
+    assert SECRET not in revoked.text
+
+    async def private_dns(host, port):
+        return ["127.0.0.1"]
+
+    monkeypatch.setattr(settings, "allow_custom_external_registries", True)
+    monkeypatch.setattr("empireo_api.registries.ssrf.resolve_host", private_dns)
+    await _seed(session_factory, repository="ssrf.example.test/acme/brain", visibility="public", slug="ssrf")
+    blocked = await client.post("/api/b/alice/facultad/ssrf/search", json={"text": "platform"})
+    assert blocked.status_code == 503
+    assert blocked.json()["detail"] == {"code": "RUNTIME_UNAVAILABLE"}
+    ingest = await client.post(
+        "/api/runtime/v1/ingestions",
+        headers=alice,
+        json={
+            "owner": "alice",
+            "project": "facultad",
+            "brain": "secret",
+            "source_id": "00000000-0000-0000-0000-000000000001",
+            "media_type": "text/plain",
+        },
+    )
+    assert ingest.status_code == 503
+
+
+async def test_external_search_maps_registry_down_and_rate_limits(
+    client, auth, session_factory, credential_key, monkeypatch
+):
+    from tests.fake_registry import REGISTRY
+
+    _runtime(monkeypatch)
+    alice = await _project(client, auth)
+    REGISTRY.expected_basic["ghcr.io"] = ("alex", SECRET)
+    cred = (
+        await client.post(
+            "/api/me/registry-credentials",
+            json={"host": "ghcr.io", "username": "alex", "token": SECRET, "provider": "ghcr"},
+            headers=alice,
+        )
+    ).json()
+    await _seed(
+        session_factory, repository="ghcr.io/acme/secret", visibility="private", credential_id=cred["id"], slug="secret"
+    )
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    REGISTRY.unreachable.add("ghcr.io")
+    down = await client.post("/api/b/alice/facultad/secret/search", headers=alice, json={"text": "platform"})
+    assert down.status_code == 502
+    assert down.json()["detail"] == {"code": "REGISTRY_FAILED"}
+    assert SECRET not in down.text
+    assert captured == []
+    REGISTRY.unreachable.clear()
+    REGISTRY.rate_limited.add("ghcr.io")
+    limited = await client.post("/api/b/alice/facultad/secret/explain", headers=alice, json={"text": "platform"})
+    assert limited.status_code == 502
+    assert limited.json()["detail"] == {"code": "EXTERNAL_RATE_LIMITED"}
+    assert captured == []
+
+
+async def test_open_registry_uses_documented_anonymous_placeholder(
+    client, auth, session_factory, credential_key, monkeypatch
+):
+    from tests.fake_registry import REGISTRY
+
+    _runtime(monkeypatch)
+    monkeypatch.setattr(settings, "allow_custom_external_registries", True)
+    REGISTRY.open_hosts.add("open.example.test")
+    await _project(client, auth)
+    await _seed(session_factory, repository="open.example.test/acme/brain", visibility="public")
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    response = await client.post("/api/b/alice/facultad/book/search", json={"text": "platform"})
+    assert response.status_code == 200, response.text
+    assert captured[0]["token"].scheme == "Bearer"
+    assert captured[0]["token"].value == "anonymous"
+
+
+async def test_external_install_reads_without_runtime(client, auth, session_factory, credential_key, monkeypatch):
+    from empireo_api.brains import clients, indexer
+
+    from tests.test_index import result
+
+    alice = await _project(client, auth)
+
+    def fake_external_access(repository, username=None, token=None, config=None):
+        return clients.RegistryAccess(
+            client=object(),
+            repository=repository,
+            display=repository,
+            host=clients.host_of(repository),
+            insecure=False,
+            anonymous=True,
+        )
+
+    monkeypatch.setattr(clients, "external_access", fake_external_access)
+    monkeypatch.setattr(indexer, "fetch_index", lambda access, tags: result())
+    linked = await client.post(
+        "/api/projects/alice/facultad/brains/link",
+        json={"repository": "docker.io/acme/offline", "visibility": "public"},
+        headers=alice,
+    )
+    assert linked.status_code == 201, linked.text
+    page = await client.get("/api/b/alice/facultad/offline")
+    assert page.status_code == 200
+    search = await client.post("/api/b/alice/facultad/offline/search", json={"text": "platform"})
+    assert search.status_code == 503
+    assert search.json()["detail"]["code"] == "RUNTIME_UNAVAILABLE"

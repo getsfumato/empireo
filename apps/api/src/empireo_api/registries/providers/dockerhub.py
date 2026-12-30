@@ -51,7 +51,9 @@ class DockerHubProvider(OciProvider):
         return result
 
     async def _request(self, method: str, url: str, **kwargs: Any) -> Any:
-        response = await super()._request(method, url, **kwargs)
-        if response.status_code == 429:
-            raise ProviderError("rate_limited", "Docker Hub pull rate limit exceeded")
-        return response
+        try:
+            return await super()._request(method, url, **kwargs)
+        except ProviderError as exc:
+            if exc.code == "rate_limited":
+                raise ProviderError("rate_limited", "Docker Hub pull rate limit exceeded") from exc
+            raise

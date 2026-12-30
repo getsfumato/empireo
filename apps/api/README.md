@@ -62,8 +62,10 @@ Set EMPIREO_TEST_REDIS_URL to select a disposable Redis database for job tests (
 Leave EMPIREO_PINNED_SEARCH_URL and EMPIREO_RUNTIME_TOKEN unset for standalone use.
 Only enable search with a trusted HTTPS /v1/search endpoint that enforces
 brain.expected_manifest_digest before execution. The gateway requires the registry
-signing key, sends a scoped pull token and checks the result digest. External brains
-and disabled deployments return 503 for search. See ADR 0013 for the migration gates.
+signing key, sends a scoped pull token and checks the result digest. Disabled
+deployments return 503 for search. External brains also return 503 unless
+`EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`; leave that off until query quotas exist.
+See ADR 0013 for the migration gates.
 The platform uses the published PyBoltzmann 0.14.0 wheel for protocol reads.
 Use the workspace lock for both the API and worker.
 
