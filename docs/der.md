@@ -102,6 +102,7 @@ erDiagram
         timestamptz next_poll_at
         int poll_failures
         bool sync_pending
+        timestamptz sync_requested_at
         timestamptz created_at
     }
     BRAIN_HEAD {

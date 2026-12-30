@@ -427,6 +427,7 @@ async def index_brain(
     """
     lock = JobLock("index", brain.repository)
     deadline = time.monotonic() + _INDEX_LOCK_WAIT_S
+    started_at = utcnow()
     while time.monotonic() < deadline:
         async with lock.hold() as got:
             if not got:
@@ -441,13 +442,14 @@ async def index_brain(
             if result.errors:
                 log.warning("index of %s had errors: %s", brain.repository, result.errors)
             if brain.provider == "external":
-                from empireo_api.registries.sync import record_sync_failure, record_sync_success
+                from empireo_api.registries.sync import index_failed, record_sync_failure, record_sync_success
 
-                if result.heads or not result.errors:
+                if index_failed(result):
+                    brain.sync_pending = True
+                    await record_sync_failure(session, brain, "index_failed")
+                else:
                     tag_head = result.heads.get(brain.default_tag)
                     etag = tag_head.manifest_digest if tag_head is not None else None
-                    await record_sync_success(session, brain, etag)
-                else:
-                    await record_sync_failure(session, brain, "index_failed")
+                    await record_sync_success(session, brain, etag, started_at=started_at)
             return result
     raise IndexLockLost(brain.repository)

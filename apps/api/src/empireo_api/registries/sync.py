@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -172,15 +172,28 @@ async def record_sync_failure(
     log.info("external sync of %s failed: %s; next poll in %ss", brain.repository, code, delay)
 
 
-async def record_sync_success(session: AsyncSession, brain: Brain, etag: str | None) -> None:
+def index_failed(result: Any) -> bool:
+    return not result.heads and bool(result.errors)
+
+
+async def record_sync_success(
+    session: AsyncSession, brain: Brain, etag: str | None, *, started_at: datetime | None = None
+) -> None:
+    await session.refresh(brain)
     brain.last_synced_at = utcnow()
     brain.sync_error_code = None
     brain.poll_failures = 0
-    brain.sync_pending = False
+    requested = brain.sync_requested_at
+    if started_at is not None and requested is not None and requested > started_at:
+        # A webhook arrived after this run started: keep the trigger and ask for an immediate follow-up.
+        brain.sync_pending = True
+        brain.next_poll_at = utcnow()
+    else:
+        brain.sync_pending = False
+        interval = settings.external_poll_interval_seconds or 300
+        brain.next_poll_at = utcnow() + timedelta(seconds=interval)
     if etag:
         brain.sync_etag = etag[:128]
-    interval = settings.external_poll_interval_seconds or 300
-    brain.next_poll_at = utcnow() + timedelta(seconds=interval)
     await session.commit()
 
 
@@ -216,6 +229,7 @@ def _head_error(result: HeadResult) -> tuple[str, int | None] | None:
 
 async def poll_brain(session: AsyncSession, brain: Brain, key: SigningKey | None) -> str:
     """HEAD the default tag. Reindex only when the manifest changed. Returns a short outcome code."""
+    started_at = utcnow()
     if await lock_held("index", brain.repository):
         return "busy"
     try:
@@ -234,26 +248,34 @@ async def poll_brain(session: AsyncSession, brain: Brain, key: SigningKey | None
 
     current = await indexed_digest(session, brain, brain.default_tag)
     unchanged = result.status == 304 or (result.digest is not None and result.digest == current)
+    await session.refresh(brain)
     if unchanged and not brain.sync_pending:
-        await record_sync_success(session, brain, _validator(result, current))
+        await record_sync_success(session, brain, _validator(result, current), started_at=started_at)
         return "unchanged"
 
     brain.sync_pending = True
+    if brain.sync_requested_at is None:
+        brain.sync_requested_at = started_at
     await session.commit()
     try:
-        await index_brain(session, brain, key)
+        indexed = await index_brain(session, brain, key)
     except IndexLockLost:
         return "busy"
     except Exception as exc:  # noqa: BLE001 - recorded, never includes a secret
         code = getattr(exc, "code", None) or "index_failed"
         await record_sync_failure(session, brain, str(code))
         return str(code)
-    await record_sync_success(session, brain, _validator(result, result.digest))
+    if index_failed(indexed):
+        brain.sync_pending = True
+        await record_sync_failure(session, brain, "index_failed")
+        return "index_failed"
+    await record_sync_success(session, brain, _validator(result, result.digest), started_at=started_at)
     return "indexed"
 
 
 async def reindex_brain(session: AsyncSession, brain: Brain, key: SigningKey | None) -> str:
     """Authoritative re-check used after a webhook: HEAD, then index. Payload digests are ignored."""
+    started_at = utcnow()
     if await lock_held("index", brain.repository):
         brain.sync_pending = True
         await session.commit()
@@ -269,7 +291,7 @@ async def reindex_brain(session: AsyncSession, brain: Brain, key: SigningKey | N
         await record_sync_failure(session, brain, error[0], retry_after=error[1])
         return error[0]
     try:
-        await index_brain(session, brain, key)
+        indexed = await index_brain(session, brain, key)
     except IndexLockLost:
         brain.sync_pending = True
         await session.commit()
@@ -278,7 +300,11 @@ async def reindex_brain(session: AsyncSession, brain: Brain, key: SigningKey | N
         code = getattr(exc, "code", None) or "index_failed"
         await record_sync_failure(session, brain, str(code))
         return str(code)
-    await record_sync_success(session, brain, _validator(result, result.digest))
+    if index_failed(indexed):
+        brain.sync_pending = True
+        await record_sync_failure(session, brain, "index_failed")
+        return "index_failed"
+    await record_sync_success(session, brain, _validator(result, result.digest), started_at=started_at)
     return "indexed"
 
 
@@ -290,7 +316,7 @@ async def due_external_brains(session: AsyncSession, limit: int) -> list[Brain]:
                 select(Brain)
                 .where(
                     Brain.provider == "external",
-                    or_(Brain.sync_pending.is_(True), Brain.next_poll_at.is_(None), Brain.next_poll_at <= now),
+                    or_(Brain.next_poll_at.is_(None), Brain.next_poll_at <= now),
                 )
                 .order_by(Brain.next_poll_at.asc().nullsfirst(), Brain.created_at.asc())
                 .limit(limit)
@@ -316,7 +342,10 @@ async def poll_due_brains(session: AsyncSession, key: SigningKey | None) -> int:
 
 
 async def mark_pending(session: AsyncSession, brain: Brain) -> None:
+    now = utcnow()
     brain.sync_pending = True
+    brain.sync_requested_at = now
+    brain.next_poll_at = now
     await session.commit()
 
 

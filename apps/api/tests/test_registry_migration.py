@@ -103,6 +103,7 @@ async def test_upgrade_preserves_legacy_ciphertext(monkeypatch, intermediate):
             "next_poll_at",
             "poll_failures",
             "sync_pending",
+            "sync_requested_at",
         } <= cols
     finally:
         await conn.close()

@@ -165,6 +165,7 @@ class Brain(Base):
     next_poll_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     poll_failures: Mapped[int] = mapped_column(Integer, default=0)
     sync_pending: Mapped[bool] = mapped_column(Boolean, default=False)
+    sync_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
