@@ -317,7 +317,7 @@ class EcrProvider:
 
     async def _request(self, method: str, url: str, **kwargs: Any) -> Any:
         try:
-            return await http.request(method, url, **kwargs)
+            response = await http.request(method, url, **kwargs)
         except SsrfRejected:
             raise
         except RegistryHttpError:
@@ -325,6 +325,9 @@ class EcrProvider:
         except Exception as exc:  # noqa: BLE001 - never leak request details that could include a token
             log.info("registry request failed: %s", type(exc).__name__)
             raise RegistryHttpError("unreachable", "the registry could not be reached") from exc
+        if response.status_code == 429:
+            raise ProviderError("rate_limited", "the registry rate limit was exceeded")
+        return response
 
 
 def _expiry(value: Any) -> datetime:

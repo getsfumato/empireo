@@ -18,6 +18,7 @@ from empireo_api.db import Brain, RegistryCredential
 from empireo_api.db.base import utcnow
 from empireo_api.registries.crypto import CredentialsUnavailable, decrypt, needs_rotate, rotate
 from empireo_api.registries.hosts import canonical_host, host_is_allowed
+from empireo_api.registries.http import RegistryHttpError
 from empireo_api.registries.providers import DecryptedCredential, DelegatedAuth, for_host
 from empireo_api.registries.providers.oci import ProviderError
 from empireo_api.registries.ssrf import SsrfRejected, connect_host, parse_registry_host
@@ -234,12 +235,13 @@ async def delegated_pull_auth(session: AsyncSession, brain: Brain) -> tuple[str,
     try:
         ref = provider.normalize_ref(brain.repository)
         auth = await provider.authenticate(ref, cred, ("pull",))
-    except ProviderError as exc:
+    except (ProviderError, RegistryHttpError) as exc:
         raise RegistryRefused(exc.code, exc.message) from exc
     except SsrfRejected as exc:
         raise RegistryRefused(exc.code, exc.message) from exc
     if not auth.value:
-        # Vitruvio Server requires a delegated header even when the registry answered /v2/ without a challenge.
+        # Vitruvio Server 0.52.0 requires a non-empty delegated header and always forwards it to the registry.
+        # There is no anonymous-delegation scheme, so an open /v2/ 200 with no stored credential uses this placeholder.
         auth = DelegatedAuth(scheme="Bearer", value="anonymous", expires_at=auth.expires_at)
     if auth.scheme not in {"Bearer", "Basic"}:
         raise RegistryRefused("auth_failed", "the registry adapter returned an unsupported credential")

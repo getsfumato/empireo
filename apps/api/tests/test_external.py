@@ -527,6 +527,58 @@ async def test_external_query_authorization_revocation_ssrf_and_gate(
     assert ingest.status_code == 503
 
 
+async def test_external_search_maps_registry_down_and_rate_limits(
+    client, auth, session_factory, credential_key, monkeypatch
+):
+    from tests.fake_registry import REGISTRY
+
+    _runtime(monkeypatch)
+    alice = await _project(client, auth)
+    REGISTRY.expected_basic["ghcr.io"] = ("alex", SECRET)
+    cred = (
+        await client.post(
+            "/api/me/registry-credentials",
+            json={"host": "ghcr.io", "username": "alex", "token": SECRET, "provider": "ghcr"},
+            headers=alice,
+        )
+    ).json()
+    await _seed(
+        session_factory, repository="ghcr.io/acme/secret", visibility="private", credential_id=cred["id"], slug="secret"
+    )
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    REGISTRY.unreachable.add("ghcr.io")
+    down = await client.post("/api/b/alice/facultad/secret/search", headers=alice, json={"text": "platform"})
+    assert down.status_code == 502
+    assert down.json()["detail"] == {"code": "REGISTRY_FAILED"}
+    assert SECRET not in down.text
+    assert captured == []
+    REGISTRY.unreachable.clear()
+    REGISTRY.rate_limited.add("ghcr.io")
+    limited = await client.post("/api/b/alice/facultad/secret/explain", headers=alice, json={"text": "platform"})
+    assert limited.status_code == 502
+    assert limited.json()["detail"] == {"code": "EXTERNAL_RATE_LIMITED"}
+    assert captured == []
+
+
+async def test_open_registry_uses_documented_anonymous_placeholder(
+    client, auth, session_factory, credential_key, monkeypatch
+):
+    from tests.fake_registry import REGISTRY
+
+    _runtime(monkeypatch)
+    monkeypatch.setattr(settings, "allow_custom_external_registries", True)
+    REGISTRY.open_hosts.add("open.example.test")
+    await _project(client, auth)
+    await _seed(session_factory, repository="open.example.test/acme/brain", visibility="public")
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    response = await client.post("/api/b/alice/facultad/book/search", json={"text": "platform"})
+    assert response.status_code == 200, response.text
+    assert captured[0]["token"].scheme == "Bearer"
+    assert captured[0]["token"].value == "anonymous"
+
+
 async def test_external_install_reads_without_runtime(client, auth, session_factory, credential_key, monkeypatch):
     from empireo_api.brains import clients, indexer
 
