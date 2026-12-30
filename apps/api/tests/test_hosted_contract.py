@@ -343,7 +343,7 @@ def staged():
 
 
 @pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
-@pytest.mark.parametrize("approve", [False, "before", "after", "expired", "timeout", "commit"])
+@pytest.mark.parametrize("approve", [False, "before", "after", "passkey", "expired", "timeout", "commit"])
 async def test_a_draft_ends_in_its_own_repository(
     client, auth, registry, session_factory, monkeypatch, tmp_path, staged, approve
 ):
@@ -459,6 +459,11 @@ async def test_a_draft_ends_in_its_own_repository(
         monkeypatch.setattr(settings, "promotion_enabled", True)
         monkeypatch.setattr(settings, "allow_ssh_approval", True)
         payload["confirmation"] = "ssh"
+        if approve == "passkey":
+            from tests.test_passkeys import ORIGIN
+
+            monkeypatch.setattr(settings, "passkey_origin", ORIGIN)
+            payload["confirmation"] = "passkey"
 
     started, release = threading.Event(), threading.Event()
     calls = []
@@ -564,6 +569,57 @@ async def test_a_draft_ends_in_its_own_repository(
     assert (await client.post(submit, headers=cli, json={**signed, "nonce": "A" * 43})).status_code == 422
     assert await tags(source) == before
 
+    if approve == "passkey":
+        import secrets
+
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from empireo_api.db.models import SigningCredential
+        from fido2.cose import EdDSA
+        from fido2.utils import websafe_encode
+        from fido2.webauthn import AttestedCredentialData
+
+        from tests.test_passkeys import BASE, reply
+
+        assert (await client.post(submit, headers=cli, json=signed)).status_code == 422
+        assert await tags(source) == before
+        private = Ed25519PrivateKey.generate()
+        cred = secrets.token_bytes(32)
+        salt = secrets.token_urlsafe(32)
+        material = AttestedCredentialData.create(bytes(16), cred, EdDSA.from_cryptography_key(private.public_key()))
+        async with session_factory() as session:
+            key_id = await session.scalar(select(SshKey.id).where(SshKey.fingerprint == public.fingerprint))
+            session.add(
+                SigningCredential(
+                    key_id=key_id,
+                    credential=websafe_encode(cred),
+                    origin=ORIGIN,
+                    salt=salt,
+                    material=bytes(material),
+                    counter=0,
+                )
+            )
+            await session.commit()
+        started_ticket = await client.post(
+            BASE + "/start",
+            headers=cli,
+            json={
+                "purpose": "approve",
+                "binding": binding,
+                "nonce": signed["nonce"],
+                "fingerprint": public.fingerprint,
+                "credentials": {websafe_encode(cred): salt},
+                "scopes": signature["scopes"],
+                "required_scopes": signature["scopes"],
+            },
+        )
+        assert started_ticket.is_success, started_ticket.text
+        signed["ticket"] = started_ticket.json()["ticket"]
+        browser = {**owner, "origin": ORIGIN}
+        path = BASE + "/" + signed["ticket"]
+        options = (await client.post(path + "/options", headers=browser)).json()
+        verified = await client.post(path + "/verify", headers=browser, json=reply(private, cred, options))
+        assert verified.is_success, verified.text
+
     async def interrupted(*args, **kwargs):
         raise TimeoutError
 
@@ -611,7 +667,7 @@ async def test_a_draft_ends_in_its_own_repository(
             assert (await tags(source))["latest"] == before["latest"]
             return
         assert accepted.json()["status"] == "publishing"
-    if approve == "after":
+    if approve in ("after", "passkey"):
         assert (await tags(source))["latest"] == (await tags(drafts))[f"ingest-{upstream.hex}"]
     monkeypatch.setattr(jobs, "SessionLocal", session_factory)
     monkeypatch.setattr(jobs, "signing_key", lambda: registry)
@@ -631,7 +687,7 @@ async def test_a_draft_ends_in_its_own_repository(
         async with session_factory() as session:
             assert await session.get(PublicationFence, source) is not None
         return
-    expected = "approved" if approve == "after" else "failed"
+    expected = "approved" if approve in ("after", "passkey") else "failed"
     assert (await client.get(detail, headers=owner)).json()["status"] == expected
     if approve == "before":
         assert await tags(source) == before

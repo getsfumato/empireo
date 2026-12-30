@@ -128,6 +128,26 @@
     "tokensNote": "What the vitruvio CLI presents to the registry as a password.",
     "noDescription": "No description"
   },
+  "Passkey": {
+    "title": "Signing passkey",
+    "intro": "Check the account and signing details. Continue only if you started this operation on this computer.",
+    "account": "Account",
+    "key": "Signing key",
+    "snapshot": "Snapshot",
+    "scopes": "Claimed scopes",
+    "required": "Required scopes",
+    "action": "Continue with passkey",
+    "done": "Return to Vitruvio to check the result.",
+    "error": "Could not verify the request. Restart from the CLI with the same account.",
+    "unsupported": "Your authenticator must support passkey PRF. Try another signing passkey.",
+    "loading": "Preparing verification…",
+    "enroll": "Register this signing key",
+    "recover": "Unlock for recovery",
+    "sign": "Sign this snapshot",
+    "approve": "Approve this draft",
+    "base": "Base manifest",
+    "draft": "Draft manifest"
+  },
   "Signing": {
     "publishing": "Publishing",
     "approved": "Approved",
@@ -168,6 +188,8 @@
     "billing": "Billing"
   },
   "Keys": {
+    "passkeyLoss": "This permanently removes all passkey registrations for this key. Even with backups, Vitruvio will be unable to unlock your local signing key. Existing signatures lose account attribution.",
+    "typeFingerprint": "Type {fingerprint} to permanently remove access.",
     "heading": "SSH keys",
     "lede": "The public keys you sign snapshots with. Once you prove a key is yours, a trust root or signature that names it says @you.",
     "loading": "Loading",
@@ -352,6 +374,7 @@
     "parentFurther": "Parent is on an older page",
     "headMarker": "head",
     "trustLede": "The keys authorised to sign for this brain travel inside every snapshot. A verifier asks one question per signature: was this key authorised, with the scope the change required, at this position in the chain?",
+    "passkeyConfirmed": "Passkey-confirmed by Empireo. This record is separate from the signature.",
     "signaturesOverHead": "Signatures over the head",
     "indexVerdict": "read from the registry; scopes and quorum are judged at install",
     "keysInForce": "Keys in force",
