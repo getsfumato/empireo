@@ -94,6 +94,16 @@ async def test_upgrade_preserves_legacy_ciphertext(monkeypatch, intermediate):
             r["column_name"]
             for r in await conn.fetch("select column_name from information_schema.columns where table_name = 'brains'")
         }
-        assert {"external_can_push", "last_synced_at", "sync_error_code", "webhook_secret_ciphertext"} <= cols
+        assert {
+            "external_can_push",
+            "last_synced_at",
+            "sync_error_code",
+            "webhook_secret_ciphertext",
+            "sync_etag",
+            "next_poll_at",
+            "poll_failures",
+            "sync_pending",
+            "sync_requested_at",
+        } <= cols
     finally:
         await conn.close()
