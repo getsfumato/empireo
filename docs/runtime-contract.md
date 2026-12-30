@@ -132,9 +132,9 @@ identifies the expected manifest. Reviewers must verify it against the registry 
 
 ## Scanned pages
 
-The runtime extracts the text of PDF and Word files. Scanned pages, PDF pages with a large picture and the pictures inside
-a Word file are listed as unread unless a model reads them. A PDF page is sent whole, with any text on it. That takes two
-decisions:
+The runtime extracts the text of PDF and Word files. PDF pages whose text it cannot read reliably, or that may have more in
+a picture or a drawing, are listed as unread unless a model reads them, and so are the pictures inside a Word file. These
+include scanned pages and some typed ones, and a PDF page is sent whole, with all its text. That takes two decisions:
 
 1. The operator sets `EMPIREO_OCR_PROVIDER` and `EMPIREO_OCR_MODEL`, and `EMPIREO_OCR_BASE_URL` for a provider without an
    address of its own. `EMPIREO_OCR_MAX_PAGES` limits each job (100 by default). The API never holds the key: it belongs

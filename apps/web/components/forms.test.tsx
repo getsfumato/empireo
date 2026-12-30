@@ -430,6 +430,12 @@ describe("irreversible actions ask first", () => {
     expect(JSON.parse(String(api.mock.calls[0][1]?.body)).ocr_recipient).toBe("");
   });
 
+  it("follows a yes withdrawn elsewhere", () => {
+    const { rerender } = render(<BrainSettings canPublish owner="ada" project="p" brain={brain} ocr={{ recipient: "openrouter", enabled: true }} />);
+    rerender(<BrainSettings canPublish owner="ada" project="p" brain={brain} ocr={{ recipient: "openrouter", enabled: false }} />);
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+  });
+
   it("leaves scanned pages to the owner, and says nothing without a model", () => {
     const { rerender } = render(<BrainSettings owner="ada" project="p" brain={brain} ocr={{ recipient: "openrouter", enabled: true }} />);
     expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true);

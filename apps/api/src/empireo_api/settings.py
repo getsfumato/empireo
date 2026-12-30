@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -119,9 +120,21 @@ class Settings(BaseSettings):
         """The rules of the runtime, which would refuse every job: what a job was sent with cannot be changed later."""
         if bool(self.ocr_provider) != bool(self.ocr_model):
             raise ValueError("EMPIREO_OCR_PROVIDER and EMPIREO_OCR_MODEL go together")
-        address = urlsplit(self.ocr_base_url)
-        if self.ocr_base_url and (address.scheme not in {"http", "https"} or not address.hostname):
-            raise ValueError("EMPIREO_OCR_BASE_URL must be an http or https address")
+        if self.ocr_base_url:
+            try:
+                address = urlsplit(self.ocr_base_url)
+                # A port that is no number and a name with an empty label only fail once they are asked for.
+                usable = bool(address.hostname and address.hostname.encode("idna")) and address.port != 0
+            except ValueError:
+                usable = False
+            if (
+                not usable
+                or address.scheme not in {"http", "https"}
+                or re.search(r"[\s\x00-\x1f\x7f]", self.ocr_base_url)
+            ):
+                raise ValueError("EMPIREO_OCR_BASE_URL must be an http or https address")
+            if address.username or address.password or address.query or address.fragment:
+                raise ValueError("EMPIREO_OCR_BASE_URL must not contain credentials, query parameters or a fragment")
         if self.ocr_base_url and self.ocr_provider not in {"ollama", "openai-compatible"}:
             raise ValueError("EMPIREO_OCR_BASE_URL is for ollama and openai-compatible")
         if self.ocr_provider == "openai-compatible" and not self.ocr_base_url:

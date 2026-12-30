@@ -499,8 +499,8 @@
     "syncing": "Releyendo…",
     "publicWhy": "Cualquiera va a poder hacer pull de {repository} y de todos los snapshots de su historia, sin cuenta, desde el próximo token del registro (en minutos). Volverlo privado frena los pulls nuevos, no las copias ya hechas.",
     "scans": "Páginas escaneadas",
-    "scansRead": "Enviar las páginas escaneadas y las imágenes a {recipient} para que las lea",
-    "scansHint": "Vale para los borradores hechos con un PDF o un Word. Las páginas de un PDF que están escaneadas o tienen una imagen grande se envían enteras a {recipient}, fuera de Empireo, con el texto que tengan. También las imágenes dentro de un Word. Si está desactivado no se envía nada: se conserva el texto del archivo y esas páginas figuran como no leídas. Se aplica a los borradores que se envíen desde ese momento.",
+    "scansRead": "Enviar páginas e imágenes a {recipient} para que las lea",
+    "scansHint": "Vale para los borradores hechos con un PDF o un Word. Cada página de un PDF cuyo texto no se puede leer con seguridad, o que puede tener algo más en una imagen o un dibujo, se envía entera a {recipient}, fuera de Empireo. Eso incluye páginas escaneadas y algunas escritas, con todo su texto. También se envían las imágenes dentro de un Word. Si está desactivado no se envía nada: se conserva el texto que se puede leer y esas páginas figuran como no leídas. Se aplica a los borradores que se envíen desde ese momento.",
     "publicConfirm": "Hacer público y guardar",
     "publicWhyExternal": "Cualquiera va a poder leer acá los bloques, el catálogo y la búsqueda de este brain, sin cuenta. Empireo lee {repository} con tu credencial para mostrarlos; quién puede hacer pull del registro en sí no cambia.",
     "branches": "{count, plural, =0 {Ninguna rama publicada} one {# rama publicada} other {# ramas publicadas}}{limit, plural, =-1 {} other {; el plan incluye #}}. La etiqueta por defecto no cuenta."

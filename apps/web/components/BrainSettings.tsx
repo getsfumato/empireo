@@ -28,9 +28,11 @@ export function BrainSettings({ canPublish = false, owner, project, brain, holdi
   const [visibility, setVisibility] = useState(brain.visibility);
   const [description, setDescription] = useState(brain.description ?? "");
   const [defaultTag, setDefaultTag] = useState(brain.default_tag);
-  // whom the owner said yes to, by name: when the page comes back with another recipient, the switch is off
-  const [agreed, setAgreed] = useState(ocr?.enabled ? ocr.recipient : null);
-  const readsScans = !!ocr && agreed === ocr.recipient;
+  // a choice only stands for the recipient and the state it was made on: when the page comes back with another, it is
+  // the saved answer that shows
+  const asked = `${ocr?.recipient} ${ocr?.enabled}`;
+  const [answer, setAnswer] = useState<{ asked: string; yes: boolean } | null>(null);
+  const readsScans = answer?.asked === asked ? answer.yes : !!ocr?.enabled;
   const [formError, setFormError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"save" | "sync" | null>(null);
@@ -128,7 +130,7 @@ export function BrainSettings({ canPublish = false, owner, project, brain, holdi
           <fieldset className="field">
             <legend>{t("scans")}</legend>
             <label className="check">
-              <input className="switch" type="checkbox" name="ocr" disabled={!canPublish} checked={readsScans} onChange={(e) => setAgreed(e.target.checked ? ocr.recipient : null)} />
+              <input className="switch" type="checkbox" name="ocr" disabled={!canPublish} checked={readsScans} onChange={(e) => setAnswer({ asked, yes: e.target.checked })} />
               <span>{t("scansRead", { recipient: ocr.recipient })}</span>
             </label>
             <p className="hint">{t("scansHint", { recipient: ocr.recipient })}</p>
