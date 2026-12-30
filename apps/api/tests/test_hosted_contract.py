@@ -2,12 +2,14 @@
 
 import asyncio
 import hashlib
+import io
 import json
 import os
 import shlex
 import subprocess
 import threading
 import time
+import zipfile
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,6 +22,7 @@ from boltzmann.ingest.register import RegistrationRequest
 from empireo_api.brains.clients import hosted_access
 from empireo_api.brains.footprint import ACCEPT
 from empireo_api.brains.indexer import apply_index, fetch_index
+from empireo_api.brains.reader.runtime import PDF, WORD
 from empireo_api.brains.reader.service import install, install_root
 from empireo_api.db import Brain, BrainInstall
 from empireo_api.db.models import RuntimeJob, UsageEvent
@@ -117,6 +120,37 @@ async def publish(repository, key, root, *, marker=None, signers=None):
     return brain, client
 
 
+def ranked(root, text):
+    """What the released client finds in an installed brain, by block."""
+    local = """
+import json,sys
+from pathlib import Path
+from vitruvio.kernel import resolve
+from vitruvio.runtime import BrainService
+service = BrainService(resolve(brain=Path(sys.argv[1]),actor_id="test@example.org"))
+print(json.dumps([m["block_id"] for m in service.search(text=sys.argv[2])["matches"]]))
+"""
+    if os.getenv("CONTRACT_PYTHON"):
+        command = [os.environ["CONTRACT_PYTHON"], "-c", local, str(root / "brain"), text]
+    else:
+        command = [
+            "docker",
+            "run",
+            "--rm",
+            "-v",
+            f"{root}:/fixture:ro",
+            "--entrypoint",
+            "sh",
+            "vitruvio-server-contract",
+            "-ec",
+            'cp -R /fixture/brain /tmp/local && python -c "$1" /tmp/local "$2"',
+            "sh",
+            local,
+            text,
+        ]
+    return json.loads(subprocess.check_output(command))
+
+
 async def snapshot(client, owner, repository):
     async def get(path):
         result = await client.get(BASE + path, headers=owner)
@@ -197,33 +231,7 @@ async def test_private_contract(app, signer, client, auth, registry, session_fac
     assert one.json()["matches"] == two.json()["matches"]
     assert "SEMANTIC_RANKING_UNAVAILABLE" in one.json()["warnings"]
     assert len(one.json()["matches"]) >= 2
-    local = """
-import json,sys
-from pathlib import Path
-from vitruvio.kernel import resolve
-from vitruvio.runtime import BrainService
-service = BrainService(resolve(brain=Path(sys.argv[1]),actor_id="test@example.org"))
-print(json.dumps([m["block_id"] for m in service.search(text="platform")["matches"]]))
-"""
-    if os.getenv("CONTRACT_PYTHON"):
-        command = [os.environ["CONTRACT_PYTHON"], "-c", local, str(root / "brain")]
-    else:
-        command = [
-            "docker",
-            "run",
-            "--rm",
-            "-v",
-            f"{root}:/fixture:ro",
-            "--entrypoint",
-            "sh",
-            "vitruvio-server-contract",
-            "-ec",
-            'cp -R /fixture/brain /tmp/local && python -c "$1" /tmp/local',
-            "sh",
-            local,
-        ]
-    ranking = json.loads(subprocess.check_output(command))
-    assert ranking == [m["block_id"] for m in one.json()["matches"]]
+    assert ranked(root, "platform") == [m["block_id"] for m in one.json()["matches"]]
     with monkeypatch.context() as rotated:
         rotated.setattr(settings, "runtime_token", "obsolete")
         assert (await query(owner)).status_code == 502
@@ -342,12 +350,13 @@ def staged():
     server.server_close()
 
 
-@pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
-@pytest.mark.parametrize("approve", [False, "before", "after", "passkey", "expired", "timeout", "commit"])
-async def test_a_draft_ends_in_its_own_repository(
-    client, auth, registry, session_factory, monkeypatch, tmp_path, staged, approve
-):
-    """The whole path with the released server. CONTRACT_WORKER handles one job and exits."""
+async def work():
+    done = await asyncio.to_thread(subprocess.run, shlex.split(os.environ["CONTRACT_WORKER"]), timeout=120)
+    assert done.returncode == 0
+
+
+async def drafting(client, auth, registry, session_factory, monkeypatch, tmp_path):
+    """A private brain that accepts drafts: its owner, its repository, its index and who signs it."""
     from empireo_api import locks
 
     monkeypatch.setattr(locks, "_client", None)
@@ -375,6 +384,99 @@ async def test_a_draft_ends_in_its_own_repository(
         index = await asyncio.to_thread(fetch_index, hosted_access(source, registry), ["latest"])
         await apply_index(session, brain, index)
         await session.commit()
+    return owner, source, index, signers
+
+
+def pdf_file():
+    """A typed page about cranes, and another that is only a picture."""
+    text = b"BT /F1 12 Tf 72 700 Td (Harbour cranes are inspected every spring by the port.) Tj ET"
+    kids = b"/Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]"
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+        b"<< %s /Contents 5 0 R /Resources << /Font << /F1 7 0 R >> >> >>" % kids,
+        b"<< %s /Contents 6 0 R /Resources << /XObject << /I 8 0 R >> >> >>" % kids,
+        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(text), text),
+        b"<< /Length 28 >>\nstream\nq 612 0 0 792 0 0 cm /I Do Q\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 4 >>"
+        b"\nstream\n\x00\xff\xff\x00\nendstream",
+    ]
+    out, offsets = b"%PDF-1.7\n", []
+    for number, item in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n%s\nendobj\n" % (number, item)
+    rows = b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    size = len(objects) + 1
+    table = b"xref\n0 %d\n0000000000 65535 f \n%strailer\n<< /Size %d /Root 1 0 R >>\n" % (size, rows, size)
+    return out + table + b"startxref\n%d\n%%%%EOF\n" % len(out)
+
+
+def word_file():
+    office = "http://schemas.openxmlformats.org"
+    parts = {
+        "[Content_Types].xml": f'<Types xmlns="{office}/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument'
+        '.wordprocessingml.document.main+xml"/></Types>',
+        "_rels/.rels": f'<Relationships xmlns="{office}/package/2006/relationships"><Relationship Id="r1" '
+        f'Type="{office}/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+        "</Relationships>",
+        "word/document.xml": f'<w:document xmlns:w="{office}/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>'
+        "Harbour cranes are inspected every spring.</w:t></w:r></w:p></w:body></w:document>",
+    }
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as archive:
+        for name, text in parts.items():
+            archive.writestr(name, text)
+    return out.getvalue()
+
+
+async def drafted(client, registry, owner, source, media_type, data):
+    """Upload a document, let the released worker take it, and install the draft."""
+    body = {"owner": "alice", "project": "project", "brain": "book", "tag": "latest"}
+    uploaded = await client.post(
+        "/api/runtime/v1/sources",
+        params=body,
+        content=data,
+        headers={
+            **owner,
+            "Content-Type": media_type,
+            "X-Content-SHA256": "sha256:" + hashlib.sha256(data).hexdigest(),
+        },
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    body |= {"source_id": uploaded.json()["source_id"], "media_type": media_type}
+    accepted = await client.post("/api/runtime/v1/ingestions", headers=owner, json=body)
+    assert accepted.status_code == 202, accepted.text
+    await work()
+    done = (await client.get(f"/api/runtime/v1/ingestions/{accepted.json()['job_id']}", headers=owner)).json()
+    assert done["status"] == "completed", done
+    digest = done["draft_digest"]
+    access = hosted_access(source + "-draft", registry)
+    tags = await asyncio.to_thread(asyncio.run, access.client.list_tags(source + "-draft"))
+    [tag] = [tag for tag in tags if tag.startswith("ingest-")]
+    await asyncio.to_thread(install, access, tag, digest)
+    return done, install_root(source + "-draft", digest)
+
+
+@pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
+@pytest.mark.parametrize(("media_type", "document"), [(PDF, pdf_file), (WORD, word_file)])
+async def test_a_document_becomes_a_searchable_draft(
+    client, auth, registry, session_factory, monkeypatch, tmp_path, staged, media_type, document
+):
+    owner, source, _, _ = await drafting(client, auth, registry, session_factory, monkeypatch, tmp_path)
+    _, root = await drafted(client, registry, owner, source, media_type, document())
+    assert ranked(root, "harbour cranes inspected")
+
+
+@pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
+@pytest.mark.parametrize("approve", [False, "before", "after", "passkey", "expired", "timeout", "commit"])
+async def test_a_draft_ends_in_its_own_repository(
+    client, auth, registry, session_factory, monkeypatch, tmp_path, staged, approve
+):
+    """The whole path with the released server. CONTRACT_WORKER handles one job and exits."""
+    owner, source, index, signers = await drafting(client, auth, registry, session_factory, monkeypatch, tmp_path)
 
     async def tags(repository):
         """Every tag, signatures included, and the manifest or index it names."""
@@ -386,10 +488,6 @@ async def test_a_draft_ends_in_its_own_repository(
             assert answer.status_code == 200
             found[tag] = answer.content
         return found
-
-    async def work():
-        done = await asyncio.to_thread(subprocess.run, shlex.split(os.environ["CONTRACT_WORKER"]), timeout=120)
-        assert done.returncode == 0
 
     before = await tags(source)
     body = {"owner": "alice", "project": "project", "brain": "book", "tag": "latest"}
