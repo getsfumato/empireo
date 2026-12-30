@@ -188,6 +188,8 @@
     "billing": "Facturación"
   },
   "Keys": {
+    "passkeyLoss": "Se eliminarán todas las passkeys asociadas a esta clave. Aunque tengas copias de seguridad, Vitruvio ya no podrá desbloquear tu clave de firma local. Las firmas existentes perderán la atribución a tu cuenta.",
+    "typeFingerprint": "Escribí {fingerprint} para eliminar el acceso de forma permanente.",
     "heading": "Claves SSH",
     "lede": "Las claves públicas con las que firmás snapshots. Cuando probás que una clave es tuya, el trust root o la firma que la nombra dice @vos.",
     "loading": "Cargando",

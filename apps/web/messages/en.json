@@ -188,6 +188,8 @@
     "billing": "Billing"
   },
   "Keys": {
+    "passkeyLoss": "This permanently removes all passkey registrations for this key. Even with backups, Vitruvio will be unable to unlock your local signing key. Existing signatures lose account attribution.",
+    "typeFingerprint": "Type {fingerprint} to permanently remove access.",
     "heading": "SSH keys",
     "lede": "The public keys you sign snapshots with. Once you prove a key is yours, a trust root or signature that names it says @you.",
     "loading": "Loading",

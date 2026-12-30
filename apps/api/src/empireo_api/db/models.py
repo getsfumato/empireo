@@ -519,6 +519,7 @@ class SigningCredential(Base):
     origin: Mapped[str] = mapped_column(Text)
     salt: Mapped[str] = mapped_column(Text)
     material: Mapped[bytes] = mapped_column(LargeBinary)
+    user_handle: Mapped[uuid.UUID] = mapped_column(default=new_id)
     counter: Mapped[int] = mapped_column(BigInteger)
 
 

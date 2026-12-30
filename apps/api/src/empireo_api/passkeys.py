@@ -31,6 +31,7 @@ from empireo_api.db import SshKey, User
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import PasskeyConfirmation, PasskeyTicket, SigningCredential
 from empireo_api.settings import settings
+from empireo_api.ssh_keys.proof import attribute
 
 Device = Annotated[User, Depends(signing.device)]
 UV = UserVerificationRequirement.REQUIRED
@@ -180,7 +181,9 @@ async def options_for(session, user, row):
     if intent["purpose"] == "enroll" and row.registration is None:
         options, _ = server().register_begin(
             PublicKeyCredentialUserEntity(
-                id=user.id.bytes, display_name=user.handle, name=f"Empireo signing @{user.handle}"
+                id=row.id.bytes,
+                display_name=f"@{user.handle} · {row.id.hex[:8]}",
+                name=f"Empireo signing @{user.handle} {row.id.hex[:8]}",
             ),
             challenge=challenge,
             user_verification=UV,
@@ -247,7 +250,8 @@ async def verify(ticket: UUID, body: WebReply, user: CurrentUser, session: DbSes
                 material = AttestedCredentialData(credential.material)
             assertion = AuthenticationResponse.from_dict(incoming)
             server().authenticate_complete(state, [material], assertion)
-            if assertion.response.user_handle not in (None, user.id.bytes):
+            handle = credential.user_handle if credential else row.id
+            if assertion.response.user_handle not in (None, handle.bytes):
                 raise ValueError
             count = assertion.response.authenticator_data.counter
             holder = credential or row
@@ -312,11 +316,13 @@ async def bind(ticket: UUID, body: Receipt, user: Device, session: DbSession):
     key.verified_at = utcnow()
     try:
         await session.flush()
+        await attribute(session, key.fingerprint, user.id)
         session.add(
             SigningCredential(
                 key_id=key.id,
                 credential=row.credential,
                 material=row.registration,
+                user_handle=row.id,
                 origin=row.origin,
                 salt=intent["salt"],
                 counter=row.counter,

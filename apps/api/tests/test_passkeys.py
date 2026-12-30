@@ -101,11 +101,24 @@ async def test_device_signing_is_bound_to_owner_credential_and_portable_record(
     ).status_code == 422
     options = (await client.post(path + "/options", headers=owner)).json()
     assert options["mode"] == "create"
+    handle = options["options"]["user"]["id"]
     registration = reply(authenticator, credential, options)
     next_step = await client.post(path + "/verify", json=registration, headers=owner)
     assert next_step.is_success, next_step.text
     options = next_step.json()
     assert options["salts"] == {websafe_encode(credential): salt}
+    from empireo_api.brains.indexer import apply_index
+    from empireo_api.db import Brain
+
+    from tests.test_index import result
+
+    await client.post("/api/projects", json={"slug": "sample"}, headers=owner)
+    await client.post("/api/projects/alice/sample/brains", json={"slug": "demo", "visibility": "public"}, headers=owner)
+    indexed = result()
+    head = indexed.heads["latest"]
+    head.signatures[0].fingerprint = head.trust_root_keys[0].fingerprint = key.public_key.fingerprint
+    async with session_factory() as session:
+        await apply_index(session, await session.scalar(select(Brain).where(Brain.slug == "demo")), indexed)
     binding = receipt(ticket, "enroll")
     assert (await client.post(path + "/bind", headers=cli, json=binding)).status_code == 422
     for changes in ({"uv": False}, {"origin": "https://wrong.example.test"}, {"rp": "wrong.example.test"}):
@@ -117,6 +130,9 @@ async def test_device_signing_is_bound_to_owner_credential_and_portable_record(
     assert (await client.post(path + "/result", headers=cli)).json()["verified"]
     for _ in range(2):
         assert (await client.post(path + "/bind", headers=cli, json=binding)).is_success
+    brain = (await client.get("/api/b/alice/sample/demo", headers=owner)).json()
+    assert brain["trust_root"][0]["handle"] == brain["signatures"][0]["handle"] == "alice"
+    assert not brain["signatures"][0]["passkey_confirmed"]
     snapshot = OciDigest.of(b"snapshot")
     record = SignatureRecord(
         snapshot=snapshot, key=key.public_key.fingerprint, scopes=(), signature=sshsig.sign(b"snapshot", key).armored()
@@ -144,3 +160,32 @@ async def test_device_signing_is_bound_to_owner_credential_and_portable_record(
     async with session_factory() as session:
         row = await session.get(PasskeyConfirmation, str(record.digest))
         assert row.user_id == uid and row.snapshot == str(snapshot)
+
+    second = await begin(enroll)
+    path = f"{BASE}/{second}"
+    another = Ed25519PrivateKey.generate()
+    backup = secrets.token_bytes(32)
+    creation = (await client.post(path + "/options", headers=owner)).json()
+    second_handle = creation["options"]["user"]["id"]
+    assert second_handle != handle
+    registered = await client.post(path + "/verify", headers=owner, json=reply(another, backup, creation))
+    response = reply(another, backup, registered.json())
+    response["response"]["userHandle"] = handle
+    assert (await client.post(path + "/verify", headers=owner, json=response)).status_code == 422
+    response["response"]["userHandle"] = second_handle
+    assert (await client.post(path + "/verify", headers=owner, json=response)).is_success
+    assert (await client.post(path + "/bind", headers=cli, json=receipt(second, "enroll"))).is_success
+    keys = (await client.get("/api/me/ssh-keys", headers=owner)).json()
+    assert keys[0]["passkey_bound"]
+    delete_path = "/api/me/ssh-keys/" + keys[0]["id"]
+    assert (await client.delete(delete_path, headers=owner)).status_code == 409
+    for private, cred, identity in [(authenticator, credential, handle), (another, backup, second_handle)]:
+        recovery = await begin(
+            {"purpose": "recover", "fingerprint": record.key, "credentials": {websafe_encode(cred): salt}}
+        )
+        path = f"{BASE}/{recovery}"
+        choices = (await client.post(path + "/options", headers=owner)).json()
+        response = reply(private, cred, choices, count=3)
+        response["response"]["userHandle"] = identity
+        assert (await client.post(path + "/verify", headers=owner, json=response)).is_success
+    assert (await client.delete(delete_path, headers=owner, params={"destroy_passkeys": record.key})).status_code == 204

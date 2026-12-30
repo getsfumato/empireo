@@ -183,3 +183,8 @@ the local CLI. This requires trusting the served web application and local devic
 The trust page shows confirmation separately from portable signature validity.
 Automated tests simulate an authenticator. Check enrollment, cancellation, recovery,
 loopback permissions and approval with a real device before enabling production.
+
+Each registration uses its own WebAuthn user handle. Removing a passkey-bound SSH key
+requires typing its fingerprint. This permanently deletes all associated registrations.
+Account deletion also removes them. Re-adding a public key cannot restore these
+registrations or unlock encrypted local copies.

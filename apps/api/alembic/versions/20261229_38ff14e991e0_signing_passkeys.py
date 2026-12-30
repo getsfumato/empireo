@@ -17,6 +17,7 @@ def upgrade() -> None:
         sa.Column("key_id", sa.Uuid(), sa.ForeignKey("ssh_keys.id", ondelete="CASCADE"), nullable=False),
         sa.Column("origin", sa.Text(), nullable=False),
         sa.Column("salt", sa.Text(), nullable=False),
+        sa.Column("user_handle", sa.Uuid(), nullable=False),
         sa.Column("material", sa.LargeBinary(), nullable=False),
         sa.Column("counter", sa.BigInteger(), nullable=False),
     )

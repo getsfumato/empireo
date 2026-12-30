@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { Orbit } from "./brand/Orbit";
 import { useFieldError } from "./FieldError";
@@ -11,6 +11,7 @@ import { useFieldError } from "./FieldError";
  * why beside the field. `disabled` holds the action back while something else of the page is on its way. */
 export function TypedConfirm({ word, losses, open, type, confirm, busyLabel, onConfirm, explain, onBusy, disabled = false }: { word: string; losses: ReactNode[]; open: string; type: ReactNode; confirm: string; busyLabel: string; onConfirm: () => Promise<void>; explain: (err: unknown) => string; onBusy?: (busy: boolean) => void; disabled?: boolean }) {
   const tc = useTranslations("Common");
+  const lossesId = useId();
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,7 +61,7 @@ export function TypedConfirm({ word, losses, open, type, confirm, busyLabel, onC
   return (
     <form
       className="form closing"
-      aria-describedby="losses"
+      aria-describedby={lossesId}
       onSubmit={submit}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || busy) return;
@@ -68,14 +69,14 @@ export function TypedConfirm({ word, losses, open, type, confirm, busyLabel, onC
         leave();
       }}
     >
-      <ul className="losses" id="losses">
+      <ul className="losses" id={lossesId}>
         {losses.map((loss, i) => (
           <li key={i}>{loss}</li>
         ))}
       </ul>
       <label className="field short">
         <span>{type}</span>
-        <input ref={input} type="text" className="mono" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={field.invalid["aria-invalid"]} aria-describedby={["losses", field.invalid["aria-describedby"]].filter(Boolean).join(" ")} />
+        <input ref={input} type="text" className="mono" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={field.invalid["aria-invalid"]} aria-describedby={[lossesId, field.invalid["aria-describedby"]].filter(Boolean).join(" ")} />
       </label>
       {field.alert}
       <div className="formrow">
