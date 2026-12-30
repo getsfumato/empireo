@@ -103,7 +103,9 @@ send only pull access to Vitruvio Server, as Bearer or Basic. ECR forwards the t
 never the IAM secret. Queries stay pinned to the authorized manifest digest. Write-capable BYO brains
 (`external_can_push`) can stage unsigned drafts in an Empireo-hosted draft repository. Empireo mirrors the
 pinned external head first; ingest workers receive a pull-only Empireo token for that mirror and pull/push
-only for the draft repository. External credentials stay in the API. Publication happens
+only for the draft repository. The mirror is recorded for cleanup before it is written, including when no
+draft is produced, and expiry removes every tag in that mirror once nothing still needs it. External
+credentials stay in the API. Publication happens
 after human approval: Empireo verifies the signed snapshot, copies it by digest, checks the tag before and after
 the update, and reindexes. Read-only connections receive `403 EXTERNAL_WRITE_NOT_GRANTED`. The capability is
 gated by `EMPIREO_EXTERNAL_RUNTIME_ENABLED` (default false). When it is on, the brain owner needs a `runtime` or

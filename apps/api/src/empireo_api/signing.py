@@ -128,6 +128,17 @@ async def one(session, user, condition):
 
 async def mirror_external_head(session, brain, tag, digest, key):
     """Copy the pinned external head onto Empireo's registry. Workers and the CLI pull only from that mirror."""
+    await session.execute(select(Brain.id).where(Brain.id == brain.id).with_for_update())
+    brain = (
+        await session.execute(
+            select(Brain)
+            .where(Brain.id == brain.id)
+            .options(selectinload(Brain.project).selectinload(Project.owner))
+        )
+    ).scalar_one()
+    repository = byo.review_repository(brain.project, brain)
+    await retention.schedule_mirror(session, brain, repository)
+    await session.commit()
     brain = (
         await session.execute(
             select(Brain)
@@ -136,7 +147,7 @@ async def mirror_external_head(session, brain, tag, digest, key):
         )
     ).scalar_one()
     source = await access_for(session, brain, key)
-    target = hosted_access(byo.review_repository(brain.project, brain), key, ("pull", "push"), timeout=20)
+    target = hosted_access(repository, key, ("pull", "push"), timeout=20)
     with promotion.workspace() as root:
         await asyncio.to_thread(promotion.mirror_review_base, Path(root) / "base", source, target, tag, digest)
 

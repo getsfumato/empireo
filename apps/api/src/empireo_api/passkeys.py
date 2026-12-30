@@ -147,7 +147,7 @@ async def start(body: Intent, user: Device, session: DbSession):
         if purpose == "approve":
             row = await signing.pending(session, user, body.binding.code)
             item = row[3]
-            review = signing.describe(row)
+            review = signing.cli_describe(row)
             if (
                 item.fingerprint != body.fingerprint
                 or body.binding.fingerprint != body.fingerprint

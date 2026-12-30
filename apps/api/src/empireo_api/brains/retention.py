@@ -8,11 +8,10 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
-from empireo_api.brains.byo import staging_of_draft
 from empireo_api.brains.clients import hosted_access
 from empireo_api.db import Brain
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import DraftRetention, PublicationFence, RuntimeJob, SigningRequest
+from empireo_api.db.models import DraftRetention, MirrorRetention, PublicationFence, RuntimeJob, SigningRequest
 from empireo_api.settings import DRAFT_SUFFIX, settings
 
 log = logging.getLogger(__name__)
@@ -52,13 +51,41 @@ def remove_tag(row, key, tag=None):
         raise RuntimeError("draft tag removal refused")
 
 
-def remove_mirror(repository, tag, key):
-    access = hosted_access(repository, key, ("pull", "delete"), timeout=10)
-    registry = access.client.registry
-    host, _, name = repository.partition("/")
-    response = registry.do_request(f"{registry.prefix}://{host}/v2/{name}/manifests/{tag}", "DELETE", headers={})
-    if response.status_code not in (202, 404):
-        raise RuntimeError("mirror tag removal refused")
+async def schedule_mirror(session, brain, repository):
+    """Record the mirror before it is written. A later write refreshes the same window."""
+    if not settings.draft_retention_enabled:
+        return
+    due = utcnow() + timedelta(days=7)
+    await session.execute(
+        insert(MirrorRetention)
+        .values(brain_id=brain.id, repository=repository, expires_at=due, next_attempt=due)
+        .on_conflict_do_update(
+            index_elements=[MirrorRetention.brain_id],
+            set_={"repository": repository, "expires_at": due, "next_attempt": due},
+        )
+    )
+
+
+def empty_mirror(repository, key):
+    from empireo_api.brains.removal import untag
+
+    untag(hosted_access(repository, key, ("pull", "delete"), timeout=10))
+
+
+async def mirror_needed(session, brain_id, now):
+    held = await session.scalar(
+        select(SigningRequest.id)
+        .join(RuntimeJob, RuntimeJob.id == SigningRequest.job_id)
+        .where(
+            RuntimeJob.brain_id == brain_id,
+            (SigningRequest.status == "publishing")
+            | ((SigningRequest.status == "pending") & (SigningRequest.expires_at > now)),
+        )
+    )
+    live = await session.scalar(
+        select(DraftRetention.job_id).where(DraftRetention.brain_id == brain_id, DraftRetention.expires_at > now)
+    )
+    return held is not None or live is not None
 
 
 async def collect(session, key):
@@ -109,30 +136,47 @@ async def collect(session, key):
             else:
                 removed += 1
                 row.next_attempt = None
-                mirror = staging_of_draft(row.repository)
-                if mirror and source.partition("/")[0] != settings.registry_host:
-                    held = await session.scalar(
-                        select(SigningRequest.id)
-                        .join(RuntimeJob, RuntimeJob.id == SigningRequest.job_id)
-                        .where(
-                            RuntimeJob.brain_id == row.brain_id,
-                            (SigningRequest.status == "publishing")
-                            | ((SigningRequest.status == "pending") & (SigningRequest.expires_at > now)),
-                        )
-                    )
-                    live_job = await session.scalar(
-                        select(DraftRetention.job_id).where(
-                            DraftRetention.brain_id == row.brain_id,
-                            DraftRetention.job_id != row.job_id,
-                            DraftRetention.expires_at > now,
-                        )
-                    )
-                    tag = await session.scalar(select(RuntimeJob.tag).where(RuntimeJob.id == row.job_id))
-                    if not held and not live_job and tag:
-                        try:
-                            await asyncio.to_thread(remove_mirror, mirror, tag, key)
-                        except Exception as exc:  # noqa: BLE001 - retry next hour without leaking registry details
-                            log.warning("mirror tag cleanup failed (%s)", type(exc).__name__)
-                            row.next_attempt = now + timedelta(hours=1)
+        await session.commit()
+    removed += await collect_mirrors(session, key)
+    return removed
+
+
+async def collect_mirrors(session, key):
+    if not settings.draft_retention_enabled:
+        return 0
+    removed = 0
+    for _ in range(50):
+        now = utcnow()
+        brain_id = await session.scalar(
+            select(MirrorRetention.brain_id)
+            .where(MirrorRetention.next_attempt <= now, MirrorRetention.expires_at <= now)
+            .order_by(MirrorRetention.next_attempt)
+            .limit(1)
+        )
+        if brain_id is None:
+            break
+        brain = await session.get(Brain, brain_id, with_for_update=True)
+        row = await session.get(MirrorRetention, brain_id, with_for_update=True)
+        if row is None or row.next_attempt is None or row.next_attempt > now or row.expires_at > now:
+            await session.commit()
+            continue
+        row.next_attempt = now + timedelta(hours=1)
+        if brain is None or row.expires_at > now or await mirror_needed(session, row.brain_id, now):
+            await session.commit()
+            continue
+        try:
+            await asyncio.to_thread(empty_mirror, row.repository, key)
+        except Exception as exc:  # noqa: BLE001 - retry next hour without leaking registry details
+            log.warning("mirror cleanup failed (%s)", type(exc).__name__)
+        else:
+            # A writer that waited on the brain lock refreshes expires_at before it writes.
+            fresh = await session.get(MirrorRetention, row.brain_id, populate_existing=True)
+            if (
+                fresh is not None
+                and fresh.expires_at <= utcnow()
+                and not await mirror_needed(session, row.brain_id, utcnow())
+            ):
+                fresh.next_attempt = None
+                removed += 1
         await session.commit()
     return removed

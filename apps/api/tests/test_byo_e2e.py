@@ -27,12 +27,21 @@ from boltzmann.distribution.oras_client import OrasRegistryClient
 from boltzmann.ingest.pipelines import register_pipeline
 from boltzmann.ingest.register import RegistrationRequest
 from cryptography.fernet import Fernet
+from empireo_api.brains import retention
 from empireo_api.brains.clients import access_for, hosted_access
 from empireo_api.brains.reader.service import install, install_root
 from empireo_api.db import Brain as BrainRow
 from empireo_api.db import BrainHead, BrainInstall, PersonalAccessToken, Project, RegistryCredential, SshKey, User
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import DraftSource, Entitlement, PublicationFence, RuntimeJob, SigningRequest
+from empireo_api.db.models import (
+    DraftRetention,
+    DraftSource,
+    Entitlement,
+    MirrorRetention,
+    PublicationFence,
+    RuntimeJob,
+    SigningRequest,
+)
 from empireo_api.registries.crypto import encrypt
 from empireo_api.settings import settings
 from empireo_api.tokens.service import mint
@@ -689,3 +698,243 @@ async def test_post_check_race_and_concurrent_tag_write(
     live = await _client(host, live_registry["ca"]).resolve(f"{host}/{REPO}", "latest")
     assert str(live.digest) == other_digest
     del draft_digest
+
+
+async def _mirror_tags(key, repository):
+    access = hosted_access(repository, key, ("pull",), timeout=10)
+    try:
+        return list(await access.client.list_tags(repository))
+    except Exception:
+        return []
+
+
+async def test_passkey_approval_promotes_a_byo_draft(
+    client, auth, app, session_factory, live_registry, tmp_path, monkeypatch
+):
+    import secrets
+
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from empireo_api.db.models import SigningCredential
+    from fido2.cose import EdDSA
+    from fido2.utils import websafe_encode
+    from fido2.webauthn import AttestedCredentialData
+
+    from tests.test_passkeys import BASE, ORIGIN, reply
+
+    monkeypatch.setattr(settings, "passkey_origin", ORIGIN)
+    host = f"{HOST}:{live_registry['ports']['basic']}"
+    local, actor, signer, digest = await _publish_base(host, tmp_path / "passkey", live_registry["ca"])
+    headers, user, brain, device = await _seed(
+        client, auth, session_factory, host, digest, str(local.snapshot().digest), signer
+    )
+    await _install_ready(session_factory, brain, digest, app.state.token_signing_key)
+    job_id, draft_digest, staging, _draft = await _ingest_and_draft(
+        client, headers, session_factory, user, brain, digest, monkeypatch,
+        app.state.token_signing_key, local, actor, live_registry["ca"], host,
+    )
+    created = await client.post(
+        "/api/signing-requests", headers=headers, json={"job_id": str(job_id), "confirmation": "passkey"}
+    )
+    assert created.status_code == 200, created.text
+    code = created.json()["code"]
+    cli = {"Authorization": "Bearer " + device}
+    review = (await client.post(f"/api/signing-requests/{code}/review-access", headers=cli)).json()
+    assert review["repository"] == staging
+    binding = {
+        k: review[k]
+        for k in ("id", "code", "repository", "tag", "base_digest", "draft_digest", "snapshot", "confirmation")
+    }
+    binding["fingerprint"] = signer.public_key.fingerprint
+    challenge = await client.post(f"/api/signing-requests/{code}/challenge", headers=cli, json=binding)
+    assert challenge.status_code == 200, challenge.text
+    nonce = challenge.json()["nonce"]
+    record = local.sign(signer)
+    message = json.dumps(
+        {"binding": binding, "nonce": nonce, "record_digest": str(record.digest)},
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode()
+    proof = sshsig.sign(message, signer, namespace="empireo-approval-v1").armored()
+    private = Ed25519PrivateKey.generate()
+    cred = secrets.token_bytes(32)
+    salt = secrets.token_urlsafe(32)
+    material = AttestedCredentialData.create(bytes(16), cred, EdDSA.from_cryptography_key(private.public_key()))
+    async with session_factory() as session:
+        key_id = await session.scalar(select(SshKey.id).where(SshKey.fingerprint == signer.public_key.fingerprint))
+        session.add(
+            SigningCredential(
+                key_id=key_id,
+                credential=websafe_encode(cred),
+                origin=ORIGIN,
+                salt=salt,
+                material=bytes(material),
+                counter=0,
+            )
+        )
+        await session.commit()
+    started = await client.post(
+        BASE + "/start",
+        headers=cli,
+        json={
+            "purpose": "approve",
+            "binding": binding,
+            "nonce": nonce,
+            "fingerprint": signer.public_key.fingerprint,
+            "credentials": {websafe_encode(cred): salt},
+            "scopes": record.model_dump(mode="json")["scopes"],
+            "required_scopes": record.model_dump(mode="json")["scopes"],
+        },
+    )
+    assert started.status_code == 200, started.text
+    ticket = started.json()["ticket"]
+    browser = {**headers, "origin": ORIGIN}
+    path = BASE + "/" + ticket
+    options = (await client.post(path + "/options", headers=browser)).json()
+    verified = await client.post(path + "/verify", headers=browser, json=reply(private, cred, options))
+    assert verified.is_success, verified.text
+    submitted = await client.post(
+        f"/api/signing-requests/{code}/signatures",
+        headers=cli,
+        json={"nonce": nonce, "signature": record.model_dump(mode="json"), "proof": proof, "ticket": ticket},
+    )
+    assert submitted.status_code == 200, submitted.text
+    detail = (await client.get(f"/api/signing-requests/{code}", headers=cli)).json()
+    assert detail["status"] == "approved", detail
+    live = await _client(host, live_registry["ca"]).resolve(f"{host}/{REPO}", "latest")
+    assert str(live.digest) == draft_digest
+
+
+async def test_failed_ingest_still_schedules_mirror_cleanup(
+    client, auth, app, session_factory, live_registry, tmp_path, monkeypatch
+):
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(settings, "draft_retention_enabled", True)
+    host = f"{HOST}:{live_registry['ports']['basic']}"
+    local, _actor, signer, digest = await _publish_base(host, tmp_path / "failed", live_registry["ca"])
+    headers, user, brain, _device = await _seed(
+        client, auth, session_factory, host, digest, str(local.snapshot().digest), signer
+    )
+
+    async def submit(*_args, **_kwargs):
+        raise HTTPException(503, {"code": "runtime_unavailable"})
+
+    monkeypatch.setattr("empireo_api.brains.reader.gateway.submit", submit)
+    source_id = uuid4()
+    async with session_factory() as session:
+        session.add(
+            DraftSource(
+                id=source_id,
+                user_id=user.id,
+                brain_id=brain.id,
+                media_type="text/plain",
+                digest=digest,
+                bucket="staged",
+                expires_at=datetime.now(UTC) + timedelta(hours=1),
+            )
+        )
+        await session.commit()
+    ingested = await client.post(
+        "/api/runtime/v1/ingestions",
+        headers=headers,
+        json={
+            "owner": "alice",
+            "project": "facultad",
+            "brain": "book",
+            "source_id": str(source_id),
+            "media_type": "text/plain",
+        },
+    )
+    assert ingested.status_code == 503, ingested.text
+    staging = f"{settings.registry_host}/alice/facultad-book"
+    tags = await _mirror_tags(app.state.token_signing_key, staging)
+    assert "latest" in tags
+    async with session_factory() as session:
+        assert await session.scalar(select(DraftRetention.job_id)) is None
+        row = await session.get(MirrorRetention, brain.id)
+        assert row is not None
+        row.expires_at = row.next_attempt = utcnow() - timedelta(minutes=1)
+        await session.commit()
+        await retention.collect(session, app.state.token_signing_key)
+    assert await _mirror_tags(app.state.token_signing_key, staging) == []
+
+
+async def test_skipped_mirror_cleanup_retries_and_removes_fallback_tags(
+    client, auth, app, session_factory, live_registry, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(settings, "draft_retention_enabled", True)
+    host = f"{HOST}:{live_registry['ports']['basic']}"
+    local, actor, signer, digest = await _publish_base(host, tmp_path / "retry", live_registry["ca"])
+    headers, user, brain, _device = await _seed(
+        client, auth, session_factory, host, digest, str(local.snapshot().digest), signer
+    )
+    await _install_ready(session_factory, brain, digest, app.state.token_signing_key)
+    job_id, _draft_digest, staging, draft_repo = await _ingest_and_draft(
+        client, headers, session_factory, user, brain, digest, monkeypatch,
+        app.state.token_signing_key, local, actor, live_registry["ca"], host,
+    )
+    key = app.state.token_signing_key
+    access = hosted_access(staging, key, ("pull", "push"), timeout=10)
+    manifest = await access.client.resolve(staging, "latest")
+    remote = access.client.registry
+    host_name, _, name = staging.partition("/")
+    body = remote.do_request(
+        f"http://{host_name}/v2/{name}/manifests/latest",
+        "GET",
+        headers={"Accept": "application/vnd.oci.image.manifest.v1+json"},
+    )
+    assert body.status_code == 200
+    for tag in ("v2", "sha256-" + str(manifest.digest).removeprefix("sha256:")):
+        put = remote.do_request(
+            f"http://{host_name}/v2/{name}/manifests/{tag}",
+            "PUT",
+            headers={"Content-Type": "application/vnd.oci.image.manifest.v1+json"},
+            data=body.content,
+        )
+        assert put.status_code in {200, 201}, put.text
+    async with session_factory() as session:
+        job = await session.get(RuntimeJob, job_id)
+        first = await session.get(DraftRetention, job_id)
+        if first is None:
+            first = DraftRetention(
+                job_id=job.id,
+                brain_id=brain.id,
+                upstream_id=job.upstream_id,
+                repository=draft_repo,
+                expires_at=utcnow() - timedelta(minutes=1),
+                next_attempt=utcnow() - timedelta(minutes=1),
+            )
+            session.add(first)
+        else:
+            first.expires_at = first.next_attempt = utcnow() - timedelta(minutes=1)
+        other = RuntimeJob(
+            user_id=user.id, brain_id=brain.id, tag="v2", manifest_digest=digest, upstream_id=uuid4()
+        )
+        session.add(other)
+        await session.flush()
+        session.add(
+            DraftRetention(
+                job_id=other.id,
+                brain_id=brain.id,
+                upstream_id=other.upstream_id,
+                repository=draft_repo,
+                expires_at=utcnow() + timedelta(days=1),
+                next_attempt=utcnow() + timedelta(days=1),
+            )
+        )
+        mirror = await session.get(MirrorRetention, brain.id)
+        mirror.expires_at = mirror.next_attempt = utcnow() - timedelta(minutes=1)
+        await session.commit()
+        await retention.collect(session, key)
+        kept = await session.get(MirrorRetention, brain.id)
+        assert kept.next_attempt is not None
+    tags = await _mirror_tags(key, staging)
+    assert "latest" in tags and "v2" in tags
+    async with session_factory() as session:
+        second = await session.scalar(select(DraftRetention).where(DraftRetention.job_id != job_id))
+        second.expires_at = second.next_attempt = utcnow() - timedelta(minutes=1)
+        mirror = await session.get(MirrorRetention, brain.id)
+        mirror.next_attempt = utcnow() - timedelta(minutes=1)
+        await session.commit()
+        await retention.collect(session, key)
+    assert await _mirror_tags(key, staging) == []

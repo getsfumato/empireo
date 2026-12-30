@@ -587,3 +587,13 @@ class DraftRetention(Base):
     repository: Mapped[str] = mapped_column(String(300))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     next_attempt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class MirrorRetention(Base):
+    """A mirrored external head is recorded before it is written, whether or not a draft follows."""
+
+    __tablename__ = "mirror_retention"
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"), primary_key=True)
+    repository: Mapped[str] = mapped_column(String(300))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    next_attempt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)

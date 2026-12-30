@@ -318,6 +318,10 @@ Existing jobs are not backfilled. The hosted registry must support deleting a
 tag by name. A worker checks up to 50 due entries every five minutes. It skips
 active requests and publication fences and retries failures after an hour.
 Only the job-specific ingest tag is removed from the reserved draft repository.
+A BYO review mirror is recorded before it is written, whether or not a draft
+follows. When nothing still needs that mirror and its window has passed, every
+tag in the mirror repository is removed, including referrer fallback tags. A
+cleanup that is deferred stays scheduled and is retried.
 Shared manifests and blobs remain subject to normal registry garbage collection.
 A signing request expires 24 hours after creation. Its audit history survives
 tag expiration. The job endpoint returns 410 after the retention deadline.
