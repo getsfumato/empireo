@@ -1208,9 +1208,9 @@ async def test_scanned_pages_go_only_to_whom_the_owner_agreed(client, installed,
     assert await agree("pages.example") == 200
     late, reserve = await stage(*scan), runtime._draft_repository
 
-    async def withdrawn(session, brain):
+    async def withdrawn(session, brain, project):
         assert await agree("") == 200
-        return await reserve(session, brain)
+        return await reserve(session, brain, project)
 
     monkeypatch.setattr(runtime, "_draft_repository", withdrawn)
     assert await ingest(late) is None

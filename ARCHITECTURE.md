@@ -100,9 +100,13 @@ are not trusted merely because they share a public suffix. ECR reads exchange th
 temporary `AWS:<token>` Basic credential; the long-lived secret is never sent to the registry.
 Remote `search` and `explain` for an external brain reuse the same `RegistryProvider.authenticate()` path and
 send only pull access to Vitruvio Server, as Bearer or Basic. ECR forwards the temporary registry password,
-never the IAM secret. Queries stay pinned to the authorized manifest digest. Ingestion of external brains stays
-off. The capability is gated by `EMPIREO_EXTERNAL_RUNTIME_ENABLED` (default false). When it is on, the brain
-owner needs a `runtime` or `complete` entitlement and the monthly query quota is reserved in Redis.
+never the IAM secret. Queries stay pinned to the authorized manifest digest. Write-capable BYO brains
+(`external_can_push`) can stage unsigned drafts in an Empireo-hosted draft repository; ingest workers receive
+pull-only credentials for the user's repository and pull/push only for that draft repository. Publication happens
+after human approval: Empireo verifies the signed snapshot, copies it by digest, checks the tag before and after
+the update, and reindexes. Read-only connections receive `403 EXTERNAL_WRITE_NOT_GRANTED`. The capability is
+gated by `EMPIREO_EXTERNAL_RUNTIME_ENABLED` (default false). When it is on, the brain owner needs a `runtime` or
+`complete` entitlement and the monthly query quota is reserved in Redis.
 Vitruvio Server 0.52.0 must allow delegated public registries
 (`VITRUVIO_SERVER_ALLOW_DELEGATED_PUBLIC_REGISTRIES=1`) and keep a job credential key.
 

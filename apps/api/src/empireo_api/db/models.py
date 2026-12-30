@@ -532,6 +532,7 @@ class SigningRequest(Base):
     signature: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failure_code: Mapped[str | None] = mapped_column(String(64))
     __table_args__ = (
         Index("uq_publishing_repo", "repository", unique=True, postgresql_where=text("status = 'publishing'")),
     )

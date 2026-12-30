@@ -16,7 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
 from empireo_api.auth.deps import CurrentUser, DbSession
-from empireo_api.brains import retention
+from empireo_api.brains import byo, retention
 from empireo_api.brains.reader import gateway
 from empireo_api.brains.reader.router import ExplainResult, SearchIn, SearchResult, explain, search
 from empireo_api.db import Brain, BrainHead, Project, RepositoryName, User
@@ -25,7 +25,7 @@ from empireo_api.db.models import DraftSource, RuntimeJob, UsageEvent
 from empireo_api.limits import storage_full
 from empireo_api.projects.service import require_brain
 from empireo_api.registry_token.access import can_write
-from empireo_api.settings import DRAFT_SUFFIX, settings
+from empireo_api.settings import settings
 from empireo_api.storage import put_draft, staging_endpoint_allowed
 from empireo_api.usage import record
 
@@ -77,7 +77,13 @@ async def query_plan(body: Search, request: Request, response: Response, user: C
     return await explain(request, response, body.owner, body.project, body.brain, body, user, session, body.tag)
 
 
-async def _draft_repository(session: DbSession, brain: Brain) -> str:
+async def _reserve_name(session: DbSession, name: str) -> None:
+    taken = insert(RepositoryName).values(name=name).on_conflict_do_nothing().returning(RepositoryName.name)
+    if await session.scalar(taken) is None:
+        raise HTTPException(409, {"code": "repository_taken", "message": f"{name} already names another brain"})
+
+
+async def _draft_repository(session: DbSession, brain: Brain, project: Project) -> str:
     """Where drafts of this brain are published. The name is given out with the first one, and like any other is given
     out once: a brain that already spells it keeps it."""
     row = select(Brain.draft_repository).where(Brain.id == brain.id).with_for_update(key_share=True)
@@ -86,10 +92,11 @@ async def _draft_repository(session: DbSession, brain: Brain) -> str:
         raise HTTPException(404, {"code": "not_found"})
     if held[0] is not None:
         return held[0]
-    name = brain.repository + DRAFT_SUFFIX
-    taken = insert(RepositoryName).values(name=name).on_conflict_do_nothing().returning(RepositoryName.name)
-    if await session.scalar(taken) is None:
-        raise HTTPException(409, {"code": "repository_taken", "message": f"{name} already names another brain"})
+    if brain.provider == "external":
+        await session.refresh(project, ["owner"])
+        await _reserve_name(session, byo.hosted_staging_repository(project, brain))
+    name = byo.draft_name(project, brain)
+    await _reserve_name(session, name)
     # nothing of the brain itself changed
     await session.execute(
         update(Brain).where(Brain.id == brain.id).values(draft_repository=name, updated_at=Brain.updated_at)
@@ -104,16 +111,15 @@ async def stage(request: Request, user: CurrentUser, session: DbSession, target:
 
 async def stage_document(request, user, session, target, *, inline=None):
     project, brain = await require_brain(session, target.owner, target.project, target.brain, user, write=True)
+    await byo.require_write(session, project, brain)
     if not (settings.draft_upload_endpoint and settings.draft_source_bucket and settings.draft_idempotency_enabled):
         raise gateway.unavailable()
     if not settings.draft_upload_access_key or not settings.draft_upload_secret_key:
         raise gateway.misconfigured()
     if not staging_endpoint_allowed(settings.draft_upload_endpoint):
         raise gateway.misconfigured()
-    if brain.provider != "hosted":
-        raise gateway.unavailable()
     gateway.check_endpoint(settings.pinned_draft_url)
-    if await storage_full(session, project.owner_user_id):
+    if byo.storage_blocked(brain, await storage_full(session, project.owner_user_id)):
         raise HTTPException(402, {"code": "storage_limit"})
     owner, brain_id, actor = project.owner_user_id, brain.id, user.id
     await session.close()
@@ -137,9 +143,10 @@ async def stage_document(request, user, session, target, *, inline=None):
     if inline is None and request.headers.get("x-content-sha256") != digest:
         raise HTTPException(422, {"code": "digest_mismatch"})
     project, brain = await require_brain(session, target.owner, target.project, target.brain, user, write=True)
-    if project.owner_user_id != owner or brain.id != brain_id or brain.provider != "hosted":
+    if project.owner_user_id != owner or brain.id != brain_id:
         raise gateway.changed()
-    if await storage_full(session, owner):
+    await byo.require_write(session, project, brain)
+    if byo.storage_blocked(brain, await storage_full(session, owner)):
         raise HTTPException(402, {"code": "storage_limit"})
     # Serialize reservations across the owner's brains, without holding locks during the PUT.
     await session.execute(select(User.id).where(User.id == owner).with_for_update(key_share=True))
@@ -203,9 +210,8 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
     head = next((h for h in resource.heads if h.tag == (body.tag or resource.default_tag)), None)
     if head is None:
         raise HTTPException(404, {"code": "no_head"})
+    await byo.require_write(session, project, resource)
     if not settings.draft_source_bucket or not settings.draft_idempotency_enabled:
-        raise gateway.unavailable()
-    if resource.provider != "hosted":
         raise gateway.unavailable()
     gateway.check_endpoint(settings.pinned_draft_url)
     source = f"s3://{settings.draft_source_bucket}/drafts/{user.id.hex}/{body.source_id.hex}"
@@ -242,11 +248,11 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
                 raise HTTPException(404, {"code": "not_found"})
             if staged.expires_at <= utcnow():
                 raise HTTPException(410, {"code": "source_expired"})
-            if await storage_full(session, project.owner_user_id):
+            if byo.storage_blocked(resource, await storage_full(session, project.owner_user_id)):
                 raise HTTPException(402, {"code": "storage_limit"})
             recover_until = staged.expires_at + timedelta(hours=1)
     # Before the reservation, which holds the brain's row: two first drafts would each wait for the other.
-    output = await _draft_repository(session, resource)
+    output = await _draft_repository(session, resource, project)
     # Read again under that lock: the owner may have changed their mind since.
     await session.refresh(resource, ["ocr_recipient"])
     await session.execute(
@@ -273,7 +279,15 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
         raise gateway.changed()
     await retention.require_available(session, job.id)
     owner_id = project.owner_user_id
-    full = await storage_full(session, project.owner_user_id)
+    full = byo.storage_blocked(resource, await storage_full(session, project.owner_user_id))
+    registry_auth = None
+    if resource.provider == "external":
+        from empireo_api.brains.clients import RegistryRefused, delegated_pull_auth
+
+        try:
+            _repository, registry_auth = await delegated_pull_auth(session, resource)
+        except RegistryRefused as exc:
+            raise HTTPException(502, {"code": "EXTERNAL_AUTH_FAILED"}) from exc
     await session.commit()
     await session.close()
     if job.upstream_id is not None:
@@ -301,6 +315,7 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
             {**payload, "publish": "draft"},
             output=output,
             submission_id=job.id,
+            registry_auth=registry_auth,
         )
         try:
             upstream = UUID(str(data["job_id"]))

@@ -119,7 +119,6 @@ async def poll(
                 .join(Project, Project.id == Brain.project_id)
                 .where(
                     RuntimeJob.user_id == uid,
-                    Brain.provider == "hosted",
                     Brain.draft_repository.is_not(None),
                     Brain.repository == SigningRequest.repository,
                     BrainHead.manifest_digest == RuntimeJob.manifest_digest,

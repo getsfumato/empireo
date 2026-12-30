@@ -64,7 +64,6 @@ async def collect(session, key):
                 .where(
                     DraftRetention.next_attempt <= now,
                     DraftRetention.expires_at <= now,
-                    Brain.provider == "hosted",
                     Brain.draft_repository == DraftRetention.repository,
                 )
                 .order_by(DraftRetention.next_attempt)
@@ -83,11 +82,15 @@ async def collect(session, key):
                 | ((SigningRequest.status == "pending") & (SigningRequest.expires_at > now)),
             )
         )
+        hosted_draft = row.repository == source + DRAFT_SUFFIX and source.partition("/")[0] == settings.registry_host
+        empireo_draft = row.repository.partition("/")[0] == settings.registry_host
+        fence_key = source if hosted_draft else row.repository.removesuffix(DRAFT_SUFFIX)
         if (
-            row.repository == source + DRAFT_SUFFIX
-            and source.partition("/")[0] == settings.registry_host
+            empireo_draft
+            and (hosted_draft or source.partition("/")[0] != settings.registry_host)
             and not active
             and not await session.get(PublicationFence, source)
+            and not await session.get(PublicationFence, fence_key)
         ):
             try:
                 await asyncio.to_thread(remove_tag, row, key)

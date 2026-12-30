@@ -23,8 +23,8 @@ from sqlalchemy.orm import defer, selectinload
 
 from empireo_api import promotion
 from empireo_api.auth.deps import CurrentUser, DbSession, current_user, get_claims
-from empireo_api.brains import retention
-from empireo_api.brains.clients import hosted_access
+from empireo_api.brains import byo, retention
+from empireo_api.brains.clients import RegistryRefused, access_for, hosted_access
 from empireo_api.brains.indexer import index_brain
 from empireo_api.brains.reader import gateway
 from empireo_api.brains.reader.cache import ensure_install
@@ -74,8 +74,11 @@ def owned(user, *, require_request=False):
         .join(Brain, RuntimeJob.brain_id == Brain.id)
         .outerjoin(BrainHead, (BrainHead.brain_id == Brain.id) & (BrainHead.tag == RuntimeJob.tag))
         .join(SigningRequest, SigningRequest.job_id == RuntimeJob.id, isouter=not require_request)
-        .where(RuntimeJob.user_id == user.id, Brain.provider == "hosted", Brain.draft_repository.is_not(None))
-        .options(selectinload(Brain.project).selectinload(Project.members))
+        .where(RuntimeJob.user_id == user.id, Brain.draft_repository.is_not(None))
+        .options(
+            selectinload(Brain.project).selectinload(Project.members),
+            selectinload(Brain.project).selectinload(Project.owner),
+        )
         .execution_options(populate_existing=True)
     )
 
@@ -97,10 +100,11 @@ def describe(row):
         "base_digest": job.manifest_digest,
         "draft_digest": item.draft_digest,
         "snapshot": item.snapshot,
-        "status": state,
+        "status": "stale" if item.status == "stale" else state,
         "expires_at": item.expires_at,
         "confirmation": item.confirmation,
         "approved_at": item.approved_at,
+        "failure_code": item.failure_code,
     }
 
 
@@ -112,6 +116,30 @@ async def one(session, user, condition):
     return row
 
 
+async def _mirror_review_base(session, brain, tag, digest, key):
+    source = await access_for(session, brain, key)
+    target = hosted_access(byo.review_repository(brain.project, brain), key, ("pull", "push"), timeout=20)
+    with promotion.workspace() as root:
+        await asyncio.to_thread(promotion.mirror_review_base, Path(root) / "base", source, target, tag, digest)
+
+
+async def _promotion_accesses(session, brain, key, *, write=False):
+    draft = hosted_access(brain.draft_repository, key, timeout=20)
+    if brain.provider != "external":
+        actions = ("pull", "push") if write else ("pull",)
+        return hosted_access(brain.repository, key, actions, timeout=20), draft
+    base = await access_for(session, brain, key)
+    if not write:
+        return base, draft
+    from empireo_api.registries.service import probe_brain
+
+    await probe_brain(session, brain)
+    if not brain.external_can_push:
+        raise byo.write_not_granted()
+    target = await access_for(session, brain, key)
+    return target, draft
+
+
 @router.post("")
 async def create(body: CreateRequest, request: Request, user: CurrentUser, session: DbSession):
     condition = RuntimeJob.id == body.job_id
@@ -120,8 +148,9 @@ async def create(body: CreateRequest, request: Request, user: CurrentUser, sessi
     if existing:
         return describe(row)
     await retention.require_available(session, job.id)
+    await byo.require_write(session, brain.project, brain)
     if body.confirmation == "ssh":
-        promotion.enabled(brain.repository, body.confirmation)
+        promotion.allowed(brain, body.confirmation)
     if job.upstream_id is None or current != job.manifest_digest:
         raise HTTPException(409, {"code": "job_not_ready_or_stale"})
     key = getattr(request.app.state, "token_signing_key", None)
@@ -140,6 +169,8 @@ async def create(body: CreateRequest, request: Request, user: CurrentUser, sessi
         install = await ensure_install(session, brain, job.tag, base, key)
         if install.state != "ready":
             raise HTTPException(503, {"code": "install_pending"}, headers={"Retry-After": "5"})
+        if brain.provider == "external":
+            await _mirror_review_base(session, brain, job.tag, base, key)
         row = await one(session, user, condition)
         if row[3]:
             return describe(row)
@@ -216,11 +247,13 @@ async def review_access(
     if key is None:
         raise gateway.unavailable()
     response.headers["Cache-Control"] = "private, no-store"
+    repository = byo.review_repository(brain.project, brain)
     return {
         **review,
+        "repository": repository,
         "draft_repository": brain.draft_repository,
         "draft_tag": f"ingest-{job.upstream_id.hex}",
-        "base_token": gateway._registry_token(key, brain.repository, ["pull"], draft=False),
+        "base_token": gateway._registry_token(key, repository, ["pull"], draft=False),
         "draft_token": gateway._registry_token(key, brain.draft_repository, ["pull"], draft=False),
     }
 
@@ -312,10 +345,11 @@ async def pending(session, user, code):
     row = await one(session, user, condition)
     if describe(row)["status"] != "pending":
         raise HTTPException(409, {"code": "not_pending"})
-    promotion.enabled(row[3].repository, row[3].confirmation)
+    await byo.require_write(session, row[1].project, row[1])
+    promotion.allowed(row[1], row[3].confirmation)
     if await session.get(PublicationFence, row[3].repository) is not None:
         raise HTTPException(409, {"code": "publication_busy"})
-    if await storage_full(session, row[1].project.owner_user_id):
+    if byo.storage_blocked(row[1], await storage_full(session, row[1].project.owner_user_id)):
         raise HTTPException(402, {"code": "storage_limit"})
     return row
 
@@ -384,11 +418,20 @@ async def submit_signature(
     job, brain, _, item = await pending(session, user, code)
     check_challenge(job, item, body)
     await verified_key(session, user, item.fingerprint)
+    base_access, draft_access = await _promotion_accesses(session, brain, key)
     await session.close()
     with promotion.workspace() as root:
         try:
             draft, manifest = await asyncio.to_thread(
-                promotion.prepare, Path(root), key, job, brain, item, body.signature
+                promotion.prepare,
+                Path(root),
+                key,
+                job,
+                brain,
+                item,
+                body.signature,
+                base=base_access,
+                source=draft_access,
             )
         except HTTPException:
             raise
@@ -424,6 +467,181 @@ async def claim(session, user, condition):
     ).one()
 
 
+async def finish_external(session, user, key, code, job, brain, item, signature, lock, *, prepared=None):
+    """Publish a human-signed snapshot to a BYO registry after digest copy and HEAD race checks."""
+    from empireo_api.brains.clients import host_of
+    from empireo_api.registries.providers import for_host
+    from empireo_api.registries.providers.ecr import classify_ecr_error
+
+    condition = SigningRequest.code == code
+    try:
+        target, draft_access = await _promotion_accesses(session, brain, key, write=True)
+    except RegistryRefused:
+        raise gateway.unavailable() from None
+    current = await asyncio.to_thread(asyncio.run, target.client.resolve(target.repository, job.tag))
+    digest = str(current.digest)
+    if digest == item.draft_digest:
+        pass
+    elif digest != job.manifest_digest:
+        item = (await claim(session, user, condition))[3]
+        if item.status == "publishing" and await lock.owned():
+            if item.dispatched_at is not None:
+                item.status = "failed"
+                item.failure_code = "EXTERNAL_PROMOTION_RACED"
+                await measure(
+                    session,
+                    brain.project.owner_user_id,
+                    "draft.promotion_raced",
+                    1,
+                    f"promotion-raced:{item.id}",
+                    {"unit": "promotions", "billable": False, "digest": item.draft_digest},
+                )
+            else:
+                item.status = "stale"
+            await session.commit()
+        return
+    elif item.expires_at <= utcnow() or not can_write(brain.project, user):
+        item = (await claim(session, user, condition))[3]
+        if item.status == "publishing" and await lock.owned():
+            item.status = "failed"
+            await session.commit()
+        return
+    else:
+        with promotion.workspace() as root:
+            if prepared is None:
+                prepared = await asyncio.to_thread(
+                    promotion.prepare,
+                    Path(root),
+                    key,
+                    job,
+                    brain,
+                    item,
+                    signature,
+                    base=target,
+                    source=draft_access,
+                )
+            row = await claim(session, user, condition)
+            job, brain, _, item = row
+            if item.status != "publishing" or brain.repository != item.repository or item.expires_at <= utcnow():
+                raise gateway.changed()
+            await verified_key(session, user, item.fingerprint)
+            await byo.require_write(session, brain.project, brain)
+            if not can_write(brain.project, user):
+                raise missing()
+            if lock.lost or not await lock.owned():
+                raise gateway.unavailable()
+
+            async def revalidate():
+                offered = await asyncio.to_thread(
+                    asyncio.run, draft_access.client.resolve(draft_access.repository, f"ingest-{job.upstream_id.hex}")
+                )
+                live = await asyncio.to_thread(asyncio.run, target.client.resolve(target.repository, job.tag))
+                if str(live.digest) == item.draft_digest:
+                    return
+                if str(live.digest) != job.manifest_digest or str(offered.digest) != item.draft_digest:
+                    raise gateway.changed()
+                _, fresh, _, request = await claim(session, user, condition)
+                promotion.allowed(fresh, request.confirmation)
+                await verified_key(session, user, request.fingerprint)
+                await byo.require_write(session, fresh.project, fresh)
+                if (
+                    not can_write(fresh.project, user)
+                    or fresh.repository != target.repository
+                    or fresh.draft_repository != draft_access.repository
+                    or request.status != "publishing"
+                    or lock.lost
+                    or not await lock.owned()
+                    or request.expires_at <= utcnow()
+                ):
+                    raise gateway.changed()
+                session.add(
+                    PublicationFence(
+                        request_id=request.id,
+                        repository=request.repository,
+                        tag=job.tag,
+                        draft_digest=request.draft_digest,
+                    )
+                )
+                request.dispatched_at = utcnow()
+                await session.commit()
+
+            def authorize():
+                asyncio.run(revalidate())
+
+            provider = for_host(host_of(brain.repository))
+            try:
+                await asyncio.to_thread(
+                    promotion.publish_external,
+                    job,
+                    item,
+                    signature,
+                    *prepared,
+                    target,
+                    authorize,
+                    if_match=bool(getattr(provider, "supports_if_match_tag", False)),
+                )
+            except HTTPException:
+                raise
+            except Exception as exc:  # noqa: BLE001 - map registry write failures without leaking credentials
+                status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", 0)
+                body = getattr(getattr(exc, "response", None), "content", b"")
+                classify = getattr(provider, "classify_write", None)
+                mapped = classify_ecr_error(int(status or 0), body)
+                if mapped is None and classify is not None:
+                    mapped = classify(int(status or 0), body)
+                if mapped == "EXTERNAL_TAG_IMMUTABLE":
+                    row = await claim(session, user, condition)
+                    row[3].status = "failed"
+                    row[3].failure_code = "EXTERNAL_TAG_IMMUTABLE"
+                    await session.commit()
+                    raise HTTPException(409, {"code": "EXTERNAL_TAG_IMMUTABLE"}) from None
+                raise gateway.unavailable() from None
+        live = await asyncio.to_thread(asyncio.run, target.client.resolve(target.repository, job.tag))
+        if str(live.digest) != item.draft_digest:
+            row = await claim(session, user, condition)
+            row[3].status = "failed"
+            row[3].failure_code = "EXTERNAL_PROMOTION_RACED"
+            await measure(
+                session,
+                brain.project.owner_user_id,
+                "draft.promotion_raced",
+                1,
+                f"promotion-raced:{row[3].id}",
+                {"unit": "promotions", "billable": False, "digest": item.draft_digest},
+            )
+            fence = await session.get(PublicationFence, item.repository)
+            if fence is not None and fence.request_id == item.id:
+                await session.delete(fence)
+            await session.commit()
+            return
+    await session.close()
+    result = await index_brain(session, brain, key, [job.tag])
+    head = result.heads.get(job.tag)
+    if head is None or head.manifest_digest != item.draft_digest or head.snapshot_digest != item.snapshot:
+        raise gateway.changed()
+    if not any(s.record_digest == str(signature.digest) and s.outcome == "valid" for s in head.signatures):
+        raise gateway.unavailable()
+    row = await claim(session, user, condition)
+    item = row[3]
+    if row[2] != item.draft_digest or item.status != "publishing":
+        raise gateway.changed()
+    fence = await session.get(PublicationFence, item.repository)
+    if fence is not None and fence.request_id == item.id:
+        await session.delete(fence)
+    item.status = "approved"
+    item.approved_at = utcnow()
+    item.failure_code = None
+    await measure(
+        session,
+        brain.project.owner_user_id,
+        "draft.promotions",
+        1,
+        f"promotion:{item.id}",
+        {"unit": "promotions", "billable": False, "record": str(signature.digest)},
+    )
+    await session.commit()
+
+
 async def finish(session, user, key, code, *, prepared=None):
     lock = JobLock("publish", code)
     async with lock.hold() as acquired:
@@ -433,8 +651,11 @@ async def finish(session, user, key, code, *, prepared=None):
         job, brain, _, item = await claim(session, user, condition)
         if item.status != "publishing":
             return
-        promotion.enabled(item.repository, item.confirmation)
+        promotion.allowed(brain, item.confirmation)
         signature = SignatureRecord.model_validate(item.signature)
+        if brain.provider == "external":
+            await finish_external(session, user, key, code, job, brain, item, signature, lock, prepared=prepared)
+            return
         access = hosted_access(item.repository, key, timeout=20)
         current = await asyncio.to_thread(asyncio.run, access.client.resolve(access.repository, job.tag))
         # A timed-out PUT can still commit. Until the exact target is visible,

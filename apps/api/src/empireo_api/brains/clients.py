@@ -187,12 +187,15 @@ async def access_for(session: AsyncSession, brain: Brain, key: SigningKey | None
     return external_access(brain.repository, username, token, config)
 
 
-async def delegated_pull_auth(session: AsyncSession, brain: Brain) -> tuple[str, DelegatedAuth]:
-    """Pull-only credential for a remote query. Call only after the Empireo reader is authorized.
+async def delegated_auth(
+    session: AsyncSession, brain: Brain, actions: tuple[str, ...] = ("pull",)
+) -> tuple[str, DelegatedAuth]:
+    """Delegated credential for a remote job. Call only after the Empireo caller is authorized.
 
-    The returned repository is the one Vitruvio should pull. The credential is a short-lived Bearer token when
-    the adapter can mint one, otherwise the least-privileged Basic value the registry accepts. ECR yields only
-    the temporary `AWS:` password. Secrets are never logged.
+    Ingest workers receive pull only. Publication uses pull and push, and only inside this API.
+    The credential is a short-lived Bearer token when the adapter can mint one, otherwise the
+    least-privileged Basic value the registry accepts. ECR yields only the temporary `AWS:` password.
+    Secrets are never logged.
     """
     if brain.provider == "hosted":
         raise RegistryRefused("hosted_brain", "hosted brains use a minted registry token")
@@ -234,7 +237,7 @@ async def delegated_pull_auth(session: AsyncSession, brain: Brain) -> tuple[str,
     provider = for_host(host) if stored_provider == "oci" else for_host(host, stored_provider)
     try:
         ref = provider.normalize_ref(brain.repository)
-        auth = await provider.authenticate(ref, cred, ("pull",))
+        auth = await provider.authenticate(ref, cred, actions)
     except (ProviderError, RegistryHttpError) as exc:
         raise RegistryRefused(exc.code, exc.message) from exc
     except SsrfRejected as exc:
@@ -246,3 +249,8 @@ async def delegated_pull_auth(session: AsyncSession, brain: Brain) -> tuple[str,
     if auth.scheme not in {"Bearer", "Basic"}:
         raise RegistryRefused("auth_failed", "the registry adapter returned an unsupported credential")
     return f"{ref.connect_host}/{ref.name}", auth
+
+
+async def delegated_pull_auth(session: AsyncSession, brain: Brain) -> tuple[str, DelegatedAuth]:
+    """Pull-only credential for a remote query or ingest. Call only after the Empireo reader is authorized."""
+    return await delegated_auth(session, brain, ("pull",))

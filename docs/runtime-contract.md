@@ -65,7 +65,8 @@ query, ingest and worker. Allow the hosted registry in
 `VITRUVIO_SERVER_ALLOW_DELEGATED_PUBLIC_REGISTRIES=1` so a request that
 brings its own credential may name a public HTTPS registry. Set
 `VITRUVIO_SERVER_JOB_CREDENTIAL_KEY` on ingest and worker. Do not set
-`VITRUVIO_REGISTRY_*` on the API. External ingestion stays disabled.
+`VITRUVIO_REGISTRY_*` on the API. Write-capable BYO brains may ingest drafts
+when the same flag is on; read-only connections receive `403 EXTERNAL_WRITE_NOT_GRANTED`.
 
 A refused credential returns 502 `EXTERNAL_AUTH_FAILED`. A registry that is
 down or times out returns 502 `REGISTRY_FAILED`. A 429 from any adapter
@@ -128,6 +129,15 @@ set. [ADR-0019](../adr/0019-draft-repositories.md) says why it is done this way.
 
 The worker publishes `ingest-<upstream job id>` there. The runtime and its workers must be allowed to reach the
 registry and to read `s3://<bucket>/drafts/`.
+
+A write-capable BYO brain uses the same draft contract. The source credential is pull-only on the user's
+repository. The output credential is pull and push on an Empireo draft repository named
+`<handle>/<project>-<brain>-draft`. Empireo never sends the user's push credential to an ingest worker.
+Publication copies the signed snapshot by digest, checks the tag, updates it, checks again, and marks the
+request approved only after indexing confirms the signed head. If the tag moved before publication the request
+becomes `stale`. If another writer wins the tag after the update, the request becomes `failed` with
+`EXTERNAL_PROMOTION_RACED` and the signed manifest remains available by digest. ECR immutable tags return
+`EXTERNAL_TAG_IMMUTABLE`. Expired drafts are deleted only from the Empireo draft repository.
 
 A job whose tokens expired answers `status: failed` with `error.code` CREDENTIAL_EXPIRED and `retryable: true`. Repeat
 the same POST to start it again. Any other failure needs a new source ID.

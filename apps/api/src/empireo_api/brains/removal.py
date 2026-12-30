@@ -45,7 +45,10 @@ class RemovalError(Exception):
 async def _let_go(session: AsyncSession, *which: Any) -> None:
     """Mark the names of these hosted brains as gone, in the transaction that deletes them."""
     hosted = (Brain.provider == "hosted", *which)
-    named = [RepositoryName.name.in_(select(c).where(*hosted)) for c in (Brain.repository, Brain.draft_repository)]
+    named = [
+        RepositoryName.name.in_(select(Brain.repository).where(*hosted)),
+        RepositoryName.name.in_(select(Brain.draft_repository).where(Brain.draft_repository.is_not(None), *which)),
+    ]
     await session.execute(update(RepositoryName).where(or_(*named)).values(gone_at=utcnow()))
 
 

@@ -90,6 +90,9 @@ webhook, at `POST /api/webhooks/registry/{brain_id}` after creating a secret wit
 returns once (`Bearer <secret>`); Harbor does not send an HMAC signature. The webhook only asks Empireo to
 re-check the registry. Manual re-read from Settings still works. Remote search and explain against a linked
 registry stay off until the operator sets `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`.
+When that flag is on and the stored credential can push to the linked repository, remote drafts are staged in an
+Empireo draft repository. Publication still needs a human signature. Ingest workers never receive write access
+to the user's registry.
 
 ## 6. Propose knowledge to someone else's brain
 

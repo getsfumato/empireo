@@ -122,7 +122,7 @@ async def test_external_search_stays_gated(monkeypatch):
     assert caught.value.detail == {"code": "RUNTIME_UNAVAILABLE"}
 
 
-async def test_external_ingestion_stays_blocked(monkeypatch):
+async def test_external_ingestion_sends_pull_only_source_credentials(monkeypatch):
     from empireo_api.brains.reader.gateway import submit
     from empireo_api.registries.providers import DelegatedAuth
 
@@ -131,17 +131,38 @@ async def test_external_ingestion_stays_blocked(monkeypatch):
     monkeypatch.setattr(settings, "external_runtime_enabled", True)
     resource = SimpleNamespace(provider="external", repository="ghcr.io/acme/brain")
     head = SimpleNamespace(tag="latest", manifest_digest="sha256:" + "ab" * 32)
-    with pytest.raises(HTTPException) as caught:
-        await submit(
-            settings.pinned_draft_url,
-            resource,
-            head,
-            SigningKey.generate(),
-            {},
-            output="ghcr.io/acme/brain-draft",
-            registry_auth=DelegatedAuth(scheme="Bearer", value="pull-token"),
-        )
-    assert caught.value.status_code == 503
+    seen = {}
+
+    async def exchange(url, payload=None, token=None, *, output_token=None, submission_id=None):
+        seen["token"] = token
+        seen["output"] = output_token
+        seen["payload"] = payload
+        return {"job_id": "ab" * 16}
+
+    monkeypatch.setattr("empireo_api.brains.reader.gateway._exchange", exchange)
+    key = SigningKey.generate()
+    output = settings.registry_host + "/alice/facultad-brain-draft"
+    await submit(
+        settings.pinned_draft_url,
+        resource,
+        head,
+        key,
+        {},
+        output=output,
+        registry_auth=DelegatedAuth(scheme="Bearer", value="pull-token"),
+    )
+    assert seen["token"].value == "pull-token"
+    claims = verify(
+        seen["output"],
+        key,
+        issuer=settings.token_issuer,
+        audience=settings.token_service,
+    )
+    assert claims["access"] == [
+        {"type": "repository", "name": "alice/facultad-brain-draft", "actions": ["pull", "push"]}
+    ]
+    assert seen["payload"]["output"] == {"repository": output}
+    assert "push" not in str(seen["token"])
 
 
 @pytest.mark.parametrize("state", ["failed", "completed", "partial"])

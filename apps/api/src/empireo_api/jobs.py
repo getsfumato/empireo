@@ -386,7 +386,7 @@ async def job_resume_publications(ctx: dict[str, Any]) -> None:
     from empireo_api.signing import finish
 
     key = signing_key()
-    if key is None or not settings.promotion_enabled:
+    if key is None or not (settings.promotion_enabled or settings.external_runtime_enabled):
         return
     async with SessionLocal() as session:
         claims = (
@@ -408,10 +408,11 @@ async def job_resume_publications(ctx: dict[str, Any]) -> None:
             )
         ).all()
     for orphan in orphans:
-        if (
-            orphan.repository not in settings.protected_repositories
-            or orphan.repository.partition("/")[0] != settings.registry_host
-        ):
+        hosted_fence = (
+            orphan.repository in settings.protected_repositories
+            and orphan.repository.partition("/")[0] == settings.registry_host
+        )
+        if not hosted_fence and not settings.external_runtime_enabled:
             continue
         async with SessionLocal() as session:
             try:
@@ -424,7 +425,13 @@ async def job_resume_publications(ctx: dict[str, Any]) -> None:
                     continue
                 if fence is None or fence.tag != orphan.tag or fence.draft_digest != orphan.draft_digest:
                     continue
-                access = hosted_access(fence.repository, key, timeout=20)
+                if hosted_fence:
+                    access = hosted_access(fence.repository, key, timeout=20)
+                else:
+                    brain = await session.scalar(select(Brain).where(Brain.repository == fence.repository))
+                    if brain is None:
+                        continue
+                    access = await access_for(session, brain, key)
                 current = await asyncio.to_thread(asyncio.run, access.client.resolve(access.repository, fence.tag))
                 if str(current.digest) == fence.draft_digest:
                     await session.delete(fence)

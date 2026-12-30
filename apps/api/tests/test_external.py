@@ -526,7 +526,8 @@ async def test_external_query_authorization_revocation_ssrf_and_gate(
             "media_type": "text/plain",
         },
     )
-    assert ingest.status_code == 503
+    assert ingest.status_code == 403
+    assert ingest.json()["detail"]["code"] == "EXTERNAL_WRITE_NOT_GRANTED"
 
 
 async def test_external_search_maps_registry_down_and_rate_limits(
