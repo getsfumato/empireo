@@ -1,6 +1,6 @@
 # Private query gateway
 
-The tested server is Vitruvio v0.46.0. Drafts need v0.40.0 or later. Configure the HTTPS search
+The tested server is Vitruvio v0.52.0. Drafts need v0.40.0 or later. Configure the HTTPS search
 endpoint and service token together. Every search sends the authorized
 manifest digest and a short-lived repository pull token. An incompatible
 server fails closed. Never retry without the digest.
@@ -221,3 +221,33 @@ the configured key. Pairing grants no additional publication authority.
 `DELETE /api/cli/signer/pair` cancels a pending code or subscription. It leaves the
 ordinary interactive CLI login active. For a lost device, revoke its CLI token in
 account settings. Revoking the token stops subsequent polls and ordinary CLI access.
+
+### Managed draft retention and measurement
+
+Set `EMPIREO_DRAFT_RETENTION_ENABLED=true` on API and worker instances to
+schedule new managed jobs for cleanup seven days after the upstream job is linked.
+Existing jobs are not backfilled. The hosted registry must support deleting a
+tag by name. A worker checks up to 50 due entries every five minutes. It skips
+active requests and publication fences and retries failures after an hour.
+Only the job-specific ingest tag is removed from the reserved draft repository.
+Shared manifests and blobs remain subject to normal registry garbage collection.
+A signing request expires 24 hours after creation. Its audit history survives
+tag expiration. The job endpoint returns 410 after the retention deadline.
+Disabling the worker flag pauses collection without resetting recorded deadlines.
+
+Quota reservations, staged bytes, accepted jobs and approved promotions are
+internal events. A retry of the same upstream job or promotion does not create
+another event. The billing exporter only sends the configured storage overage.
+
+Vitruvio Server 0.52.0 requires a dedicated Fernet key in
+`VITRUVIO_SERVER_JOB_CREDENTIAL_KEY` on both ingest and worker. Generate it
+once per deployment with `Fernet.generate_key()`, store it in the secret
+manager and keep it independent of the gateway token. Retain the previous key
+during rotation until queued work drains.
+
+A timed-out submission may have reached the server. Retry with the same account,
+source, target and idempotency key before the recovery window closes. The
+upstream recording must be linked before the tag can be scheduled. Without a
+successful retry an unlinked tag may remain. Audit unresolved submissions
+against the registry before manual maintenance. Never remove a tag by age
+alone or delete a digest that another tag could share.

@@ -564,3 +564,15 @@ class PasskeyConfirmation(Base):
     snapshot: Mapped[str] = mapped_column(String(71))
     credential: Mapped[str] = mapped_column(Text)
     confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class DraftRetention(Base):
+    """Keep cleanup independent of account deletion. Brain deletion removes the whole repository."""
+
+    __tablename__ = "draft_retention"
+    job_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"))
+    upstream_id: Mapped[uuid.UUID] = mapped_column(unique=True)
+    repository: Mapped[str] = mapped_column(String(300))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    next_attempt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)

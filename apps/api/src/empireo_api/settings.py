@@ -125,6 +125,7 @@ class Settings(BaseSettings):
     runtime_ca_file: Path | None = None
     pinned_draft_url: str = ""
     draft_idempotency_enabled: bool = False
+    draft_retention_enabled: bool = False
     draft_source_bucket: str = ""
     protected_repositories: list[str] = Field(default_factory=list)
     promotion_enabled: bool = False
