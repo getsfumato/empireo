@@ -10,7 +10,7 @@ import { Icon } from "@/components/Icon";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
 import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
-import { MODULES, payloadTitle, short, type SearchMedia, type SearchOut } from "@/lib/api";
+import { ApiError, MODULES, payloadTitle, short, type SearchMedia, type SearchOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
 import { NotInstalled, search, SearchUnavailable } from "@/lib/reader";
 import { atTag } from "@/lib/format";
@@ -22,6 +22,26 @@ type Plan = { intent?: string; signature?: string; indices_consulted?: Record<st
 const clip = (text: string, n: number) => (text.length <= n ? text : text.slice(0, n).replace(/\s+\S*$/, "") + "…");
 
 const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
+
+const SEARCH_FAILURES = new Set([
+  "runtime_plan_required",
+  "queries_limit",
+  "QUOTA_UNAVAILABLE",
+  "EXTERNAL_AUTH_FAILED",
+  "EXTERNAL_RATE_LIMITED",
+  "REGISTRY_FAILED",
+  "MANIFEST_CHANGED",
+  "RUNTIME_UNAVAILABLE",
+]);
+
+function searchFailure(err: ApiError, t: (key: string) => string): string {
+  const detail = (err.body as { detail?: { code?: string } } | null)?.detail;
+  const code = typeof detail?.code === "string" ? detail.code : "";
+  if (SEARCH_FAILURES.has(code)) return t(`failure.${code}`);
+  if (err.status === 402) return t("failure.runtime_plan_required");
+  if (err.status >= 500) return t("failure.REGISTRY_FAILED");
+  return t("failure.unknown");
+}
 
 /** Where a match's evidence opens: the blob itself, at the place the match points to. */
 const mediaHref = (apiPath: string, media: SearchMedia, tag?: string) =>
@@ -52,14 +72,15 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 500) : ""; // the API searches at most 500 characters
   let result: (SearchOut & { plan?: Plan | null }) | null = null;
   let state: string | null = null;
-  // hosted search reads only the brains this registry keeps
-  let unavailable = data.brain.provider !== "hosted";
-  if (q && data.head && !unavailable) {
+  let unavailable = false;
+  let queryError: string | null = null;
+  if (q && data.head) {
     try {
       result = await search(apiPath, q, 20, tag);
     } catch (err) {
       if (err instanceof NotInstalled) state = err.state;
       else if (err instanceof SearchUnavailable) unavailable = true;
+      else if (err instanceof ApiError) queryError = searchFailure(err, (key) => t(key as "title"));
       else throw err;
     }
   }
@@ -75,7 +96,12 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
       <div className="content">
         <h2 className="sr">{q && result ? t("heading", { q }) : t("title")}</h2>
         {unavailable ? null : <BrainSearch action={`/${locale}${base}/search`} initial={q} className="search big" shortcut />}
-        {unavailable ? (
+        {queryError ? (
+          <div className="emptystate">
+            <h3 className="title">{t("queryFailedTitle")}</h3>
+            <p className="read">{queryError}</p>
+          </div>
+        ) : unavailable ? (
           <div className="emptystate">
             <h3 className="title">{t("unavailableTitle")}</h3>
             <p className="read">{data.brain.provider === "hosted" ? t("unavailableHosted") : t("unavailableExternal")}</p>
@@ -164,7 +190,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
           <p className="notice">{tb("emptyTitle")}</p>
         ) : null}
       </div>
-      {unavailable ? null : (
+      {unavailable || queryError ? null : (
         <aside className="rail">
           <section>
             <h2>{t("how")}</h2>

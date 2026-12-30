@@ -122,6 +122,9 @@ export type BrainSummary = {
   default_tag: string;
   created_at: string;
   head: HeadOut | null;
+  external_can_push?: boolean;
+  last_synced_at?: string | null;
+  sync_error_code?: string | null;
 };
 
 export type ProjectOut = {

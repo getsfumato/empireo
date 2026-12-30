@@ -96,6 +96,10 @@ class BrainSummary(BaseModel):
     credential_id: uuid.UUID | None = None
     created_at: datetime
     head: HeadOut | None
+    # linked brains only: write capability and the last registry poll or webhook re-read
+    external_can_push: bool = False
+    last_synced_at: datetime | None = None
+    sync_error_code: str | None = None
 
 
 class LinkOut(BrainSummary):

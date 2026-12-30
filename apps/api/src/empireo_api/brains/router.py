@@ -223,7 +223,7 @@ async def brain_out(
             for k in key_rows
         ]
     return BrainOut(
-        brain=brain_summary(brain),
+        brain=brain_summary(brain, user, project_row),
         owner=owner,
         project=project,
         role=role_in(project_row, user),
@@ -419,8 +419,8 @@ async def patch_brain(
     if body.default_tag is not None:
         row.default_tag = body.default_tag.strip() or "latest"
     await session.commit()
-    _, row = await require_brain(session, owner, project, brain, user)
-    return brain_summary(row)
+    parent, row = await require_brain(session, owner, project, brain, user)
+    return brain_summary(row, user, parent)
 
 
 @router.delete("", status_code=204)

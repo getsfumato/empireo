@@ -14,7 +14,7 @@ from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.db import Brain, RegistryCredential
 from empireo_api.registries.crypto import CredentialsUnavailable, encrypt
 from empireo_api.registries.hosts import normalize_external_host
-from empireo_api.registries.providers import UnknownProvider, get
+from empireo_api.registries.providers import UnknownProvider, get, registered
 from empireo_api.registries.providers.oci import ProviderError
 from empireo_api.registries.service import guard_host, parse_sample_repository, probe_credential, probe_linked_brains
 from empireo_api.registries.ssrf import SsrfRejected
@@ -79,6 +79,15 @@ class CheckIn(BaseModel):
     repository: str | None = Field(default=None, max_length=300)
 
 
+class RegistryOptionsOut(BaseModel):
+    """Operator flags the registries page needs. Secrets never travel here."""
+
+    providers: list[str]
+    allowed_hosts: list[str]
+    allow_custom_hosts: bool
+    external_runtime_enabled: bool
+
+
 def normalize_host(host: str) -> str:
     try:
         return normalize_external_host(host)
@@ -130,6 +139,18 @@ def _provider_or_422(provider_id: str, host: str, config: dict[str, Any]):
     except ProviderError as exc:
         raise HTTPException(422, {"code": exc.code, "message": exc.message}) from exc
     return provider
+
+
+@router.get("/options", response_model=RegistryOptionsOut)
+async def registry_options(user: CurrentUser) -> RegistryOptionsOut:
+    from empireo_api.settings import settings
+
+    return RegistryOptionsOut(
+        providers=list(registered()),
+        allowed_hosts=list(settings.external_registry_hosts),
+        allow_custom_hosts=settings.allow_custom_external_registries,
+        external_runtime_enabled=settings.external_runtime_enabled,
+    )
 
 
 @router.get("", response_model=list[CredentialOut])

@@ -109,7 +109,9 @@ credentials stay in the API. Publication happens
 after human approval: Empireo verifies the signed snapshot, copies it by digest, checks the tag before and after
 the update, and reindexes. Read-only connections receive `403 EXTERNAL_WRITE_NOT_GRANTED`. The capability is
 gated by `EMPIREO_EXTERNAL_RUNTIME_ENABLED` (default false). When it is on, the brain owner needs a `runtime` or
-`complete` entitlement and the monthly query quota is reserved in Redis.
+`complete` entitlement and the monthly query quota is reserved in Redis. The web UI reads
+`GET /me/registry-credentials/options` for those operator flags, never returns a stored secret, and shows
+write controls only when `external_can_push` is verified.
 Vitruvio Server 0.52.0 must allow delegated public registries
 (`VITRUVIO_SERVER_ALLOW_DELEGATED_PUBLIC_REGISTRIES=1`) and keep a job credential key.
 
