@@ -64,7 +64,8 @@ Only enable search with a trusted HTTPS /v1/search endpoint that enforces
 brain.expected_manifest_digest before execution. The gateway requires the registry
 signing key, sends a scoped pull token and checks the result digest. Disabled
 deployments return 503 for search. External brains also return 503 unless
-`EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`; leave that off until query quotas exist.
+`EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`; leave that off by default. When it is
+on, the brain owner needs a runtime or complete entitlement.
 See ADR 0013 for the migration gates.
 The platform uses the published PyBoltzmann 0.14.0 wheel for protocol reads.
 Use the workspace lock for both the API and worker.

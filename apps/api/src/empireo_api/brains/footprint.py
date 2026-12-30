@@ -143,7 +143,8 @@ async def write_footprint(session: AsyncSession, brain_id: Any, found: Footprint
 
 
 async def measure_brain(session: AsyncSession, brain: Brain, key: SigningKey | None) -> Footprint | None:
-    """Its drafts count too. None for a brain that lives in a registry of somebody else: it takes no room here."""
+    """Its drafts count too. None for a brain that lives in a registry of somebody else: it takes no room here,
+    and neither would a temporary draft of that brain."""
     if brain.provider != "hosted":
         return None
     at = utcnow()

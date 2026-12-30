@@ -1,11 +1,16 @@
 """Storage over a paid plan, sent to Polar, which charges it (ADR-0018). The day's figure is written by
-limits.record_holdings; here it only travels. Off unless EMPIREO_POLAR_STORAGE_METER names the meter."""
+limits.record_holdings; here it only travels. Off unless EMPIREO_POLAR_STORAGE_METER names the meter.
+
+Query events stay in the ledger. Polar has no query meter yet: extra-query prices are undecided, and the runtime
+plan is not on sale.
+"""
 
 from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from polar.base import PolarClientError, PolarError
 from polar.v2026_10 import PolarAsync
@@ -16,8 +21,30 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import UsageEvent
 from empireo_api.limits import STORAGE_OVER
+from empireo_api.usage import record
 
 log = logging.getLogger("empireo.billing")
+
+
+async def record_query(
+    session: AsyncSession,
+    owner: UUID,
+    operation: str,
+    external_id: str,
+    brain_id: UUID,
+    *,
+    billable: bool,
+) -> bool:
+    """One successful query. The same external id is stored once."""
+    return await record(
+        session,
+        owner,
+        f"query.{operation}",
+        1,
+        external_id,
+        {"brain_id": str(brain_id), "billable": billable, "unit": "request"},
+    )
+
 
 BATCH = 100
 # older than this it is not sent: its invoice went out long ago

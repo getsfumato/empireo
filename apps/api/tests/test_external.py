@@ -4,6 +4,7 @@ import pytest
 from cryptography.fernet import Fernet
 from empireo_api.brains import clients, indexer
 from empireo_api.db import Brain, RegistryCredential
+from empireo_api.db.models import Entitlement
 from empireo_api.registries.crypto import decrypt
 from empireo_api.settings import settings
 from sqlalchemy import select
@@ -244,6 +245,7 @@ async def _seed(
                 module_summary={},
             )
         )
+        await session.merge(Entitlement(user_id=user.id, plan="runtime", source="manual", capabilities={}))
         await session.commit()
         return brain.id
 

@@ -1,15 +1,18 @@
 """What an account holds, and whether its plan has room for more (ADR-0016).
 
-Nothing is refused while billing is off. A read is never refused, and nothing is ever deleted: a plan without room
-stops what is new.
+Storage and private brains are not refused while billing is off. A structural read is never refused, and nothing is
+ever deleted: a plan without room stops what is new. Paid BYO runtime queries are refused without a runtime or
+complete entitlement even while billing is off, so enabling the query flag cannot open unmetered usage.
 """
 
 from __future__ import annotations
 
+import logging
 from calendar import monthrange
-from datetime import datetime, timedelta
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import BigInteger, cast, func, select
@@ -18,10 +21,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.db import Brain, Project, User
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import BrainFootprint, Entitlement, Subscription
+from empireo_api.db.models import BrainFootprint, Entitlement, Subscription, UsageEvent
+from empireo_api.locks import redis_client
 from empireo_api.plans import CATALOGUE, PLANS, Limit, limits_of
 from empireo_api.settings import settings
 from empireo_api.usage import record
+
+log = logging.getLogger("empireo.limits")
 
 GB, MIB = 2**30, 2**20
 # a day of storage over a paid plan, in MiB-months: a day is one part of its month
@@ -171,3 +177,259 @@ async def record_holdings(session: AsyncSession, now: datetime | None = None) ->
         except IntegrityError:
             await session.rollback()  # the account was closed meanwhile; the others go on
     return written
+
+
+# runtime and complete are the plans that may run paid BYO queries
+RUNTIME_PLANS = frozenset({"runtime", "complete"})
+QUERY_EVENTS = ("query.search", "query.explain")
+PAGE_EVENT = "runtime.pages"
+EMBEDDING_EVENT = "runtime.embedding_tokens"
+MTOKENS = 1_000_000
+# Redis holds live reservations; two extra days cover a late write at the boundary
+QUOTA_TTL_PAD = timedelta(days=2)
+# an unfinished reservation is given back after this, so a crash cannot keep the allowance
+HOLD_TTL_SECONDS = 120
+
+_CLEAN = """
+local expired = redis.call('ZRANGEBYSCORE', KEYS[2], '-inf', ARGV[1])
+for _, id in ipairs(expired) do
+  redis.call('HDEL', KEYS[1], id)
+  redis.call('ZREM', KEYS[2], id)
+end
+"""
+
+_LIVE = """
+local live = 0
+local held = redis.call('HVALS', KEYS[1])
+for _, value in ipairs(held) do
+  live = live + tonumber(value)
+end
+"""
+
+_RESERVE = (
+    _CLEAN
+    + _LIVE
+    + """
+local amount = tonumber(ARGV[3])
+local limit = tonumber(ARGV[4])
+local used = tonumber(ARGV[5]) + live
+if limit >= 0 and used + amount > limit then
+  return {0, used}
+end
+redis.call('HSET', KEYS[1], ARGV[2], amount)
+redis.call('ZADD', KEYS[2], ARGV[7], ARGV[2])
+redis.call('EXPIRE', KEYS[1], ARGV[6])
+redis.call('EXPIRE', KEYS[2], ARGV[6])
+return {1, used + amount}
+"""
+)
+
+_RELEASE = (
+    _CLEAN
+    + """
+redis.call('HDEL', KEYS[1], ARGV[2])
+redis.call('ZREM', KEYS[2], ARGV[2])
+return 1
+"""
+)
+
+_COMMIT = """
+redis.call('HDEL', KEYS[1], ARGV[1])
+redis.call('ZREM', KEYS[2], ARGV[1])
+return 1
+"""
+
+
+@dataclass
+class QuotaHold:
+    """A reserved slice of a monthly runtime meter."""
+
+    owner: UUID
+    meter: Limit
+    amount: int
+    holds_key: str | None
+    expiry_key: str | None
+    hold_id: str | None
+    external_id: str
+    billable: bool
+    reserved: bool = False
+
+
+def runtime_entitled(entitlement: Entitlement | None) -> bool:
+    """Whether this account may consume paid BYO runtime usage."""
+    return entitlement is not None and entitlement.plan in RUNTIME_PLANS
+
+
+def query_billable(entitlement: Entitlement | None, *, external: bool) -> bool:
+    """Paid runtime usage is billable. Hosted queries stay unbilled unless the plan includes a query allowance."""
+    if external:
+        return runtime_entitled(entitlement)
+    return "queries" in limits_from(entitlement)
+
+
+def month_bounds(now: datetime | None = None) -> tuple[datetime, datetime]:
+    now = (now or utcnow()).astimezone(UTC)
+    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    end = start.replace(year=start.year + start.month // 12, month=start.month % 12 + 1)
+    return start, end
+
+
+def holds_key(owner: UUID, meter: Limit, start: datetime) -> str:
+    return f"empireo:quota:holds:{owner}:{meter}:{start:%Y-%m}"
+
+
+def expiry_key(owner: UUID, meter: Limit, start: datetime) -> str:
+    return f"empireo:quota:expiry:{owner}:{meter}:{start:%Y-%m}"
+
+
+def _event_names(meter: Limit) -> tuple[str, ...]:
+    if meter == "queries":
+        return QUERY_EVENTS
+    if meter == "pages":
+        return (PAGE_EVENT,)
+    if meter == "embedding_mtokens":
+        return (EMBEDDING_EVENT,)
+    raise ValueError(meter)
+
+
+def _ceiling(entitlement: Entitlement | None, meter: Limit) -> int | None | bool:
+    """False when the plan does not meter this; None when it is unlimited; otherwise the ceiling in ledger units."""
+    limits = limits_from(entitlement)
+    if meter not in limits:
+        return False
+    limit = limits[meter]
+    if limit is None:
+        return None
+    return limit * MTOKENS if meter == "embedding_mtokens" else limit
+
+
+async def require_runtime_plan(session: AsyncSession, owner: UUID) -> Entitlement:
+    entitlement = await session.get(Entitlement, owner)
+    if not runtime_entitled(entitlement):
+        raise HTTPException(
+            402,
+            {
+                "code": "runtime_plan_required",
+                "message": "paid BYO runtime needs a runtime or complete plan",
+            },
+        )
+    return entitlement
+
+
+async def used_this_month(session: AsyncSession, owner: UUID, meter: Limit, now: datetime | None = None) -> int:
+    start, end = month_bounds(now)
+    total = await session.scalar(
+        select(func.coalesce(func.sum(UsageEvent.quantity), 0)).where(
+            UsageEvent.user_id == owner,
+            UsageEvent.name.in_(_event_names(meter)),
+            UsageEvent.occurred_at >= start,
+            UsageEvent.occurred_at < end,
+            UsageEvent.details["billable"].as_boolean().is_(True),
+        )
+    )
+    return int(total or 0)
+
+
+def _unavailable() -> HTTPException:
+    return HTTPException(503, {"code": "QUOTA_UNAVAILABLE", "retryable": True})
+
+
+def _exceeded(meter: Limit, limit: int) -> HTTPException:
+    shown = limit // MTOKENS if meter == "embedding_mtokens" else limit
+    return HTTPException(
+        402, {"code": f"{meter}_limit", "message": f"the owner's plan includes {shown} {meter} a month"}
+    )
+
+
+async def reserve_runtime(
+    session: AsyncSession,
+    owner: UUID,
+    meter: Limit,
+    amount: int,
+    *,
+    external_id: str,
+    billable: bool,
+) -> QuotaHold:
+    """Take `amount` from the month before the work runs. Concurrent callers cannot pass the ceiling."""
+    if amount < 0:
+        raise ValueError("usage must be nonnegative")
+    entitlement = await session.get(Entitlement, owner)
+    ceiling = _ceiling(entitlement, meter)
+    hold = QuotaHold(owner, meter, amount, None, None, None, external_id, billable)
+    if ceiling is False:
+        return hold
+    start, end = month_bounds()
+    held, expiry = holds_key(owner, meter, start), expiry_key(owner, meter, start)
+    ttl = max(int((end + QUOTA_TTL_PAD - utcnow()).total_seconds()), 60)
+    now = int(utcnow().timestamp())
+    hold_id = str(uuid4())
+    try:
+        client = await redis_client()
+        # Holds first, then Postgres: a query that finishes between the two reads stays visible in one of them.
+        await client.eval(_CLEAN, 2, held, expiry, now)
+        seed = await used_this_month(session, owner, meter)
+        limit = -1 if ceiling is None else int(ceiling)
+        taken = await client.eval(
+            _RESERVE, 2, held, expiry, now, hold_id, amount, limit, seed, ttl, now + HOLD_TTL_SECONDS
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        log.error("runtime quota store is unavailable")
+        raise _unavailable() from None
+    ok, _current = int(taken[0]), int(taken[1])
+    if not ok:
+        raise _exceeded(meter, int(ceiling or 0))
+    hold.holds_key, hold.expiry_key, hold.hold_id, hold.reserved = held, expiry, hold_id, True
+    # The Postgres seed can still be stale. A hold is dropped only after its usage is committed,
+    # so live holds are read first. The request session stays on READ COMMITTED, and this count is a
+    # new SQL aggregate, so a commit that landed after the seed is visible without a second connection.
+    try:
+        await client.eval(_CLEAN, 2, held, expiry, int(utcnow().timestamp()))
+        live = sum(int(value) for value in await client.hvals(held))
+        committed = await used_this_month(session, owner, meter)
+    except Exception:
+        await release_runtime(hold)
+        log.error("runtime quota store is unavailable")
+        raise _unavailable() from None
+    if ceiling is not None and committed + live > int(ceiling):
+        await release_runtime(hold)
+        raise _exceeded(meter, int(ceiling))
+    return hold
+
+
+async def commit_runtime(hold: QuotaHold | None) -> None:
+    """Drop the live hold after Postgres has recorded the usage. Expiry must not refund that event."""
+    if hold is None or not hold.reserved or hold.holds_key is None or hold.hold_id is None:
+        return
+    try:
+        client = await redis_client()
+        await client.eval(_COMMIT, 2, hold.holds_key, hold.expiry_key, hold.hold_id)
+    except Exception:
+        log.error("could not commit a runtime quota reservation")
+    hold.reserved = False
+
+
+async def release_runtime(hold: QuotaHold | None) -> None:
+    """Give back a reservation after a failed or cancelled query."""
+    if hold is None or not hold.reserved or hold.holds_key is None or hold.hold_id is None:
+        return
+    try:
+        client = await redis_client()
+        await client.eval(_RELEASE, 2, hold.holds_key, hold.expiry_key, int(utcnow().timestamp()), hold.hold_id)
+    except Exception:
+        log.error("could not release a runtime quota reservation")
+    hold.reserved = False
+
+
+async def prepare_query(session: AsyncSession, owner: UUID, *, external: bool) -> QuotaHold:
+    """Authorize paid BYO runtime and reserve one query before the gateway runs."""
+    entitlement = await session.get(Entitlement, owner)
+    if external:
+        entitlement = await require_runtime_plan(session, owner)
+    external_id = str(uuid4())
+    billable = query_billable(entitlement, external=external)
+    ceiling = _ceiling(entitlement, "queries")
+    if not external and ceiling is False:
+        return QuotaHold(owner, "queries", 1, None, None, None, external_id, billable)
+    return await reserve_runtime(session, owner, "queries", 1, external_id=external_id, billable=billable)

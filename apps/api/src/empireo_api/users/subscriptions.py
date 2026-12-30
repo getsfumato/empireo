@@ -26,6 +26,7 @@ from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.db import User, get_session
 from empireo_api.db.models import BillingEvent, Entitlement, Subscription
 from empireo_api.settings import Settings, settings
+from empireo_api.users.polar_catalogue import mapped_products
 
 log = logging.getLogger("empireo.billing")
 router = APIRouter(prefix="/me/billing", tags=["users"])
@@ -139,8 +140,7 @@ async def apply(
     """Bring an account to what Polar says of it, and commit. `seen` is what was known before asking (_known). `at` is
     when Polar said it, for events, which can arrive out of order. False when it was left out: an event already applied,
     something newer known, or no such account."""
-    sold = (settings.polar_products, settings.polar_yearly_products)
-    plans = settings.polar_retired_products | {product: plan for products in sold for plan, product in products.items()}
+    plans = mapped_products()
     if any(s.product_id not in plans for s in active):
         log.error(
             "a subscription to a product that is not in EMPIREO_POLAR_(YEARLY_|RETIRED_)PRODUCTS: it gives no plan"

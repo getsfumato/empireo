@@ -30,8 +30,8 @@ A deployment without the endpoint returns 503 RUNTIME_UNAVAILABLE with only a
 code: the web reads the missing `retryable` as "not offered here". An endpoint
 that is set but cannot be used (not HTTPS, no service token, no signing key)
 returns it with `retryable: false`, a fault. External brains return the same
-503 unless `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`. That flag stays off in
-production until query quotas exist.
+503 unless `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`. That flag stays off by
+default.
 
 ## Hosted reads
 
@@ -44,10 +44,15 @@ settings, below.
 
 ## External reads
 
-Keep `EMPIREO_EXTERNAL_RUNTIME_ENABLED` unset or false until entitlements and
-quotas are enforced. When it is true, `/search`, `/explain`,
+Keep `EMPIREO_EXTERNAL_RUNTIME_ENABLED` unset or false until an operator is
+ready to offer BYO queries. When it is true, `/search`, `/explain`,
 `/runtime/v1/search`, `/runtime/v1/explain` and MCP `search`/`explain` may
-query a linked external brain the caller is already allowed to read.
+query a linked external brain the caller is already allowed to read, if the
+brain owner holds a `runtime` or `complete` entitlement. Other owners receive
+`402 runtime_plan_required`. The brain owner pays: a caller who can read a
+public or shared brain spends that owner's query allowance. Redis reserves
+one query before the gateway runs. A client `Idempotency-Key` does not skip
+the reservation.
 Empireo authorizes the caller first, then asks the registry adapter for a
 pull-only credential. Bearer registries receive a short-lived repository
 token. Basic-only registries receive Basic. Amazon ECR receives only the
@@ -97,9 +102,16 @@ selection from the verified snapshot. Callers cannot override it.
 `PLAN_DEGRADED` indicates planner degradations. Avoid assuming that a
 successful search used a semantic encoder.
 
-Successful, reauthorized reads record one nonbillable `query.search` or
-`query.explain` event for the project owner. No query text, credentials
-or results are stored in these events. No billing provider is contacted.
+Successful, reauthorized reads record one `query.search` or `query.explain`
+event for the project owner. BYO queries on a runtime or complete plan are
+billable. Hosted queries stay nonbillable unless the owner's plan includes a
+query allowance. A failed or cancelled query records nothing and releases
+its reservation. Each execution that reaches the runtime consumes quota.
+No query text, credentials or results are stored in these events. No billing
+provider is contacted. If Redis is down, a metered query returns
+`503 QUOTA_UNAVAILABLE`. Committed billable events in Postgres stay
+authoritative if Redis fails after the ledger write. Pages and embedding
+tokens are not counted on these query paths.
 
 ## Drafts
 
