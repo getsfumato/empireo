@@ -12,6 +12,7 @@ browser ──► apps/web (Next.js 16, i18n en/es, Tailwind + shadcn/ui)
              ├─ auth: Clerk sessions verified by JWKS · personal access tokens for the registry
              ├─ registry_token: GET /v2/token → JWT (EdDSA, published in a JWKS) scoped by visibility and membership
              ├─ registry_events: POST /hooks/registry ← push notifications from the registry
+             │                 POST /api/webhooks/registry/{brain_id} ← Harbor and HMAC hints for linked brains
              ├─ brains/reader: pyboltzmann for the cheap read (manifest, snapshot, referrers, tags);
              │                 vitruvio.runtime.BrainService over a cached install for everything else
              ├─ proposals, projects, ssh_keys, users
@@ -78,8 +79,13 @@ ECR hosts are allowed by the documented registry hostname pattern. Both still pa
 provider is one module, one `register()` call, and tests. Structural reads ask the adapter for
 `registry_client_auth`, so ECR can exchange IAM keys without a branch in the client builder. It is linked, not pushed: the repository is
 registered under a project, the index reads it where it is, installs pull from there, and pushes keep going there
-from the author's own CLI. Those registries do not notify empireo, so the page offers a manual re-read. A linker
-may attach one of their stored credentials (`registry_credentials`: encrypted with MultiFernet under
+from the author's own CLI. Those registries do not notify empireo's hosted hook. The worker polls each linked
+brain with a conditional `HEAD` (`If-None-Match`) through the provider adapter, backs off on 401, 429 and
+transient failures, and reindexes only when the manifest digest changed. A project member can also register
+`POST /api/webhooks/registry/{brain_id}`: Harbor sends its configured `Authorization` header verbatim (it does
+not HMAC-sign the body); CI uses HMAC-SHA256. The delivery is a trigger to re-check the registry, never a
+trusted digest, and a failed enqueue leaves `sync_pending` so the poller retries. Manual re-read stays on the
+brain page. A linker may attach one of their stored credentials (`registry_credentials`: encrypted with MultiFernet under
 `EMPIREO_CREDENTIAL_KEYS`, with `EMPIREO_CREDENTIAL_KEY` still accepted, never returned by the API); it is offered
 only to the host it was saved for, and never to a host typed into a form. Connect, rotation and
 `POST /me/registry-credentials/{id}/check` probe pull and push without committing blobs, manifests or tags.

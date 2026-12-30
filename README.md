@@ -48,7 +48,8 @@ Linking brains from Docker Hub or GHCR with a saved token needs `EMPIREO_CREDENT
 Fernet key; see `apps/api/.env.example`). `EMPIREO_CREDENTIAL_KEYS` rotates that key without rewriting every
 row at once. Custom public HTTPS registries, including Harbor, stay off until
 `EMPIREO_ALLOW_CUSTOM_EXTERNAL_REGISTRIES=true`. Amazon ECR hosts match the documented registry pattern and
-still pass the SSRF guard.
+still pass the SSRF guard. Linked brains are kept fresh by conditional-HEAD polling and, when configured,
+Harbor or HMAC webhooks.
 That example sets `EMPIREO_ENV=development`. Leave it out, or set
 it to anything else, only together with an `EMPIREO_REGISTRY_HOOK_SECRET` that is not the development default; otherwise the API and
 the worker refuse to start.
