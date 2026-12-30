@@ -109,8 +109,9 @@ query allowance. A failed or cancelled query records nothing and releases
 its reservation. Each execution that reaches the runtime consumes quota.
 No query text, credentials or results are stored in these events. No billing
 provider is contacted. If Redis is down, a metered query returns
-`503 QUOTA_UNAVAILABLE`. Pages and embedding tokens are not counted on
-these query paths.
+`503 QUOTA_UNAVAILABLE`. Committed billable events in Postgres stay
+authoritative if Redis fails after the ledger write. Pages and embedding
+tokens are not counted on these query paths.
 
 ## Drafts
 
