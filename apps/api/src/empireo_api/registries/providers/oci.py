@@ -62,6 +62,16 @@ def _basic_value(username: str, secret: str) -> str:
     return token
 
 
+def _retry_after_seconds(value: str | None) -> int | None:
+    if not value:
+        return None
+    try:
+        seconds = int(value.strip())
+    except ValueError:
+        return None
+    return seconds if seconds > 0 else None
+
+
 def _auth_header(auth: DelegatedAuth) -> dict[str, str]:
     if auth.scheme.lower() == "bearer":
         return {"Authorization": f"Bearer {auth.value}"}
@@ -211,15 +221,23 @@ class OciProvider:
         await assert_safe_host(ref.connect_host)
         headers = {"Accept": _MANIFEST_ACCEPT, **_auth_header(auth)}
         if etag:
-            headers["If-None-Match"] = etag
+            headers["If-None-Match"] = etag if etag.startswith('"') or etag.startswith("W/") else f'"{etag}"'
         response = await self._request(
             "HEAD", f"https://{ref.connect_host}/v2/{ref.name}/manifests/{tag}", headers=headers
         )
         digest = response.headers.get("docker-content-digest")
-        return HeadResult(digest=digest, etag=response.headers.get("etag"), status=response.status_code)
+        retry_after = _retry_after_seconds(response.headers.get("retry-after"))
+        return HeadResult(
+            digest=digest,
+            etag=response.headers.get("etag"),
+            status=response.status_code,
+            retry_after=retry_after,
+        )
 
     def verify_webhook(self, headers: Mapping[str, str], body: bytes, secret: str) -> list[WebhookPushEvent]:
-        raise NotImplementedError("generic OCI registries do not share a webhook signature scheme")
+        from empireo_api.registries.webhook_auth import hmac_push_events
+
+        return hmac_push_events(headers, body, secret)
 
     async def registry_client_auth(self, ref: NormalizedRef, cred: DecryptedCredential) -> tuple[str, str]:
         del ref

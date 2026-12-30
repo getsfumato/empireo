@@ -36,6 +36,9 @@ class FakeRegistry:
         self.auth_headers: list[str] = []
         self.harbor_hosts: set[str] = set()
         self.expected_basic: dict[str, tuple[str, str]] = {}
+        self.manifest_digest = "sha256:" + "ab" * 32
+        self.unauthorized_heads: set[str] = set()
+        self.head_status: dict[str, int] = {}
 
     def reset(self) -> None:
         self.auth_mode.clear()
@@ -53,6 +56,9 @@ class FakeRegistry:
         self.auth_headers.clear()
         self.harbor_hosts.clear()
         self.expected_basic.clear()
+        self.manifest_digest = "sha256:" + "ab" * 32
+        self.unauthorized_heads.clear()
+        self.head_status.clear()
 
     async def resolve(self, host: str, port: int) -> list[str]:
         if host in {"localhost", "localhost.localdomain"}:
@@ -122,7 +128,18 @@ class FakeRegistry:
         if method == "GET" and "/tags/list" in parts.path:
             return httpx.Response(200, json={"tags": ["latest"]}, request=req)
         if method == "HEAD" and "/manifests/" in parts.path:
-            return httpx.Response(200, headers={"Docker-Content-Digest": "sha256:" + "ab" * 32}, request=req)
+            if host in self.unauthorized_heads:
+                return httpx.Response(401, headers={"WWW-Authenticate": challenge}, request=req)
+            forced = self.head_status.get(host)
+            if forced:
+                extra = {"Retry-After": "120"} if forced == 429 else {}
+                return httpx.Response(forced, headers=extra, request=req)
+            digest = self.manifest_digest
+            etag = f'"{digest}"'
+            offered = headers.get("if-none-match", "").strip()
+            if offered and offered.strip('"') == digest:
+                return httpx.Response(304, headers={"ETag": etag, "Docker-Content-Digest": digest}, request=req)
+            return httpx.Response(200, headers={"ETag": etag, "Docker-Content-Digest": digest}, request=req)
         if method == "PUT" and "/manifests/" in parts.path:
             tag = parts.path.rsplit("/", 1)[-1]
             if f"{repo}:{tag}" in self.immutable_tags:
