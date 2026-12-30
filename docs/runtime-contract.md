@@ -1,6 +1,6 @@
 # Private query gateway
 
-The tested server is Vitruvio v0.46.0. Drafts need v0.40.0 or later. Configure the HTTPS search
+The tested server is Vitruvio v0.52.0. Drafts need v0.40.0 or later. Configure the HTTPS search
 endpoint and service token together. Every search sends the authorized
 manifest digest and a short-lived repository pull token. An incompatible
 server fails closed. Never retry without the digest.
