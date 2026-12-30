@@ -81,18 +81,25 @@ Only the owner can change visibility. Private pulls require a member with regist
 A brain already published to Docker Hub, GHCR, Harbor or Amazon ECR can be linked into a project instead of
 pushed: empireo reads it where it is, and your pushes keep going there. Read anonymously, or attach a
 repository-scoped token saved under Settings › Registries; a saved token is only ever offered to the host it
-was saved for. Harbor uses a project robot account on a custom HTTPS host, which the operator enables with
+was saved for. Settings › Registries lets you pick Docker Hub, GHCR, Amazon ECR, Harbor or generic OCI,
+test the connection, rotate the secret, and remove a credential. A credential in use asks before Empireo
+forgets it. The page shows `Read-only` or `Read + Write` from the last probe and never shows the stored
+secret. Harbor uses a project robot account on a custom HTTPS host, which the operator enables with
 `EMPIREO_ALLOW_CUSTOM_EXTERNAL_REGISTRIES=true`. ECR uses an IAM access key that can call
 `ecr:GetAuthorizationToken` and the target repository. Empireo polls the linked tag with a conditional `HEAD`
-and re-reads when the digest changes. You can also point a Harbor `PUSH_ARTIFACT` webhook, or a CI HMAC
-webhook, at `POST /api/webhooks/registry/{brain_id}` after creating a secret with
+and re-reads when the digest changes. The brain Settings page shows the last sync, any sync error, and
+webhook controls. You can also point a Harbor `PUSH_ARTIFACT` webhook, or a CI HMAC
+webhook, at `POST /api/webhooks/registry/{brain_id}` after creating a secret from that page or with
 `POST /api/b/{owner}/{project}/{brain}/webhook`. Harbor's Auth Header is the `Authorization` value Empireo
 returns once (`Bearer <secret>`); Harbor does not send an HMAC signature. The webhook only asks Empireo to
 re-check the registry. Manual re-read from Settings still works. Remote search and explain against a linked
-registry stay off until the operator sets `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`.
+registry stay off until the operator sets `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`. The brain owner needs a
+`runtime` or `complete` plan; a missing plan or a used-up query allowance is reported on the search page.
 When that flag is on and the stored credential can push to the linked repository, Empireo mirrors the
 pinned head into an Empireo staging repository and stages the unsigned draft beside it. Publication still
-needs a human signature. Ingest workers never receive the user's registry credentials.
+needs a human signature. Write controls appear only for a write-capable brain, and they point at the
+existing signing inbox. OCI tags have no atomic compare-and-swap, so use a dedicated Empireo-only push
+account and a managed tag. Ingest workers never receive the user's registry credentials.
 
 ## 6. Propose knowledge to someone else's brain
 

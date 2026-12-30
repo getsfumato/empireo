@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { Credentials, type Credential } from "@/components/Credentials";
+import { Credentials, type Credential, type RegistryOptions } from "@/components/Credentials";
 import type { Locale } from "@/i18n/routing";
 import { apiFetch } from "@/lib/api";
 import { requireOnboarded } from "@/lib/session";
@@ -17,7 +17,10 @@ export default async function RegistriesPage({ params }: PageProps<"/[locale]/se
   setRequestLocale(locale);
   await requireOnboarded(locale as Locale);
   const t = await getTranslations("Registries");
-  const rows = await apiFetch<Credential[]>("/me/registry-credentials");
+  const [rows, options] = await Promise.all([
+    apiFetch<Credential[]>("/me/registry-credentials"),
+    apiFetch<RegistryOptions>("/me/registry-credentials/options"),
+  ]);
   return (
     <>
       <header className="pagehead">
@@ -26,7 +29,7 @@ export default async function RegistriesPage({ params }: PageProps<"/[locale]/se
           <p className="read">{t("lede")}</p>
         </div>
       </header>
-      <Credentials initial={rows} />
+      <Credentials initial={rows} options={options} />
     </>
   );
 }

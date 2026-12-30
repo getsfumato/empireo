@@ -13,7 +13,7 @@ import { useApiError } from "./useApiError";
 import { Icon } from "./Icon";
 import { SubmitButton } from "./SubmitButton";
 
-/** Register a brain that already lives in Docker Hub or GHCR: empireo reads it there; pushes keep going there. */
+/** Register a brain that already lives in another registry: empireo reads it there; pushes keep going there. */
 export function LinkBrainForm({ canPublish = false, owner, project, credentials }: { canPublish?: boolean; owner: string; project: string; credentials: Credential[] }) {
   const t = useTranslations("LinkBrain");
   const apiError = useApiError();
@@ -62,7 +62,7 @@ export function LinkBrainForm({ canPublish = false, owner, project, credentials 
           name="repository"
           value={repository}
           onChange={(e) => setRepository(e.target.value)}
-          placeholder="docker.io/ana/handbook"
+          placeholder="ghcr.io/ana/handbook"
           spellCheck={false}
           required
           maxLength={300}
