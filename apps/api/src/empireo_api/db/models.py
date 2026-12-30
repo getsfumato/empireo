@@ -491,7 +491,7 @@ class DraftSource(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"))
-    media_type: Mapped[str] = mapped_column(String(32))
+    media_type: Mapped[str] = mapped_column(String(128))
     digest: Mapped[str] = mapped_column(String(71))
     bucket: Mapped[str] = mapped_column(String(63))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

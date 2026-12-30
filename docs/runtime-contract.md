@@ -139,9 +139,17 @@ checksum validation. Give the worker read-only access. Set `EMPIREO_DRAFT_SOURCE
 Use the media region. Keep managed and externally staged deployments on separate buckets. When rolling back,
 disable ingestion before removing the endpoint. An unset endpoint preserves the external staging contract.
 
-POST raw UTF-8 text to `/api/runtime/v1/sources?owner=alice&project=project&brain=book` with Content-Type
-`text/plain` or `text/markdown` and X-Content-SHA256 set to `sha256:` followed by lowercase hex. Limit uploads
-to 1 MiB at the proxy too. A 201 response includes source_id, media_type, digest and expires_at. Submit the same
+POST the raw bytes of a document to `/api/runtime/v1/sources?owner=alice&project=project&brain=book` with its
+Content-Type and X-Content-SHA256 set to `sha256:` followed by lowercase hex:
+
+| Content-Type | Limit |
+|---|---|
+| `text/plain`, `text/markdown` (UTF-8) | 1 MiB |
+| `application/pdf` | 25 MiB |
+| `application/vnd.openxmlformats-officedocument.wordprocessingml.document` (`.docx`) | 25 MiB |
+
+Bytes that are not of the declared type return 422 `invalid_document`, and any other type 415
+`unsupported_document`. Let 25 MiB through at the proxy; the API applies the limit of each type. A 201 response includes source_id, media_type, digest and expires_at. Submit the same
 source_id and media_type to /ingestions within 24 hours. Retain the job ID for status after source expiration.
 Use the same source ID for submission retries. Uploading again creates a distinct document. Usage events
 draft.bytes and draft.jobs are internal measurements.
