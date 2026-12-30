@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 from empireo_api import limits
 from empireo_api.brains.footprint import measure_brain
-from empireo_api.db import Brain, BrainHead, User
+from empireo_api.db import Brain, BrainHead, User, get_session
 from empireo_api.db.models import Entitlement, UsageEvent
 from empireo_api.locks import reset_client
 from empireo_api.plans import PLANS
@@ -17,7 +17,9 @@ from empireo_api.usage import record_pull
 from empireo_api.users.polar_catalogue import mapped_products, runtime_products
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from tests.conftest import TEST_URL
 from tests.test_projects import onboard
 
 DIGEST = "sha256:" + "ab" * 32
@@ -323,6 +325,29 @@ async def test_three_queries_cannot_pass_the_limit_when_a_recheck_overlaps_commi
     assert [answer.status_code for answer in finished] == [200, 200]
     assert third.status_code == 402 and third.json()["detail"]["code"] == "queries_limit"
     assert len(await _events(session_factory)) == 2
+
+
+async def test_a_burst_larger_than_the_pool_still_reserves(client, auth, session_factory, runtime, app):
+    headers, owner = await _owner(client, auth, session_factory)
+    await _brain(session_factory, owner, provider="external")
+    await _entitle(session_factory, owner, "runtime", queries=20)
+    engine = create_async_engine(TEST_URL, pool_size=2, max_overflow=0, pool_timeout=1, pool_pre_ping=True)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def override_session():
+        async with factory() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = override_session
+    try:
+        answers = await asyncio.wait_for(
+            asyncio.gather(*[client.post(SEARCH, headers=headers, json={"text": "platform"}) for _ in range(6)]),
+            8,
+        )
+    finally:
+        await engine.dispose()
+    assert [answer.status_code for answer in answers] == [200] * 6
+    assert len(await _events(session_factory)) == 6
 
 
 async def test_concurrent_queries_cannot_pass_the_limit(client, auth, session_factory, runtime):
