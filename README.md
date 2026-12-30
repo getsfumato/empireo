@@ -47,6 +47,8 @@ npx -y clerk@latest env pull
 Linking brains from Docker Hub or GHCR with a saved token needs `EMPIREO_CREDENTIAL_KEY` in `apps/api/.env` (a
 Fernet key; see `apps/api/.env.example`). `EMPIREO_CREDENTIAL_KEYS` rotates that key without rewriting every
 row at once. Custom public HTTPS registries stay off until `EMPIREO_ALLOW_CUSTOM_EXTERNAL_REGISTRIES=true`.
+Harbor (`provider=harbor`) and Amazon ECR (`provider=ecr`) are first-class adapters and still pass the SSRF
+guard.
 That example sets `EMPIREO_ENV=development`. Leave it out, or set
 it to anything else, only together with an `EMPIREO_REGISTRY_HOOK_SECRET` that is not the development default; otherwise the API and
 the worker refuse to start.
