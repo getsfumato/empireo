@@ -188,7 +188,7 @@ async def create_brain(owner: str, slug: str, body: BrainIn, user: CurrentUser, 
             {"code": "repository_taken", "message": f"{repository} already names another brain, or one that is gone"},
         ) from exc
     project = await require_project(session, owner, slug, user)
-    return brain_summary(next(b for b in project.brains if b.slug == brain_slug))
+    return brain_summary(next(b for b in project.brains if b.slug == brain_slug), user, project)
 
 
 @router.get("/{owner}/{slug}/members", response_model=list[MemberOut])
@@ -332,5 +332,6 @@ async def link_brain(
         errors = {"index": str(exc)[:300]}
     project = await require_project(session, owner, slug, user)
     return LinkOut(
-        **brain_summary(next(b for b in project.brains if b.slug == brain_slug)).model_dump(), index_errors=errors
+        **brain_summary(next(b for b in project.brains if b.slug == brain_slug), user, project).model_dump(),
+        index_errors=errors,
     )

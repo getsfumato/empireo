@@ -612,3 +612,39 @@ async def test_external_install_reads_without_runtime(client, auth, session_fact
     search = await client.post("/api/b/alice/facultad/offline/search", json={"text": "platform"})
     assert search.status_code == 503
     assert search.json()["detail"]["code"] == "RUNTIME_UNAVAILABLE"
+
+
+async def test_public_byo_sync_fields_are_members_only(client, auth, session_factory, credential_key):
+    from datetime import UTC, datetime
+
+    alice = await _project(client, auth)
+    bob = await onboard(client, auth, "bob")
+    brain_id = await _seed(session_factory, repository="docker.io/acme/public", visibility="public", slug="pub")
+    synced = datetime(2026, 12, 30, 12, 0, tzinfo=UTC)
+    async with session_factory() as session:
+        brain = await session.get(Brain, brain_id)
+        brain.external_can_push = True
+        brain.last_synced_at = synced
+        brain.sync_error_code = "auth_failed"
+        await session.commit()
+
+    def hidden(payload):
+        brain = payload.get("brain", payload)
+        assert brain["external_can_push"] is False
+        assert brain["last_synced_at"] is None
+        assert brain["sync_error_code"] is None
+
+    def shown(payload):
+        brain = payload.get("brain", payload)
+        assert brain["external_can_push"] is True
+        assert brain["sync_error_code"] == "auth_failed"
+        assert brain["last_synced_at"] is not None
+
+    hidden((await client.get("/api/b/alice/facultad/pub")).json())
+    hidden((await client.get("/api/b/alice/facultad/pub", headers=bob)).json())
+    hidden((await client.get("/api/projects/alice/facultad")).json()["brains"][0])
+    hidden((await client.get("/api/projects/alice/facultad", headers=bob)).json()["brains"][0])
+    hidden((await client.get("/api/b/alice/facultad/pub/selection", headers=bob)).json()["brain"])
+    shown((await client.get("/api/b/alice/facultad/pub", headers=alice)).json())
+    shown((await client.get("/api/projects/alice/facultad", headers=alice)).json()["brains"][0])
+    shown((await client.get("/api/b/alice/facultad/pub/selection", headers=alice)).json()["brain"])

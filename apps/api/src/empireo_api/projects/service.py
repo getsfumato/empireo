@@ -111,7 +111,9 @@ def head_out(brain: Brain, tag: str | None = None):
     )
 
 
-def brain_summary(brain: Brain) -> BrainSummary:
+def brain_summary(brain: Brain, user: User | None = None, project: Project | None = None) -> BrainSummary:
+    member = role_in(project, user) is not None if project is not None else False
+    linked = member and brain.provider == "external"
     return BrainSummary(
         id=brain.id,
         slug=brain.slug,
@@ -123,9 +125,9 @@ def brain_summary(brain: Brain) -> BrainSummary:
         credential_id=brain.external_credential_id,
         created_at=brain.created_at,
         head=head_out(brain),
-        external_can_push=brain.external_can_push if brain.provider == "external" else False,
-        last_synced_at=brain.last_synced_at if brain.provider == "external" else None,
-        sync_error_code=brain.sync_error_code if brain.provider == "external" else None,
+        external_can_push=brain.external_can_push if linked else False,
+        last_synced_at=brain.last_synced_at if linked else None,
+        sync_error_code=brain.sync_error_code if linked else None,
     )
 
 
@@ -138,7 +140,7 @@ def project_out(project: Project, user: User | None) -> ProjectOut:
         description=project.description,
         created_at=project.created_at,
         role=role_in(project, user),
-        brains=[brain_summary(b) for b in project.brains if can_read(b, user, project)],
+        brains=[brain_summary(b, user, project) for b in project.brains if can_read(b, user, project)],
     )
 
 
