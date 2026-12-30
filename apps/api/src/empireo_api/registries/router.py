@@ -79,9 +79,9 @@ class CheckIn(BaseModel):
     repository: str | None = Field(default=None, max_length=300)
 
 
-def normalize_host(host: str) -> str:
+def normalize_host(host: str, provider: str | None = None) -> str:
     try:
-        return normalize_external_host(host)
+        return normalize_external_host(host, provider)
     except SsrfRejected as exc:
         detail: dict[str, Any] = {"code": exc.code, "message": exc.message}
         if exc.code == "host_not_allowed":
@@ -158,7 +158,7 @@ async def list_credentials(user: CurrentUser, session: DbSession) -> list[Creden
 
 @router.post("", response_model=CredentialOut, status_code=201)
 async def add_credential(body: CredentialIn, user: CurrentUser, session: DbSession) -> CredentialOut:
-    host = normalize_host(body.host)
+    host = normalize_host(body.host, body.provider)
     _provider_or_422(body.provider, host, body.config)
     try:
         await guard_host(host)

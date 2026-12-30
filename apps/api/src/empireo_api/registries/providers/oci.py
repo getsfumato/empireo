@@ -167,6 +167,9 @@ class OciProvider:
             return CapabilityReport(False, False, False, None, exc.code, "unreachable")
         except RegistryHttpError as exc:
             return CapabilityReport(False, False, False, None, exc.code, "unreachable")
+        except ProviderError as exc:
+            status = "auth_failed" if exc.code in {"auth_failed", "untrusted_realm"} else "unreachable"
+            return CapabilityReport(exc.code != "unreachable", False, False, None, exc.code, status)
 
         scheme, params = parse_challenge(ping.headers.get("www-authenticate"))
         auth_scheme = scheme or ("none" if ping.status_code == 200 else None)

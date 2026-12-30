@@ -147,9 +147,12 @@ async def app(session_factory, signer):
 @pytest.fixture(autouse=True)
 def stub_external_registries(monkeypatch):
     """Keep credential probes and SSRF DNS off the public internet."""
+    from empireo_api.registries.providers.ecr import reset_token_cache
+
     from tests.fake_registry import REGISTRY
 
     REGISTRY.reset()
+    reset_token_cache()
 
     def resolve_sync(host: str, port: int) -> list[str]:
         if host in {"localhost", "localhost.localdomain"}:
