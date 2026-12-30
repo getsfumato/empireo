@@ -80,6 +80,9 @@ class SshKey(Base):
 
 
 class PersonalAccessToken(Base):
+    pair_hash: Mapped[str | None] = mapped_column(String(64))
+    pair_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paired_id: Mapped[uuid.UUID | None] = mapped_column()
     __tablename__ = "personal_access_tokens"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)

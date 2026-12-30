@@ -200,3 +200,23 @@ For local signing, the initial confirmation must reach Empireo before the
 three-minute ticket expires. If it did not arrive, sign again with a fresh
 ceremony. If the confirmation committed, the same account can resume with the
 original ticket, record and signed proof even after ticket cleanup.
+
+### Paired signing notifications
+
+The optional subscription belongs to a single CLI login. Set `EMPIREO_PUBLIC_API_URL`
+to the public web origin followed by `/api`. A CLI with API and registry write scopes
+posts to `/api/cli/signer/pair`. Enter the displayed code at `/cli/signer` in a browser
+signed into the same account. Codes expire in five minutes and a new code replaces
+the previous one. Only the hash is stored. Never send the code to another person.
+
+The CLI checks `GET /api/cli/signer/status` for the pairing ID, then makes outbound
+requests to `GET /api/cli/signer/poll?pairing=ID`. The ID only identifies a subscription
+generation. The original CLI login is required on every call. Wait up to eight seconds,
+page through codes using the last code as `after` while `more` is true, then start a
+new scan from the beginning. Notifications carry no signing payload or pull credentials.
+A human must still review each draft in an interactive terminal and approve it with
+the configured key. Pairing grants no additional publication authority.
+
+`DELETE /api/cli/signer/pair` cancels a pending code or subscription. It leaves the
+ordinary interactive CLI login active. For a lost device, revoke its CLI token in
+account settings. Revoking the token stops subsequent polls and ordinary CLI access.

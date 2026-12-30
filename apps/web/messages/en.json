@@ -1,4 +1,12 @@
 {
+  "SignerPair": {
+    "title": "Pair a signing device",
+    "summary": "Only enter a code from your own terminal for @{handle}. This enables notifications for pending signing requests. You still review and approve each signature separately.",
+    "code": "20-character code from Vitruvio",
+    "confirm": "Enable notifications",
+    "done": "Device paired. Return to your terminal. Run vitruvio empireo signer unpair to stop notifications.",
+    "error": "Pairing failed. Check your account and the code. Codes expire in five minutes."
+  },
   "Locale": {
     "en": "English",
     "es": "Español"

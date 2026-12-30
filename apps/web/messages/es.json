@@ -1,4 +1,12 @@
 {
+  "SignerPair": {
+    "title": "Vincular un dispositivo de firma",
+    "summary": "Usá solo un código de tu propia terminal para @{handle}. Vas a recibir avisos de solicitudes pendientes. Cada firma requiere tu revisión y aprobación por separado.",
+    "code": "Código de 20 caracteres de Vitruvio",
+    "confirm": "Activar avisos",
+    "done": "Dispositivo vinculado. Volvé a tu terminal. Ejecutá vitruvio empireo signer unpair para detener los avisos.",
+    "error": "No se pudo vincular. Revisá tu cuenta y el código. Los códigos vencen en cinco minutos."
+  },
   "Locale": {
     "en": "English",
     "es": "Español"
