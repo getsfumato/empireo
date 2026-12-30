@@ -160,7 +160,8 @@ have failed before reaching the worker. Retrying completes the original reservat
 job past this deadline reports 410 submission_expired. Linked jobs still support status reads.
 
 Staging accepts HTTPS, plus HTTP on a numeric loopback address with an explicit port for tests.
-EMPIREO_DRAFT_STAGING_BYTES limits each owner's aggregate uploads over 48 hours (64 MiB by default).
+EMPIREO_DRAFT_STAGING_BYTES limits each owner's aggregate uploads over 48 hours (64 MiB by default, which is two PDF
+files of the largest size). Raise it where people upload many scans.
 Each attempt reserves capacity before the storage request, including ambiguous failures. This limit applies
 even with billing disabled. The draft.reserved events do not represent successful uploads or billable usage.
 
