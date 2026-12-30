@@ -20,7 +20,7 @@ import { toast } from "./ui/toast";
 
 /** The brain's description, visibility and default tag, and a re-read of the registry. What finished says so in a
  * toast; what failed stays beside the control that failed. */
-export function BrainSettings({ canPublish = false, owner, project, brain, holding }: { canPublish?: boolean; owner: string; project: string; brain: BrainSummary; holding?: BrainOut["holding"] }) {
+export function BrainSettings({ canPublish = false, owner, project, brain, holding, ocr }: { canPublish?: boolean; owner: string; project: string; brain: BrainSummary; holding?: BrainOut["holding"]; ocr?: BrainOut["ocr"] }) {
   const t = useTranslations("BrainSettings");
   const apiError = useApiError();
   const tb = useTranslations("Brain");
@@ -28,6 +28,11 @@ export function BrainSettings({ canPublish = false, owner, project, brain, holdi
   const [visibility, setVisibility] = useState(brain.visibility);
   const [description, setDescription] = useState(brain.description ?? "");
   const [defaultTag, setDefaultTag] = useState(brain.default_tag);
+  // a choice only stands for the recipient and the state it was made on: when the page comes back with another, it is
+  // the saved answer that shows
+  const asked = `${ocr?.recipient} ${ocr?.enabled}`;
+  const [answer, setAnswer] = useState<{ asked: string; yes: boolean } | null>(null);
+  const readsScans = answer?.asked === asked ? answer.yes : !!ocr?.enabled;
   const [formError, setFormError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"save" | "sync" | null>(null);
@@ -60,7 +65,10 @@ export function BrainSettings({ canPublish = false, owner, project, brain, holdi
     setFormError(null);
     setSyncError(null);
     try {
-      await clientApi(path, { method: "PATCH", body: JSON.stringify({ visibility, description, default_tag: defaultTag }) });
+      // the recipient the page named goes along, so a yes is never taken for somebody else; off also withdraws an
+      // older yes to a recipient the operator no longer uses
+      const scans = ocr && canPublish ? { ocr_recipient: readsScans ? ocr.recipient : "" } : {};
+      await clientApi(path, { method: "PATCH", body: JSON.stringify({ visibility, description, default_tag: defaultTag, ...scans }) });
       toast({ title: t("saved") });
       router.refresh();
     } catch (err) {
@@ -118,6 +126,16 @@ export function BrainSettings({ canPublish = false, owner, project, brain, holdi
           <span>{t("defaultTag")}</span>
           <input type="text" className="mono" name="default_tag" value={defaultTag} onChange={(e) => setDefaultTag(e.target.value)} spellCheck={false} autoCapitalize="none" maxLength={128} />
         </label>
+        {ocr ? (
+          <fieldset className="field">
+            <legend>{t("scans")}</legend>
+            <label className="check">
+              <input className="switch" type="checkbox" name="ocr" disabled={!canPublish} checked={readsScans} onChange={(e) => setAnswer({ asked, yes: e.target.checked })} />
+              <span>{t("scansRead", { recipient: ocr.recipient })}</span>
+            </label>
+            <p className="hint">{t("scansHint", { recipient: ocr.recipient })}</p>
+          </fieldset>
+        ) : null}
         {saved.alert}
         {asking ? (
           <ConfirmPanel

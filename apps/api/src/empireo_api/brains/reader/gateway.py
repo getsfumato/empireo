@@ -267,6 +267,17 @@ async def explain(resource, head, key, *, registry_auth=None, **parameters):
     return {"explanation": plan, "manifest_digest": head.manifest_digest, "warnings": warnings}
 
 
+def _pages(result) -> dict[str, dict[str, int]]:
+    """How much of the documents was read. An older runtime does not say, and text has no pages."""
+    pages = result.get("pages") if isinstance(result, dict) else None
+    if not isinstance(pages, dict):
+        return {}
+    counts = {key: pages.get(key) for key in ("total", "unread", "read")}
+    if not all(type(count) is int and count >= 0 for count in counts.values()):
+        raise invalid_response()
+    return {"pages": counts} if counts["total"] else {}
+
+
 async def draft_status(job, repository: str | None):
     check_endpoint(settings.pinned_draft_url)
     data = await _exchange(f"{settings.pinned_draft_url.rstrip('/')}/{job.upstream_id.hex}")
@@ -297,7 +308,11 @@ async def draft_status(job, repository: str | None):
                 raise invalid_response()
             # A partial result can have an artifact, but cannot be submitted for signing.
             if state == "completed":
-                return {"job_id": job.id, "status": state, "draft_digest": digest}
+                return {"job_id": job.id, "status": state, "draft_digest": digest, **_pages(result)}
     if state == "failed" and isinstance(error, dict) and error.get("code") == CREDENTIAL_EXPIRED:
         return {"job_id": job.id, "status": state, "error": {"code": CREDENTIAL_EXPIRED, "retryable": True}}
-    return {"job_id": job.id, "status": state}
+    return {
+        "job_id": job.id,
+        "status": state,
+        **(_pages(data.get("result")) if state in ("completed", "partial") else {}),
+    }

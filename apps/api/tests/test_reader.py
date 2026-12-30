@@ -1144,6 +1144,104 @@ async def test_a_pdf_and_a_word_file_are_staged_and_submitted(client, installed,
         assert set(await session.scalars(select(DraftSource.media_type))) == {runtime.PDF, runtime.WORD}
 
 
+async def test_scanned_pages_go_only_to_whom_the_owner_agreed(client, installed, monkeypatch, session_factory, auth):
+    from empireo_api.brains.reader import gateway, runtime
+
+    _, owner = installed
+    await _expired_draft(client, monkeypatch, owner)
+    for key in ("draft_upload_access_key", "draft_upload_secret_key"):
+        monkeypatch.setattr(settings, key, "test")
+    monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+    monkeypatch.setattr(runtime, "put_draft", lambda *_: None)
+    sent = []
+
+    async def submit(url, resource, head, key, payload, **_):
+        sent.append(payload["config"].get("ingest"))
+        raise gateway.unavailable()
+
+    monkeypatch.setattr(gateway, "submit", submit)
+    base = "/api/b/alice/facultad/simulacion"
+    target = {"owner": "alice", "project": "facultad", "brain": "simulacion"}
+
+    async def stage(media, data):
+        import hashlib
+
+        headers = {**owner, "Content-Type": media, "X-Content-SHA256": "sha256:" + hashlib.sha256(data).hexdigest()}
+        staged = await client.post("/api/runtime/v1/sources", params=target, content=data, headers=headers)
+        return {**target, "source_id": staged.json()["source_id"], "media_type": media}
+
+    async def ingest(body):
+        assert (await client.post("/api/runtime/v1/ingestions", headers=owner, json=body)).status_code == 503
+        return sent[-1]
+
+    async def agree(recipient, who=owner):
+        return (await client.patch(base, headers=who, json={"ocr_recipient": recipient})).status_code
+
+    scan = (runtime.PDF, b"%PDF-1.7 scan")
+    assert (await client.get(base, headers=owner)).json()["ocr"] is None
+    assert await agree("openrouter") == 409
+    monkeypatch.setattr(settings, "ocr_provider", "openrouter")
+    monkeypatch.setattr(settings, "ocr_model", "some/model")
+    assert (await client.get(base, headers=owner)).json()["ocr"] == {"recipient": "openrouter", "enabled": False}
+    before = await stage(*scan)
+    assert await ingest(before) is None
+
+    await onboard(client, auth, "other")
+    grant = {"handle": "other", "role": "maintainer"}
+    assert (await client.post("/api/projects/alice/facultad/members", headers=owner, json=grant)).is_success
+    assert await agree("openrouter", auth("user_other")) == 403
+    assert await agree("openrouter") == 200
+    spec = {"enabled": True, "provider": "openrouter", "model": "some/model", "max_pages": 100}
+    assert await ingest(before) is None, "a job goes on as it was first sent"
+    after = await stage(*scan)
+    assert await ingest(after) == {"ocr": spec}
+    assert await ingest(await stage("text/plain", b"notes")) is None
+
+    monkeypatch.setattr(settings, "ocr_provider", "openai-compatible")
+    monkeypatch.setattr(settings, "ocr_base_url", "https://pages.example/v1")
+    assert (await client.get(base, headers=owner)).json()["ocr"] == {"recipient": "pages.example", "enabled": False}
+    assert await ingest(await stage(*scan)) is None, "nobody agreed to this one"
+    assert await agree("") == 200
+    assert await ingest(after) == {"ocr": spec}
+
+    # withdrawn while a submission is on its way
+    assert await agree("pages.example") == 200
+    late, reserve = await stage(*scan), runtime._draft_repository
+
+    async def withdrawn(session, brain):
+        assert await agree("") == 200
+        return await reserve(session, brain)
+
+    monkeypatch.setattr(runtime, "_draft_repository", withdrawn)
+    assert await ingest(late) is None
+
+
+@pytest.mark.parametrize(
+    ("pages", "told"),
+    [
+        ({"total": 5, "unread": 1, "sent": 3, "read": 2}, {"pages": {"total": 5, "unread": 1, "read": 2}}),
+        ({"total": 0, "unread": 0, "sent": 0, "read": 0}, {}),
+        (None, {}),
+    ],
+)
+async def test_the_status_says_how_many_pages_were_read(monkeypatch, pages, told):
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    from empireo_api.brains.reader import gateway
+
+    job = SimpleNamespace(id=uuid4(), upstream_id=uuid4(), manifest_digest="sha256:a")
+    result = {"input": {"manifest_digest": "sha256:a"}, "changed": False, "output": None, "pages": pages}
+
+    async def answer(_url):
+        return {"job_id": job.upstream_id.hex, "status": "completed", "result": result}
+
+    monkeypatch.setattr(settings, "pinned_draft_url", "https://runtime.example/v1/ingestions")
+    monkeypatch.setattr(settings, "runtime_token", "test")
+    monkeypatch.setattr(gateway, "_exchange", answer)
+    assert await gateway.draft_status(job, None) == {"job_id": job.id, "status": "completed", **told}
+
+
 async def test_staging_rechecks_write_access_after_reading(client, installed, monkeypatch):
     import hashlib
 

@@ -1,6 +1,6 @@
 # Private query gateway
 
-The tested server is Vitruvio v0.53.0. Drafts need v0.40.0 or later. Configure the HTTPS search
+The tested server is Vitruvio v0.56.0. Drafts need v0.40.0 or later. Configure the HTTPS search
 endpoint and service token together. Every search sends the authorized
 manifest digest and a short-lived repository pull credential. An incompatible
 server fails closed. Never retry without the digest.
@@ -68,7 +68,7 @@ returns 502 `EXTERNAL_RATE_LIMITED`. A digest mismatch returns 409
 `MANIFEST_CHANGED`. Unauthorized readers still see 404.
 
 A public registry that answers `/v2/` with 200 and has no stored credential
-cannot mint a token. Vitruvio Server 0.53.0 still requires a non-empty
+cannot mint a token. Vitruvio Server 0.56.0 still requires a non-empty
 `X-Registry-Authorization` value and always forwards it, and it has no
 anonymous-delegation scheme. Empireo therefore sends `Bearer anonymous` in
 that case. A registry that rejects unknown bearer tokens needs a Vitruvio
@@ -129,6 +129,28 @@ with local Vitruvio and exercises authorization, rotation and tag changes.
 Completed jobs with changes include a `draft_digest` in the gateway response. The gateway checks the reserved
 repository, job-specific tag and SHA-256 digest format. Partial and unchanged results omit this field. The digest
 identifies the expected manifest. Reviewers must verify it against the registry before signing.
+
+## Scanned pages
+
+This needs Vitruvio Server 0.56.0 or later on ingest and worker.
+
+The runtime extracts the text of PDF and Word files. PDF pages whose text it cannot read reliably, or that may have more in
+a picture or a drawing, are listed as unread unless a model reads them, and so are the pictures inside a Word file. These
+include scanned pages and some typed ones, and a PDF page is sent whole, with all its text. That takes two decisions:
+
+1. The operator sets `EMPIREO_OCR_PROVIDER` and `EMPIREO_OCR_MODEL`, and `EMPIREO_OCR_BASE_URL` for a provider without an
+   address of its own. `EMPIREO_OCR_MAX_PAGES` limits each job (100 by default). The API never holds the key: it belongs
+   to the Vitruvio worker. List the model first in `VITRUVIO_SERVER_ALLOWED_OCR_MODELS`, and the address in
+   `VITRUVIO_SERVER_ALLOWED_OCR_URLS`, or the runtime refuses the jobs.
+2. The brain's owner turns it on in the brain's settings, which name who receives the pages. The brain keeps that name.
+   When the operator moves to another provider or host, no page is sent until the owner agrees to that one. A yes to the
+   earlier recipient lasts if the operator goes back to it, unless the owner saved the settings with the switch off.
+
+The configuration is stored with the job and repeated on every retry, because the runtime refuses a different body under
+the same `Idempotency-Key`. A change of either decision therefore applies to later submissions, not to a job already
+reserved. Text documents never carry it.
+
+The status of a finished job has `pages` with `total`, `unread` and `read` when its document has any.
 
 ## Managed document staging
 
@@ -282,7 +304,7 @@ Quota reservations, staged bytes, accepted jobs and approved promotions are
 internal events. A retry of the same upstream job or promotion does not create
 another event. The billing exporter only sends the configured storage overage.
 
-Vitruvio Server 0.53.0 requires a dedicated Fernet key in
+Vitruvio Server 0.56.0 requires a dedicated Fernet key in
 `VITRUVIO_SERVER_JOB_CREDENTIAL_KEY` on both ingest and worker. Generate it
 once per deployment with `Fernet.generate_key()`, store it in the secret
 manager and keep it independent of the gateway token. Retain the previous key

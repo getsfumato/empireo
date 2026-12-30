@@ -81,3 +81,30 @@ def test_a_setting_that_does_not_validate_keeps_its_value(monkeypatch):
     with pytest.raises(ValidationError) as caught:
         Settings(_env_file=None)
     assert "sk_live" not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"ocr_provider": "openrouter"},
+        {"ocr_model": "m"},
+        {"ocr_provider": "openai-compatible", "ocr_model": "m"},
+        {"ocr_provider": "openai-compatible", "ocr_model": "m", "ocr_base_url": "pages.example/v1"},
+        {"ocr_provider": "openrouter", "ocr_model": "m", "ocr_base_url": "https://pages.example/v1"},
+        *(
+            {"ocr_provider": "openai-compatible", "ocr_model": "m", "ocr_base_url": address}
+            for address in (
+                "https://ada:hunter2@pages.example/v1",
+                "https://pages.example/v1?key=hunter2",
+                "https://pages.example/v1#a",
+                "https://pages.example:port/v1",
+                "https://pages..example/v1",
+                "https://pages.example/v 1",
+            )
+        ),
+    ],
+)
+def test_a_model_for_pages_the_runtime_would_refuse_is_refused_at_startup(values):
+    with pytest.raises(ValidationError) as caught:
+        Settings(_env_file=None, **values)
+    assert "hunter2" not in str(caught.value)

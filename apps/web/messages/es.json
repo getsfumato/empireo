@@ -498,6 +498,9 @@
     "saving": "Guardando…",
     "syncing": "Releyendo…",
     "publicWhy": "Cualquiera va a poder hacer pull de {repository} y de todos los snapshots de su historia, sin cuenta, desde el próximo token del registro (en minutos). Volverlo privado frena los pulls nuevos, no las copias ya hechas.",
+    "scans": "Páginas escaneadas",
+    "scansRead": "Enviar páginas e imágenes a {recipient} para que las lea",
+    "scansHint": "Vale para los borradores hechos con un PDF o un Word. Cada página de un PDF cuyo texto no se puede leer con seguridad, o que puede tener algo más en una imagen o un dibujo, se envía entera a {recipient}, fuera de Empireo. Eso incluye páginas escaneadas y algunas escritas, con todo su texto. También se envían las imágenes dentro de un Word. Si está desactivado no se envía nada: se conserva el texto que se puede leer y esas páginas figuran como no leídas. Se aplica a los borradores que se envíen desde ese momento.",
     "publicConfirm": "Hacer público y guardar",
     "publicWhyExternal": "Cualquiera va a poder leer acá los bloques, el catálogo y la búsqueda de este brain, sin cuenta. Empireo lee {repository} con tu credencial para mostrarlos; quién puede hacer pull del registro en sí no cambia.",
     "branches": "{count, plural, =0 {Ninguna rama publicada} one {# rama publicada} other {# ramas publicadas}}{limit, plural, =-1 {} other {; el plan incluye #}}. La etiqueta por defecto no cuenta."
@@ -808,6 +811,7 @@
     "haveAccount": "¿Ya tenés cuenta?"
   },
   "Errors": {
+    "ocr_changed": "Cambió el modelo que lee las páginas escaneadas, así que no se guardó nada. Recarga para ver quién las recibiría.",
     "network": "El pedido no llegó a Empireo, o su respuesta no volvió, así que puede que no se haya guardado. Revisá tu conexión y recargá antes de probar de nuevo.",
     "server": "Empireo falló de su lado, así que puede que no se haya guardado. Recargá para verlo y probá de nuevo en un momento.",
     "unmapped": "No cambió nada. Empireo dijo: «{message}»",

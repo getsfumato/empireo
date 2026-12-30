@@ -189,6 +189,8 @@ export type BrainOut = {
   install?: InstallOut | null;
   /** What the owner's plan says about pushing here; only for who can push to a brain hosted by Empireo. */
   holding?: { branches: number; branch_limit: number | null; storage_full: boolean } | null;
+  /** Who would read the scanned pages of drafts, and whether the owner agreed; null when nobody can. */
+  ocr?: { recipient: string; enabled: boolean } | null;
 };
 
 

@@ -29,7 +29,7 @@ export default async function BrainSettingsPage({ params }: PageProps<"/[locale]
           </div>
         </header>
         <HoldingNote holding={data.holding} />
-        <BrainSettings canPublish={data.role === "owner"} owner={handle} project={project} brain={data.brain} holding={data.holding} />
+        <BrainSettings canPublish={data.role === "owner"} owner={handle} project={project} brain={data.brain} holding={data.holding} ocr={data.ocr} />
         {data.role === "owner" ? <DeleteBrain owner={handle} project={project} brain={data.brain} /> : null}
       </div>
     </main>

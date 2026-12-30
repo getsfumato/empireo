@@ -466,8 +466,58 @@ async def test_a_document_becomes_a_searchable_draft(
     client, auth, registry, session_factory, monkeypatch, tmp_path, staged, media_type, document
 ):
     owner, source, _, _ = await drafting(client, auth, registry, session_factory, monkeypatch, tmp_path)
-    _, root = await drafted(client, registry, owner, source, media_type, document())
+    done, root = await drafted(client, registry, owner, source, media_type, document())
     assert ranked(root, "harbour cranes inspected")
+    assert done.get("pages") == ({"total": 2, "unread": 1, "read": 0} if media_type == PDF else None)
+
+
+@pytest.fixture
+def pages_model():
+    """Whoever reads scanned pages for the worker. It keeps what it was asked."""
+    asked = []
+
+    class Model(BaseHTTPRequestHandler):
+        def do_POST(self):
+            asked.append(
+                (self.path, self.headers["Authorization"], self.rfile.read(int(self.headers["Content-Length"])))
+            )
+            answer = {"choices": [{"finish_reason": "stop", "message": {"content": "The lighthouse lantern is lit."}}]}
+            data = json.dumps(answer).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *_):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 15990), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield asked
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
+@pytest.mark.parametrize("agreed", [True, False])
+async def test_a_scanned_page_is_read_only_when_the_owner_agreed(
+    client, auth, registry, session_factory, monkeypatch, tmp_path, staged, pages_model, agreed
+):
+    for name, value in {
+        "ocr_provider": "openai-compatible",
+        "ocr_model": "pages",
+        "ocr_base_url": "http://127.0.0.1:15990/v1",
+    }.items():
+        monkeypatch.setattr(settings, name, value)
+    owner, source, _, _ = await drafting(client, auth, registry, session_factory, monkeypatch, tmp_path)
+    if agreed:
+        changed = await client.patch(BASE, headers=owner, json={"ocr_recipient": "127.0.0.1"})
+        assert changed.is_success, changed.text
+    done, root = await drafted(client, registry, owner, source, PDF, pdf_file())
+    assert done["pages"] == {"total": 2, "unread": 0 if agreed else 1, "read": 1 if agreed else 0}
+    assert [(path, key) for path, key, _ in pages_model] == [("/v1/chat/completions", "Bearer pages")] * agreed
+    assert bool(ranked(root, "lighthouse lantern")) is agreed
 
 
 @pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")

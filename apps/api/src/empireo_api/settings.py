@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from empireo_api.plans import PLANS
@@ -113,6 +115,41 @@ class Settings(BaseSettings):
     # The legacy single key is appended when it is not already in this list, so rotation is additive.
     credential_keys: list[str] = Field(default_factory=list, repr=False)
 
+    @model_validator(mode="after")
+    def _ocr_is_complete(self) -> Settings:
+        """The rules of the runtime, which would refuse every job: what a job was sent with cannot be changed later."""
+        if bool(self.ocr_provider) != bool(self.ocr_model):
+            raise ValueError("EMPIREO_OCR_PROVIDER and EMPIREO_OCR_MODEL go together")
+        if self.ocr_base_url:
+            try:
+                address = urlsplit(self.ocr_base_url)
+                # A port that is no number and a name with an empty label only fail once they are asked for.
+                usable = bool(address.hostname and address.hostname.encode("idna")) and address.port != 0
+            except ValueError:
+                usable = False
+            if (
+                not usable
+                or address.scheme not in {"http", "https"}
+                or re.search(r"[\s\x00-\x1f\x7f]", self.ocr_base_url)
+            ):
+                raise ValueError("EMPIREO_OCR_BASE_URL must be an http or https address")
+            if address.username or address.password or address.query or address.fragment:
+                raise ValueError("EMPIREO_OCR_BASE_URL must not contain credentials, query parameters or a fragment")
+        if self.ocr_base_url and self.ocr_provider not in {"ollama", "openai-compatible"}:
+            raise ValueError("EMPIREO_OCR_BASE_URL is for ollama and openai-compatible")
+        if self.ocr_provider == "openai-compatible" and not self.ocr_base_url:
+            raise ValueError("openai-compatible needs EMPIREO_OCR_BASE_URL")
+        return self
+
+    @property
+    def ocr_recipient(self) -> str | None:
+        """Who receives the pages, as a person is told before agreeing to it. None when no model is configured."""
+        if not self.ocr_provider or not self.ocr_model:
+            return None
+        if self.ocr_base_url:
+            return urlsplit(self.ocr_base_url).hostname
+        return self.ocr_provider
+
     @field_validator("credential_keys", mode="before")
     @classmethod
     def _split_credential_keys(cls, value: object) -> object:
@@ -140,6 +177,11 @@ class Settings(BaseSettings):
     allow_ssh_approval: bool = False
     passkey_origin: str = ""
     draft_staging_bytes: int = Field(default=64 * 1024 * 1024, ge=0)
+    # Who reads the scanned pages of drafts. The key is the worker's; it never comes here.
+    ocr_provider: Literal["", "openrouter", "openai", "anthropic", "ollama", "openai-compatible"] = ""
+    ocr_model: str = Field(default="", max_length=200)
+    ocr_base_url: str = Field(default="", max_length=300, repr=False)
+    ocr_max_pages: int = Field(default=100, ge=1, le=2048)
     draft_upload_endpoint: str = Field(default="", repr=False)
     draft_upload_access_key: str = Field(default="", repr=False)
     draft_upload_secret_key: str = Field(default="", repr=False)

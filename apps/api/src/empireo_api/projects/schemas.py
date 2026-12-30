@@ -65,6 +65,8 @@ class BrainPatch(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     visibility: str | None = Field(default=None, pattern="^(public|private)$")
     default_tag: str | None = Field(default=None, max_length=128, pattern=TAG_PATTERN)
+    # who the owner lets read scanned pages; empty for nobody
+    ocr_recipient: str | None = Field(default=None, max_length=300)
 
     _default_tag = field_validator("default_tag", mode="before")(_tag_or_latest)
 
