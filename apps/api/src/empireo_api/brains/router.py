@@ -430,3 +430,68 @@ async def sync(
         )
     project_row, row = await require_brain(session, owner, project, brain, user)
     return await brain_out(session, project_row, row, owner, project, user, None)
+
+
+class WebhookSecretOut(BaseModel):
+    configured: bool
+    url: str
+    secret: str | None = None
+    authorization_header: str | None = None
+    last_synced_at: datetime | None = None
+    sync_error_code: str | None = None
+
+
+@router.get("/webhook", response_model=WebhookSecretOut)
+async def webhook_status(
+    owner: str, project: str, brain: str, user: CurrentUser, session: DbSession
+) -> WebhookSecretOut:
+    project_row, row = await require_brain(session, owner, project, brain, user)
+    if role_in(project_row, user) is None:
+        raise HTTPException(403, {"code": "forbidden", "message": "members only"})
+    if row.provider != "external":
+        raise HTTPException(
+            422, {"code": "not_external", "message": "webhook secrets belong to linked external brains"}
+        )
+    from empireo_api.registries.sync import webhook_url
+
+    return WebhookSecretOut(
+        configured=row.webhook_secret_ciphertext is not None,
+        url=webhook_url(row.id),
+        last_synced_at=row.last_synced_at,
+        sync_error_code=row.sync_error_code,
+    )
+
+
+@router.post("/webhook", response_model=WebhookSecretOut)
+async def rotate_webhook(
+    owner: str, project: str, brain: str, user: CurrentUser, session: DbSession
+) -> WebhookSecretOut:
+    """Generate or rotate the per-brain webhook secret. The secret is returned once and never again."""
+    _, row = await require_brain(session, owner, project, brain, user, write=True)
+    from empireo_api.registries.sync import SyncRefused, rotate_webhook_secret, webhook_url
+
+    try:
+        secret = await rotate_webhook_secret(session, row)
+    except SyncRefused as exc:
+        status = 503 if exc.code == "credentials_unavailable" else 422
+        raise HTTPException(status, {"code": exc.code, "message": exc.message}) from exc
+    return WebhookSecretOut(
+        configured=True,
+        url=webhook_url(row.id),
+        secret=secret,
+        authorization_header=f"Bearer {secret}",
+        last_synced_at=row.last_synced_at,
+        sync_error_code=row.sync_error_code,
+    )
+
+
+@router.delete("/webhook", status_code=204)
+async def revoke_webhook(owner: str, project: str, brain: str, user: CurrentUser, session: DbSession) -> None:
+    _, row = await require_brain(session, owner, project, brain, user, write=True)
+    if row.provider != "external":
+        raise HTTPException(
+            422, {"code": "not_external", "message": "webhook secrets belong to linked external brains"}
+        )
+    from empireo_api.registries.sync import revoke_webhook_secret
+
+    await revoke_webhook_secret(session, row)

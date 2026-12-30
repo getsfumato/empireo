@@ -1,0 +1,477 @@
+"""Conditional-HEAD polling and Harbor/HMAC webhooks for linked external brains."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import time
+
+import pytest
+from cryptography.fernet import Fernet
+from empireo_api.brains import clients, indexer
+from empireo_api.db import Brain, BrainHead
+from empireo_api.locks import reset_client
+from empireo_api.registries.sync import poll_brain, poll_due_brains
+from empireo_api.registries.webhook_auth import hmac_sha256_hex
+from empireo_api.settings import settings
+from sqlalchemy import select
+
+from tests.fake_registry import REGISTRY
+from tests.test_index import result
+from tests.test_projects import onboard
+
+DIGEST_A = "sha256:" + "ab" * 32
+DIGEST_B = "sha256:" + "cd" * 32
+
+
+@pytest.fixture
+def credential_key(monkeypatch):
+    monkeypatch.setattr(settings, "credential_key", Fernet.generate_key().decode())
+    monkeypatch.setattr(settings, "credential_keys", [])
+
+
+@pytest.fixture
+async def redis_ready(monkeypatch):
+    monkeypatch.setattr(settings, "redis_url", "redis://localhost:6379/15")
+    reset_client()
+    from empireo_api.locks import redis_client
+
+    client = await redis_client()
+    await client.flushdb()
+    yield client
+    await client.flushdb()
+    reset_client()
+
+
+def _index_result(digest: str):
+    data = result()
+    head = data.heads["latest"]
+    head.manifest_digest = digest
+    return data
+
+
+async def _link(client, auth, monkeypatch, digest: str = DIGEST_A):
+    alice = await onboard(client, auth, "alice")
+    await client.post("/api/projects", json={"slug": "facultad"}, headers=alice)
+    cred = (
+        await client.post(
+            "/api/me/registry-credentials",
+            json={"host": "docker.io", "username": "alex", "token": "dckr_pat_secret"},
+            headers=alice,
+        )
+    ).json()
+
+    def fake_external_access(repository, username=None, token=None, config=None):
+        return clients.RegistryAccess(
+            client=object(),
+            repository=repository,
+            display=repository,
+            host=clients.host_of(repository),
+            insecure=False,
+            anonymous=not token,
+        )
+
+    def fake_fetch(access, tags):
+        return _index_result(REGISTRY.manifest_digest)
+
+    monkeypatch.setattr(clients, "external_access", fake_external_access)
+    monkeypatch.setattr(indexer, "fetch_index", fake_fetch)
+    REGISTRY.manifest_digest = digest
+    linked = await client.post(
+        "/api/projects/alice/facultad/brains/link",
+        json={"repository": "docker.io/alex/brain", "credential_id": cred["id"]},
+        headers=alice,
+    )
+    assert linked.status_code == 201, linked.text
+    return alice, linked.json()
+
+
+def _hmac_headers(secret: str, body: bytes, *, delivery: str = "del-1") -> dict[str, str]:
+    stamp = str(int(time.time()))
+    signature = hmac_sha256_hex(secret, f"{stamp}.".encode() + body)
+    return {
+        "X-Empireo-Timestamp": stamp,
+        "X-Empireo-Signature-256": f"sha256={signature}",
+        "X-Empireo-Delivery": delivery,
+        "Content-Type": "application/json",
+    }
+
+
+async def test_unchanged_head_does_not_reindex(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
+    fetches = {"n": 0}
+    alice, brain = await _link(client, auth, monkeypatch)
+    original = indexer.fetch_index
+
+    def counting(access, tags):
+        fetches["n"] += 1
+        return original(access, tags)
+
+    monkeypatch.setattr(indexer, "fetch_index", counting)
+    async with session_factory() as session:
+        row = await session.get(Brain, brain["id"])
+        outcome = await poll_brain(session, row, None)
+        assert outcome == "unchanged"
+        await session.refresh(row)
+        assert row.sync_error_code is None and row.last_synced_at is not None
+    assert fetches["n"] == 0
+    heads = [req for req in REGISTRY.requests if req[0] == "HEAD"]
+    assert heads, "polling must HEAD through the provider transport"
+
+
+async def test_changed_digest_reindexes(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
+    await _link(client, auth, monkeypatch)
+    REGISTRY.manifest_digest = DIGEST_B
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        row.sync_etag = DIGEST_A
+        await session.commit()
+        outcome = await poll_brain(session, row, None)
+        assert outcome == "indexed"
+        head = await session.get(BrainHead, {"brain_id": row.id, "tag": "latest"})
+        assert head is not None and head.manifest_digest == DIGEST_B
+        await session.refresh(row)
+        assert row.sync_pending is False and row.sync_error_code is None
+
+
+async def test_poll_backs_off_on_401_and_429(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
+    await _link(client, auth, monkeypatch)
+    REGISTRY.unauthorized_heads.add("registry-1.docker.io")
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        assert await poll_brain(session, row, None) == "auth_failed"
+        await session.refresh(row)
+        assert row.sync_error_code == "auth_failed" and row.poll_failures == 1
+        first_next = row.next_poll_at
+        assert first_next is not None
+    REGISTRY.unauthorized_heads.clear()
+    REGISTRY.rate_limited.add("registry-1.docker.io")
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        row.next_poll_at = None
+        await session.commit()
+        outcome = await poll_brain(session, row, None)
+        assert outcome == "rate_limited"
+        await session.refresh(row)
+        assert row.sync_error_code == "rate_limited"
+
+
+async def test_revoked_credential_backs_off(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
+    await _link(client, auth, monkeypatch)
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        from empireo_api.db import RegistryCredential
+
+        cred = await session.get(RegistryCredential, row.external_credential_id)
+        cred.status = "auth_failed"
+        await session.commit()
+        assert await poll_brain(session, row, None) == "auth_failed"
+        await session.refresh(row)
+        assert row.next_poll_at is not None
+
+
+async def test_recovery_after_registry_returns(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
+    await _link(client, auth, monkeypatch)
+    REGISTRY.unreachable.add("registry-1.docker.io")
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        assert await poll_brain(session, row, None) in {"unreachable", "auth_failed"}
+    REGISTRY.unreachable.clear()
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        row.next_poll_at = None
+        await session.commit()
+        assert await poll_brain(session, row, None) == "unchanged"
+        await session.refresh(row)
+        assert row.sync_error_code is None
+
+
+async def test_manual_sync_still_works(client, auth, credential_key, monkeypatch, redis_ready):
+    alice, _brain = await _link(client, auth, monkeypatch)
+    r = await client.post("/api/b/alice/facultad/brain/sync", headers=alice)
+    assert r.status_code == 200, r.text
+
+
+async def test_webhook_secret_rotation_and_hmac(
+    client, auth, session_factory, credential_key, monkeypatch, redis_ready
+):
+    alice, brain = await _link(client, auth, monkeypatch)
+    created = await client.post("/api/b/alice/facultad/brain/webhook", headers=alice)
+    assert created.status_code == 200, created.text
+    secret = created.json()["secret"]
+    assert secret and secret not in (await client.get("/api/b/alice/facultad/brain/webhook", headers=alice)).text
+    queued: list[str] = []
+
+    async def capture(brain_id: str) -> None:
+        queued.append(brain_id)
+
+    client._transport.app.state.external_sync = capture  # type: ignore[attr-defined]
+    body = b"{}"
+    ok = await client.post(f"/api/webhooks/registry/{brain['id']}", content=body, headers=_hmac_headers(secret, body))
+    assert ok.status_code == 202 and ok.json()["accepted"] == 1
+    assert queued == [brain["id"]]
+    missing = await client.post(f"/api/webhooks/registry/{brain['id']}", content=body)
+    assert missing.status_code == 401
+    forged = await client.post(
+        f"/api/webhooks/registry/{brain['id']}", content=body, headers=_hmac_headers("other-secret", body, delivery="x")
+    )
+    assert forged.status_code == 401
+    rotated = await client.post("/api/b/alice/facultad/brain/webhook", headers=alice)
+    new_secret = rotated.json()["secret"]
+    stale = await client.post(
+        f"/api/webhooks/registry/{brain['id']}",
+        content=body,
+        headers=_hmac_headers(secret, body, delivery="after-rotate"),
+    )
+    assert stale.status_code == 401
+    fresh = await client.post(
+        f"/api/webhooks/registry/{brain['id']}",
+        content=body,
+        headers=_hmac_headers(new_secret, body, delivery="after-rotate-ok"),
+    )
+    assert fresh.status_code == 202
+    async with session_factory() as session:
+        row = await session.get(Brain, brain["id"])
+        assert row.webhook_secret_ciphertext is not None
+        assert secret.encode() not in row.webhook_secret_ciphertext
+        assert new_secret.encode() not in row.webhook_secret_ciphertext
+
+
+async def test_harbor_webhook_and_cross_brain(
+    client, auth, session_factory, credential_key, monkeypatch, redis_ready
+):
+    monkeypatch.setattr(settings, "allow_custom_external_registries", True)
+    REGISTRY.harbor_hosts.add("harbor.acme.test")
+    alice = await onboard(client, auth, "alice")
+    bob = await onboard(client, auth, "bob")
+    await client.post("/api/projects", json={"slug": "p"}, headers=alice)
+    await client.post("/api/projects", json={"slug": "p"}, headers=bob)
+
+    def fake_external_access(repository, username=None, token=None, config=None):
+        return clients.RegistryAccess(
+            client=object(),
+            repository=repository,
+            display=repository,
+            host=clients.host_of(repository),
+            insecure=False,
+            anonymous=not token,
+        )
+
+    monkeypatch.setattr(clients, "external_access", fake_external_access)
+    monkeypatch.setattr(indexer, "fetch_index", lambda access, tags: _index_result(REGISTRY.manifest_digest))
+    cred_a = (
+        await client.post(
+            "/api/me/registry-credentials",
+            json={
+                "host": "harbor.acme.test",
+                "username": "robot$team+empireo",
+                "token": "robot-secret",
+                "provider": "harbor",
+                "repository": "team/brain",
+            },
+            headers=alice,
+        )
+    ).json()
+    cred_b = (
+        await client.post(
+            "/api/me/registry-credentials",
+            json={
+                "host": "harbor.acme.test",
+                "username": "robot$team+other",
+                "token": "robot-secret-b",
+                "provider": "harbor",
+                "repository": "team/other",
+            },
+            headers=bob,
+        )
+    ).json()
+    brain_a = (
+        await client.post(
+            "/api/projects/alice/p/brains/link",
+            json={"repository": "harbor.acme.test/team/brain", "credential_id": cred_a["id"], "slug": "brain"},
+            headers=alice,
+        )
+    ).json()
+    brain_b = (
+        await client.post(
+            "/api/projects/bob/p/brains/link",
+            json={"repository": "harbor.acme.test/team/other", "credential_id": cred_b["id"], "slug": "other"},
+            headers=bob,
+        )
+    ).json()
+    secret_a = (await client.post("/api/b/alice/p/brain/webhook", headers=alice)).json()["secret"]
+    secret_b = (await client.post("/api/b/bob/p/other/webhook", headers=bob)).json()["secret"]
+    queued: list[str] = []
+
+    async def capture(brain_id: str) -> None:
+        queued.append(brain_id)
+
+    client._transport.app.state.external_sync = capture  # type: ignore[attr-defined]
+    payload = {
+        "type": "PUSH_ARTIFACT",
+        "occur_at": 1680501893,
+        "event_data": {
+            "resources": [{"digest": DIGEST_B, "tag": "latest"}],
+            "repository": {"repo_full_name": "team/brain", "namespace": "team", "name": "brain"},
+        },
+    }
+    body = json.dumps(payload).encode()
+    ok = await client.post(
+        f"/api/webhooks/registry/{brain_a['id']}",
+        content=body,
+        headers={"Authorization": f"Bearer {secret_a}", "Content-Type": "application/json"},
+    )
+    assert ok.status_code == 202 and ok.json()["accepted"] == 1
+    stolen = await client.post(
+        f"/api/webhooks/registry/{brain_a['id']}",
+        content=body,
+        headers={"Authorization": f"Bearer {secret_b}"},
+    )
+    assert stolen.status_code == 401
+    other = await client.post(
+        f"/api/webhooks/registry/{brain_b['id']}",
+        content=body,
+        headers={"Authorization": f"Bearer {secret_a}"},
+    )
+    assert other.status_code == 401
+    mismatch = {
+        **payload,
+        "event_data": {**payload["event_data"], "repository": {"repo_full_name": "team/other"}},
+    }
+    ignored = await client.post(
+        f"/api/webhooks/registry/{brain_a['id']}",
+        content=json.dumps(mismatch).encode(),
+        headers={"Authorization": f"Bearer {secret_a}"},
+    )
+    assert ignored.status_code == 202 and ignored.json()["accepted"] == 0
+    pull = await client.post(
+        f"/api/webhooks/registry/{brain_a['id']}",
+        content=json.dumps({"type": "PULL_ARTIFACT", "event_data": {}}).encode(),
+        headers={"Authorization": f"Bearer {secret_a}"},
+    )
+    assert pull.status_code == 202 and pull.json()["accepted"] == 0
+    huge = await client.post(
+        f"/api/webhooks/registry/{brain_a['id']}",
+        content=b"x" * (settings.external_webhook_max_bytes + 10),
+        headers={"Authorization": f"Bearer {secret_a}"},
+    )
+    assert huge.status_code == 413
+    assert queued == [brain_a["id"]]
+
+
+async def test_duplicate_webhook_is_coalesced(
+    client, auth, session_factory, credential_key, monkeypatch, redis_ready
+):
+    alice, brain = await _link(client, auth, monkeypatch)
+    secret = (await client.post("/api/b/alice/facultad/brain/webhook", headers=alice)).json()["secret"]
+    queued: list[str] = []
+
+    async def capture(brain_id: str) -> None:
+        queued.append(brain_id)
+
+    client._transport.app.state.external_sync = capture  # type: ignore[attr-defined]
+    body = b"{}"
+    headers = _hmac_headers(secret, body, delivery="same")
+    first = await client.post(f"/api/webhooks/registry/{brain['id']}", content=body, headers=headers)
+    second = await client.post(f"/api/webhooks/registry/{brain['id']}", content=body, headers=headers)
+    assert first.status_code == 202 and first.json()["accepted"] == 1
+    # The worker has not cleared sync_pending yet, so a retry is coalesced rather than dropped.
+    assert second.status_code == 202 and second.json()["status"] == "coalesced"
+    async with session_factory() as session:
+        row = await session.get(Brain, brain["id"])
+        row.sync_pending = False
+        await session.commit()
+    third = await client.post(f"/api/webhooks/registry/{brain['id']}", content=body, headers=headers)
+    assert third.status_code == 202 and third.json()["status"] == "duplicate"
+    assert queued[0] == brain["id"]
+
+
+async def test_failed_enqueue_keeps_pending(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
+    alice, brain = await _link(client, auth, monkeypatch)
+    secret = (await client.post("/api/b/alice/facultad/brain/webhook", headers=alice)).json()["secret"]
+
+    async def boom(brain_id: str) -> None:
+        raise RuntimeError("queue down")
+
+    # Production path: no test hook, enqueue raises.
+    monkeypatch.setattr("empireo_api.jobs.queue_external_sync", boom)
+    body = b"{}"
+    failed = await client.post(
+        f"/api/webhooks/registry/{brain['id']}", content=body, headers=_hmac_headers(secret, body, delivery="q1")
+    )
+    assert failed.status_code == 503
+    async with session_factory() as session:
+        row = await session.get(Brain, brain["id"])
+        assert row.sync_pending is True
+    # A later poll drains the pending trigger even if the digest did not change.
+    async with session_factory() as session:
+        row = await session.get(Brain, brain["id"])
+        row.next_poll_at = None
+        await session.commit()
+        outcome = await poll_brain(session, row, None)
+        assert outcome == "indexed"
+        await session.refresh(row)
+        assert row.sync_pending is False
+
+
+async def test_github_hmac_and_expired_timestamp(client, auth, credential_key, monkeypatch, redis_ready):
+    alice, brain = await _link(client, auth, monkeypatch)
+    secret = (await client.post("/api/b/alice/facultad/brain/webhook", headers=alice)).json()["secret"]
+    queued: list[str] = []
+
+    async def capture(brain_id: str) -> None:
+        queued.append(brain_id)
+
+    client._transport.app.state.external_sync = capture  # type: ignore[attr-defined]
+    body = b'{"ref":"latest"}'
+    signature = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    ok = await client.post(
+        f"/api/webhooks/registry/{brain['id']}",
+        content=body,
+        headers={"X-Hub-Signature-256": signature, "X-GitHub-Delivery": "gh-1"},
+    )
+    assert ok.status_code == 202
+    stale = _hmac_headers(secret, body, delivery="old")
+    stale["X-Empireo-Timestamp"] = str(int(time.time()) - 3600)
+    stale["X-Empireo-Signature-256"] = "sha256=" + hmac_sha256_hex(
+        secret, f"{stale['X-Empireo-Timestamp']}.".encode() + body
+    )
+    expired = await client.post(f"/api/webhooks/registry/{brain['id']}", content=body, headers=stale)
+    assert expired.status_code == 409
+    assert queued == [brain["id"]]
+
+
+async def test_poll_due_skips_hosted(session_factory, redis_ready):
+    from empireo_api.db import Project, User
+
+    async with session_factory() as session:
+        user = User(clerk_user_id="poll-user", handle="poller")
+        session.add(user)
+        await session.flush()
+        project = Project(owner_user_id=user.id, slug="p", name="P")
+        session.add(project)
+        await session.flush()
+        session.add(Brain(project_id=project.id, slug="hosted", repository="localhost/p-hosted", provider="hosted"))
+        await session.commit()
+        assert await poll_due_brains(session, None) == 0
+
+
+async def test_webhook_secret_not_logged(client, auth, credential_key, monkeypatch, redis_ready, caplog):
+    alice, brain = await _link(client, auth, monkeypatch)
+    created = await client.post("/api/b/alice/facultad/brain/webhook", headers=alice)
+    secret = created.json()["secret"]
+    body = b"{}"
+    await client.post(
+        f"/api/webhooks/registry/{brain['id']}",
+        content=body,
+        headers=_hmac_headers("wrong", body, delivery="log-1"),
+    )
+    assert secret not in caplog.text
+    revoked = await client.delete("/api/b/alice/facultad/brain/webhook", headers=alice)
+    assert revoked.status_code == 204
+    gone = await client.post(
+        f"/api/webhooks/registry/{brain['id']}",
+        content=body,
+        headers=_hmac_headers(secret, body, delivery="log-2"),
+    )
+    assert gone.status_code == 401
