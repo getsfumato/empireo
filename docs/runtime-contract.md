@@ -212,8 +212,9 @@ the previous one. Only the hash is stored. Never send the code to another person
 The CLI checks `GET /api/cli/signer/status` for the pairing ID, then makes outbound
 requests to `GET /api/cli/signer/poll?pairing=ID`. The ID only identifies a subscription
 generation. The original CLI login is required on every call. Wait up to eight seconds,
-page through codes using the last code as `after` while `more` is true, then start a
-new scan from the beginning. Notifications carry no signing payload or pull credentials.
+page immediately using the last code as `after` while `more` is true, then wait at
+least five seconds before starting a new scan from the beginning. Suppress codes
+already displayed while they remain pending. A restart may redisplay pending codes. Notifications carry no signing payload or pull credentials.
 A human must still review each draft in an interactive terminal and approve it with
 the configured key. Pairing grants no additional publication authority.
 
