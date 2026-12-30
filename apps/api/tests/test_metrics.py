@@ -23,6 +23,40 @@ def test_unknown_labels_collapse_and_secrets_are_not_stored():
     assert "not-an-operation" not in dumped
 
 
+def test_non_string_provider_collapses_to_unknown():
+    metrics.reset()
+    metrics.record("promotion", "success", object())
+    assert metrics.snapshot() == {"promotion.success.unknown": 1}
+
+
+def test_metrics_emit_under_arq_logging_without_raising_other_loggers(capsys):
+    import logging
+    import logging.config
+
+    from arq.logs import default_log_config
+
+    metrics_logger = logging.getLogger("empireo.metrics")
+    previous = (metrics_logger.level, metrics_logger.propagate, list(metrics_logger.handlers))
+    metrics_logger.handlers.clear()
+    metrics._logging_ready = False
+    try:
+        logging.config.dictConfig(default_log_config(False))
+        metrics.configure_logging()
+        metrics.reset()
+        metrics.record("poll", "failure", "oci")
+        captured = capsys.readouterr()
+        text = captured.err + captured.out
+        assert text.count("metric operation=poll outcome=failure provider=oci") == 1
+        assert logging.getLogger("empireo.metrics").getEffectiveLevel() == logging.INFO
+        assert logging.getLogger().getEffectiveLevel() == logging.WARNING
+        assert logging.getLogger("httpx").level == logging.NOTSET
+    finally:
+        metrics_logger.handlers[:] = previous[2]
+        metrics_logger.setLevel(previous[0])
+        metrics_logger.propagate = previous[1]
+        metrics._logging_ready = False
+
+
 def test_record_never_raises(monkeypatch):
     metrics.reset()
 

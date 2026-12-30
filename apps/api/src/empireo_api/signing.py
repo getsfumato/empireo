@@ -459,6 +459,10 @@ async def submit_signature(
         if str(live.digest) not in {job.manifest_digest, item.draft_digest}:
             item.status = "stale"
             await session.commit()
+            from empireo_api.metrics import provider_for_brain
+            from empireo_api.metrics import record as note
+
+            note("promotion", "stale", await provider_for_brain(session, brain))
             raise gateway.changed()
     await session.close()
     with promotion.workspace() as root:
@@ -618,7 +622,7 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
             def authorize():
                 asyncio.run_coroutine_threadsafe(revalidate(), loop).result()
 
-            provider = for_host(host_of(brain.repository))
+            adapter = for_host(host_of(brain.repository))
             try:
                 await asyncio.to_thread(
                     promotion.publish_external,
@@ -628,14 +632,14 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
                     *prepared,
                     target,
                     authorize,
-                    if_match=bool(getattr(provider, "supports_if_match_tag", False)),
+                    if_match=bool(getattr(adapter, "supports_if_match_tag", False)),
                 )
             except HTTPException:
                 raise
             except Exception as exc:  # noqa: BLE001 - map registry write failures without leaking credentials
                 status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", 0)
                 body = getattr(getattr(exc, "response", None), "content", b"")
-                classify = getattr(provider, "classify_write", None)
+                classify = getattr(adapter, "classify_write", None)
                 mapped = classify_ecr_error(int(status or 0), body)
                 if mapped is None and classify is not None:
                     mapped = classify(int(status or 0), body)

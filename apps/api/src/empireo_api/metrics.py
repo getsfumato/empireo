@@ -18,16 +18,45 @@ OUTCOMES = frozenset({"success", "failure", "raced", "stale", "ignored"})
 
 _lock = threading.Lock()
 _counts: Counter[tuple[str, str, str]] = Counter()
+_logging_ready = False
 
 
-def bound_provider(value: str | None) -> str:
-    name = (value or "unknown").strip().lower()
+def configure_logging() -> None:
+    """Emit empireo.metrics at INFO without changing unrelated loggers or duplicating lines."""
+    global _logging_ready
+    try:
+        log.setLevel(logging.INFO)
+        if log.handlers:
+            log.propagate = False
+            _logging_ready = True
+            return
+        root = logging.getLogger()
+        if root.handlers and root.getEffectiveLevel() <= logging.INFO:
+            log.propagate = True
+            _logging_ready = True
+            return
+        handler = logging.StreamHandler()
+        handler.setLevel(logging.INFO)
+        handler.setFormatter(logging.Formatter("%(levelname)s:%(name)s:%(message)s"))
+        log.addHandler(handler)
+        log.propagate = False
+        _logging_ready = True
+    except Exception:
+        return
+
+
+def bound_provider(value: object | None) -> str:
+    if not isinstance(value, str):
+        return "unknown"
+    name = value.strip().lower()
     return name if name in PROVIDERS else "unknown"
 
 
 def record(operation: str, outcome: str, provider: str | None = None) -> None:
     """Increment one counter. Unknown labels collapse; any error is swallowed."""
     try:
+        if not _logging_ready:
+            configure_logging()
         if operation not in OPERATIONS:
             return
         result = outcome if outcome in OUTCOMES else "failure"

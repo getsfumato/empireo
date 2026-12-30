@@ -543,6 +543,9 @@ async def test_byo_cli_review_and_promotion(
     assert detail["repository"] == staging
     assert detail["published_repository"] == f"{host}/{REPO}"
     assert detail["status"] == "approved", detail
+    from empireo_api import metrics
+
+    assert metrics.snapshot().get("promotion.success.oci", 0) >= 1
 
     target = _client(host, live_registry["ca"])
     live = await target.resolve(f"{host}/{REPO}", "latest")
@@ -633,6 +636,9 @@ async def test_stale_base_marks_the_request_stale(
     async with session_factory() as session:
         item = await session.scalar(select(SigningRequest).where(SigningRequest.code == code))
         assert item.status == "stale"
+    from empireo_api import metrics
+
+    assert metrics.snapshot().get("promotion.stale.oci", 0) >= 1
     live = await _client(host, live_registry["ca"]).resolve(f"{host}/{REPO}", "latest")
     assert str(live.digest) == other_digest
     del digest
@@ -720,6 +726,9 @@ async def test_post_check_race_and_concurrent_tag_write(
         assert item.status == "failed"
         assert item.failure_code == "EXTERNAL_PROMOTION_RACED"
         assert await session.get(PublicationFence, f"{host}/{REPO}") is None
+    from empireo_api import metrics
+
+    assert metrics.snapshot().get("promotion.raced.oci", 0) >= 1
     live = await _client(host, live_registry["ca"]).resolve(f"{host}/{REPO}", "latest")
     assert str(live.digest) == other_digest
     del draft_digest

@@ -177,4 +177,7 @@ def main() -> None:
     import uvicorn
 
     logging.basicConfig(level=logging.INFO)
+    from empireo_api.metrics import configure_logging
+
+    configure_logging()
     uvicorn.run("empireo_api.main:app", host=settings.host, port=settings.port, reload=False)
