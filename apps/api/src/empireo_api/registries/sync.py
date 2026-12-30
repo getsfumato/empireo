@@ -233,8 +233,23 @@ def _head_error(result: HeadResult) -> tuple[str, int | None] | None:
     return "unreachable", result.retry_after
 
 
+async def _note_sync(session: AsyncSession, brain: Brain, outcome: str) -> None:
+    from empireo_api.metrics import provider_for_brain, record
+
+    if outcome == "busy":
+        return
+    ok = outcome in {"unchanged", "indexed"}
+    record("poll", "success" if ok else "failure", await provider_for_brain(session, brain))
+
+
 async def poll_brain(session: AsyncSession, brain: Brain, key: SigningKey | None) -> str:
     """HEAD the default tag. Reindex only when the manifest changed. Returns a short outcome code."""
+    outcome = await _poll_brain(session, brain, key)
+    await _note_sync(session, brain, outcome)
+    return outcome
+
+
+async def _poll_brain(session: AsyncSession, brain: Brain, key: SigningKey | None) -> str:
     started_at = utcnow()
     if await lock_held("index", brain.repository):
         return "busy"
@@ -283,6 +298,12 @@ async def poll_brain(session: AsyncSession, brain: Brain, key: SigningKey | None
 
 async def reindex_brain(session: AsyncSession, brain: Brain, key: SigningKey | None) -> str:
     """Authoritative re-check used after a webhook: HEAD, then index. Payload digests are ignored."""
+    outcome = await _reindex_brain(session, brain, key)
+    await _note_sync(session, brain, outcome)
+    return outcome
+
+
+async def _reindex_brain(session: AsyncSession, brain: Brain, key: SigningKey | None) -> str:
     started_at = utcnow()
     if await lock_held("index", brain.repository):
         brain.sync_pending = True

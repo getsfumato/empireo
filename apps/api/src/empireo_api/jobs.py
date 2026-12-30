@@ -310,6 +310,9 @@ async def startup(ctx: dict[str, Any]) -> None:
     """Same hook-secret rule and credential scrub as the API. Then pick up stranded rows and trim the cache."""
     enforce_hook_secret(settings.env, settings.registry_hook_secret)
     enforce_billing(settings)
+    from empireo_api.metrics import configure_logging
+
+    configure_logging()
     removed = scrub_environment()
     if removed:
         log.warning("scrubbed process-global registry variables: %s", ", ".join(removed))

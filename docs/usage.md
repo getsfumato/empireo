@@ -97,10 +97,14 @@ re-check the registry. Manual re-read from Settings still works. Remote search a
 registry stay off until the operator sets `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`. The brain owner needs a
 `runtime` or `complete` plan; a missing plan or a used-up query allowance is reported on the search page.
 When that flag is on and the stored credential can push to the linked repository, Empireo mirrors the
-pinned head into an Empireo staging repository and stages the unsigned draft beside it. Publication still
-needs a human signature. Write controls appear only for a write-capable brain, and they point at the
-existing signing inbox. OCI tags have no atomic compare-and-swap, so use a dedicated Empireo-only push
-account and a managed tag. Ingest workers never receive the user's registry credentials.
+pinned head into an Empireo staging repository and stages the unsigned draft beside it. Ingest workers
+read that temporary Empireo mirror. Drafts and the mirror expire after seven days when
+`EMPIREO_DRAFT_RETENTION_ENABLED=true`. Publication still needs a human
+signature. Write controls appear only for a write-capable brain, and they point at the existing signing
+inbox. OCI tags have no atomic compare-and-swap, so use a dedicated Empireo-only push account and a
+managed tag. Ingest workers never receive the user's registry credentials. Pages and embedding tokens
+are plan limits and are not enforced yet. The `runtime` plan stays off sale until Polar product IDs
+are verified.
 
 ## 6. Propose knowledge to someone else's brain
 

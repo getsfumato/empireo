@@ -53,6 +53,9 @@ HOST = "byo.registry.test"
 REPO = "acme/brain"
 USER = "robot"
 SECRET = "push-secret"
+READ_USER = "robot-ro"
+READ_SECRET = "pull-secret"
+READ_TOKEN = "read-token"
 REGISTRY_BIN = os.environ.get("BYO_REGISTRY_BIN") or shutil.which("registry") or "/tmp/byo-registry/registry"
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -127,29 +130,45 @@ class _Proxy(BaseHTTPRequestHandler):
             headers={"WWW-Authenticate": f'Bearer realm="https://{self.headers["Host"]}/auth",service="{HOST}"'},
         )
 
+    def _basic_header(self, username: str, secret: str) -> str:
+        return "Basic " + base64.b64encode(f"{username}:{secret}".encode()).decode()
+
     def _basic_ok(self) -> bool:
-        expected = "Basic " + base64.b64encode(f"{USER}:{SECRET}".encode()).decode()
-        return self.headers.get("Authorization", "") == expected
+        header = self.headers.get("Authorization", "")
+        return header in {self._basic_header(USER, SECRET), self._basic_header(READ_USER, READ_SECRET)}
+
+    def _access(self) -> str | None:
+        header = self.headers.get("Authorization", "")
+        if header in {self._basic_header(USER, SECRET), f"Bearer {self.token}"}:
+            return "write"
+        if header in {self._basic_header(READ_USER, READ_SECRET), f"Bearer {READ_TOKEN}"}:
+            return "read"
+        return None
 
     def _authorized(self) -> bool:
-        header = self.headers.get("Authorization", "")
-        if self.mode == "basic":
-            return self._basic_ok() or header == f"Bearer {self.token}"
-        return header == f"Bearer {self.token}"
+        access = self._access()
+        if access is None:
+            return False
+        return self.mode == "basic" or self.headers.get("Authorization", "").startswith("Bearer ")
 
     def _allowed(self) -> bool:
         path = urlsplit(self.path).path
         return path in {"/v2", "/v2/", "/auth"} or path == f"/v2/{REPO}" or path.startswith(f"/v2/{REPO}/")
 
     def _issue(self):
-        if not self._basic_ok():
+        header = self.headers.get("Authorization", "")
+        if header == self._basic_header(USER, SECRET):
+            token = self.token
+        elif header == self._basic_header(READ_USER, READ_SECRET):
+            token = READ_TOKEN
+        else:
             self._challenge()
             return
         scope = (parse_qs(urlsplit(self.path).query).get("scope") or [""])[0]
         if scope and not scope.startswith(f"repository:{REPO}:"):
             self._send(403)
             return
-        body = json.dumps({"token": self.token, "access_token": self.token}).encode()
+        body = json.dumps({"token": token, "access_token": token}).encode()
         self._send(200, body, {"Content-Type": "application/json"})
 
     def _forward(self):
@@ -162,6 +181,9 @@ class _Proxy(BaseHTTPRequestHandler):
             return
         if not self._authorized():
             self._challenge()
+            return
+        if self.command in {"POST", "PUT", "PATCH", "DELETE"} and self._access() != "write":
+            self._send(403)
             return
         length = int(self.headers.get("Content-Length") or 0)
         payload = self.rfile.read(length) if length else None
@@ -246,6 +268,8 @@ def live_registry(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(settings, "credential_key", Fernet.generate_key().decode())
     monkeypatch.setattr(settings, "pinned_draft_url", "https://runtime.example/v1/ingestions")
+    monkeypatch.setattr(settings, "pinned_search_url", "https://runtime.example/v1/search")
+    monkeypatch.setattr(settings, "pinned_explain_url", "https://runtime.example/v1/explain")
     monkeypatch.setattr(settings, "runtime_token", "service")
     monkeypatch.setattr(settings, "draft_source_bucket", "staged")
     monkeypatch.setattr(settings, "draft_idempotency_enabled", True)
@@ -519,6 +543,9 @@ async def test_byo_cli_review_and_promotion(
     assert detail["repository"] == staging
     assert detail["published_repository"] == f"{host}/{REPO}"
     assert detail["status"] == "approved", detail
+    from empireo_api import metrics
+
+    assert metrics.snapshot().get("promotion.success.oci", 0) >= 1
 
     target = _client(host, live_registry["ca"])
     live = await target.resolve(f"{host}/{REPO}", "latest")
@@ -565,8 +592,8 @@ async def _move_tag(host, ca, digest):
     assert put.status_code in {200, 201}
 
 
-async def _prepared(client, auth, app, session_factory, live_registry, tmp_path, monkeypatch, name):
-    host = f"{HOST}:{live_registry['ports']['basic']}"
+async def _prepared(client, auth, app, session_factory, live_registry, tmp_path, monkeypatch, name, mode="basic"):
+    host = f"{HOST}:{live_registry['ports'][mode]}"
     local, actor, signer, digest = await _publish_base(host, tmp_path / name, live_registry["ca"])
     headers, user, brain, device = await _seed(
         client, auth, session_factory, host, digest, str(local.snapshot().digest), signer
@@ -609,6 +636,9 @@ async def test_stale_base_marks_the_request_stale(
     async with session_factory() as session:
         item = await session.scalar(select(SigningRequest).where(SigningRequest.code == code))
         assert item.status == "stale"
+    from empireo_api import metrics
+
+    assert metrics.snapshot().get("promotion.stale.oci", 0) >= 1
     live = await _client(host, live_registry["ca"]).resolve(f"{host}/{REPO}", "latest")
     assert str(live.digest) == other_digest
     del digest
@@ -652,11 +682,12 @@ async def test_partial_upload_can_be_retried(client, auth, app, session_factory,
     del binding, nonce, record, proof
 
 
+@pytest.mark.parametrize("mode", ["basic", "bearer"])
 async def test_post_check_race_and_concurrent_tag_write(
-    client, auth, app, session_factory, live_registry, tmp_path, monkeypatch
+    client, auth, app, session_factory, live_registry, tmp_path, monkeypatch, mode
 ):
     host, local, signer, digest, headers, device, job_id, draft_digest = await _prepared(
-        client, auth, app, session_factory, live_registry, tmp_path, monkeypatch, "race"
+        client, auth, app, session_factory, live_registry, tmp_path, monkeypatch, f"race-{mode}", mode
     )
     other, _actor, _signer, other_digest = await _publish_base(
         host, tmp_path / "race-other", live_registry["ca"], force=True
@@ -695,6 +726,9 @@ async def test_post_check_race_and_concurrent_tag_write(
         assert item.status == "failed"
         assert item.failure_code == "EXTERNAL_PROMOTION_RACED"
         assert await session.get(PublicationFence, f"{host}/{REPO}") is None
+    from empireo_api import metrics
+
+    assert metrics.snapshot().get("promotion.raced.oci", 0) >= 1
     live = await _client(host, live_registry["ca"]).resolve(f"{host}/{REPO}", "latest")
     assert str(live.digest) == other_digest
     del draft_digest
@@ -938,3 +972,137 @@ async def test_skipped_mirror_cleanup_retries_and_removes_fallback_tags(
         await session.commit()
         await retention.collect(session, key)
     assert await _mirror_tags(key, staging) == []
+
+
+def _ok_runtime(monkeypatch, captured):
+    from empireo_api.brains.reader import gateway
+
+    async def exchange(url, payload=None, token=None, *, output_token=None, submission_id=None):
+        captured.append({"url": url, "json": payload, "token": token})
+        data = {"manifest_digest": payload["brain"]["expected_manifest_digest"]}
+        if str(url).endswith("/explain"):
+            data["explanation"] = {"chosen": {"operators": [{"op": "Resolve"}]}, "degradations": []}
+        else:
+            data["evidence"] = {"matches": []}
+            data["embedding"] = {"declared": [], "effective": [], "semantic": True}
+        return data
+
+    monkeypatch.setattr(gateway, "_exchange", exchange)
+
+
+async def _connect(client, auth, session_factory, host, *, username, secret, can_push):
+    headers = await onboard(client, auth, "alice")
+    assert (await client.post("/api/projects", json={"slug": "facultad"}, headers=headers)).status_code == 201
+    async with session_factory() as session:
+        user = (await session.execute(select(User).where(User.handle == "alice"))).scalar_one()
+        await session.merge(Entitlement(user_id=user.id, plan="runtime", source="manual", capabilities={}))
+        await session.commit()
+    created = await client.post(
+        "/api/me/registry-credentials",
+        headers=headers,
+        json={
+            "host": host,
+            "username": username,
+            "token": secret,
+            "provider": "oci",
+            "repository": REPO,
+        },
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert secret not in created.text
+    assert body["can_pull"] is True
+    assert body["can_push"] is can_push
+    linked = await client.post(
+        "/api/projects/alice/facultad/brains/link",
+        headers=headers,
+        json={"repository": f"{host}/{REPO}", "slug": "book", "credential_id": body["id"], "visibility": "private"},
+    )
+    assert linked.status_code == 201, linked.text
+    assert secret not in linked.text
+    return headers, body, linked.json()
+
+
+@pytest.mark.parametrize("mode", ["basic", "bearer"])
+async def test_read_only_live_registry(client, auth, session_factory, live_registry, tmp_path, monkeypatch, mode):
+    from empireo_api import metrics
+
+    metrics.reset()
+    host = f"{HOST}:{live_registry['ports'][mode]}"
+    _local, _actor, _signer, digest = await _publish_base(host, tmp_path / f"ro-{mode}", live_registry["ca"])
+    headers, credential, linked = await _connect(
+        client, auth, session_factory, host, username=READ_USER, secret=READ_SECRET, can_push=False
+    )
+    assert linked["external_can_push"] is False
+    page = await client.get("/api/b/alice/facultad/book", headers=headers)
+    assert page.status_code == 200, page.text
+    assert page.json()["head"]["manifest_digest"] == digest
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    search = await client.post("/api/b/alice/facultad/book/search", headers=headers, json={"text": "notes", "limit": 5})
+    assert search.status_code == 200, search.text
+    assert search.json()["manifest_digest"] == digest
+    assert READ_SECRET not in search.text
+    refused = await client.post(
+        "/api/runtime/v1/ingestions",
+        headers=headers,
+        json={
+            "owner": "alice",
+            "project": "facultad",
+            "brain": "book",
+            "source_id": str(uuid4()),
+            "media_type": "text/plain",
+        },
+    )
+    assert refused.status_code == 403, refused.text
+    assert refused.json()["detail"]["code"] == "EXTERNAL_WRITE_NOT_GRANTED"
+    counts = metrics.snapshot()
+    assert counts.get("check.success.oci", 0) >= 1
+    assert counts.get("query.success.oci", 0) >= 1
+    dumped = json.dumps(counts)
+    assert READ_SECRET not in dumped and SECRET not in dumped
+    del credential
+
+
+@pytest.mark.parametrize("mode", ["basic", "bearer"])
+async def test_read_write_live_registry(
+    client, auth, app, session_factory, live_registry, tmp_path, monkeypatch, mode
+):
+    from empireo_api import metrics
+
+    metrics.reset()
+    host = f"{HOST}:{live_registry['ports'][mode]}"
+    local, actor, _signer, digest = await _publish_base(host, tmp_path / f"rw-{mode}", live_registry["ca"])
+    headers, credential, linked = await _connect(
+        client, auth, session_factory, host, username=USER, secret=SECRET, can_push=True
+    )
+    assert linked["external_can_push"] is True
+    captured = []
+    _ok_runtime(monkeypatch, captured)
+    search = await client.post("/api/b/alice/facultad/book/search", headers=headers, json={"text": "notes", "limit": 5})
+    assert search.status_code == 200, search.text
+    assert SECRET not in search.text
+    async with session_factory() as session:
+        user = (await session.execute(select(User).where(User.handle == "alice"))).scalar_one()
+        brain = (await session.execute(select(BrainRow).where(BrainRow.slug == "book"))).scalar_one()
+    await _install_ready(session_factory, brain, digest, app.state.token_signing_key)
+    job_id, _draft, staging, _draft_repo = await _ingest_and_draft(
+        client,
+        headers,
+        session_factory,
+        user,
+        brain,
+        digest,
+        monkeypatch,
+        app.state.token_signing_key,
+        local,
+        actor,
+        live_registry["ca"],
+        host,
+    )
+    assert job_id
+    assert staging.startswith(settings.registry_host)
+    counts = metrics.snapshot()
+    assert counts.get("check.success.oci", 0) >= 1
+    assert counts.get("query.success.oci", 0) >= 1
+    del credential

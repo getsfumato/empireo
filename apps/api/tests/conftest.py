@@ -145,6 +145,15 @@ async def app(session_factory, signer):
 
 
 @pytest.fixture(autouse=True)
+def reset_metrics():
+    from empireo_api import metrics
+
+    metrics.reset()
+    yield
+    metrics.reset()
+
+
+@pytest.fixture(autouse=True)
 def stub_external_registries(monkeypatch):
     """Keep credential probes and SSRF DNS off the public internet."""
     from empireo_api.registries.providers.ecr import reset_token_cache

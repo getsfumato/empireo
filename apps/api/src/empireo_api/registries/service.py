@@ -104,6 +104,10 @@ async def probe_credential(
     except SsrfRejected as exc:
         report = CapabilityReport(False, False, False, None, exc.code, "unreachable")
     apply_report(credential, report, probed_repository=sample_repo is not None)
+    from empireo_api.metrics import record
+
+    ok = report.reachable and report.status in {"active", "unverified"} and report.error_code is None
+    record("check", "success" if ok else "failure", credential.provider)
     if sample_repo:
         _remember_sample(credential, sample_repo)
         await _apply_brain_push(session, credential.id, sample_repo, report.can_push)

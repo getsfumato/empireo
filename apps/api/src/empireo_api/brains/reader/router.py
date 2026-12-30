@@ -295,6 +295,9 @@ async def _query(request, response, owner, project, brain, body, user, session, 
 
     delegate = gateway.ranked_search if operation == "search" else gateway.explain
     project_row, resource, head, _ = await locate(session, owner, project, brain, user, tag)
+    from empireo_api.metrics import provider_for_brain, record
+
+    provider = await provider_for_brain(session, resource)
     hold = None
     committed = False
     try:
@@ -343,11 +346,13 @@ async def _query(request, response, owner, project, brain, body, user, session, 
         )
         await session.commit()
         committed = True
+        record("query", "success", provider)
         # The hold stays until this commit is visible, so a later reservation cannot miss the query.
         await asyncio.shield(commit_runtime(hold))
     except BaseException:
         if not committed:
             await asyncio.shield(release_runtime(hold))
+        record("query", "failure", provider)
         raise
     response.headers["Cache-Control"] = "private, no-store"
     return evidence
