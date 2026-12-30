@@ -88,7 +88,8 @@ and re-reads when the digest changes. You can also point a Harbor `PUSH_ARTIFACT
 webhook, at `POST /api/webhooks/registry/{brain_id}` after creating a secret with
 `POST /api/b/{owner}/{project}/{brain}/webhook`. Harbor's Auth Header is the `Authorization` value Empireo
 returns once (`Bearer <secret>`); Harbor does not send an HMAC signature. The webhook only asks Empireo to
-re-check the registry. Manual re-read from Settings still works.
+re-check the registry. Manual re-read from Settings still works. Remote search and explain against a linked
+registry stay off until the operator sets `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`.
 
 ## 6. Propose knowledge to someone else's brain
 

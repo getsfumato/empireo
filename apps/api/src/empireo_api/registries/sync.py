@@ -42,10 +42,11 @@ REPLAY_TTL = 10 * 60
 
 
 class SyncRefused(Exception):
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, *, retry_after: int | None = None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        self.retry_after = retry_after
 
 
 def webhook_url(brain_id: UUID) -> str:
@@ -140,7 +141,7 @@ async def provider_auth_for(session: AsyncSession, brain: Brain):
     try:
         auth = await provider.authenticate(ref, cred, ("pull",))
     except ProviderError as exc:
-        raise SyncRefused(exc.code, exc.message) from exc
+        raise SyncRefused(exc.code, exc.message, retry_after=exc.retry_after) from exc
     except SsrfRejected as exc:
         raise SyncRefused(exc.code, exc.message) from exc
     except RegistryHttpError as exc:
@@ -240,10 +241,10 @@ async def poll_brain(session: AsyncSession, brain: Brain, key: SigningKey | None
     try:
         result = await head_default_tag(session, brain)
     except ProviderError as exc:
-        await record_sync_failure(session, brain, exc.code)
+        await record_sync_failure(session, brain, exc.code, retry_after=exc.retry_after)
         return exc.code
     except SyncRefused as exc:
-        await record_sync_failure(session, brain, exc.code)
+        await record_sync_failure(session, brain, exc.code, retry_after=exc.retry_after)
         return exc.code
 
     error = _head_error(result)
@@ -291,7 +292,7 @@ async def reindex_brain(session: AsyncSession, brain: Brain, key: SigningKey | N
         result = await head_default_tag(session, brain)
     except (ProviderError, SyncRefused) as exc:
         code = getattr(exc, "code", "unreachable")
-        await record_sync_failure(session, brain, code)
+        await record_sync_failure(session, brain, code, retry_after=getattr(exc, "retry_after", None))
         return code
     error = _head_error(result)
     if error is not None:

@@ -154,6 +154,12 @@ async def test_poll_backs_off_on_401_and_429(client, auth, session_factory, cred
         assert outcome == "rate_limited"
         await session.refresh(row)
         assert row.sync_error_code == "rate_limited"
+        from datetime import timedelta
+
+        from empireo_api.db.base import utcnow
+
+        assert row.next_poll_at is not None
+        assert row.next_poll_at > utcnow() + timedelta(seconds=90)
 
 
 async def test_revoked_credential_backs_off(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
@@ -603,6 +609,37 @@ async def test_dockerhub_head_429_honours_retry_after(
 
         from empireo_api.db.base import utcnow
 
+        assert row.next_poll_at > utcnow() + timedelta(seconds=90)
+
+
+async def test_ghcr_head_429_returns_retry_after(credential_key):
+    from empireo_api.registries.providers import DecryptedCredential, get
+
+    REGISTRY.head_status["ghcr.io"] = 429
+    provider = get("ghcr")
+    ref = provider.normalize_ref("ghcr.io/acme/brain")
+    auth = await provider.authenticate(ref, DecryptedCredential("alex", "ghp_x"), ("pull",))
+    head = await provider.head_manifest(ref, "latest", auth)
+    assert head.status == 429
+    assert head.retry_after == 120
+
+
+async def test_webhook_reindex_honours_retry_after(
+    client, auth, session_factory, credential_key, monkeypatch, redis_ready
+):
+    from datetime import timedelta
+
+    from empireo_api.db.base import utcnow
+    from empireo_api.registries.sync import reindex_brain
+
+    await _link(client, auth, monkeypatch)
+    REGISTRY.head_status["registry-1.docker.io"] = 429
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        assert await reindex_brain(session, row, None) == "rate_limited"
+        await session.refresh(row)
+        assert row.sync_error_code == "rate_limited"
+        assert row.next_poll_at is not None
         assert row.next_poll_at > utcnow() + timedelta(seconds=90)
 
 

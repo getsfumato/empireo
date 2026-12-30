@@ -2,7 +2,7 @@
 
 The tested server is Vitruvio v0.52.0. Drafts need v0.40.0 or later. Configure the HTTPS search
 endpoint and service token together. Every search sends the authorized
-manifest digest and a short-lived repository pull token. An incompatible
+manifest digest and a short-lived repository pull credential. An incompatible
 server fails closed. Never retry without the digest.
 
 The API exposes only a code under `detail` and, for recognized runtime
@@ -17,7 +17,7 @@ errors below, a boolean `retryable`. It discards upstream messages and hints.
 | 409 | BUSY, SESSION_BUSY, BRAIN_STALE, OCI_TAG_MOVED, PUSH_RACED, DIVERGED, COMMIT_FAILED, RECONCILE_OPEN, RECONCILE_BLOCKED, RECONCILE_FAILED, RESOLUTION_REFUSED, ROLLBACK_REFUSED, BRANCH_EXISTS, BRANCH_UNMERGED, BRANCH_REFUSED |
 | 410 | BLOCK_TOMBSTONED |
 | 422 | USAGE, VALIDATION_REJECTED, AUTHENTICITY_FAILED, NO_COMMON_ANCESTOR |
-| 502 | REGISTRY_FAILED |
+| 502 | REGISTRY_FAILED, EXTERNAL_AUTH_FAILED, EXTERNAL_RATE_LIMITED |
 | 503 | INSTALL_INTERRUPTED, RUNTIME_UNAVAILABLE (other well-formed 503 errors) |
 
 Invalid search digests and missing or non-list `evidence.matches` return 502 RUNTIME_ERROR. An empty list is valid.
@@ -26,10 +26,12 @@ Other status/code pairs, malformed errors, redirects and transport failures
 return 502 RUNTIME_ERROR. Timeouts return 504 RUNTIME_TIMEOUT. These
 responses carry only a code.
 
-A deployment without the endpoint, or a brain from another registry, returns 503
-RUNTIME_UNAVAILABLE with only a code: the web reads the missing `retryable` as
-"not offered here". An endpoint that is set but cannot be used (not HTTPS, no
-service token, no signing key) returns it with `retryable: false`, a fault.
+A deployment without the endpoint returns 503 RUNTIME_UNAVAILABLE with only a
+code: the web reads the missing `retryable` as "not offered here". An endpoint
+that is set but cannot be used (not HTTPS, no service token, no signing key)
+returns it with `retryable: false`, a fault. External brains return the same
+503 unless `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`. That flag stays off in
+production until query quotas exist.
 
 ## Hosted reads
 
@@ -39,6 +41,38 @@ private HTTPS endpoints ending in `/v1/search` and `/v1/explain`. Set
 For a private CA, mount its PEM bundle and set `EMPIREO_RUNTIME_CA_FILE`.
 Leave both URLs empty to disable hosted reads. Drafts have their own
 settings, below.
+
+## External reads
+
+Keep `EMPIREO_EXTERNAL_RUNTIME_ENABLED` unset or false until entitlements and
+quotas are enforced. When it is true, `/search`, `/explain`,
+`/runtime/v1/search`, `/runtime/v1/explain` and MCP `search`/`explain` may
+query a linked external brain the caller is already allowed to read.
+Empireo authorizes the caller first, then asks the registry adapter for a
+pull-only credential. Bearer registries receive a short-lived repository
+token. Basic-only registries receive Basic. Amazon ECR receives only the
+temporary `AWS:` password from `GetAuthorizationToken`. The long-lived IAM
+secret never leaves Empireo. Credentials are not logged or returned.
+
+The query server must be Vitruvio 0.52.0 or later. Keep one version for
+query, ingest and worker. Allow the hosted registry in
+`VITRUVIO_SERVER_ALLOWED_REGISTRIES`. Set
+`VITRUVIO_SERVER_ALLOW_DELEGATED_PUBLIC_REGISTRIES=1` so a request that
+brings its own credential may name a public HTTPS registry. Set
+`VITRUVIO_SERVER_JOB_CREDENTIAL_KEY` on ingest and worker. Do not set
+`VITRUVIO_REGISTRY_*` on the API. External ingestion stays disabled.
+
+A refused credential returns 502 `EXTERNAL_AUTH_FAILED`. A registry that is
+down or times out returns 502 `REGISTRY_FAILED`. A 429 from any adapter
+returns 502 `EXTERNAL_RATE_LIMITED`. A digest mismatch returns 409
+`MANIFEST_CHANGED`. Unauthorized readers still see 404.
+
+A public registry that answers `/v2/` with 200 and has no stored credential
+cannot mint a token. Vitruvio Server 0.52.0 still requires a non-empty
+`X-Registry-Authorization` value and always forwards it, and it has no
+anonymous-delegation scheme. Empireo therefore sends `Bearer anonymous` in
+that case. A registry that rejects unknown bearer tokens needs a Vitruvio
+change that can delegate an anonymous pull.
 
 Clients with a Clerk session POST to `/api/runtime/v1/search` or
 `/api/runtime/v1/explain` using the same JSON request.

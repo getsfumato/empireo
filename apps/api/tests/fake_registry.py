@@ -40,6 +40,7 @@ class FakeRegistry:
         self.unauthorized_heads: set[str] = set()
         self.head_status: dict[str, int] = {}
         self.if_none_match: list[str] = []
+        self.open_hosts: set[str] = set()
 
     def reset(self) -> None:
         self.auth_mode.clear()
@@ -61,6 +62,7 @@ class FakeRegistry:
         self.unauthorized_heads.clear()
         self.head_status.clear()
         self.if_none_match.clear()
+        self.open_hosts.clear()
 
     async def resolve(self, host: str, port: int) -> list[str]:
         if host in {"localhost", "localhost.localdomain"}:
@@ -93,11 +95,19 @@ class FakeRegistry:
         if host in self.rate_limited:
             return httpx.Response(
                 429,
-                headers={"RateLimit-Limit": "100;w=21600", "RateLimit-Remaining": "0;w=21600"},
+                headers={
+                    "RateLimit-Limit": "100;w=21600",
+                    "RateLimit-Remaining": "0;w=21600",
+                    "Retry-After": "120",
+                },
                 request=httpx.Request(method, url),
             )
         mode = self.auth_mode.get(host, "bearer")
         req = httpx.Request(method, url)
+        if host in self.open_hosts:
+            if parts.path.rstrip("/") == "/v2":
+                return httpx.Response(200, request=req)
+            return httpx.Response(200, json={"tags": ["latest"]}, request=req)
 
         if parts.path.rstrip("/").endswith("/token") or parts.path.endswith("/token"):
             if auth or headers.get("authorization"):
@@ -184,7 +194,12 @@ class FakeRegistry:
         auth: tuple[str, str] | None,
         host: str,
     ) -> httpx.Response:
-        if not self._basic_ok(headers, auth, host):
+        expected = self.expected_basic.get(host)
+        presented = bool(auth) or bool(headers.get("authorization"))
+        if not presented:
+            if expected is not None:
+                return httpx.Response(401, request=req)
+        elif not self._basic_ok(headers, auth, host):
             return httpx.Response(401, request=req)
         scope = parse_qs(parts.query).get("scope", [""])[0]
         actions = ["pull"]

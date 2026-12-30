@@ -62,6 +62,88 @@ async def test_pinned_search(monkeypatch, mode):
         assert "secret" not in str(caught.value.detail)
 
 
+@pytest.mark.parametrize("scheme,value", [("Bearer", "pull-token"), ("Basic", "QVdTOnRlbXA=")])
+async def test_external_search_forwards_delegated_auth(monkeypatch, scheme, value):
+    from empireo_api.registries.providers import DelegatedAuth
+
+    monkeypatch.setattr(settings, "pinned_search_url", "https://runtime.example/v1/search")
+    monkeypatch.setattr(settings, "runtime_token", "service")
+    monkeypatch.setattr(settings, "external_runtime_enabled", True)
+    resource = SimpleNamespace(provider="external", repository="ghcr.io/acme/brain")
+    head = SimpleNamespace(tag="latest", manifest_digest="sha256:" + "ab" * 32)
+    seen = {}
+
+    async def post(self, url, *, json, headers):
+        seen["headers"] = headers
+        seen["brain"] = json["brain"]
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "ok": True,
+                "data": {
+                    "manifest_digest": head.manifest_digest,
+                    "evidence": {"matches": []},
+                    "embedding": {"declared": [], "effective": [], "semantic": True},
+                },
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    result = await ranked_search(
+        resource, head, None, registry_auth=DelegatedAuth(scheme=scheme, value=value), text="query"
+    )
+    assert result["manifest_digest"] == head.manifest_digest
+    assert seen["headers"]["X-Registry-Authorization"] == f"{scheme} {value}"
+    assert seen["brain"]["expected_manifest_digest"] == head.manifest_digest
+    assert seen["brain"]["repository"] == "ghcr.io/acme/brain"
+    assert "service" not in value
+
+
+async def test_external_search_stays_gated(monkeypatch):
+    from empireo_api.brains.reader.gateway import submit
+    from empireo_api.registries.providers import DelegatedAuth
+
+    monkeypatch.setattr(settings, "pinned_search_url", "https://runtime.example/v1/search")
+    monkeypatch.setattr(settings, "runtime_token", "service")
+    monkeypatch.setattr(settings, "external_runtime_enabled", False)
+    resource = SimpleNamespace(provider="external", repository="ghcr.io/acme/brain")
+    head = SimpleNamespace(tag="latest", manifest_digest="sha256:" + "ab" * 32)
+    with pytest.raises(HTTPException) as caught:
+        await submit(
+            settings.pinned_search_url,
+            resource,
+            head,
+            None,
+            {},
+            registry_auth=DelegatedAuth(scheme="Bearer", value="pull-token"),
+        )
+    assert caught.value.status_code == 503
+    assert caught.value.detail == {"code": "RUNTIME_UNAVAILABLE"}
+
+
+async def test_external_ingestion_stays_blocked(monkeypatch):
+    from empireo_api.brains.reader.gateway import submit
+    from empireo_api.registries.providers import DelegatedAuth
+
+    monkeypatch.setattr(settings, "pinned_draft_url", "https://runtime.example/v1/ingestions")
+    monkeypatch.setattr(settings, "runtime_token", "service")
+    monkeypatch.setattr(settings, "external_runtime_enabled", True)
+    resource = SimpleNamespace(provider="external", repository="ghcr.io/acme/brain")
+    head = SimpleNamespace(tag="latest", manifest_digest="sha256:" + "ab" * 32)
+    with pytest.raises(HTTPException) as caught:
+        await submit(
+            settings.pinned_draft_url,
+            resource,
+            head,
+            SigningKey.generate(),
+            {},
+            output="ghcr.io/acme/brain-draft",
+            registry_auth=DelegatedAuth(scheme="Bearer", value="pull-token"),
+        )
+    assert caught.value.status_code == 503
+
+
 @pytest.mark.parametrize("state", ["failed", "completed", "partial"])
 async def test_draft_rejects_moved_input(monkeypatch, state):
     from uuid import uuid4

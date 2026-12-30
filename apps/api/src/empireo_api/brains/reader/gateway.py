@@ -101,15 +101,28 @@ def _failure(response: httpx.Response) -> HTTPException:
     return invalid_response()
 
 
+def registry_authorization(token) -> str:
+    """Format a hosted JWT or a provider DelegatedAuth for X-Registry-Authorization. Never logs the value."""
+    if hasattr(token, "scheme") and hasattr(token, "value"):
+        scheme = "Basic" if str(token.scheme).lower() == "basic" else "Bearer"
+        value = token.value
+        if not isinstance(value, str) or not value or any(character.isspace() for character in value):
+            raise misconfigured()
+        return f"{scheme} {value}"
+    if not isinstance(token, str) or not token:
+        raise misconfigured()
+    return f"Bearer {token}"
+
+
 async def _exchange(url: str, payload=None, token=None, *, output_token=None, submission_id=None) -> dict[str, Any]:
     check_endpoint(url)
     headers = {"Authorization": f"Bearer {settings.runtime_token}"}
     if submission_id is not None:
         headers["Idempotency-Key"] = str(submission_id)
     if token:
-        headers["X-Registry-Authorization"] = f"Bearer {token}"
+        headers["X-Registry-Authorization"] = registry_authorization(token)
     if output_token:
-        headers["X-Registry-Output-Authorization"] = f"Bearer {output_token}"
+        headers["X-Registry-Output-Authorization"] = registry_authorization(output_token)
     try:
         tls = ssl.create_default_context(cafile=settings.runtime_ca_file) if settings.runtime_ca_file else True
         async with httpx.AsyncClient(verify=tls, timeout=15, follow_redirects=False, trust_env=False) as client:
@@ -147,30 +160,59 @@ def _registry_token(key: SigningKey, repository: str, actions: list[str], *, dra
     ).token
 
 
-async def submit(url, resource, head, key, parameters, *, output=None, submission_id=None):
+async def submit(url, resource, head, key, parameters, *, output=None, submission_id=None, registry_auth=None):
     """`output` is the repository a job publishes to. Without it nothing can be written anywhere."""
     check_endpoint(url)
-    if key is None:
-        raise misconfigured()
-    if resource.provider != "hosted":
-        raise unavailable()
     draft = output is not None
-    token = _registry_token(key, resource.repository, ["pull"], draft=draft)
-    target = dict(repository=resource.repository, tag=head.tag, expected_manifest_digest=head.manifest_digest)
-    body = {**parameters, "brain": target}
-    if not draft:
-        return await _exchange(url, body, token, submission_id=submission_id)
-    if output == resource.repository:
-        raise misconfigured()
-    # pull as well: a worker that takes over looks for what the one before it may have published
-    output_token = _registry_token(key, output, ["pull", "push"], draft=True)
-    body["output"] = {"repository": output}
-    return await _exchange(url, body, token, output_token=output_token, submission_id=submission_id)
+    if draft:
+        if key is None:
+            raise misconfigured()
+        if resource.provider != "hosted":
+            raise unavailable()
+        token = _registry_token(key, resource.repository, ["pull"], draft=True)
+        target = dict(repository=resource.repository, tag=head.tag, expected_manifest_digest=head.manifest_digest)
+        body = {**parameters, "brain": target}
+        if output == resource.repository:
+            raise misconfigured()
+        # pull as well: a worker that takes over looks for what the one before it may have published
+        output_token = _registry_token(key, output, ["pull", "push"], draft=True)
+        body["output"] = {"repository": output}
+        return await _exchange(url, body, token, output_token=output_token, submission_id=submission_id)
+    if resource.provider == "hosted":
+        if key is None:
+            raise misconfigured()
+        token = _registry_token(key, resource.repository, ["pull"], draft=False)
+        target = dict(repository=resource.repository, tag=head.tag, expected_manifest_digest=head.manifest_digest)
+        return await _exchange(url, {**parameters, "brain": target}, token, submission_id=submission_id)
+    if not settings.external_runtime_enabled:
+        raise unavailable()
+    if registry_auth is None:
+        raise unavailable()
+    target = dict(
+        repository=_external_runtime_repository(resource.repository),
+        tag=head.tag,
+        expected_manifest_digest=head.manifest_digest,
+    )
+    return await _exchange(url, {**parameters, "brain": target}, registry_auth, submission_id=submission_id)
 
 
-async def _query(url, resource, head, key, parameters):
+def _external_runtime_repository(repository: str) -> str:
+    from empireo_api.brains.clients import host_of
+    from empireo_api.registries.hosts import canonical_host
+    from empireo_api.registries.providers import for_host
+
+    host = canonical_host(host_of(repository))
+    ref = for_host(host).normalize_ref(repository)
+    return f"{ref.connect_host}/{ref.name}"
+
+
+async def _query(url, resource, head, key, parameters, *, registry_auth=None):
     # The server selects an operator-approved profile from the verified snapshot.
-    data = await submit(url, resource, head, key, {**parameters, "config": {"embedding": {}}})
+    payload = {**parameters, "config": {"embedding": {}}}
+    if registry_auth is None:
+        data = await submit(url, resource, head, key, payload)
+    else:
+        data = await submit(url, resource, head, key, payload, registry_auth=registry_auth)
     digest = data.get("manifest_digest")
     if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise invalid_response()
@@ -179,8 +221,8 @@ async def _query(url, resource, head, key, parameters):
     return data
 
 
-async def ranked_search(resource, head, key, **parameters):
-    data = await _query(settings.pinned_search_url, resource, head, key, parameters)
+async def ranked_search(resource, head, key, *, registry_auth=None, **parameters):
+    data = await _query(settings.pinned_search_url, resource, head, key, parameters, registry_auth=registry_auth)
     evidence = data.get("evidence")
     if not isinstance(evidence, dict) or not isinstance(evidence.get("matches"), list):
         raise invalid_response()
@@ -204,8 +246,8 @@ async def ranked_search(resource, head, key, **parameters):
     }
 
 
-async def explain(resource, head, key, **parameters):
-    data = await _query(settings.pinned_explain_url, resource, head, key, parameters)
+async def explain(resource, head, key, *, registry_auth=None, **parameters):
+    data = await _query(settings.pinned_explain_url, resource, head, key, parameters, registry_auth=registry_auth)
     plan = data.get("explanation")
     if not isinstance(plan, dict) or not isinstance(plan.get("chosen"), dict):
         raise invalid_response()

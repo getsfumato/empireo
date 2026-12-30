@@ -36,6 +36,7 @@ from empireo_api.registries.providers.oci import (
     ProviderError,
     _auth_header,
     _repo_name,
+    retry_after_from,
 )
 from empireo_api.registries.realms import same_registry_endpoint
 from empireo_api.registries.ssrf import SsrfRejected, assert_safe_host, assert_safe_url
@@ -207,19 +208,11 @@ class EcrProvider:
         if response.status_code == 404:
             raise ProviderError("EXTERNAL_REPO_NOT_FOUND", "that ECR repository does not exist")
         digest = response.headers.get("docker-content-digest")
-        retry_after = None
-        raw_retry = response.headers.get("retry-after")
-        if raw_retry:
-            try:
-                seconds = int(raw_retry.strip())
-                retry_after = seconds if seconds > 0 else None
-            except ValueError:
-                retry_after = None
         return HeadResult(
             digest=digest,
             etag=response.headers.get("etag"),
             status=response.status_code,
-            retry_after=retry_after,
+            retry_after=retry_after_from(response),
         )
 
     def verify_webhook(self, headers: Mapping[str, str], body: bytes, secret: str) -> list[WebhookPushEvent]:
@@ -330,7 +323,7 @@ class EcrProvider:
 
     async def _request(self, method: str, url: str, **kwargs: Any) -> Any:
         try:
-            return await http.request(method, url, **kwargs)
+            response = await http.request(method, url, **kwargs)
         except SsrfRejected:
             raise
         except RegistryHttpError:
@@ -338,6 +331,14 @@ class EcrProvider:
         except Exception as exc:  # noqa: BLE001 - never leak request details that could include a token
             log.info("registry request failed: %s", type(exc).__name__)
             raise RegistryHttpError("unreachable", "the registry could not be reached") from exc
+        # Query and probe calls map 429 to rate_limited. HEAD stays a response so polling can honour Retry-After.
+        if response.status_code == 429 and method.upper() != "HEAD":
+            raise ProviderError(
+                "rate_limited",
+                "the registry rate limit was exceeded",
+                retry_after=retry_after_from(response),
+            )
+        return response
 
 
 def _expiry(value: Any) -> datetime:
