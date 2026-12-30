@@ -512,9 +512,7 @@ async def test_a_scanned_page_is_read_only_when_the_owner_agreed(
         monkeypatch.setattr(settings, name, value)
     owner, source, _, _ = await drafting(client, auth, registry, session_factory, monkeypatch, tmp_path)
     if agreed:
-        changed = await client.patch(
-            "/api/projects/alice/project/brains/book", headers=owner, json={"ocr_recipient": "127.0.0.1"}
-        )
+        changed = await client.patch(BASE, headers=owner, json={"ocr_recipient": "127.0.0.1"})
         assert changed.is_success, changed.text
     done, root = await drafted(client, registry, owner, source, PDF, pdf_file())
     assert done["pages"] == {"total": 2, "unread": 0 if agreed else 1, "read": 1 if agreed else 0}
