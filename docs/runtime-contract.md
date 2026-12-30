@@ -1,6 +1,6 @@
 # Private query gateway
 
-The tested server is Vitruvio v0.52.0. Drafts need v0.40.0 or later. Configure the HTTPS search
+The tested server is Vitruvio v0.53.0. Drafts need v0.40.0 or later. Configure the HTTPS search
 endpoint and service token together. Every search sends the authorized
 manifest digest and a short-lived repository pull credential. An incompatible
 server fails closed. Never retry without the digest.
@@ -68,7 +68,7 @@ returns 502 `EXTERNAL_RATE_LIMITED`. A digest mismatch returns 409
 `MANIFEST_CHANGED`. Unauthorized readers still see 404.
 
 A public registry that answers `/v2/` with 200 and has no stored credential
-cannot mint a token. Vitruvio Server 0.52.0 still requires a non-empty
+cannot mint a token. Vitruvio Server 0.53.0 still requires a non-empty
 `X-Registry-Authorization` value and always forwards it, and it has no
 anonymous-delegation scheme. Empireo therefore sends `Bearer anonymous` in
 that case. A registry that rejects unknown bearer tokens needs a Vitruvio
@@ -282,7 +282,7 @@ Quota reservations, staged bytes, accepted jobs and approved promotions are
 internal events. A retry of the same upstream job or promotion does not create
 another event. The billing exporter only sends the configured storage overage.
 
-Vitruvio Server 0.52.0 requires a dedicated Fernet key in
+Vitruvio Server 0.53.0 requires a dedicated Fernet key in
 `VITRUVIO_SERVER_JOB_CREDENTIAL_KEY` on both ingest and worker. Generate it
 once per deployment with `Fernet.generate_key()`, store it in the secret
 manager and keep it independent of the gateway token. Retain the previous key
