@@ -222,6 +222,32 @@ async def exercise_mcp(app, client, signer, tmp_path, monkeypatch, owner, projec
         assert (await client.delete(project + "/reader1", headers=owner)).is_success
         agent.stdin.write(b"ok\n")
         assert await asyncio.wait_for(agent.wait(), 20) == 0
+        if not hosted:
+            from unittest.mock import AsyncMock
+
+            from empireo_api import mcp_drafts
+
+            mcp.terminate()
+            await mcp.wait()
+            monkeypatch.setattr(mcp_drafts, "redis_client", AsyncMock())
+            monkeypatch.setattr(settings, "mcp_draft_public_key_file", settings.mcp_public_key_file)
+            env.update(MCP_DRAFTS_ENABLED="1", MCP_DRAFT_SIGNING_KEY_FILE=str(private), MCP_WEB_ORIGIN=origin)
+            mcp = await start(
+                "-m", "uvicorn", "server:create_server", "--factory", "--port", "19872", "--no-access-log"
+            )
+            async with httpx.AsyncClient(trust_env=False) as probe:
+                for _ in range(100):
+                    try:
+                        if (await probe.get(resource)).status_code == 401:
+                            break
+                    except httpx.ConnectError:
+                        pass
+                    await asyncio.sleep(0.1)
+            env.update(
+                PROFILE=signed(exp=int(time.time()) + 9), DRAFT=signed(scope="profile drafts:write signatures:request")
+            )
+            agent = await start("draft_lifecycle.py")
+            assert await asyncio.wait_for(agent.wait(), 30) == 0
     finally:
         for proc in (mcp, agent):
             if proc and proc.returncode is None:
@@ -257,3 +283,104 @@ async def test_compact_discovery(client, auth, session_factory):
     page = await client.get(path, headers=owner, params={"limit": 2, "offset": 45})
     assert [b["slug"] for b in page.json()] == ["book45", "book46"]
     assert [b["slug"] for b in (await client.get(path, headers=visitor)).json()] == ["book00"]
+
+
+async def test_delegated_draft_boundary(client, reader_fixture, monkeypatch, tmp_path, session_factory):  # noqa: F811
+    import json
+    from uuid import UUID
+
+    from empireo_api import mcp_drafts
+    from empireo_api.brains.reader import runtime
+    from empireo_api.db.models import RuntimeJob
+
+    from tests.test_reader import _expired_draft
+
+    _, owner = reader_fixture
+    _, sent, _ = await _expired_draft(client, monkeypatch, owner)
+    key = keypair(tmp_path, monkeypatch)
+    monkeypatch.setattr(settings, "mcp_draft_public_key_file", settings.mcp_public_key_file)
+    monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+    monkeypatch.setattr(settings, "draft_upload_access_key", "test")
+    monkeypatch.setattr(settings, "draft_upload_secret_key", "test")
+    monkeypatch.setattr(runtime, "put_draft", lambda *args: None)
+    seen = set()
+
+    class Once:
+        async def set(self, name, value, *, ex, nx):
+            if name in seen:
+                return False
+            seen.add(name)
+            return True
+
+    async def once():
+        return Once()
+
+    monkeypatch.setattr(mcp_drafts, "redis_client", once)
+
+    def call(op, data, **override):
+        path = "/api/mcp/drafts/" + op
+        payload = json.dumps(data).encode()
+        now = int(time.time())
+        claims = dict(
+            sub="user_alice",
+            iss="empireo-mcp",
+            aud="empireo-api-drafts",
+            client_id="test",
+            scope=mcp_drafts.SCOPES[op],
+            iat=now,
+            exp=now + 28,
+            target="POST " + path,
+            body=hashlib.sha256(payload).hexdigest(),
+            jti=secrets.token_hex(16),
+        )
+        token = jwt.encode({**claims, **override}, key, algorithm="EdDSA")
+        return client.post(
+            path,
+            content=payload,
+            headers={"Content-Type": "application/json", "Authorization": "Bearer empireo_mcp_" + token},
+        )
+
+    doc = dict(
+        request_id="1082ba1e-1fb2-41b6-9c84-de4ab4a030a7",
+        owner="alice",
+        project="facultad",
+        brain="simulacion",
+        text="Hello",
+    )
+    op = "ingest_documents"
+    for override in (
+        dict(scope="profile"),
+        dict(aud="empireo-api-read"),
+        dict(body="bad"),
+        dict(target="POST /api/projects"),
+    ):
+        assert (await call(op, doc, **override)).status_code == 401
+    assert not sent
+    send = httpx.AsyncHTTPTransport.handle_async_request
+    attempts = []
+
+    async def lost_ack(self, request):
+        if request.method == "POST":
+            attempts.append(request.headers["Idempotency-Key"])
+            if len(attempts) == 1:
+                raise httpx.ReadTimeout("Lost response")
+        return await send(self, request)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", lost_ack)
+    pending = await call(op, doc)
+    assert pending.json()["retry_same_request"]
+    assert (await call(op, {**doc, "text": "Changed"})).status_code == 409
+    response = await call(op, doc, jti="test-once")
+    assert attempts == [pending.json()["job_id"]] * 2
+    assert response.status_code == 200, response.text
+    assert (await call(op, doc, jti="test-once")).status_code == 401
+    body = {"job_id": response.json()["job_id"]}
+    async with session_factory() as session:
+        job = await session.get(RuntimeJob, UUID(body["job_id"]))
+        upstream = json.loads(sent[0].content)
+        assert upstream["config"]["actor"] == {"kind": "agent", "id": "empireo/mcp/" + job.mcp_actor}
+        assert upstream["sign_with"] == [] and upstream["publish"] == "draft"
+    assert (await call("ingestion_status", body)).json()["status"] == "queued"
+    assert (await call("request_signature", body)).status_code == 409
+    for op in ("ingestion_status", "request_signature", "signature_request_status"):
+        assert (await call(op, body, client_id="other")).status_code == 404
