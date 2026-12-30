@@ -343,7 +343,7 @@ async def _query(request, response, owner, project, brain, body, user, session, 
         )
         await session.commit()
         committed = True
-        await commit_runtime(hold)
+        await asyncio.shield(commit_runtime(hold))
     except BaseException:
         if not committed:
             await asyncio.shield(release_runtime(hold))

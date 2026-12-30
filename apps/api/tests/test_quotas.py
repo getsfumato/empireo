@@ -289,6 +289,53 @@ async def test_an_abandoned_reservation_expires(client, auth, session_factory, r
         await limits.release_runtime(again)
 
 
+async def test_a_committed_query_is_not_refunded_when_redis_commit_fails(
+    client, auth, session_factory, runtime, monkeypatch
+):
+    headers, owner = await _owner(client, auth, session_factory)
+    await _brain(session_factory, owner, provider="external")
+    await _entitle(session_factory, owner, "runtime", queries=1)
+    monkeypatch.setattr(limits, "HOLD_TTL_SECONDS", 1)
+
+    async def fail_commit(hold):
+        return None
+
+    monkeypatch.setattr("empireo_api.brains.reader.router.commit_runtime", fail_commit)
+    first = await client.post(SEARCH, headers=headers, json={"text": "platform"})
+    assert first.status_code == 200, first.text
+    assert len(await _events(session_factory)) == 1
+    await asyncio.sleep(1.2)
+    again = await client.post(SEARCH, headers=headers, json={"text": "platform"})
+    assert again.status_code == 402 and again.json()["detail"]["code"] == "queries_limit"
+    assert len(await _events(session_factory)) == 1
+
+
+async def test_a_committed_query_is_not_refunded_when_cancelled_before_redis_commit(
+    client, auth, session_factory, runtime, monkeypatch
+):
+    headers, owner = await _owner(client, auth, session_factory)
+    await _brain(session_factory, owner, provider="external")
+    await _entitle(session_factory, owner, "runtime", queries=1)
+    monkeypatch.setattr(limits, "HOLD_TTL_SECONDS", 1)
+    started = asyncio.Event()
+
+    async def hang(hold):
+        started.set()
+        await asyncio.sleep(30)
+
+    monkeypatch.setattr("empireo_api.brains.reader.router.commit_runtime", hang)
+    task = asyncio.create_task(client.post(SEARCH, headers=headers, json={"text": "platform"}))
+    await started.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert len(await _events(session_factory)) == 1
+    await asyncio.sleep(1.2)
+    again = await client.post(SEARCH, headers=headers, json={"text": "platform"})
+    assert again.status_code == 402 and again.json()["detail"]["code"] == "queries_limit"
+    assert len(await _events(session_factory)) == 1
+
+
 async def test_rebuild_counts_only_metered_usage(client, auth, session_factory, runtime, redis_url):
     headers, owner = await _owner(client, auth, session_factory)
     await _brain(session_factory, owner, provider="hosted", slug="hosted")
