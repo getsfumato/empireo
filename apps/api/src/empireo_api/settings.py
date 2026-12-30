@@ -98,6 +98,11 @@ class Settings(BaseSettings):
     external_registry_hosts: list[str] = Field(default_factory=lambda: ["docker.io", "ghcr.io"])
     # When true, a public HTTPS hostname that passes the SSRF guard may be used even if it is not on the allow-list.
     allow_custom_external_registries: bool = False
+    # How often the worker HEADs linked external brains. 0 disables polling; webhooks and manual sync still run.
+    external_poll_interval_seconds: int = Field(default=300, ge=0)
+    external_poll_batch: int = Field(default=25, ge=1, le=200)
+    external_webhook_max_bytes: int = Field(default=64 * 1024, ge=1024, le=1024 * 1024)
+    external_webhook_max_per_minute: int = Field(default=30, ge=1, le=600)
     # Fernet key (urlsafe base64, 32 bytes) for stored registry credentials: `python -c "from cryptography.fernet import
     # Fernet; print(Fernet.generate_key().decode())"`. Without it, credentials cannot be saved.
     credential_key: str | None = Field(default=None, repr=False)
