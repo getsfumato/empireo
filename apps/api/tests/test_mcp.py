@@ -395,12 +395,22 @@ async def test_delegated_draft_boundary(client, reader_fixture, monkeypatch, tmp
         assert (await call(op, body, client_id="other")).status_code == 404
 
 
-async def test_mcp_byo_search_explain_and_writes(client, auth, session_factory, credential_key, monkeypatch, tmp_path):
-    """MCP search/explain and draft tools go through the Empireo API for BYO brains."""
-    from empireo_api.db.models import Entitlement
+@pytest.mark.skipif(not os.getenv("MCP_TEST_PYTHON"), reason="requires standalone MCP environment")
+async def test_mcp_byo_search_explain_and_writes(
+    app, client, auth, signer, session_factory, credential_key, monkeypatch, tmp_path
+):
+    """A real MCP process searches BYO brains and stages drafts without signing."""
+    from uuid import UUID, uuid4
 
+    from empireo_api import mcp_drafts
+    from empireo_api.brains.reader import gateway, runtime
+    from empireo_api.db import Brain, User
+    from empireo_api.db.models import RuntimeJob, SigningRequest
+    from sqlalchemy import select
+
+    from tests.fake_registry import REGISTRY
     from tests.test_byo_drafts import _runtime as draft_runtime
-    from tests.test_external import DIGEST, SECRET, _ok_runtime, _runtime, _seed
+    from tests.test_external import SECRET, _ok_runtime, _runtime, _seed
 
     source = Path(__file__).resolve().parents[2] / "mcp" / "server.py"
     text = source.read_text()
@@ -408,15 +418,60 @@ async def test_mcp_byo_search_explain_and_writes(client, auth, session_factory, 
     assert "ghcr.io" not in text and "docker.io" not in text and "vitruvio.runtime" not in text
     assert "async def sign(" not in text and "async def approve(" not in text
 
-    key = keypair(tmp_path, monkeypatch)
     _runtime(monkeypatch)
+    draft_runtime(monkeypatch)
     captured = []
     _ok_runtime(monkeypatch, captured)
-    alice = await onboard(client, auth, "alice")
-    bob = await onboard(client, auth, "bob")
-    assert (await client.post("/api/projects", json={"slug": "facultad"}, headers=alice)).status_code == 201
-    from tests.fake_registry import REGISTRY
+    monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+    monkeypatch.setattr(settings, "draft_upload_access_key", "test")
+    monkeypatch.setattr(settings, "draft_upload_secret_key", "test")
+    monkeypatch.setattr(runtime, "put_draft", lambda *args: None)
 
+    async def redis_once():
+        client_redis = type("Once", (), {})()
+        seen: set[str] = set()
+
+        async def set_(name, value, *, ex, nx):
+            if name in seen:
+                return False
+            seen.add(name)
+            return True
+
+        client_redis.set = set_
+        return client_redis
+
+    monkeypatch.setattr(mcp_drafts, "redis_client", redis_once)
+
+    async def mirrored(session, brain, tag, digest, key):
+        return None
+
+    original_submit = gateway.submit
+
+    async def submit(url, resource, head, key, parameters, *, output=None, submission_id=None, registry_auth=None):
+        if parameters.get("publish") == "draft":
+            assert parameters["sign_with"] == []
+            return {"job_id": uuid4().hex}
+        return await original_submit(
+            url,
+            resource,
+            head,
+            key,
+            parameters,
+            output=output,
+            submission_id=submission_id,
+            registry_auth=registry_auth,
+        )
+
+    async def draft_status(job, output):
+        return {"status": "queued"}
+
+    monkeypatch.setattr("empireo_api.signing.mirror_external_head", mirrored)
+    monkeypatch.setattr(gateway, "submit", submit)
+    monkeypatch.setattr(gateway, "draft_status", draft_status)
+
+    alice = await onboard(client, auth, "alice")
+    await onboard(client, auth, "bob")
+    assert (await client.post("/api/projects", json={"slug": "facultad"}, headers=alice)).status_code == 201
     REGISTRY.realm_hosts["registry-1.docker.io"] = "auth.docker.io"
     REGISTRY.expected_basic["ghcr.io"] = ("alex", SECRET)
     cred = (
@@ -434,54 +489,6 @@ async def test_mcp_byo_search_explain_and_writes(client, auth, session_factory, 
         credential_id=cred["id"],
         slug="secret",
     )
-
-    def mcp_headers(target, sub="user_alice"):
-        now = int(time.time())
-        token = jwt.encode(
-            dict(sub=sub, iss="empireo-mcp", aud="empireo-api-read", iat=now, exp=now + 25, target=target),
-            key,
-            algorithm="EdDSA",
-        )
-        return {"Authorization": "Bearer empireo_mcp_" + token}
-
-    for slug in ("public", "secret"):
-        for op in ("search", "explain"):
-            path = f"/api/b/alice/facultad/{slug}/{op}"
-            response = await client.post(path, headers=mcp_headers("POST " + path), json={"text": "platform"})
-            assert response.status_code == 200, response.text
-    denied = "/api/b/alice/facultad/secret/search"
-    hidden = await client.post(denied, headers=mcp_headers("POST " + denied, sub="user_bob"), json={"text": "x"})
-    assert hidden.status_code == 404
-    assert bob
-
-    draft_runtime(monkeypatch)
-    from datetime import UTC, datetime, timedelta
-    from uuid import uuid4
-
-    from empireo_api.brains.reader import gateway
-    from empireo_api.db import Brain, User
-    from empireo_api.db.models import DraftSource
-    from sqlalchemy import select
-
-    async with session_factory() as session:
-        owner = (await session.execute(select(User).where(User.handle == "alice"))).scalar_one().id
-        readonly = await session.scalar(select(Brain).where(Brain.slug == "secret"))
-        readonly.external_can_push = False
-        await session.commit()
-    headers = alice
-    refused = await client.post(
-        "/api/runtime/v1/ingestions",
-        headers=headers,
-        json={
-            "owner": "alice",
-            "project": "facultad",
-            "brain": "secret",
-            "source_id": "1082ba1e-1fb2-41b6-9c84-de4ab4a030a7",
-            "media_type": "text/plain",
-        },
-    )
-    assert refused.status_code == 403
-    assert refused.json()["detail"]["code"] == "EXTERNAL_WRITE_NOT_GRANTED"
     writable_id = await _seed(
         session_factory,
         repository="ghcr.io/acme/writable",
@@ -492,41 +499,112 @@ async def test_mcp_byo_search_explain_and_writes(client, auth, session_factory, 
     async with session_factory() as session:
         writable = await session.get(Brain, writable_id)
         writable.external_can_push = True
-        await session.merge(Entitlement(user_id=owner, plan="runtime", source="manual", capabilities={}))
-        source_id = uuid4()
-        session.add(
-            DraftSource(
-                id=source_id,
-                user_id=owner,
-                brain_id=writable_id,
-                media_type="text/plain",
-                digest=DIGEST,
-                bucket="staged",
-                expires_at=datetime.now(UTC) + timedelta(hours=1),
-            )
-        )
+        readonly = await session.scalar(select(Brain).where(Brain.slug == "secret"))
+        readonly.external_can_push = False
         await session.commit()
 
-    async def mirrored(session, brain, tag, digest, key):
-        return None
+    # The MCP process signs API calls with the same key the API already trusts.
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-    async def submit(url, resource, head, key, parameters, *, output=None, submission_id=None, registry_auth=None):
-        return {"job_id": uuid4().hex}
-
-    monkeypatch.setattr("empireo_api.signing.mirror_external_head", mirrored)
-    monkeypatch.setattr(gateway, "submit", submit)
-    accepted = await client.post(
-        "/api/runtime/v1/ingestions",
-        headers=headers,
-        json={
-            "owner": "alice",
-            "project": "facultad",
-            "brain": "writable",
-            "source_id": str(source_id),
-            "media_type": "text/plain",
-        },
+    signing_key = Ed25519PrivateKey.generate()
+    public = tmp_path / "mcp.pub"
+    public.write_bytes(
+        signing_key.public_key().public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+        )
     )
-    assert accepted.status_code == 202, accepted.text
-    # Agents never sign: MCP draft tools can request a human review and nothing else.
-    assert "request_signature" in text
-    assert "Never signs" in text
+    monkeypatch.setattr(settings, "mcp_public_key_file", public)
+    monkeypatch.setattr(settings, "mcp_draft_public_key_file", public)
+    key_file = tmp_path / "mcp.key"
+    key_file.write_bytes(
+        signing_key.private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+        )
+    )
+
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
+    resource = "http://127.0.0.1:19874/mcp"
+
+    @app.get("/.well-known/jwks.json")
+    async def jwks():
+        return signer.jwks
+
+    api = uvicorn.Server(uvicorn.Config(app, lifespan="off", access_log=False))
+    task = asyncio.create_task(api.serve(sockets=[sock]))
+    env = dict(
+        os.environ,
+        MCP_API_ORIGIN=origin,
+        MCP_CLERK_ISSUER=origin,
+        MCP_RESOURCE=resource,
+        MCP_CLIENT_IDS="fixture",
+        MCP_SIGNING_KEY_FILE=str(key_file),
+        MCP_DRAFTS_ENABLED="1",
+        MCP_DRAFT_SIGNING_KEY_FILE=str(key_file),
+        MCP_WEB_ORIGIN=origin,
+        PUBLIC_BRAIN="public",
+        PRIVATE_BRAIN="secret",
+        READONLY_BRAIN="secret",
+        WRITABLE_BRAIN="writable",
+    )
+    now = int(time.time())
+
+    def token(sub, scope):
+        return jwt.encode(
+            dict(sub=sub, iss=origin, aud=resource, client_id="fixture", scope=scope, iat=now, exp=now + 120),
+            signer.private_pem,
+            algorithm="RS256",
+            headers={"typ": "at+jwt", "kid": signer.kid},
+        )
+
+    env["DRAFT"] = token("user_alice", "profile drafts:write signatures:request")
+    env["STRANGER"] = token("user_bob", "profile")
+    mcp = await asyncio.create_subprocess_exec(
+        os.environ["MCP_TEST_PYTHON"],
+        "-m",
+        "uvicorn",
+        "server:create_server",
+        "--factory",
+        "--port",
+        "19874",
+        "--no-access-log",
+        cwd=Path(__file__).resolve().parents[2] / "mcp",
+        env=env,
+    )
+    agent = None
+    try:
+        async with httpx.AsyncClient(trust_env=False) as probe:
+            for _ in range(100):
+                try:
+                    if (await probe.get(resource)).status_code == 401:
+                        break
+                except httpx.ConnectError:
+                    pass
+                await asyncio.sleep(0.1)
+            else:
+                pytest.fail("MCP startup timed out")
+        agent = await asyncio.create_subprocess_exec(
+            os.environ["MCP_TEST_PYTHON"],
+            "byo_lifecycle.py",
+            cwd=Path(__file__).resolve().parents[2] / "mcp",
+            env=env,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await asyncio.wait_for(agent.communicate(), 45)
+        assert agent.returncode == 0, stderr.decode() or stdout.decode()
+        job_id = UUID(stdout.decode().strip())
+        async with session_factory() as session:
+            job = await session.get(RuntimeJob, job_id)
+            owner = (await session.execute(select(User).where(User.handle == "alice"))).scalar_one()
+            assert job is not None and job.user_id == owner.id and job.brain_id == writable_id
+            assert job.mcp_actor
+            assert await session.scalar(select(SigningRequest).where(SigningRequest.job_id == job_id)) is None
+    finally:
+        for proc in (mcp, agent):
+            if proc and proc.returncode is None:
+                proc.terminate()
+                await proc.wait()
+        api.should_exit = True
+        await task
