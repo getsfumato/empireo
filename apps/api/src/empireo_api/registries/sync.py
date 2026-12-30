@@ -172,7 +172,12 @@ async def record_sync_failure(
     log.info("external sync of %s failed: %s; next poll in %ss", brain.repository, code, delay)
 
 
-def index_failed(result: Any) -> bool:
+def index_failed(result: Any, default_tag: str | None = None) -> bool:
+    """True when the default tag was not indexed. Other tag errors also keep the sync from succeeding."""
+    if default_tag and (default_tag in result.errors or (result.errors and default_tag not in result.heads)):
+        return True
+    if result.errors:
+        return True
     return not result.heads and bool(result.errors)
 
 
@@ -265,11 +270,13 @@ async def poll_brain(session: AsyncSession, brain: Brain, key: SigningKey | None
         code = getattr(exc, "code", None) or "index_failed"
         await record_sync_failure(session, brain, str(code))
         return str(code)
-    if index_failed(indexed):
+    if index_failed(indexed, brain.default_tag):
         brain.sync_pending = True
         await record_sync_failure(session, brain, "index_failed")
         return "index_failed"
-    await record_sync_success(session, brain, _validator(result, result.digest), started_at=started_at)
+    indexed_default = indexed.heads.get(brain.default_tag)
+    etag = indexed_default.manifest_digest if indexed_default is not None else None
+    await record_sync_success(session, brain, etag, started_at=started_at)
     return "indexed"
 
 
@@ -300,24 +307,29 @@ async def reindex_brain(session: AsyncSession, brain: Brain, key: SigningKey | N
         code = getattr(exc, "code", None) or "index_failed"
         await record_sync_failure(session, brain, str(code))
         return str(code)
-    if index_failed(indexed):
+    if index_failed(indexed, brain.default_tag):
         brain.sync_pending = True
         await record_sync_failure(session, brain, "index_failed")
         return "index_failed"
-    await record_sync_success(session, brain, _validator(result, result.digest), started_at=started_at)
+    indexed_default = indexed.heads.get(brain.default_tag)
+    etag = indexed_default.manifest_digest if indexed_default is not None else None
+    await record_sync_success(session, brain, etag, started_at=started_at)
     return "indexed"
 
 
-async def due_external_brains(session: AsyncSession, limit: int) -> list[Brain]:
+async def due_external_brains(session: AsyncSession, limit: int, *, pending_only: bool = False) -> list[Brain]:
     now = utcnow()
+    filters = [
+        Brain.provider == "external",
+        or_(Brain.next_poll_at.is_(None), Brain.next_poll_at <= now),
+    ]
+    if pending_only:
+        filters.append(Brain.sync_pending.is_(True))
     rows = (
         (
             await session.execute(
                 select(Brain)
-                .where(
-                    Brain.provider == "external",
-                    or_(Brain.next_poll_at.is_(None), Brain.next_poll_at <= now),
-                )
+                .where(*filters)
                 .order_by(Brain.next_poll_at.asc().nullsfirst(), Brain.created_at.asc())
                 .limit(limit)
             )
@@ -330,12 +342,9 @@ async def due_external_brains(session: AsyncSession, limit: int) -> list[Brain]:
 
 async def poll_due_brains(session: AsyncSession, key: SigningKey | None) -> int:
     pending_only = settings.external_poll_interval_seconds <= 0
-    limit = settings.external_poll_batch
-    brains = await due_external_brains(session, limit)
+    brains = await due_external_brains(session, settings.external_poll_batch, pending_only=pending_only)
     checked = 0
     for brain in brains:
-        if pending_only and not brain.sync_pending:
-            continue
         await poll_brain(session, brain, key)
         checked += 1
     return checked

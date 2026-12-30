@@ -103,14 +103,14 @@ async def registry_webhook(
     if fresh is None:
         raise HTTPException(503, {"code": "enqueue_failed", "message": "the reindex could not be queued"})
     already_pending = bool(brain.sync_pending)
-    if not fresh and not already_pending:
-        return {"accepted": 0, "status": "duplicate"}
-
+    # A repeated body is coalesced, never dropped: the webhook only triggers a registry re-check.
     await mark_pending(session, brain)
     queued = await _enqueue(request, brain)
     if not queued:
         raise HTTPException(503, {"code": "enqueue_failed", "message": "the reindex could not be queued"})
-    return {"accepted": 1, "status": "queued" if fresh else "coalesced"}
+    if not fresh or already_pending:
+        return {"accepted": 1, "status": "coalesced"}
+    return {"accepted": 1, "status": "queued"}
 
 
 async def _enqueue(request: Request, brain: Brain) -> bool:

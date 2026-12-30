@@ -424,7 +424,13 @@ async def sync(
         raise HTTPException(503, {"code": "index_busy", "message": str(exc)}) from exc
     except RegistryRefused as exc:
         raise HTTPException(503, {"code": exc.code, "message": str(exc)}) from exc
-    if not result.heads and result.errors:
+    if row.provider == "external":
+        from empireo_api.registries.sync import index_failed
+
+        failed = index_failed(result, row.default_tag)
+    else:
+        failed = not result.heads and bool(result.errors)
+    if failed:
         raise HTTPException(
             502, {"code": "index_failed", "message": "; ".join(f"{k}: {v}" for k, v in result.errors.items())[:500]}
         )

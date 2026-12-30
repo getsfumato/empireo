@@ -237,9 +237,7 @@ async def test_webhook_secret_rotation_and_hmac(
         assert new_secret.encode() not in row.webhook_secret_ciphertext
 
 
-async def test_harbor_webhook_and_cross_brain(
-    client, auth, session_factory, credential_key, monkeypatch, redis_ready
-):
+async def test_harbor_webhook_and_cross_brain(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
     monkeypatch.setattr(settings, "allow_custom_external_registries", True)
     REGISTRY.harbor_hosts.add("harbor.acme.test")
     alice = await onboard(client, auth, "alice")
@@ -359,9 +357,7 @@ async def test_harbor_webhook_and_cross_brain(
     assert queued == [brain_a["id"]]
 
 
-async def test_duplicate_webhook_is_coalesced(
-    client, auth, session_factory, credential_key, monkeypatch, redis_ready
-):
+async def test_duplicate_webhook_is_coalesced(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
     alice, brain = await _link(client, auth, monkeypatch)
     secret = (await client.post("/api/b/alice/facultad/brain/webhook", headers=alice)).json()["secret"]
     queued: list[str] = []
@@ -382,7 +378,7 @@ async def test_duplicate_webhook_is_coalesced(
         row.sync_pending = False
         await session.commit()
     third = await client.post(f"/api/webhooks/registry/{brain['id']}", content=body, headers=headers)
-    assert third.status_code == 202 and third.json()["status"] == "duplicate"
+    assert third.status_code == 202 and third.json()["accepted"] == 1
     assert queued[0] == brain["id"]
 
 
@@ -478,10 +474,14 @@ async def test_webhook_secret_not_logged(client, auth, credential_key, monkeypat
     unknown = await client.post("/api/webhooks/registry/00000000-0000-4000-8000-000000000099", content=body)
     unconfigured = await client.post(f"/api/webhooks/registry/{brain['id']}", content=body)
     assert unknown.status_code == unconfigured.status_code == 401
-    assert unknown.json()["detail"] == unconfigured.json()["detail"] == {
-        "code": "webhook_unauthenticated",
-        "message": "webhook authentication failed",
-    }
+    assert (
+        unknown.json()["detail"]
+        == unconfigured.json()["detail"]
+        == {
+            "code": "webhook_unauthenticated",
+            "message": "webhook authentication failed",
+        }
+    )
 
 
 async def test_failed_index_is_retried(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
@@ -584,7 +584,7 @@ async def test_github_replay_ignores_unsigned_delivery_id(client, auth, credenti
         headers={"X-Hub-Signature-256": signature, "X-GitHub-Delivery": "replay-2"},
     )
     assert first.status_code == 202 and first.json()["accepted"] == 1
-    assert second.status_code == 202 and second.json()["status"] in {"duplicate", "coalesced"}
+    assert second.status_code == 202 and second.json()["accepted"] == 1
     assert queued[0] == brain["id"]
 
 
@@ -637,3 +637,123 @@ async def test_ecr_head_quotes_if_none_match(credential_key, monkeypatch):
     await provider.head_manifest(provider.normalize_ref(f"{host}/team/brain"), "latest", auth, DIGEST_A)
     assert REGISTRY.if_none_match[-1] == f'"{DIGEST_A}"'
     reset_token_cache()
+
+
+async def test_partial_default_tag_failure_does_not_advance_validator(
+    client, auth, session_factory, credential_key, monkeypatch, redis_ready
+):
+    await _link(client, auth, monkeypatch)
+    REGISTRY.manifest_digest = DIGEST_B
+
+    def partial(access, tags):
+        data = _index_result(DIGEST_B)
+        other = data.heads.pop("latest")
+        other.tag = "v2"
+        data.heads["v2"] = other
+        data.errors["latest"] = "boom"
+        return data
+
+    monkeypatch.setattr(indexer, "fetch_index", partial)
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        before = row.sync_etag
+        assert await poll_brain(session, row, None) == "index_failed"
+        await session.refresh(row)
+        assert row.sync_error_code == "index_failed"
+        assert row.sync_pending is True
+        assert row.sync_etag == before
+        head = await session.get(BrainHead, {"brain_id": row.id, "tag": "latest"})
+        assert head is not None and head.manifest_digest == DIGEST_A
+
+
+async def test_webhook_job_does_not_requeue_after_failure(
+    client, auth, session_factory, credential_key, monkeypatch, redis_ready
+):
+    from empireo_api import jobs
+    from empireo_api.registries.sync import mark_pending
+
+    await _link(client, auth, monkeypatch)
+    REGISTRY.unauthorized_heads.add("registry-1.docker.io")
+    queued: list[str] = []
+
+    async def capture(brain_id: str) -> None:
+        queued.append(brain_id)
+
+    monkeypatch.setattr(jobs, "SessionLocal", session_factory)
+    monkeypatch.setattr(jobs, "queue_external_sync", capture)
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        await mark_pending(session, row)
+        brain_id = str(row.id)
+    await jobs.job_sync_external({}, brain_id)
+    await jobs.job_sync_external({}, brain_id)
+    assert queued == []
+    async with session_factory() as session:
+        row = await session.get(Brain, brain_id)
+        assert row.sync_pending is True
+        assert row.sync_error_code == "auth_failed"
+        assert row.next_poll_at is not None
+
+
+async def test_repeated_identical_body_is_accepted_after_sync(
+    client, auth, session_factory, credential_key, monkeypatch, redis_ready
+):
+    alice, brain = await _link(client, auth, monkeypatch)
+    secret = (await client.post("/api/b/alice/facultad/brain/webhook", headers=alice)).json()["secret"]
+    queued: list[str] = []
+
+    async def capture(brain_id: str) -> None:
+        queued.append(brain_id)
+
+    client._transport.app.state.external_sync = capture  # type: ignore[attr-defined]
+    body = b"{}"
+    first = await client.post(
+        f"/api/webhooks/registry/{brain['id']}", content=body, headers=_hmac_headers(secret, body, delivery="a")
+    )
+    assert first.status_code == 202 and first.json()["accepted"] == 1
+    async with session_factory() as session:
+        row = await session.get(Brain, brain["id"])
+        row.sync_pending = False
+        await session.commit()
+    second = await client.post(
+        f"/api/webhooks/registry/{brain['id']}", content=body, headers=_hmac_headers(secret, body, delivery="b")
+    )
+    assert second.status_code == 202 and second.json()["accepted"] == 1
+    async with session_factory() as session:
+        row = await session.get(Brain, brain["id"])
+        assert row.sync_pending is True
+    assert queued == [brain["id"], brain["id"]]
+
+
+async def test_polling_off_does_not_starve_pending(
+    client, auth, session_factory, credential_key, monkeypatch, redis_ready
+):
+    monkeypatch.setattr(settings, "external_poll_interval_seconds", 0)
+    monkeypatch.setattr(settings, "external_poll_batch", 1)
+    await _link(client, auth, monkeypatch)
+    alice_headers = await onboard(client, auth, "alice")
+    # A second linked brain that is older and not pending must not fill the only batch slot.
+    from empireo_api.db import Brain as BrainRow
+
+    async with session_factory() as session:
+        first = (await session.execute(select(BrainRow).where(BrainRow.slug == "brain"))).scalar_one()
+        first.next_poll_at = None
+        first.sync_pending = False
+        pending = BrainRow(
+            project_id=first.project_id,
+            slug="later",
+            provider="external",
+            repository="docker.io/alex/later",
+            external_credential_id=first.external_credential_id,
+            sync_pending=True,
+            next_poll_at=None,
+        )
+        session.add(pending)
+        await session.commit()
+        pending_id = pending.id
+    async with session_factory() as session:
+        checked = await poll_due_brains(session, None)
+        assert checked == 1
+        row = await session.get(BrainRow, pending_id)
+        assert row.sync_pending is False or row.last_synced_at is not None or row.sync_error_code is not None
+    del alice_headers

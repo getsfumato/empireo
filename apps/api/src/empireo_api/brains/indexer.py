@@ -444,7 +444,7 @@ async def index_brain(
             if brain.provider == "external":
                 from empireo_api.registries.sync import index_failed, record_sync_failure, record_sync_success
 
-                if index_failed(result):
+                if index_failed(result, brain.default_tag):
                     brain.sync_pending = True
                     await record_sync_failure(session, brain, "index_failed")
                 else:

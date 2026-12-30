@@ -214,9 +214,10 @@ async def job_sync_external(ctx: dict[str, Any], brain_id: str) -> None:
             brain = await session.get(Brain, UUID(brain_id))
             if brain is None or brain.provider != "external":
                 return
-            await reindex_brain(session, brain, signing_key())
+            outcome = await reindex_brain(session, brain, signing_key())
             await session.refresh(brain)
-            if brain.sync_pending:
+            # Failures and busy runs keep sync_pending for the poller, which honours next_poll_at.
+            if brain.sync_pending and outcome in {"indexed", "unchanged"}:
                 await queue_external_sync(brain_id)
     finally:
         await release_queue_slot(brain_id)
