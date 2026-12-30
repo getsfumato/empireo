@@ -55,7 +55,7 @@ def registry(app, tmp_path, monkeypatch):
         json.dumps(
             {
                 "version": "0.1",
-                "storage": {"filesystem": {"rootdirectory": str(tmp_path / "store")}},
+                "storage": {"delete": {"enabled": True}, "filesystem": {"rootdirectory": str(tmp_path / "store")}},
                 "http": {"addr": "127.0.0.1:15988"},
                 "auth": {
                     "token": {
@@ -358,6 +358,7 @@ async def test_a_draft_ends_in_its_own_repository(
         "draft_upload_access_key": "test",
         "draft_upload_secret_key": "test",
         "draft_idempotency_enabled": True,
+        "draft_retention_enabled": True,
     }.items():
         monkeypatch.setattr(settings, name, value)
     owner = await onboard(client, auth, "alice")
@@ -426,6 +427,9 @@ async def test_a_draft_ends_in_its_own_repository(
 
     async with session_factory() as session:
         upstream = await session.scalar(select(RuntimeJob.upstream_id))
+        events = (await session.scalars(select(UsageEvent).where(UsageEvent.name.like("draft.%")))).all()
+        assert sorted(event.name for event in events) == ["draft.bytes", "draft.jobs", "draft.reserved"]
+        assert all(event.details["billable"] is False and event.sent_at is None for event in events)
     drafts = source + "-draft"
     # what else is there are signatures, which are tags named after a digest
     assert [t for t in await tags(drafts) if not t.startswith("sha256-")] == [f"ingest-{upstream.hex}"]
@@ -498,8 +502,30 @@ async def test_a_draft_ends_in_its_own_repository(
     assert (await client.post(detail + "/reject", headers=other)).status_code == 404
     assert (await client.get(detail + "/plan", headers=owner)).json()["summary"]["theirs"] == review["snapshot"]
     if not approve:
+        from datetime import timedelta
+
+        from empireo_api.brains import retention
+        from empireo_api.db.base import utcnow
+        from empireo_api.db.models import DraftRetention
+
+        async with session_factory() as session:
+            assert await retention.collect(session, registry) == 0
+            expiry = await session.scalar(select(DraftRetention))
+            assert expiry.expires_at > utcnow() + timedelta(days=6)
+            expiry.expires_at = expiry.next_attempt = utcnow() - timedelta(minutes=1)
+            await session.commit()
+            assert await retention.collect(session, registry) == 0
+        assert (await client.get(status, headers=owner)).status_code == 410
+        assert f"ingest-{upstream.hex}" in await tags(drafts)
         assert (await client.post(detail + "/reject", headers=owner)).json()["status"] == "rejected"
         assert (await client.post(detail + "/reject", headers=owner)).status_code == 409
+        async with session_factory() as session:
+            expiry = await session.scalar(select(DraftRetention))
+            expiry.next_attempt = utcnow()
+            await session.commit()
+            assert await retention.collect(session, registry) == 1
+            assert await retention.collect(session, registry) == 0
+        assert f"ingest-{upstream.hex}" not in await tags(drafts)
         assert await tags(source) == before
         return
 
@@ -689,6 +715,10 @@ async def test_a_draft_ends_in_its_own_repository(
         return
     expected = "approved" if approve in ("after", "passkey") else "failed"
     assert (await client.get(detail, headers=owner)).json()["status"] == expected
+    async with session_factory() as session:
+        events = (await session.scalars(select(UsageEvent).where(UsageEvent.name == "draft.promotions"))).all()
+        assert len(events) == int(expected == "approved")
+        assert all(event.details["billable"] is False and event.sent_at is None for event in events)
     if approve == "before":
         assert await tags(source) == before
     if approve == "expired":

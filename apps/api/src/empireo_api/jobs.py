@@ -15,6 +15,7 @@ from arq.connections import RedisSettings
 from sqlalchemy import delete, or_, select
 
 from empireo_api.auth.clerk import users_from_settings
+from empireo_api.brains import retention
 from empireo_api.brains.clients import RegistryRefused, access_for, hosted_access
 from empireo_api.brains.footprint import measure_brain
 from empireo_api.brains.indexer import IndexLockLost, index_brain
@@ -306,6 +307,12 @@ async def job_settle_customers(ctx: dict[str, Any]) -> int:
         return await settle_customers(session, polar) if polar is not None else 0
 
 
+async def job_expire_drafts(ctx: dict[str, Any]) -> int:
+    key = signing_key()
+    async with SessionLocal() as session:
+        return await retention.collect(session, key) if key else 0
+
+
 async def job_remove_deleted(ctx: dict[str, Any]) -> int:
     """What is left of deleted brains: their tags in the registry and their unpacked copies."""
     key = signing_key()
@@ -407,6 +414,7 @@ class WorkerSettings:
         cron(job_settle_customers, minute=set(range(2, 60, 5))),
         cron(job_resume_publications, minute=set(range(0, 60, 2))),
         cron(job_expire_sources, minute=12),
+        cron(job_expire_drafts, minute=set(range(3, 60, 5))),
         cron(job_record_holdings, minute=17),
         cron(job_send_usage, minute=27),
         cron(job_compare_usage, hour=6, minute=37),
