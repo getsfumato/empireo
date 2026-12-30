@@ -81,7 +81,8 @@ Only the owner can change visibility. Private pulls require a member with regist
 A brain already published to Docker Hub, GHCR, Harbor or Amazon ECR can be linked into a project instead of
 pushed: empireo reads it where it is, and your pushes keep going there. Read anonymously, or attach a
 repository-scoped token saved under Settings › Registries; a saved token is only ever offered to the host it
-was saved for. Harbor uses a project robot account; ECR uses an IAM access key that can call
+was saved for. Harbor uses a project robot account on a custom HTTPS host, which the operator enables with
+`EMPIREO_ALLOW_CUSTOM_EXTERNAL_REGISTRIES=true`. ECR uses an IAM access key that can call
 `ecr:GetAuthorizationToken` and the target repository. Those registries do not notify empireo, so re-read the
 brain from its Settings after you push.
 
