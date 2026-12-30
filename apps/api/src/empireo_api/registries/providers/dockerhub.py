@@ -45,13 +45,10 @@ class DockerHubProvider(OciProvider):
     async def head_manifest(
         self, ref: NormalizedRef, tag: str, auth: DelegatedAuth, etag: str | None = None
     ) -> HeadResult:
-        result = await super().head_manifest(ref, tag, auth, etag)
-        if result.status == 429:
-            raise ProviderError("rate_limited", "Docker Hub pull rate limit exceeded")
-        return result
+        return await super().head_manifest(ref, tag, auth, etag)
 
     async def _request(self, method: str, url: str, **kwargs: Any) -> Any:
         response = await super()._request(method, url, **kwargs)
-        if response.status_code == 429:
+        if response.status_code == 429 and method.upper() != "HEAD":
             raise ProviderError("rate_limited", "Docker Hub pull rate limit exceeded")
         return response

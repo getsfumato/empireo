@@ -36,10 +36,12 @@ def hmac_headers_present(headers: Mapping[str, str]) -> bool:
     return bool(header(headers, _EMPIREO_SIG) or header(headers, _HUB_SIG))
 
 
-def delivery_id(headers: Mapping[str, str], body: bytes) -> str:
-    offered = header(headers, _EMPIREO_DELIVERY) or header(headers, _GITHUB_DELIVERY)
-    if offered.strip():
-        return offered.strip()[:128]
+def delivery_id(headers: Mapping[str, str], body: bytes, secret: str = "") -> str:
+    """Replay key. Unsigned delivery ids are ignored: only the signed body, and a signed timestamp, count."""
+    del secret
+    timestamp = header(headers, _EMPIREO_TS).strip()
+    if header(headers, _EMPIREO_SIG) and timestamp:
+        return hashlib.sha256(timestamp.encode("utf-8") + b"." + body).hexdigest()
     return hashlib.sha256(body).hexdigest()
 
 

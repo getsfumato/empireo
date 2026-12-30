@@ -39,6 +39,7 @@ class FakeRegistry:
         self.manifest_digest = "sha256:" + "ab" * 32
         self.unauthorized_heads: set[str] = set()
         self.head_status: dict[str, int] = {}
+        self.if_none_match: list[str] = []
 
     def reset(self) -> None:
         self.auth_mode.clear()
@@ -59,6 +60,7 @@ class FakeRegistry:
         self.manifest_digest = "sha256:" + "ab" * 32
         self.unauthorized_heads.clear()
         self.head_status.clear()
+        self.if_none_match.clear()
 
     async def resolve(self, host: str, port: int) -> list[str]:
         if host in {"localhost", "localhost.localdomain"}:
@@ -137,6 +139,8 @@ class FakeRegistry:
             digest = self.manifest_digest
             etag = f'"{digest}"'
             offered = headers.get("if-none-match", "").strip()
+            if offered:
+                self.if_none_match.append(offered)
             if offered and offered.strip('"') == digest:
                 return httpx.Response(304, headers={"ETag": etag, "Docker-Content-Digest": digest}, request=req)
             return httpx.Response(200, headers={"ETag": etag, "Docker-Content-Digest": digest}, request=req)

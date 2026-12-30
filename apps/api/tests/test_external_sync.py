@@ -475,3 +475,165 @@ async def test_webhook_secret_not_logged(client, auth, credential_key, monkeypat
         headers=_hmac_headers(secret, body, delivery="log-2"),
     )
     assert gone.status_code == 401
+    unknown = await client.post("/api/webhooks/registry/00000000-0000-4000-8000-000000000099", content=body)
+    unconfigured = await client.post(f"/api/webhooks/registry/{brain['id']}", content=body)
+    assert unknown.status_code == unconfigured.status_code == 401
+    assert unknown.json()["detail"] == unconfigured.json()["detail"] == {
+        "code": "webhook_unauthenticated",
+        "message": "webhook authentication failed",
+    }
+
+
+async def test_failed_index_is_retried(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
+    await _link(client, auth, monkeypatch)
+    REGISTRY.manifest_digest = DIGEST_B
+
+    def boom(access, tags):
+        from empireo_api.brains.indexer import IndexResult
+
+        failed = IndexResult()
+        failed.errors["tags"] = "boom"
+        return failed
+
+    monkeypatch.setattr(indexer, "fetch_index", boom)
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        before = row.sync_etag
+        assert await poll_brain(session, row, None) == "index_failed"
+        await session.refresh(row)
+        assert row.sync_error_code == "index_failed"
+        assert row.sync_pending is True
+        assert row.sync_etag == before
+        row.next_poll_at = None
+        await session.commit()
+
+    monkeypatch.setattr(indexer, "fetch_index", lambda access, tags: _index_result(REGISTRY.manifest_digest))
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        assert await poll_brain(session, row, None) == "indexed"
+        head = await session.get(BrainHead, {"brain_id": row.id, "tag": "latest"})
+        assert head is not None and head.manifest_digest == DIGEST_B
+        await session.refresh(row)
+        assert row.sync_error_code is None and row.sync_pending is False
+
+
+async def test_pending_sync_respects_backoff(client, auth, session_factory, credential_key, monkeypatch, redis_ready):
+    await _link(client, auth, monkeypatch)
+    REGISTRY.unauthorized_heads.add("registry-1.docker.io")
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        row.sync_pending = True
+        row.next_poll_at = None
+        await session.commit()
+        assert await poll_brain(session, row, None) == "auth_failed"
+        await session.refresh(row)
+        assert row.sync_pending is True
+        assert row.next_poll_at is not None
+        due = await poll_due_brains(session, None)
+        assert due == 0
+        await session.refresh(row)
+        assert row.poll_failures == 1
+
+
+async def test_webhook_during_index_stays_pending(
+    client, auth, session_factory, credential_key, monkeypatch, redis_ready
+):
+    await _link(client, auth, monkeypatch)
+    REGISTRY.manifest_digest = DIGEST_B
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        brain_id = row.id
+
+        from empireo_api.registries import sync as sync_mod
+        from empireo_api.registries.sync import mark_pending
+
+        original = sync_mod.index_brain
+
+        async def wrapped(index_session, brain, key, tags=None):
+            async with session_factory() as other:
+                pending = await other.get(Brain, brain_id)
+                await mark_pending(other, pending)
+            return await original(index_session, brain, key, tags)
+
+        monkeypatch.setattr(sync_mod, "index_brain", wrapped)
+        monkeypatch.setattr(indexer, "fetch_index", lambda access, tags: _index_result(REGISTRY.manifest_digest))
+        assert await poll_brain(session, row, None) == "indexed"
+        await session.refresh(row)
+        assert row.sync_pending is True
+
+
+async def test_github_replay_ignores_unsigned_delivery_id(client, auth, credential_key, monkeypatch, redis_ready):
+    alice, brain = await _link(client, auth, monkeypatch)
+    secret = (await client.post("/api/b/alice/facultad/brain/webhook", headers=alice)).json()["secret"]
+    queued: list[str] = []
+
+    async def capture(brain_id: str) -> None:
+        queued.append(brain_id)
+
+    client._transport.app.state.external_sync = capture  # type: ignore[attr-defined]
+    body = b'{"ref":"latest"}'
+    signature = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    first = await client.post(
+        f"/api/webhooks/registry/{brain['id']}",
+        content=body,
+        headers={"X-Hub-Signature-256": signature, "X-GitHub-Delivery": "replay-1"},
+    )
+    second = await client.post(
+        f"/api/webhooks/registry/{brain['id']}",
+        content=body,
+        headers={"X-Hub-Signature-256": signature, "X-GitHub-Delivery": "replay-2"},
+    )
+    assert first.status_code == 202 and first.json()["accepted"] == 1
+    assert second.status_code == 202 and second.json()["status"] in {"duplicate", "coalesced"}
+    assert queued[0] == brain["id"]
+
+
+async def test_dockerhub_head_429_honours_retry_after(
+    client, auth, session_factory, credential_key, monkeypatch, redis_ready
+):
+    await _link(client, auth, monkeypatch)
+    REGISTRY.head_status["registry-1.docker.io"] = 429
+    async with session_factory() as session:
+        row = (await session.execute(select(Brain).where(Brain.slug == "brain"))).scalar_one()
+        assert await poll_brain(session, row, None) == "rate_limited"
+        await session.refresh(row)
+        assert row.sync_error_code == "rate_limited"
+        assert row.next_poll_at is not None
+        from datetime import timedelta
+
+        from empireo_api.db.base import utcnow
+
+        assert row.next_poll_at > utcnow() + timedelta(seconds=90)
+
+
+async def test_ecr_head_quotes_if_none_match(credential_key, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from empireo_api.registries.providers import DecryptedCredential, get
+    from empireo_api.registries.providers.ecr import reset_token_cache
+
+    host = "123456789012.dkr.ecr.us-east-1.amazonaws.com"
+
+    def fake_token(self, parsed, cred):
+        import base64
+
+        blob = base64.b64encode(b"AWS:ecr-temporary-password").decode()
+        return {
+            "authorizationData": [
+                {
+                    "authorizationToken": blob,
+                    "expiresAt": datetime.now(UTC) + timedelta(hours=12),
+                    "proxyEndpoint": f"https://{host}",
+                }
+            ]
+        }
+
+    monkeypatch.setattr("empireo_api.registries.providers.ecr.EcrProvider._call_get_authorization_token", fake_token)
+    REGISTRY.auth_mode[host] = "basic"
+    REGISTRY.expected_basic[host] = ("AWS", "ecr-temporary-password")
+    provider = get("ecr")
+    cred = DecryptedCredential("AKIAEXAMPLEKEYID01", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+    auth = await provider.authenticate(provider.normalize_ref(f"{host}/team/brain"), cred, ("pull",))
+    await provider.head_manifest(provider.normalize_ref(f"{host}/team/brain"), "latest", auth, DIGEST_A)
+    assert REGISTRY.if_none_match[-1] == f'"{DIGEST_A}"'
+    reset_token_cache()

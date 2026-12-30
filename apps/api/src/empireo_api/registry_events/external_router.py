@@ -33,6 +33,9 @@ log = logging.getLogger("empireo.webhooks")
 router = APIRouter(tags=["hooks"])
 
 
+_UNAUTHENTICATED = {"code": "webhook_unauthenticated", "message": "webhook authentication failed"}
+
+
 async def _read_body(request: Request) -> bytes:
     limit = settings.external_webhook_max_bytes
     declared = request.headers.get("content-length")
@@ -42,10 +45,14 @@ async def _read_body(request: Request) -> bytes:
                 raise HTTPException(413, {"code": "payload_too_large", "message": "webhook body is too large"})
         except ValueError:
             raise HTTPException(400, {"code": "bad_payload", "message": "invalid Content-Length"}) from None
-    body = await request.body()
-    if len(body) > limit:
-        raise HTTPException(413, {"code": "payload_too_large", "message": "webhook body is too large"})
-    return body
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(413, {"code": "payload_too_large", "message": "webhook body is too large"})
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 @router.post("/webhooks/registry/{brain_id}", status_code=202)
@@ -56,14 +63,15 @@ async def registry_webhook(
 ) -> dict[str, int | str]:
     body = await _read_body(request)
     brain = await session.get(Brain, brain_id)
-    if brain is None or brain.provider != "external":
-        raise HTTPException(404, {"code": "not_found", "message": "no such brain"})
+    if brain is None or brain.provider != "external" or not brain.webhook_secret_ciphertext:
+        raise HTTPException(401, _UNAUTHENTICATED)
     try:
         secret = decrypt_webhook_secret(brain)
         await session.commit()
     except SyncRefused as exc:
-        status = 503 if exc.code == "credentials_unavailable" else 401
-        raise HTTPException(status, {"code": exc.code, "message": "webhook authentication failed"}) from exc
+        if exc.code == "credentials_unavailable":
+            raise HTTPException(503, {"code": exc.code, "message": "webhook authentication failed"}) from exc
+        raise HTTPException(401, _UNAUTHENTICATED) from exc
 
     headers = {key: value for key, value in request.headers.items()}
     provider_id = "oci"
@@ -77,6 +85,8 @@ async def registry_webhook(
         status = 409 if exc.code == "webhook_replay" else 401
         if exc.code == "webhook_invalid":
             status = 400
+        if status == 401:
+            raise HTTPException(401, _UNAUTHENTICATED) from exc
         raise HTTPException(status, {"code": exc.code, "message": "webhook authentication failed"}) from exc
 
     if not events:
@@ -88,7 +98,7 @@ async def registry_webhook(
     if not await flood_allowed(str(brain.id)):
         raise HTTPException(429, {"code": "rate_limited", "message": "too many webhook deliveries"})
 
-    delivery = delivery_id(headers, body)
+    delivery = delivery_id(headers, body, secret)
     fresh = await remember_delivery(str(brain.id), delivery)
     if fresh is None:
         raise HTTPException(503, {"code": "enqueue_failed", "message": "the reindex could not be queued"})
