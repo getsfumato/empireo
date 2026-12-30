@@ -76,6 +76,9 @@ jobs:
           VITRUVIO_SERVER_JOB_CREDENTIAL_KEY=$(openssl rand -base64 32 | tr -- "+/" "-_")
           VITRUVIO_SERVER_ALLOWED_S3_PREFIXES=s3://staged/drafts/
           VITRUVIO_SERVER_S3_ENDPOINT=http://127.0.0.1:15989
+          VITRUVIO_SERVER_ALLOWED_OCR_MODELS=openai-compatible:pages
+          VITRUVIO_SERVER_ALLOWED_OCR_URLS=http://127.0.0.1:15990/v1
+          VITRUVIO_OPENAI_COMPATIBLE_API_KEY=pages
           AWS_ACCESS_KEY_ID=test
           AWS_SECRET_ACCESS_KEY=test
           AWS_DEFAULT_REGION=us-east-1
