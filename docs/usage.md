@@ -84,7 +84,8 @@ repository-scoped token saved under Settings › Registries; a saved token is on
 was saved for. Harbor uses a project robot account on a custom HTTPS host, which the operator enables with
 `EMPIREO_ALLOW_CUSTOM_EXTERNAL_REGISTRIES=true`. ECR uses an IAM access key that can call
 `ecr:GetAuthorizationToken` and the target repository. Those registries do not notify empireo, so re-read the
-brain from its Settings after you push.
+brain from its Settings after you push. Remote search and explain against a linked registry stay off until the
+operator sets `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true`.
 
 ## 6. Propose knowledge to someone else's brain
 
