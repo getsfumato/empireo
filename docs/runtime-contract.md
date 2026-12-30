@@ -49,8 +49,10 @@ ready to offer BYO queries. When it is true, `/search`, `/explain`,
 `/runtime/v1/search`, `/runtime/v1/explain` and MCP `search`/`explain` may
 query a linked external brain the caller is already allowed to read, if the
 brain owner holds a `runtime` or `complete` entitlement. Other owners receive
-`402 runtime_plan_required`. The owner's monthly query allowance is reserved
-in Redis before the gateway runs.
+`402 runtime_plan_required`. The brain owner pays: a caller who can read a
+public or shared brain spends that owner's query allowance. Redis reserves
+one query before the gateway runs. A client `Idempotency-Key` does not skip
+the reservation.
 Empireo authorizes the caller first, then asks the registry adapter for a
 pull-only credential. Bearer registries receive a short-lived repository
 token. Basic-only registries receive Basic. Amazon ECR receives only the
@@ -103,10 +105,12 @@ successful search used a semantic encoder.
 Successful, reauthorized reads record one `query.search` or `query.explain`
 event for the project owner. BYO queries on a runtime or complete plan are
 billable. Hosted queries stay nonbillable unless the owner's plan includes a
-query allowance. A failed query records nothing. Repeating the same
-`Idempotency-Key` records once. No query text, credentials or results are
-stored in these events. No billing provider is contacted. If Redis is down,
-a metered query returns `503 QUOTA_UNAVAILABLE`.
+query allowance. A failed or cancelled query records nothing and releases
+its reservation. Each execution that reaches the runtime consumes quota.
+No query text, credentials or results are stored in these events. No billing
+provider is contacted. If Redis is down, a metered query returns
+`503 QUOTA_UNAVAILABLE`. Pages and embedding tokens are not counted on
+these query paths.
 
 ## Drafts
 

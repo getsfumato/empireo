@@ -30,10 +30,17 @@ Storage and private brains are not refused while billing is off. With billing on
 
 Runtime queries against a brain in somebody else's registry need a `runtime` or `complete` entitlement on the
 owner, even while billing is off. Free and registry-only accounts receive `402 runtime_plan_required`. Hosted
-search and explain stay available without that plan. When the owner's plan includes `queries`, `pages` or
-`embedding_mtokens`, Redis reserves the month's allowance before the work runs; concurrent requests cannot pass
-it. A failed query releases the reservation and writes no usage. If Redis cannot be reached, the metered call
-returns `503 QUOTA_UNAVAILABLE`. An `Idempotency-Key` records the successful query once.
+search and explain stay available without that plan. The brain owner pays: any caller allowed to read a public
+or shared brain spends that owner's query allowance. When the owner's plan includes `queries`, Redis reserves
+one query before the runtime runs; concurrent requests cannot pass the month's allowance. Every execution that
+reaches the runtime consumes quota. A client `Idempotency-Key` does not skip that reservation, because the
+query result is not stored. A failed or cancelled query releases the reservation and writes no usage. An
+unfinished reservation expires on its own after two minutes. If Redis cannot be reached, the metered call
+returns `503 QUOTA_UNAVAILABLE`. Rebuilding the Redis counter from Postgres counts only billable query events.
+
+Pages and embedding tokens are plan limits, but current search and explain paths do not report those
+quantities, and remote ingestion is still closed. Those meters stay unenforced until a path produces the
+counts.
 
 External brains, including a temporary draft repository, take no hosted storage and generate no egress events.
 The `runtime` plan stays `available: false` until it is put on sale.
