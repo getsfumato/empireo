@@ -45,7 +45,9 @@ settings, below.
 ## External reads
 
 Keep `EMPIREO_EXTERNAL_RUNTIME_ENABLED` unset or false until an operator is
-ready to offer BYO queries. When it is true, `/search`, `/explain`,
+ready to offer BYO queries. Before enabling it, set
+`EMPIREO_DRAFT_RETENTION_ENABLED=true` on the API and worker so draft and
+mirror expiry actually run. When the runtime flag is true, `/search`, `/explain`,
 `/runtime/v1/search`, `/runtime/v1/explain` and MCP `search`/`explain` may
 query a linked external brain the caller is already allowed to read, if the
 brain owner holds a `runtime` or `complete` entitlement. Other owners receive
@@ -141,7 +143,8 @@ into `<handle>/<project>-<brain>` on the Empireo registry. Ingest workers read t
 mirror, not the user's registry. The source credential is a pull-only Empireo token for the mirror.
 The output credential is pull and push on `<handle>/<project>-<brain>-draft`.
 External credentials stay in the API and are never sent to an ingest worker.
-Unsigned drafts expire after seven days.
+Unsigned drafts and the Empireo mirror expire after seven days when
+`EMPIREO_DRAFT_RETENTION_ENABLED=true`. That flag defaults to false.
 Publication copies the signed snapshot by digest, checks the tag, updates it, checks again, and marks the
 request approved only after indexing confirms the signed head. If the tag moved before publication the request
 becomes `stale`. If another writer wins the tag after the update, the request becomes `failed` with

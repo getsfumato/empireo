@@ -98,7 +98,8 @@ registry stay off until the operator sets `EMPIREO_EXTERNAL_RUNTIME_ENABLED=true
 `runtime` or `complete` plan; a missing plan or a used-up query allowance is reported on the search page.
 When that flag is on and the stored credential can push to the linked repository, Empireo mirrors the
 pinned head into an Empireo staging repository and stages the unsigned draft beside it. Ingest workers
-read that temporary Empireo mirror. Drafts expire after seven days. Publication still needs a human
+read that temporary Empireo mirror. Drafts and the mirror expire after seven days when
+`EMPIREO_DRAFT_RETENTION_ENABLED=true`. Publication still needs a human
 signature. Write controls appear only for a write-capable brain, and they point at the existing signing
 inbox. OCI tags have no atomic compare-and-swap, so use a dedicated Empireo-only push account and a
 managed tag. Ingest workers never receive the user's registry credentials. Pages and embedding tokens
