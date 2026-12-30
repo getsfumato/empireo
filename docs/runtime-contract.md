@@ -112,7 +112,13 @@ No query text, credentials or results are stored in these events. No billing
 provider is contacted. If Redis is down, a metered query returns
 `503 QUOTA_UNAVAILABLE`. Committed billable events in Postgres stay
 authoritative if Redis fails after the ledger write. Pages and embedding
-tokens are not counted on these query paths.
+tokens are not counted on these query paths and are not enforced yet.
+
+Operational counters for connection checks, queries, polling, webhooks and
+promotion use provider-level labels only (`hosted`, `oci`, `harbor`,
+`dockerhub`, `ghcr`, `ecr`). They never record hosts, repositories or
+credentials. A metrics failure cannot fail the request. There is no public
+metrics endpoint; the process writes `empireo.metrics` log lines.
 
 ## Drafts
 
@@ -131,14 +137,18 @@ The worker publishes `ingest-<upstream job id>` there. The runtime and its worke
 registry and to read `s3://<bucket>/drafts/`.
 
 A write-capable BYO brain uses the same draft contract. Empireo first mirrors the pinned external head
-into `<handle>/<project>-<brain>` on the Empireo registry. The source credential is a pull-only Empireo
-token for that mirror. The output credential is pull and push on `<handle>/<project>-<brain>-draft`.
+into `<handle>/<project>-<brain>` on the Empireo registry. Ingest workers read that temporary Empireo
+mirror, not the user's registry. The source credential is a pull-only Empireo token for the mirror.
+The output credential is pull and push on `<handle>/<project>-<brain>-draft`.
 External credentials stay in the API and are never sent to an ingest worker.
+Unsigned drafts expire after seven days.
 Publication copies the signed snapshot by digest, checks the tag, updates it, checks again, and marks the
 request approved only after indexing confirms the signed head. If the tag moved before publication the request
 becomes `stale`. If another writer wins the tag after the update, the request becomes `failed` with
 `EXTERNAL_PROMOTION_RACED` and the signed manifest remains available by digest. ECR immutable tags return
-`EXTERNAL_TAG_IMMUTABLE`. Expired drafts are deleted only from the Empireo draft repository.
+`EXTERNAL_TAG_IMMUTABLE`. OCI tags have no atomic compare-and-swap, so a
+dedicated Empireo-only push account and a managed tag are recommended.
+Expired drafts are deleted only from the Empireo draft repository.
 
 A job whose tokens expired answers `status: failed` with `error.code` CREDENTIAL_EXPIRED and `retryable: true`. Repeat
 the same POST to start it again. Any other failure needs a new source ID.

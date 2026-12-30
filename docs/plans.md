@@ -41,12 +41,12 @@ holds, so a failed Redis commit or a crash after the ledger write cannot give th
 rechecks after taking its hold: it reads live holds, then a fresh Postgres count, so a query that finishes
 during another reservation still counts. Usage is committed to Postgres before its hold is dropped.
 
-Pages and embedding tokens are plan limits, but current search and explain paths do not report those
-quantities, and remote ingestion is still closed. Those meters stay unenforced until a path produces the
-counts.
+Pages and embedding tokens are plan limits, but current search, explain and ingestion paths do not report
+those quantities. Those meters stay unenforced until a path produces the counts.
 
-External brains, including a temporary draft repository, take no hosted storage and generate no egress events.
-The `runtime` plan stays `available: false` until it is put on sale.
+External brains, including a temporary Empireo mirror and draft repository, take no hosted storage and
+generate no egress events. The `runtime` plan stays `available: false` until Polar has verified monthly and
+yearly product IDs for it.
 
 The worker counts storage after each push and once a day, so it has to be running. Deleting a brain frees its storage at
 once (ADR-0017).
@@ -75,6 +75,7 @@ Only Polar's sandbox is accepted (ADR-0010). Before real charges:
 - Turn on the registry's weekly collection (`docs/registry-collection.md`). What no tag reaches is not counted, so without
   it an account can store past its limit by replacing a tag.
 - Putting the runtime and complete plans on sale, after Polar has their monthly and yearly products.
+  Runtime product IDs are not configured in this repository, so `runtime.available` stays false.
 - Change the landing's pricing line (`Landing.pricing.lede`), which says that billing is not open.
 
 The yearly price is a second product at Polar (`EMPIREO_POLAR_YEARLY_PRODUCTS`). A plan without one is sold by the month.
