@@ -21,7 +21,7 @@ from fido2.webauthn import (
     UserVerificationRequirement,
 )
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
@@ -35,6 +35,7 @@ from empireo_api.ssh_keys.proof import attribute
 
 Device = Annotated[User, Depends(signing.device)]
 UV = UserVerificationRequirement.REQUIRED
+MAX_CREDENTIALS = 32
 
 
 def refused():
@@ -77,7 +78,7 @@ class Intent(BaseModel):
     public_key: str | None = Field(default=None, max_length=512)
     salt: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{43}$")
     fingerprint: str | None = Field(default=None, max_length=64)
-    credentials: dict[str, str] | None = Field(default=None, max_length=32)
+    credentials: dict[str, str] | None = Field(default=None, max_length=MAX_CREDENTIALS)
     snapshot: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
     scopes: list[Scope] | None = Field(default=None, max_length=32)
     required_scopes: list[Scope] | None = Field(default=None, max_length=32)
@@ -103,6 +104,19 @@ async def allowed(session, user, intent):
     return {row.credential: row for row in rows if intent["credentials"].get(row.credential) == row.salt}
 
 
+async def check_capacity(session, key):
+    if (
+        key
+        and await session.scalar(
+            select(func.count())
+            .select_from(SigningCredential)
+            .where(SigningCredential.key_id == key.id, SigningCredential.origin == origin())
+        )
+        >= MAX_CREDENTIALS
+    ):
+        raise HTTPException(409, {"code": "passkey_limit"})
+
+
 @router.post("/start")
 async def start(body: Intent, user: Device, session: DbSession):
     intent = body.model_dump(mode="json", exclude_none=True)
@@ -118,6 +132,10 @@ async def start(body: Intent, user: Device, session: DbSession):
         if not key.is_ed25519 or key.authorized_key != body.public_key:
             raise refused()
         intent["fingerprint"] = key.fingerprint
+        existing = await registered(session, user, key.fingerprint)
+        await check_capacity(session, existing)
+        if existing:
+            intent["existing_key"] = str(existing.id)
     else:
         if purpose in ("sign", "approve"):
             expected.update({"scopes", "required_scopes"})
@@ -161,6 +179,13 @@ async def owned(session, user, ticket, *, retry=False):
     )
     if not row:
         raise signing.missing()
+    if (
+        retry
+        and row.intent["purpose"] == "enroll"
+        and row.verified_at
+        and row.verified_at + timedelta(days=1) > utcnow()
+    ):
+        return row
     if not (retry and row.consumed) and (row.expires_at <= utcnow() or row.consumed):
         raise refused()
     return row
@@ -279,31 +304,54 @@ class Receipt(BaseModel):
     signature: SignatureRecord | None = None
 
 
-async def receipt(session, user, ticket, body, purpose):
-    row = await owned(session, user, ticket, retry=True)
-    if row.intent["purpose"] != purpose or not row.verified_at:
-        raise refused()
+def receipt_key(ticket, body):
     try:
         proof = sshsig.SshSignature.parse(body.proof)
         key = sshsig.verify(proof, f"{ticket}/{body.record_digest}".encode(), namespace="empireo-passkey-v1")
     except Exception:  # noqa: BLE001 - malformed SSHSIG
         raise refused() from None
-    if key.fingerprint != row.intent["fingerprint"] or row.consumed not in (None, body.record_digest):
+    return key.fingerprint
+
+
+async def receipt(session, user, ticket, body, purpose):
+    row = await owned(session, user, ticket, retry=True)
+    if row.intent["purpose"] != purpose or not row.verified_at:
+        raise refused()
+    if receipt_key(ticket, body) != row.intent["fingerprint"] or row.consumed not in (None, body.record_digest):
         raise refused()
     return row
 
 
 @router.post("/{ticket}/bind")
 async def bind(ticket: UUID, body: Receipt, user: Device, session: DbSession):
-    row = await receipt(session, user, ticket, body, "enroll")
     if body.record_digest != "enroll" or body.signature is not None:
         raise refused()
-    if row.consumed:
+    # The credential outlives the short-lived ceremony. A lost bind response
+    # can be acknowledged after cleanup without replaying registration.
+    bound = await session.scalar(
+        select(SshKey.fingerprint)
+        .join(SigningCredential)
+        .where(
+            SigningCredential.user_handle == ticket,
+            SigningCredential.origin == origin(),
+            SshKey.user_id == user.id,
+            SshKey.verified_at.is_not(None),
+        )
+    )
+    if bound:
+        if receipt_key(ticket, body) != bound:
+            raise refused()
         return {"bound": True}
+    row = await receipt(session, user, ticket, body, "enroll")
+    if row.consumed:
+        raise refused()
     intent = row.intent
     key = await session.scalar(
         select(SshKey).where(SshKey.user_id == user.id, SshKey.fingerprint == intent["fingerprint"]).with_for_update()
     )
+    if "existing_key" in intent and (key is None or str(key.id) != intent["existing_key"]):
+        raise refused()
+    await check_capacity(session, key)
     if key is None:
         key = SshKey(
             user_id=user.id,

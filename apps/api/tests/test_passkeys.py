@@ -174,11 +174,46 @@ async def test_device_signing_is_bound_to_owner_credential_and_portable_record(
     assert (await client.post(path + "/verify", headers=owner, json=response)).status_code == 422
     response["response"]["userHandle"] = second_handle
     assert (await client.post(path + "/verify", headers=owner, json=response)).is_success
+    from datetime import timedelta
+    from uuid import UUID
+
+    from empireo_api import jobs
+    from empireo_api.db.base import utcnow
+    from empireo_api.db.models import PasskeyTicket, SigningCredential
+
+    async with session_factory() as session:
+        pending = await session.get(PasskeyTicket, UUID(second))
+        pending.expires_at = utcnow() - timedelta(minutes=5)
+        pending.verified_at = utcnow() - timedelta(minutes=6)
+        await session.commit()
     assert (await client.post(path + "/bind", headers=cli, json=receipt(second, "enroll"))).is_success
+    with monkeypatch.context() as patch:
+        patch.setattr(jobs, "SessionLocal", session_factory)
+        patch.setattr(jobs, "utcnow", lambda: utcnow() + timedelta(days=2))
+        await jobs.job_expire_sources({})
+    async with session_factory() as session:
+        assert await session.get(PasskeyTicket, UUID(second)) is None
+    assert (await client.post(path + "/bind", headers=cli, json=receipt(second, "enroll"))).is_success
+    assert (await client.post(path + "/bind", headers=cli, json=binding)).status_code == 422
     keys = (await client.get("/api/me/ssh-keys", headers=owner)).json()
     assert keys[0]["passkey_bound"]
     delete_path = "/api/me/ssh-keys/" + keys[0]["id"]
     assert (await client.delete(delete_path, headers=owner)).status_code == 409
+    async with session_factory() as session:
+        original = await session.get(SigningCredential, websafe_encode(credential))
+        for _ in range(30):
+            session.add(
+                SigningCredential(
+                    credential=secrets.token_urlsafe(32),
+                    origin=ORIGIN,
+                    key_id=original.key_id,
+                    salt=salt,
+                    material=original.material,
+                    counter=0,
+                )
+            )
+        await session.commit()
+    assert (await client.post(BASE + "/start", headers=cli, json=enroll)).status_code == 409
     for private, cred, identity in [(authenticator, credential, handle), (another, backup, second_handle)]:
         recovery = await begin(
             {"purpose": "recover", "fingerprint": record.key, "credentials": {websafe_encode(cred): salt}}

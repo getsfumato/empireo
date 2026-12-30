@@ -188,3 +188,10 @@ Each registration uses its own WebAuthn user handle. Removing a passkey-bound SS
 requires typing its fingerprint. This permanently deletes all associated registrations.
 Account deletion also removes them. Re-adding a public key cannot restore these
 registrations or unlock encrypted local copies.
+
+Each signing key supports up to 32 credentials per origin. A verified enrollment
+receipt must reach Empireo within 24 hours of verification. If the binding was
+committed, resume works after ticket cleanup while the registration remains.
+If it never arrived and the window expired, repeat enrollment for a new key or
+use an existing credential to repeat add-passkey. This retry window never extends
+a signing or publication challenge.
