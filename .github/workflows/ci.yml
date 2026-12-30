@@ -168,6 +168,13 @@ jobs:
       - name: Ruff
         # apps/api is clean. design/brand and design/mocks are generators and are not part of this gate.
         run: uv run ruff check apps/api
+      - name: Local registry for BYO promotion
+        run: |
+          curl -fsSL -o /tmp/registry.tgz \
+            https://github.com/distribution/distribution/releases/download/v3.0.0/registry_3.0.0_linux_amd64.tar.gz
+          tar -xzf /tmp/registry.tgz -C /tmp registry
+          echo "BYO_REGISTRY_BIN=/tmp/registry" >> "$GITHUB_ENV"
+          grep -q 'byo.registry.test' /etc/hosts || echo '127.0.0.1 byo.registry.test' | sudo tee -a /etc/hosts
       - name: Pytest
         run: uv run pytest apps/api
       - uses: actions/setup-node@v7.1.0

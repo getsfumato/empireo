@@ -9,7 +9,7 @@ import httpx
 from fastapi import HTTPException
 
 from empireo_api.registry_token.keys import SigningKey, mint
-from empireo_api.settings import DRAFT_SUBJECT, settings
+from empireo_api.settings import DRAFT_SUBJECT, DRAFT_SUFFIX, settings
 
 # the registry tokens of a job ran out before it ended: submitting it again, with new ones, starts it again
 CREDENTIAL_EXPIRED = "CREDENTIAL_EXPIRED"
@@ -177,14 +177,12 @@ async def submit(url, resource, head, key, parameters, *, output=None, submissio
         else:
             if not settings.external_runtime_enabled:
                 raise unavailable()
-            if registry_auth is None:
-                raise unavailable()
-            token = registry_auth
-            target = dict(
-                repository=_external_runtime_repository(resource.repository),
-                tag=head.tag,
-                expected_manifest_digest=head.manifest_digest,
-            )
+            # External credentials stay in the API. The worker pulls the mirrored head from Empireo.
+            source = output[: -len(DRAFT_SUFFIX)] if output.endswith(DRAFT_SUFFIX) else ""
+            if not source or source == output:
+                raise misconfigured()
+            token = _registry_token(key, source, ["pull"], draft=True)
+            target = dict(repository=source, tag=head.tag, expected_manifest_digest=head.manifest_digest)
         body = {**parameters, "brain": target}
         # pull as well: a worker that takes over looks for what the one before it may have published
         output_token = _registry_token(key, output, ["pull", "push"], draft=True)

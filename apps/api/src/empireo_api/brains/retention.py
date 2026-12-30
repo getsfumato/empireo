@@ -8,10 +8,11 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
+from empireo_api.brains.byo import staging_of_draft
 from empireo_api.brains.clients import hosted_access
 from empireo_api.db import Brain
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import DraftRetention, PublicationFence, SigningRequest
+from empireo_api.db.models import DraftRetention, PublicationFence, RuntimeJob, SigningRequest
 from empireo_api.settings import DRAFT_SUFFIX, settings
 
 log = logging.getLogger(__name__)
@@ -41,14 +42,23 @@ async def require_available(session, job_id, *, lock=False):
         raise HTTPException(410, {"code": "draft_expired"})
 
 
-def remove_tag(row, key):
+def remove_tag(row, key, tag=None):
     access = hosted_access(row.repository, key, ("pull", "delete"), timeout=10)
     registry = access.client.registry
     host, _, name = row.repository.partition("/")
-    tag = f"ingest-{row.upstream_id.hex}"
+    tag = tag or f"ingest-{row.upstream_id.hex}"
     response = registry.do_request(f"{registry.prefix}://{host}/v2/{name}/manifests/{tag}", "DELETE", headers={})
     if response.status_code not in (202, 404):
         raise RuntimeError("draft tag removal refused")
+
+
+def remove_mirror(repository, tag, key):
+    access = hosted_access(repository, key, ("pull", "delete"), timeout=10)
+    registry = access.client.registry
+    host, _, name = repository.partition("/")
+    response = registry.do_request(f"{registry.prefix}://{host}/v2/{name}/manifests/{tag}", "DELETE", headers={})
+    if response.status_code not in (202, 404):
+        raise RuntimeError("mirror tag removal refused")
 
 
 async def collect(session, key):
@@ -99,5 +109,30 @@ async def collect(session, key):
             else:
                 removed += 1
                 row.next_attempt = None
+                mirror = staging_of_draft(row.repository)
+                if mirror and source.partition("/")[0] != settings.registry_host:
+                    held = await session.scalar(
+                        select(SigningRequest.id)
+                        .join(RuntimeJob, RuntimeJob.id == SigningRequest.job_id)
+                        .where(
+                            RuntimeJob.brain_id == row.brain_id,
+                            (SigningRequest.status == "publishing")
+                            | ((SigningRequest.status == "pending") & (SigningRequest.expires_at > now)),
+                        )
+                    )
+                    live_job = await session.scalar(
+                        select(DraftRetention.job_id).where(
+                            DraftRetention.brain_id == row.brain_id,
+                            DraftRetention.job_id != row.job_id,
+                            DraftRetention.expires_at > now,
+                        )
+                    )
+                    tag = await session.scalar(select(RuntimeJob.tag).where(RuntimeJob.id == row.job_id))
+                    if not held and not live_job and tag:
+                        try:
+                            await asyncio.to_thread(remove_mirror, mirror, tag, key)
+                        except Exception as exc:  # noqa: BLE001 - retry next hour without leaking registry details
+                            log.warning("mirror tag cleanup failed (%s)", type(exc).__name__)
+                            row.next_attempt = now + timedelta(hours=1)
         await session.commit()
     return removed

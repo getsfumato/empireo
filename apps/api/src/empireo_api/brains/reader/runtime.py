@@ -280,14 +280,21 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
     await retention.require_available(session, job.id)
     owner_id = project.owner_user_id
     full = byo.storage_blocked(resource, await storage_full(session, project.owner_user_id))
-    registry_auth = None
+    key = getattr(request.app.state, "token_signing_key", None)
     if resource.provider == "external":
-        from empireo_api.brains.clients import RegistryRefused, delegated_pull_auth
+        if key is None:
+            raise gateway.unavailable()
+        from empireo_api.brains.clients import RegistryRefused
+        from empireo_api.signing import mirror_external_head
 
         try:
-            _repository, registry_auth = await delegated_pull_auth(session, resource)
+            await mirror_external_head(session, resource, head.tag, head.manifest_digest, key)
         except RegistryRefused as exc:
             raise HTTPException(502, {"code": "EXTERNAL_AUTH_FAILED"}) from exc
+        except HTTPException:
+            raise
+        except Exception:  # noqa: BLE001 - never disclose registry or credential diagnostics
+            raise HTTPException(502, {"code": "EXTERNAL_AUTH_FAILED"}) from None
     await session.commit()
     await session.close()
     if job.upstream_id is not None:
@@ -311,11 +318,10 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
             settings.pinned_draft_url,
             resource,
             head,
-            getattr(request.app.state, "token_signing_key", None),
+            key,
             {**payload, "publish": "draft"},
             output=output,
             submission_id=job.id,
-            registry_auth=registry_auth,
         )
         try:
             upstream = UUID(str(data["job_id"]))

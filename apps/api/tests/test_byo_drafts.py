@@ -148,9 +148,8 @@ async def test_write_capable_ingest_stages_on_the_empireo_draft_repository(
     brain_id = await _brain(session_factory, owner, can_push=True)
     seen = {}
 
-    async def delegated(session, brain):
-        seen["actions"] = "pull"
-        return "ghcr.io/acme/brain", SimpleNamespace(scheme="Bearer", value="pull-only")
+    async def mirrored(session, brain, tag, digest, key):
+        seen["mirrored"] = (brain.repository, tag, digest)
 
     async def submit(url, resource, head, key, parameters, *, output=None, submission_id=None, registry_auth=None):
         seen["output"] = output
@@ -158,7 +157,7 @@ async def test_write_capable_ingest_stages_on_the_empireo_draft_repository(
         seen["source"] = resource.repository
         return {"job_id": uuid4().hex}
 
-    monkeypatch.setattr("empireo_api.brains.clients.delegated_pull_auth", delegated)
+    monkeypatch.setattr("empireo_api.signing.mirror_external_head", mirrored)
     monkeypatch.setattr(gateway, "submit", submit)
     source_id = uuid4()
     from empireo_api.db.models import DraftSource
@@ -190,7 +189,8 @@ async def test_write_capable_ingest_stages_on_the_empireo_draft_repository(
     assert response.status_code == 202, response.text
     assert seen["output"] == f"{settings.registry_host}/alice/facultad-book-draft"
     assert seen["source"] == "ghcr.io/acme/brain"
-    assert seen["auth"].value == "pull-only"
+    assert seen["auth"] is None
+    assert seen["mirrored"][0] == "ghcr.io/acme/brain"
     async with session_factory() as session:
         brain = await session.get(Brain, brain_id)
         assert brain.draft_repository == seen["output"]
@@ -362,6 +362,39 @@ def test_hosted_draft_names_are_unchanged():
     )
     assert byo.draft_name(project, brain) == brain.repository + "-draft"
     assert byo.review_repository(project, brain) == brain.repository
+
+
+async def test_removing_an_external_brain_marks_its_mirror_gone(session_factory):
+    from empireo_api.brains import removal
+    from empireo_api.db import RepositoryName
+
+    async with session_factory() as session:
+        user = User(clerk_user_id="user_rm", handle="alice")
+        session.add(user)
+        await session.flush()
+        project = Project(owner_user_id=user.id, slug="facultad", name="Facultad")
+        session.add(project)
+        await session.flush()
+        staging = f"{settings.registry_host}/alice/facultad-book"
+        draft = staging + "-draft"
+        brain = Brain(
+            project_id=project.id,
+            slug="book",
+            provider="external",
+            repository="ghcr.io/acme/brain",
+            draft_repository=draft,
+            external_can_push=True,
+        )
+        session.add(brain)
+        session.add(RepositoryName(name=staging))
+        session.add(RepositoryName(name=draft))
+        await session.commit()
+        brain_id = brain.id
+    async with session_factory() as session:
+        await removal.delete_brain(session, brain_id)
+        marks = dict((await session.execute(select(RepositoryName.name, RepositoryName.gone_at))).all())
+    assert marks[staging] is not None
+    assert marks[draft] is not None
 
 
 async def test_require_write_rechecks_capability():

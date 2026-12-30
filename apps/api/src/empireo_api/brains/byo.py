@@ -39,6 +39,15 @@ def review_repository(project: Project, brain: Brain) -> str:
     return hosted_staging_repository(project, brain)
 
 
+def staging_of_draft(draft_repository: str | None) -> str | None:
+    """The Empireo mirror that sits beside an external brain's draft repository."""
+    if not draft_repository or not draft_repository.endswith(DRAFT_SUFFIX):
+        return None
+    if draft_repository.partition("/")[0] != settings.registry_host:
+        return None
+    return draft_repository[: -len(DRAFT_SUFFIX)]
+
+
 async def require_write(session: AsyncSession, project: Project, brain: Brain) -> None:
     """BYO ingestion and publication. Hosted brains keep their existing gates."""
     if brain.provider != "external":

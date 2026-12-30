@@ -108,6 +108,16 @@ def describe(row):
     }
 
 
+def cli_describe(row):
+    """The released CLI binds the repository it pulled. For BYO that is the Empireo mirror, not the write target."""
+    data = describe(row)
+    brain = row[1]
+    if brain.provider == "external":
+        data["repository"] = byo.review_repository(brain.project, brain)
+        data["published_repository"] = row[3].repository
+    return data
+
+
 async def one(session, user, condition):
     statement = owned(user).where(condition)
     row = (await session.execute(statement)).one_or_none()
@@ -116,11 +126,23 @@ async def one(session, user, condition):
     return row
 
 
-async def _mirror_review_base(session, brain, tag, digest, key):
+async def mirror_external_head(session, brain, tag, digest, key):
+    """Copy the pinned external head onto Empireo's registry. Workers and the CLI pull only from that mirror."""
+    brain = (
+        await session.execute(
+            select(Brain)
+            .where(Brain.id == brain.id)
+            .options(selectinload(Brain.project).selectinload(Project.owner))
+        )
+    ).scalar_one()
     source = await access_for(session, brain, key)
     target = hosted_access(byo.review_repository(brain.project, brain), key, ("pull", "push"), timeout=20)
     with promotion.workspace() as root:
         await asyncio.to_thread(promotion.mirror_review_base, Path(root) / "base", source, target, tag, digest)
+
+
+async def _mirror_review_base(session, brain, tag, digest, key):
+    await mirror_external_head(session, brain, tag, digest, key)
 
 
 async def _promotion_accesses(session, brain, key, *, write=False):
@@ -247,7 +269,9 @@ async def review_access(
     if key is None:
         raise gateway.unavailable()
     response.headers["Cache-Control"] = "private, no-store"
+    await byo.require_write(session, brain.project, brain)
     repository = byo.review_repository(brain.project, brain)
+    review = cli_describe(row)
     return {
         **review,
         "repository": repository,
@@ -278,7 +302,7 @@ async def inbox(user: Reviewer, session: DbSession, offset: int = Query(0, ge=0,
 
 @router.get("/{code}")
 async def detail(code: str, user: Reviewer, session: DbSession):
-    return describe(await one(session, user, SigningRequest.code == code))
+    return cli_describe(await one(session, user, SigningRequest.code == code))
 
 
 @router.get("/{code}/plan")
@@ -359,7 +383,7 @@ async def challenge(
     code: str, body: Binding, user: Annotated[User, Depends(device)], response: Response, session: DbSession
 ):
     row = await pending(session, user, code)
-    review = describe(row)
+    review = cli_describe(row)
     if any(review[field] != value for field, value in body.model_dump(exclude={"fingerprint"}).items()):
         raise gateway.changed()
     await verified_key(session, user, body.fingerprint)
@@ -373,7 +397,7 @@ async def challenge(
     return {"binding": body, "nonce": nonce}
 
 
-def check_challenge(job, item, body):
+def check_challenge(job, item, body, repository=None):
     if (
         item.challenge_expires is None
         or item.challenge_expires <= utcnow()
@@ -387,7 +411,7 @@ def check_challenge(job, item, body):
     binding = Binding(
         id=item.id,
         code=item.code,
-        repository=item.repository,
+        repository=repository or item.repository,
         tag=job.tag,
         base_digest=job.manifest_digest,
         draft_digest=item.draft_digest,
@@ -416,9 +440,15 @@ async def submit_signature(
     if key is None:
         raise gateway.unavailable()
     job, brain, _, item = await pending(session, user, code)
-    check_challenge(job, item, body)
+    check_challenge(job, item, body, cli_describe((job, brain, None, item))["repository"])
     await verified_key(session, user, item.fingerprint)
     base_access, draft_access = await _promotion_accesses(session, brain, key)
+    if brain.provider == "external":
+        live = await asyncio.to_thread(asyncio.run, base_access.client.resolve(base_access.repository, job.tag))
+        if str(live.digest) not in {job.manifest_digest, item.draft_digest}:
+            item.status = "stale"
+            await session.commit()
+            raise gateway.changed()
     await session.close()
     with promotion.workspace() as root:
         try:
@@ -439,7 +469,7 @@ async def submit_signature(
             raise promotion.refused() from None
         user = await device(request, session)
         job, brain, _, item = await pending(session, user, code)
-        check_challenge(job, item, body)
+        check_challenge(job, item, body, cli_describe((job, brain, None, item))["repository"])
         await verified_key(session, user, item.fingerprint)
         from empireo_api.passkeys import confirm_approval
 
@@ -457,7 +487,7 @@ async def submit_signature(
             await finish(session, user, key, code, prepared=(draft, manifest))
         except Exception:  # noqa: BLE001 - durable claim, reconcile ambiguous writes in the worker
             await session.close()
-    return describe(await one(session, user, SigningRequest.code == code))
+    return cli_describe(await one(session, user, SigningRequest.code == code))
 
 
 async def claim(session, user, condition):
@@ -530,6 +560,7 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
                 raise missing()
             if lock.lost or not await lock.owned():
                 raise gateway.unavailable()
+            loop = asyncio.get_running_loop()
 
             async def revalidate():
                 offered = await asyncio.to_thread(
@@ -566,7 +597,7 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
                 await session.commit()
 
             def authorize():
-                asyncio.run(revalidate())
+                asyncio.run_coroutine_threadsafe(revalidate(), loop).result()
 
             provider = for_host(host_of(brain.repository))
             try:
@@ -593,6 +624,9 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
                     row = await claim(session, user, condition)
                     row[3].status = "failed"
                     row[3].failure_code = "EXTERNAL_TAG_IMMUTABLE"
+                    fence = await session.get(PublicationFence, row[3].repository)
+                    if fence is not None and fence.request_id == row[3].id:
+                        await session.delete(fence)
                     await session.commit()
                     raise HTTPException(409, {"code": "EXTERNAL_TAG_IMMUTABLE"}) from None
                 raise gateway.unavailable() from None
@@ -615,6 +649,13 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
             await session.commit()
             return
     await session.close()
+    brain = (
+        await session.execute(
+            select(Brain)
+            .where(Brain.id == brain.id)
+            .options(selectinload(Brain.project).selectinload(Project.owner))
+        )
+    ).scalar_one()
     result = await index_brain(session, brain, key, [job.tag])
     head = result.heads.get(job.tag)
     if head is None or head.manifest_digest != item.draft_digest or head.snapshot_digest != item.snapshot:

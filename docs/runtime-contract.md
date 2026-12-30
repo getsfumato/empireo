@@ -130,9 +130,10 @@ set. [ADR-0019](../adr/0019-draft-repositories.md) says why it is done this way.
 The worker publishes `ingest-<upstream job id>` there. The runtime and its workers must be allowed to reach the
 registry and to read `s3://<bucket>/drafts/`.
 
-A write-capable BYO brain uses the same draft contract. The source credential is pull-only on the user's
-repository. The output credential is pull and push on an Empireo draft repository named
-`<handle>/<project>-<brain>-draft`. Empireo never sends the user's push credential to an ingest worker.
+A write-capable BYO brain uses the same draft contract. Empireo first mirrors the pinned external head
+into `<handle>/<project>-<brain>` on the Empireo registry. The source credential is a pull-only Empireo
+token for that mirror. The output credential is pull and push on `<handle>/<project>-<brain>-draft`.
+External credentials stay in the API and are never sent to an ingest worker.
 Publication copies the signed snapshot by digest, checks the tag, updates it, checks again, and marks the
 request approved only after indexing confirms the signed head. If the tag moved before publication the request
 becomes `stale`. If another writer wins the tag after the update, the request becomes `failed` with

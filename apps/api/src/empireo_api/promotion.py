@@ -135,13 +135,42 @@ def _signature_manifest(record, manifest):
     )
 
 
+def _push_manifest_by_digest(remote, repository, manifest, store):
+    """Upload missing blobs, then PUT the manifest at its digest."""
+    container = remote.registry.get_container(f"{repository}:latest")
+    for descriptor in [manifest.config, *manifest.layers]:
+        layer = descriptor.model_dump(mode="json", by_alias=True, exclude_defaults=False, exclude_none=True)
+        if not descriptor.annotations:
+            layer.pop("annotations", None)
+        if remote.registry.blob_exists(layer, container):
+            continue
+        remote._authorize_write(repository)
+        with remote._as_file(descriptor, store) as path:
+            response = remote.registry.upload_blob(str(path), container, layer)
+        remote._confirm_blob(response, descriptor, layer, container)
+    payload = manifest.to_bytes()
+    digest = str(manifest.digest)
+    remote._authorize_write(repository)
+    response = remote.registry.do_request(
+        remote._manifest_url(repository, digest),
+        "PUT",
+        headers={"Content-Type": MANIFEST_MEDIA_TYPE},
+        data=payload,
+    )
+    if response.status_code not in (200, 201, 202):
+        raise gateway.changed()
+    stored = response.headers.get("Docker-Content-Digest")
+    if stored is not None and stored != digest:
+        raise gateway.changed()
+    return digest
+
+
 def publish_external(job, item, record, draft, manifest, target, authorize, *, if_match=False):
     """Copy the signed snapshot by digest, then move the tag only after the caller rechecks the live head."""
     remote = target.client
     signature = _signature_manifest(record, manifest)
     asyncio.run(remote.push_referrer(target.repository, signature, draft.store))
-    digest = str(manifest.digest)
-    asyncio.run(remote.push(target.repository, digest, manifest, draft.store))
+    _push_manifest_by_digest(remote, target.repository, manifest, draft.store)
     registry = remote.registry
     request = registry.do_request
     path = f"/v2/{target.repository.partition('/')[2]}/manifests/{job.tag}"
@@ -171,12 +200,12 @@ def mirror_review_base(root, source, target, tag, digest):
     push_referrer = getattr(target.client, "push_referrer", None)
     if referrers is None or push_referrer is None:
         return
-    listing = asyncio.run(referrers(source.repository, digest))
+    listing = asyncio.run(referrers(source.repository, manifest.digest))
     pull_referrer = getattr(source.client, "pull_referrer", None)
     if pull_referrer is None:
         return
     for item in listing:
-        signature = asyncio.run(pull_referrer(source.repository, item))
+        signature = asyncio.run(pull_referrer(source.repository, item.digest))
         asyncio.run(push_referrer(target.repository, signature, brain.store))
 
 

@@ -151,7 +151,13 @@ async def test_external_ingestion_sends_pull_only_source_credentials(monkeypatch
         output=output,
         registry_auth=DelegatedAuth(scheme="Bearer", value="pull-token"),
     )
-    assert seen["token"].value == "pull-token"
+    source = verify(
+        seen["token"],
+        key,
+        issuer=settings.token_issuer,
+        audience=settings.token_service,
+    )
+    assert source["access"] == [{"type": "repository", "name": "alice/facultad-brain", "actions": ["pull"]}]
     claims = verify(
         seen["output"],
         key,
@@ -161,8 +167,9 @@ async def test_external_ingestion_sends_pull_only_source_credentials(monkeypatch
     assert claims["access"] == [
         {"type": "repository", "name": "alice/facultad-brain-draft", "actions": ["pull", "push"]}
     ]
+    assert seen["payload"]["brain"]["repository"] == settings.registry_host + "/alice/facultad-brain"
     assert seen["payload"]["output"] == {"repository": output}
-    assert "push" not in str(seen["token"])
+    assert "ghcr.io" not in str(seen["payload"])
 
 
 @pytest.mark.parametrize("state", ["failed", "completed", "partial"])

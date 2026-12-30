@@ -167,7 +167,8 @@ class OciProvider:
             return DelegatedAuth(scheme="Basic", value=_basic_value(cred.username, cred.secret))
         if scheme != "bearer" or "realm" not in params:
             raise ProviderError("auth_failed", "the registry challenge is not Bearer or Basic")
-        scope = params.get("scope") or f"repository:{ref.name}:{','.join(actions)}"
+        # A /v2/ challenge may name a wider scope than the caller asked for. Honour the requested actions.
+        scope = f"repository:{ref.name}:{','.join(actions)}"
         token = await self._exchange(
             params["realm"], params.get("service"), scope, cred, ref.host, cred.config if cred else {}
         )

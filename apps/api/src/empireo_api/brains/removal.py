@@ -50,6 +50,16 @@ async def _let_go(session: AsyncSession, *which: Any) -> None:
         RepositoryName.name.in_(select(Brain.draft_repository).where(Brain.draft_repository.is_not(None), *which)),
     ]
     await session.execute(update(RepositoryName).where(or_(*named)).values(gone_at=utcnow()))
+    drafts = list(
+        await session.scalars(
+            select(Brain.draft_repository).where(
+                Brain.provider == "external", Brain.draft_repository.is_not(None), *which
+            )
+        )
+    )
+    mirrors = [draft[: -len(DRAFT_SUFFIX)] for draft in drafts if draft.endswith(DRAFT_SUFFIX)]
+    if mirrors:
+        await session.execute(update(RepositoryName).where(RepositoryName.name.in_(mirrors)).values(gone_at=utcnow()))
 
 
 async def _close_proposals(session: AsyncSession, *which: Any) -> None:
@@ -145,7 +155,12 @@ async def empty_repositories(session: AsyncSession, key: SigningKey) -> int:
         if monotonic() - started > RUN_SECONDS:
             break
         # nothing that has a brain is touched, whatever its mark says
-        if await session.scalar(select(Brain.id).where(or_(Brain.repository == name, Brain.draft_repository == name))):
+        held = or_(
+            Brain.repository == name,
+            Brain.draft_repository == name,
+            Brain.draft_repository == name + DRAFT_SUFFIX,
+        )
+        if await session.scalar(select(Brain.id).where(held)):
             log.error("a repository marked as gone has a brain: left as it is")
             await session.commit()
             continue
