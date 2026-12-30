@@ -134,7 +134,7 @@ async def test_device_signing_is_bound_to_owner_credential_and_portable_record(
     brain = (await client.get("/api/b/alice/sample/demo", headers=owner)).json()
     assert brain["trust_root"][0]["handle"] == brain["signatures"][0]["handle"] == "alice"
     assert not brain["signatures"][0]["passkey_confirmed"]
-    snapshot = OciDigest.of(b"snapshot")
+    snapshot = head.snapshot_digest
     record = SignatureRecord(
         snapshot=snapshot, key=key.public_key.fingerprint, scopes=(), signature=sshsig.sign(b"snapshot", key).armored()
     )
@@ -162,6 +162,18 @@ async def test_device_signing_is_bound_to_owner_credential_and_portable_record(
         row = await session.get(PasskeyConfirmation, UUID(ticket))
         assert row.record_digest == str(record.digest)
         assert row.user_id == uid and row.snapshot == str(snapshot)
+
+    # Two valid records for the same key and snapshot. Only the exact record
+    # covered by the ceremony carries the separate account-side indicator.
+    head.signatures[0].record_digest = str(record.digest)
+    head.signatures[0].scopes = []
+    head.signatures[1].snapshot_digest = str(snapshot)
+    head.signatures[1].fingerprint = record.key
+    head.signatures[1].outcome = "valid"
+    async with session_factory() as session:
+        await apply_index(session, await session.scalar(select(Brain).where(Brain.slug == "demo")), indexed)
+    brain = (await client.get("/api/b/alice/sample/demo", headers=owner)).json()
+    assert [sig["passkey_confirmed"] for sig in brain["signatures"]] == [True, False]
 
     second = await begin(enroll)
     path = f"{BASE}/{second}"
