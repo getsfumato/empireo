@@ -71,7 +71,7 @@ async def test_link_external_brain(client, auth, session_factory, credential_key
     ).json()
     seen: list[tuple] = []
 
-    def fake_external_access(repository, username=None, token=None):
+    def fake_external_access(repository, username=None, token=None, config=None):
         seen.append((repository, username, token))
         return clients.RegistryAccess(
             client=object(),
@@ -131,9 +131,12 @@ async def test_link_external_brain(client, auth, session_factory, credential_key
     assert (
         await client.post(link, json={"repository": "docker.io/alexfiorenza/facultad-simulacion"}, headers=alice)
     ).status_code == 409
-    # the credential now reports its use; deleting it leaves the brain reading anonymously
+    # the credential now reports its use; deleting it is refused until force=true, then the brain reads anonymously
     assert (await client.get("/api/me/registry-credentials", headers=alice)).json()[0]["brains"] == 2
-    assert (await client.delete(f"/api/me/registry-credentials/{cred['id']}", headers=alice)).status_code == 204
+    assert (await client.delete(f"/api/me/registry-credentials/{cred['id']}", headers=alice)).status_code == 409
+    assert (
+        await client.delete(f"/api/me/registry-credentials/{cred['id']}?force=true", headers=alice)
+    ).status_code == 204
     r = await client.post("/api/b/alice/facultad/facultad-simulacion/sync", headers=alice)
     assert r.status_code == 200 and seen[-1] == ("docker.io/alexfiorenza/facultad-simulacion", None, None)
     assert (await client.get("/api/b/alice/facultad/facultad-simulacion")).json()["brain"]["credential_id"] is None
@@ -147,7 +150,7 @@ async def test_access_policy(session_factory, credential_key, monkeypatch):
     monkeypatch.setattr(
         clients,
         "external_access",
-        lambda repo, username=None, token=None: calls.append((repo, username, token)) or None,
+        lambda repo, username=None, token=None, config=None: calls.append((repo, username, token)) or None,
     )
     async with session_factory() as session:
         user = User(clerk_user_id="user_policy", handle="policy")

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, HTTPException, Query, Request
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
@@ -35,6 +37,9 @@ from empireo_api.projects.service import (
     require_project,
     validate_slug,
 )
+from empireo_api.registries.hosts import canonical_host, hosted_registry, normalize_external_host
+from empireo_api.registries.service import guard_host, probe_brain
+from empireo_api.registries.ssrf import SsrfRejected
 from empireo_api.registry_token.access import role_in
 from empireo_api.settings import settings
 
@@ -259,20 +264,20 @@ async def link_brain(
     parts = repository.split("/")
     if len(parts) < 3 or any(not p for p in parts) or not REPOSITORY_RE.fullmatch(repository):
         raise HTTPException(422, {"code": "bad_repository", "message": "a repository is <host>/<namespace>/<name>"})
-    host = host_of(repository)
-    if host == settings.registry_host:
+    host = canonical_host(host_of(repository))
+    repository = f"{host}/{('/'.join(parts[1:]))}"
+    if hosted_registry(host) or host == settings.registry_host:
         raise HTTPException(
             422, {"code": "hosted_host", "message": "that is the hosted registry: register a hosted brain instead"}
         )
-    if host not in settings.external_registry_hosts:
-        raise HTTPException(
-            422,
-            {
-                "code": "host_not_allowed",
-                "message": f"{host} is not an allowed external registry",
-                "allowed": settings.external_registry_hosts,
-            },
-        )
+    try:
+        host = normalize_external_host(host)
+        await guard_host(host)
+    except SsrfRejected as exc:
+        detail = {"code": exc.code, "message": exc.message}
+        if exc.code == "host_not_allowed":
+            detail["allowed"] = settings.external_registry_hosts
+        raise HTTPException(422, detail) from exc
     brain_slug = validate_slug(body.slug or parts[-1], "brain")
     credential_id = None
     if body.credential_id is not None:
@@ -303,7 +308,19 @@ async def link_brain(
             409, {"code": "brain_exists", "message": "that brain or repository is already registered"}
         ) from exc
     await session.refresh(brain)
+    brain_id = brain.id
     errors: dict[str, str] = {}
+    try:
+        await probe_brain(session, brain)
+        await session.commit()
+    except Exception:  # noqa: BLE001 - linking stands even if the capability probe cannot finish
+        logging.getLogger("empireo.registries").info("capability probe failed while linking brain %s", brain_id)
+        await session.rollback()
+        brain = await session.get(Brain, brain_id)
+        if brain is not None:
+            brain.external_can_push = False
+            await session.commit()
+            await session.refresh(brain)
     try:
         result = await index_brain(session, brain, getattr(request.app.state, "token_signing_key", None))
         errors = dict(result.errors)

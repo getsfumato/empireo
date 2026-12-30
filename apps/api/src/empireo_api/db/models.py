@@ -152,6 +152,11 @@ class Brain(Base):
     external_credential_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("registry_credentials.id", ondelete="SET NULL")
     )
+    # verified at link, rotation and manual check: a token may push to one repository and not another
+    external_can_push: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sync_error_code: Mapped[str | None] = mapped_column(String(64))
+    webhook_secret_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -326,17 +331,24 @@ class BrainInstall(Base):
 
 
 class RegistryCredential(Base):
-    """A read credential for a registry empireo does not operate (Docker Hub, GHCR), stored encrypted and offered
-    only to the host it was saved for, and only when that host is on the allow-list."""
+    """A credential for a registry empireo does not operate, stored encrypted and offered only to the host it
+    was saved for. Capabilities are verified, never assumed."""
 
     __tablename__ = "registry_credentials"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    host: Mapped[str] = mapped_column(String(253))  # docker.io, ghcr.io
+    host: Mapped[str] = mapped_column(String(253))  # docker.io, ghcr.io, or a custom public HTTPS host
     username: Mapped[str] = mapped_column(String(200))
     token_ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
     label: Mapped[str | None] = mapped_column(String(100))
+    provider: Mapped[str] = mapped_column(String(32), default="oci")
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)  # non-secret provider metadata
+    status: Mapped[str] = mapped_column(String(16), default="unverified")  # unverified|active|auth_failed|unreachable
+    can_pull: Mapped[bool] = mapped_column(Boolean, default=False)
+    can_push: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error_code: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

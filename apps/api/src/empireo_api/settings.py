@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from empireo_api.plans import PLANS
@@ -96,9 +96,26 @@ class Settings(BaseSettings):
     max_brain_bytes: int = 2 * 1024**3
     cache_max_bytes: int = 50 * 1024**3
     external_registry_hosts: list[str] = Field(default_factory=lambda: ["docker.io", "ghcr.io"])
+    # When true, a public HTTPS hostname that passes the SSRF guard may be used even if it is not on the allow-list.
+    allow_custom_external_registries: bool = False
     # Fernet key (urlsafe base64, 32 bytes) for stored registry credentials: `python -c "from cryptography.fernet import
     # Fernet; print(Fernet.generate_key().decode())"`. Without it, credentials cannot be saved.
     credential_key: str | None = Field(default=None, repr=False)
+    # MultiFernet key list, newest first. EMPIREO_CREDENTIAL_KEYS='["new","old"]' or a comma-separated pair.
+    # The legacy single key is appended when it is not already in this list, so rotation is additive.
+    credential_keys: list[str] = Field(default_factory=list, repr=False)
+
+    @field_validator("credential_keys", mode="before")
+    @classmethod
+    def _split_credential_keys(cls, value: object) -> object:
+        if value is None or value == "":
+            return []
+        if isinstance(value, str):
+            text = value.strip()
+            if text.startswith("["):
+                return value
+            return [part.strip() for part in text.split(",") if part.strip()]
+        return value
 
     # Hosted registry
     mcp_public_key_file: Path | None = None
