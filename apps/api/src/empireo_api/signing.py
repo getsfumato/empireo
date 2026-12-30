@@ -23,6 +23,7 @@ from sqlalchemy.orm import defer, selectinload
 
 from empireo_api import promotion
 from empireo_api.auth.deps import CurrentUser, DbSession, current_user, get_claims
+from empireo_api.brains import retention
 from empireo_api.brains.clients import hosted_access
 from empireo_api.brains.indexer import index_brain
 from empireo_api.brains.reader import gateway
@@ -118,6 +119,7 @@ async def create(body: CreateRequest, request: Request, user: CurrentUser, sessi
     job, brain, current, existing = row
     if existing:
         return describe(row)
+    await retention.require_available(session, job.id)
     if body.confirmation == "ssh":
         promotion.enabled(brain.repository, body.confirmation)
     if job.upstream_id is None or current != job.manifest_digest:
@@ -162,6 +164,7 @@ async def create(body: CreateRequest, request: Request, user: CurrentUser, sessi
             return describe(row)
         if row[2] != base or row[1].repository != repository or row[1].draft_repository != output:
             raise gateway.changed()
+        await retention.require_available(session, job.id, lock=True)
         await session.execute(
             insert(SigningRequest)
             .values(
@@ -282,6 +285,7 @@ class Binding(BaseModel):
 
 class Signed(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    ticket: UUID | None = None
     nonce: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
     signature: SignatureRecord
     proof: str = Field(max_length=8192)
@@ -394,6 +398,9 @@ async def submit_signature(
         job, brain, _, item = await pending(session, user, code)
         check_challenge(job, item, body)
         await verified_key(session, user, item.fingerprint)
+        from empireo_api.passkeys import confirm_approval
+
+        await confirm_approval(session, user, body, item)
         item.status = "publishing"
         item.signature = body.signature.model_dump(mode="json")
         item.nonce_hash = None
@@ -557,6 +564,6 @@ async def finish(session, user, key, code, *, prepared=None):
             "draft.promotions",
             1,
             f"promotion:{item.id}",
-            {"unit": "promotions", "record": str(signature.digest)},
+            {"unit": "promotions", "billable": False, "record": str(signature.digest)},
         )
         await session.commit()

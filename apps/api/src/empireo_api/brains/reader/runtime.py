@@ -16,6 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
 from empireo_api.auth.deps import CurrentUser, DbSession
+from empireo_api.brains import retention
 from empireo_api.brains.reader import gateway
 from empireo_api.brains.reader.router import ExplainResult, SearchIn, SearchResult, explain, search
 from empireo_api.db import Brain, BrainHead, Project, RepositoryName, User
@@ -137,7 +138,9 @@ async def stage_document(request, user, session, target, *, inline=None):
     if (reserved or 0) + len(data) > settings.draft_staging_bytes:
         raise HTTPException(429, {"code": "staging_limit"})
     source_id = uuid4()
-    await record(session, owner, "draft.reserved", len(data), f"stage:{source_id}", {"unit": "bytes"})
+    await record(
+        session, owner, "draft.reserved", len(data), f"stage:{source_id}", {"unit": "bytes", "billable": False}
+    )
     await session.commit()
     await session.close()
     key = f"drafts/{actor.hex}/{source_id.hex}"
@@ -157,7 +160,7 @@ async def stage_document(request, user, session, target, *, inline=None):
             expires_at=expires,
         )
     )
-    await record(session, owner, "draft.bytes", len(data), f"draft:{source_id}", {"unit": "bytes"})
+    await record(session, owner, "draft.bytes", len(data), f"draft:{source_id}", {"unit": "bytes", "billable": False})
     await session.commit()
     return {"source_id": source_id, "digest": digest, "media_type": media, "expires_at": expires}
 
@@ -237,6 +240,7 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
         raise HTTPException(409, {"code": "SUBMISSION_CONFLICT"})
     if job.tag != head.tag or job.manifest_digest != head.manifest_digest:
         raise gateway.changed()
+    await retention.require_available(session, job.id)
     owner_id = project.owner_user_id
     full = await storage_full(session, project.owner_user_id)
     await session.commit()
@@ -278,7 +282,8 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
         )
         if linked is None:
             raise gateway.invalid_response()
-        await record(session, owner_id, "draft.jobs", 1, f"draft-job:{job.id}", {"unit": "jobs"})
+        await retention.schedule(session, job, output, upstream)
+        await record(session, owner_id, "draft.jobs", 1, f"draft-job:{job.id}", {"unit": "jobs", "billable": False})
         await session.commit()
     except HTTPException as exc:
         if exc.status_code in (502, 504):
@@ -300,6 +305,7 @@ async def status(job_id: UUID, user: CurrentUser, session: DbSession):
     )
     if brain is None or not can_write(brain.project, user):
         raise HTTPException(404, {"code": "not_found"})
+    await retention.require_available(session, job.id)
     if not await session.scalar(
         select(BrainHead.brain_id).where(
             BrainHead.brain_id == job.brain_id,

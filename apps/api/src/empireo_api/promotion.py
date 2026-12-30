@@ -24,8 +24,9 @@ def enabled(repository: str, confirmation: str) -> None:
         not settings.promotion_enabled
         or repository not in settings.protected_repositories
         or repository.partition("/")[0] != settings.registry_host
-        or confirmation != "ssh"
-        or not settings.allow_ssh_approval
+        or confirmation not in ("passkey", "ssh")
+        or (confirmation == "ssh" and not settings.allow_ssh_approval)
+        or (confirmation == "passkey" and not settings.passkey_origin)
     ):
         raise HTTPException(403, {"code": "promotion_disabled"})
 

@@ -1,6 +1,6 @@
 # Private query gateway
 
-The tested server is Vitruvio v0.46.0. Drafts need v0.40.0 or later. Configure the HTTPS search
+The tested server is Vitruvio v0.52.0. Drafts need v0.40.0 or later. Configure the HTTPS search
 endpoint and service token together. Every search sends the authorized
 manifest digest and a short-lived repository pull token. An incompatible
 server fails closed. Never retry without the digest.
@@ -158,3 +158,96 @@ claim. Expiry or a single read of the base is insufficient evidence.
 The separate `publication_fences` row survives deletion of a request or account.
 For orphaned writes the worker only releases it once the expected digest is visible.
 Apply the same registry fencing procedure before manually removing a stranded row.
+
+### Passkey confirmation
+
+Set `EMPIREO_PASSKEY_ORIGIN` to the exact public HTTPS origin of the signed-in web app
+(without a trailing slash). Leave it empty to disable ceremonies. The hostname is the
+WebAuthn RP ID. Use a dedicated origin, preserve Origin through the reverse proxy and
+allow browser requests to the local CLI on 127.0.0.1. Publication still requires the
+protected repository and promotion settings above.
+
+With Vitruvio 0.50.0, log in locally and run `vitruvio auth passkey enroll`.
+Open only a URL from your own terminal on the same machine. Verify the account,
+fingerprint and operation before continuing. Registration requires a second assertion.
+The browser and authenticator must support WebAuthn PRF and user verification.
+Use `vitruvio auth passkey add-passkey FINGERPRINT` while the first credential
+still works. Back up the encrypted local files. A synced passkey alone cannot
+restore the signing key. Use `vitruvio auth passkey resume TICKET` after a lost receipt.
+
+For `vitruvio empireo approve CODE --key FINGERPRINT`, compare the terminal and browser
+repository, tag, digests and requested scopes. The scope preview comes from the CLI.
+Publication independently verifies the draft. Challenges expire within three minutes.
+The browser sends only WebAuthn responses to Empireo and encrypts the PRF output for
+the local CLI. This requires trusting the served web application and local device.
+The trust page shows confirmation separately from portable signature validity.
+Automated tests simulate an authenticator. Check enrollment, cancellation, recovery,
+loopback permissions and approval with a real device before enabling production.
+
+Each registration uses its own WebAuthn user handle. Removing a passkey-bound SSH key
+requires typing its fingerprint. This permanently deletes all associated registrations.
+Account deletion also removes them. Re-adding a public key cannot restore these
+registrations or unlock encrypted local copies.
+
+Each signing key supports up to 32 credentials per origin. A verified enrollment
+receipt must reach Empireo within 24 hours of verification. If the binding was
+committed, resume works after ticket cleanup while the registration remains.
+If it never arrived and the window expired, repeat enrollment for a new key or
+use an existing credential to repeat add-passkey. This retry window never extends
+a signing or publication challenge.
+
+For local signing, the initial confirmation must reach Empireo before the
+three-minute ticket expires. If it did not arrive, sign again with a fresh
+ceremony. If the confirmation committed, the same account can resume with the
+original ticket, record and signed proof even after ticket cleanup.
+
+### Paired signing notifications
+
+The optional subscription belongs to a single CLI login. Set `EMPIREO_PUBLIC_API_URL`
+to the public web origin followed by `/api`. A CLI with API and registry write scopes
+posts to `/api/cli/signer/pair`. Enter the displayed code at `/cli/signer` in a browser
+signed into the same account. Codes expire in five minutes and a new code replaces
+the previous one. Only the hash is stored. Never send the code to another person.
+
+The CLI checks `GET /api/cli/signer/status` for the pairing ID, then makes outbound
+requests to `GET /api/cli/signer/poll?pairing=ID`. The ID only identifies a subscription
+generation. The original CLI login is required on every call. Wait up to eight seconds,
+page immediately using the last code as `after` while `more` is true, then wait at
+least five seconds before starting a new scan from the beginning. Suppress codes
+already displayed while they remain pending. A restart may redisplay pending codes. Notifications carry no signing payload or pull credentials.
+A human must still review each draft in an interactive terminal and approve it with
+the configured key. Pairing grants no additional publication authority.
+
+`DELETE /api/cli/signer/pair` cancels a pending code or subscription. It leaves the
+ordinary interactive CLI login active. For a lost device, revoke its CLI token in
+account settings. Revoking the token stops subsequent polls and ordinary CLI access.
+
+### Managed draft retention and measurement
+
+Set `EMPIREO_DRAFT_RETENTION_ENABLED=true` on API and worker instances to
+schedule new managed jobs for cleanup seven days after the upstream job is linked.
+Existing jobs are not backfilled. The hosted registry must support deleting a
+tag by name. A worker checks up to 50 due entries every five minutes. It skips
+active requests and publication fences and retries failures after an hour.
+Only the job-specific ingest tag is removed from the reserved draft repository.
+Shared manifests and blobs remain subject to normal registry garbage collection.
+A signing request expires 24 hours after creation. Its audit history survives
+tag expiration. The job endpoint returns 410 after the retention deadline.
+Disabling the worker flag pauses collection without resetting recorded deadlines.
+
+Quota reservations, staged bytes, accepted jobs and approved promotions are
+internal events. A retry of the same upstream job or promotion does not create
+another event. The billing exporter only sends the configured storage overage.
+
+Vitruvio Server 0.52.0 requires a dedicated Fernet key in
+`VITRUVIO_SERVER_JOB_CREDENTIAL_KEY` on both ingest and worker. Generate it
+once per deployment with `Fernet.generate_key()`, store it in the secret
+manager and keep it independent of the gateway token. Retain the previous key
+during rotation until queued work drains.
+
+A timed-out submission may have reached the server. Retry with the same account,
+source, target and idempotency key before the recovery window closes. The
+upstream recording must be linked before the tag can be scheduled. Without a
+successful retry an unlinked tag may remain. Audit unresolved submissions
+against the registry before manual maintenance. Never remove a tag by age
+alone or delete a digest that another tag could share.

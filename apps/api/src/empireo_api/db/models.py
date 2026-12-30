@@ -80,6 +80,9 @@ class SshKey(Base):
 
 
 class PersonalAccessToken(Base):
+    pair_hash: Mapped[str | None] = mapped_column(String(64))
+    pair_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paired_id: Mapped[uuid.UUID | None] = mapped_column()
     __tablename__ = "personal_access_tokens"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
@@ -522,3 +525,54 @@ class SigningRequest(Base):
     __table_args__ = (
         Index("uq_publishing_repo", "repository", unique=True, postgresql_where=text("status = 'publishing'")),
     )
+
+
+class SigningCredential(Base):
+    __tablename__ = "signing_credentials"
+    credential: Mapped[str] = mapped_column(Text, primary_key=True)
+    key_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ssh_keys.id", ondelete="CASCADE"))
+    origin: Mapped[str] = mapped_column(Text)
+    salt: Mapped[str] = mapped_column(Text)
+    material: Mapped[bytes] = mapped_column(LargeBinary)
+    user_handle: Mapped[uuid.UUID] = mapped_column(default=new_id, unique=True)
+    counter: Mapped[int] = mapped_column(BigInteger)
+
+
+class PasskeyTicket(Base):
+    __tablename__ = "passkey_tickets"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    origin: Mapped[str] = mapped_column(Text)
+    intent: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    challenge: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    credential: Mapped[str | None] = mapped_column(Text)
+    registration: Mapped[bytes | None] = mapped_column(LargeBinary)
+    counter: Mapped[int | None] = mapped_column(BigInteger)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consumed: Mapped[str | None] = mapped_column(Text)
+
+
+class PasskeyConfirmation(Base):
+    __tablename__ = "passkey_confirmations"
+    ticket: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    origin: Mapped[str] = mapped_column(Text)
+    purpose: Mapped[str] = mapped_column(String(16))
+    record_digest: Mapped[str] = mapped_column(String(71), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    snapshot: Mapped[str] = mapped_column(String(71))
+    credential: Mapped[str] = mapped_column(Text)
+    confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class DraftRetention(Base):
+    """Keep cleanup independent of account deletion. Brain deletion removes the whole repository."""
+
+    __tablename__ = "draft_retention"
+    job_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"))
+    upstream_id: Mapped[uuid.UUID] = mapped_column(unique=True)
+    repository: Mapped[str] = mapped_column(String(300))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    next_attempt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)

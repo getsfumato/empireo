@@ -153,6 +153,7 @@ export type SnapshotOut = {
 };
 
 export type SignatureOut = {
+  passkey_confirmed?: boolean;
   referrer_digest: string;
   snapshot_digest: string;
   key_fingerprint: string;

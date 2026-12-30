@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from empireo_api.auth.deps import CurrentUser, DbSession
 from empireo_api.db import SshKey, User
 from empireo_api.db.base import utcnow
+from empireo_api.db.models import SigningCredential
 from empireo_api.ssh_keys import proof
 from empireo_api.ssh_keys.fingerprint import parse_public_key
 
@@ -32,6 +33,7 @@ class SshKeyOut(BaseModel):
     verified_at: datetime | None
     # what to run to prove the key is yours; null once proved, or when its type cannot be checked
     proof_command: str | None
+    passkey_bound: bool = False
 
     @classmethod
     def of(cls, key: SshKey, user: User) -> SshKeyOut:
@@ -106,7 +108,8 @@ async def list_keys(user: CurrentUser, session: DbSession) -> list[SshKeyOut]:
     rows = (
         await session.execute(select(SshKey).where(SshKey.user_id == user.id).order_by(SshKey.created_at))
     ).scalars()
-    return [SshKeyOut.of(k, user) for k in rows]
+    bound = set(await session.scalars(select(SigningCredential.key_id).join(SshKey).where(SshKey.user_id == user.id)))
+    return [SshKeyOut.of(k, user).model_copy(update={"passkey_bound": k.id in bound}) for k in rows]
 
 
 @router.post("", response_model=SshKeyOut, status_code=201)
@@ -152,12 +155,20 @@ async def verify_key(key_id: uuid.UUID, body: ProofIn, user: CurrentUser, sessio
 
 
 @router.delete("/{key_id}", status_code=204)
-async def delete_key(key_id: uuid.UUID, user: CurrentUser, session: DbSession) -> None:
+async def delete_key(
+    key_id: uuid.UUID, user: CurrentUser, session: DbSession, destroy_passkeys: str | None = None
+) -> None:
     key = (
         await session.execute(select(SshKey).where(SshKey.id == key_id, SshKey.user_id == user.id).with_for_update())
     ).scalar_one_or_none()
     if key is None:
         raise HTTPException(404, {"code": "not_found", "message": "no such key"})
+    if destroy_passkeys != key.fingerprint and await session.scalar(
+        select(SigningCredential.key_id).where(SigningCredential.key_id == key.id).limit(1)
+    ):
+        raise HTTPException(
+            409, {"code": "passkey_bound", "message": "Removing this key destroys passkey access. Refresh your keys."}
+        )
     if key.verified_at is not None:
         await proof.attribute(session, key.fingerprint, None)
     await session.delete(key)

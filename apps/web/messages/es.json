@@ -1,4 +1,12 @@
 {
+  "SignerPair": {
+    "title": "Vincular un dispositivo de firma",
+    "summary": "Usá solo un código de tu propia terminal para @{handle}. Vas a recibir avisos de solicitudes pendientes. Cada firma requiere tu revisión y aprobación por separado.",
+    "code": "Código de 20 caracteres de Vitruvio",
+    "confirm": "Activar avisos",
+    "done": "Dispositivo vinculado. Volvé a tu terminal. Ejecutá vitruvio empireo signer unpair para detener los avisos.",
+    "error": "No se pudo vincular. Revisá tu cuenta y el código. Los códigos vencen en cinco minutos."
+  },
   "Locale": {
     "en": "English",
     "es": "Español"
@@ -128,6 +136,26 @@
     "tokensNote": "Lo que la CLI de vitruvio presenta al registro como contraseña.",
     "noDescription": "Sin descripción"
   },
+  "Passkey": {
+    "title": "Passkey de firma",
+    "intro": "Comprobá la cuenta y los datos de la firma. Continuá solo si iniciaste esta operación en esta computadora.",
+    "account": "Cuenta",
+    "key": "Clave de firma",
+    "snapshot": "Snapshot",
+    "scopes": "Permisos declarados",
+    "required": "Permisos requeridos",
+    "action": "Continuar con passkey",
+    "done": "Volvé a Vitruvio para comprobar el resultado.",
+    "error": "No se pudo verificar la solicitud. Reiniciá la operación desde la CLI con la misma cuenta.",
+    "unsupported": "El autenticador debe admitir PRF. Probá con otra passkey de firma.",
+    "loading": "Preparando la verificación…",
+    "enroll": "Registrar esta clave de firma",
+    "recover": "Desbloquear para recuperar",
+    "sign": "Firmar este snapshot",
+    "approve": "Aprobar este borrador",
+    "base": "Manifiesto base",
+    "draft": "Manifiesto del borrador"
+  },
   "Signing": {
     "publishing": "Publicando",
     "approved": "Aprobada",
@@ -168,6 +196,8 @@
     "billing": "Facturación"
   },
   "Keys": {
+    "passkeyLoss": "Se eliminarán todas las passkeys asociadas a esta clave. Aunque tengas copias de seguridad, Vitruvio ya no podrá desbloquear tu clave de firma local. Las firmas existentes perderán la atribución a tu cuenta.",
+    "typeFingerprint": "Escribí {fingerprint} para eliminar el acceso de forma permanente.",
     "heading": "Claves SSH",
     "lede": "Las claves públicas con las que firmás snapshots. Cuando probás que una clave es tuya, el trust root o la firma que la nombra dice @vos.",
     "loading": "Cargando",
@@ -352,6 +382,7 @@
     "parentFurther": "El padre está en una página anterior",
     "headMarker": "head",
     "trustLede": "Las claves autorizadas a firmar este brain viajan dentro de cada snapshot. El verificador hace una pregunta por firma: ¿estaba esta clave autorizada, con el scope que el cambio requería, en esta posición de la cadena?",
+    "passkeyConfirmed": "Confirmada con passkey por Empireo. Este registro es independiente de la firma.",
     "signaturesOverHead": "Firmas sobre el head",
     "indexVerdict": "leído del registro; scopes y quorum se juzgan al instalar",
     "keysInForce": "Claves vigentes",

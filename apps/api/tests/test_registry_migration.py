@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 
 import asyncpg
+import pytest
 from cryptography.fernet import Fernet
 from empireo_api.registries.crypto import decrypt
 from empireo_api.settings import settings
@@ -43,7 +44,8 @@ def _alembic(target: str) -> None:
     )
 
 
-async def test_upgrade_preserves_legacy_ciphertext(monkeypatch):
+@pytest.mark.parametrize("intermediate", [None, "38ff14e991e0", "c8f1a2b94e70"])
+async def test_upgrade_preserves_legacy_ciphertext(monkeypatch, intermediate):
     plain = await _ensure_database()
     key = Fernet.generate_key().decode()
     monkeypatch.setattr(settings, "credential_key", key)
@@ -75,10 +77,14 @@ async def test_upgrade_preserves_legacy_ciphertext(monkeypatch):
     finally:
         await conn.close()
 
+    if intermediate:
+        await asyncio.to_thread(_alembic, intermediate)
     await asyncio.to_thread(_alembic, "head")
 
     conn = await asyncpg.connect(plain)
     try:
+        for table in ("signing_credentials", "passkey_tickets", "passkey_confirmations"):
+            assert await conn.fetchval("select to_regclass($1) is not null", table)
         row = await conn.fetchrow("select * from registry_credentials where id = $1", cred_id)
         assert row["provider"] == "oci"
         assert row["status"] == "unverified"

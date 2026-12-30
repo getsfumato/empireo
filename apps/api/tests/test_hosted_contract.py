@@ -55,7 +55,7 @@ def registry(app, tmp_path, monkeypatch):
         json.dumps(
             {
                 "version": "0.1",
-                "storage": {"filesystem": {"rootdirectory": str(tmp_path / "store")}},
+                "storage": {"delete": {"enabled": True}, "filesystem": {"rootdirectory": str(tmp_path / "store")}},
                 "http": {"addr": "127.0.0.1:15988"},
                 "auth": {
                     "token": {
@@ -343,7 +343,7 @@ def staged():
 
 
 @pytest.mark.skipif(not os.getenv("CONTRACT_WORKER"), reason="requires the ingestion API and its worker")
-@pytest.mark.parametrize("approve", [False, "before", "after", "expired", "timeout", "commit"])
+@pytest.mark.parametrize("approve", [False, "before", "after", "passkey", "expired", "timeout", "commit"])
 async def test_a_draft_ends_in_its_own_repository(
     client, auth, registry, session_factory, monkeypatch, tmp_path, staged, approve
 ):
@@ -358,6 +358,7 @@ async def test_a_draft_ends_in_its_own_repository(
         "draft_upload_access_key": "test",
         "draft_upload_secret_key": "test",
         "draft_idempotency_enabled": True,
+        "draft_retention_enabled": True,
     }.items():
         monkeypatch.setattr(settings, name, value)
     owner = await onboard(client, auth, "alice")
@@ -409,8 +410,31 @@ async def test_a_draft_ends_in_its_own_repository(
 
     # its tokens run out while it waits
     monkeypatch.setattr(settings, "draft_token_ttl_seconds", 1)
+    lost_id = None
+    if not approve:
+        from empireo_api.brains.reader import gateway
+        from fastapi import HTTPException
+
+        submit_real = gateway.submit
+
+        async def lost_acceptance(*args, **kwargs):
+            nonlocal lost_id
+            lost_id = (await submit_real(*args, **kwargs))["job_id"]
+            raise HTTPException(504, {"code": "RUNTIME_TIMEOUT"})
+
+        with monkeypatch.context() as patch:
+            patch.setattr(gateway, "submit", lost_acceptance)
+            lost = await client.post(path, headers=owner, json=body)
+            assert lost.status_code == 504, lost.text
+
     first = await client.post(path, headers=owner, json=body)
     assert first.status_code == 202, first.text
+    if not approve:
+        from uuid import UUID
+
+        assert first.json()["job_id"] == lost.json()["detail"]["job_id"]
+        async with session_factory() as session:
+            assert await session.scalar(select(RuntimeJob.upstream_id)) == UUID(lost_id)
     await asyncio.sleep(2)
     await work()
     status = f"{path}/{first.json()['job_id']}"
@@ -426,6 +450,9 @@ async def test_a_draft_ends_in_its_own_repository(
 
     async with session_factory() as session:
         upstream = await session.scalar(select(RuntimeJob.upstream_id))
+        events = (await session.scalars(select(UsageEvent).where(UsageEvent.name.like("draft.%")))).all()
+        assert sorted(event.name for event in events) == ["draft.bytes", "draft.jobs", "draft.reserved"]
+        assert all(event.details["billable"] is False and event.sent_at is None for event in events)
     drafts = source + "-draft"
     # what else is there are signatures, which are tags named after a digest
     assert [t for t in await tags(drafts) if not t.startswith("sha256-")] == [f"ingest-{upstream.hex}"]
@@ -459,6 +486,11 @@ async def test_a_draft_ends_in_its_own_repository(
         monkeypatch.setattr(settings, "promotion_enabled", True)
         monkeypatch.setattr(settings, "allow_ssh_approval", True)
         payload["confirmation"] = "ssh"
+        if approve == "passkey":
+            from tests.test_passkeys import ORIGIN
+
+            monkeypatch.setattr(settings, "passkey_origin", ORIGIN)
+            payload["confirmation"] = "passkey"
 
     started, release = threading.Event(), threading.Event()
     calls = []
@@ -493,8 +525,39 @@ async def test_a_draft_ends_in_its_own_repository(
     assert (await client.post(detail + "/reject", headers=other)).status_code == 404
     assert (await client.get(detail + "/plan", headers=owner)).json()["summary"]["theirs"] == review["snapshot"]
     if not approve:
+        from datetime import timedelta
+
+        from empireo_api.brains import retention
+        from empireo_api.db.base import utcnow
+        from empireo_api.db.models import DraftRetention, PublicationFence
+
+        async with session_factory() as session:
+            assert await retention.collect(session, registry) == 0
+            expiry = await session.scalar(select(DraftRetention))
+            assert expiry.expires_at > utcnow() + timedelta(days=6)
+            expiry.expires_at = expiry.next_attempt = utcnow() - timedelta(minutes=1)
+            await session.commit()
+            assert await retention.collect(session, registry) == 0
+        assert (await client.get(status, headers=owner)).status_code == 410
+        assert f"ingest-{upstream.hex}" in await tags(drafts)
         assert (await client.post(detail + "/reject", headers=owner)).json()["status"] == "rejected"
         assert (await client.post(detail + "/reject", headers=owner)).status_code == 409
+        async with session_factory() as session:
+            expiry = await session.scalar(select(DraftRetention))
+            fence = PublicationFence(
+                request_id=UUID(review["id"]), repository=source, tag="latest", draft_digest=review["draft_digest"]
+            )
+            session.add(fence)
+            expiry.next_attempt = utcnow()
+            await session.commit()
+            assert await retention.collect(session, registry) == 0
+            assert f"ingest-{upstream.hex}" in await tags(drafts)
+            await session.delete(fence)
+            expiry.next_attempt = utcnow()
+            await session.commit()
+            assert await retention.collect(session, registry) == 1
+            assert await retention.collect(session, registry) == 0
+        assert f"ingest-{upstream.hex}" not in await tags(drafts)
         assert await tags(source) == before
         return
 
@@ -564,6 +627,57 @@ async def test_a_draft_ends_in_its_own_repository(
     assert (await client.post(submit, headers=cli, json={**signed, "nonce": "A" * 43})).status_code == 422
     assert await tags(source) == before
 
+    if approve == "passkey":
+        import secrets
+
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from empireo_api.db.models import SigningCredential
+        from fido2.cose import EdDSA
+        from fido2.utils import websafe_encode
+        from fido2.webauthn import AttestedCredentialData
+
+        from tests.test_passkeys import BASE, reply
+
+        assert (await client.post(submit, headers=cli, json=signed)).status_code == 422
+        assert await tags(source) == before
+        private = Ed25519PrivateKey.generate()
+        cred = secrets.token_bytes(32)
+        salt = secrets.token_urlsafe(32)
+        material = AttestedCredentialData.create(bytes(16), cred, EdDSA.from_cryptography_key(private.public_key()))
+        async with session_factory() as session:
+            key_id = await session.scalar(select(SshKey.id).where(SshKey.fingerprint == public.fingerprint))
+            session.add(
+                SigningCredential(
+                    key_id=key_id,
+                    credential=websafe_encode(cred),
+                    origin=ORIGIN,
+                    salt=salt,
+                    material=bytes(material),
+                    counter=0,
+                )
+            )
+            await session.commit()
+        started_ticket = await client.post(
+            BASE + "/start",
+            headers=cli,
+            json={
+                "purpose": "approve",
+                "binding": binding,
+                "nonce": signed["nonce"],
+                "fingerprint": public.fingerprint,
+                "credentials": {websafe_encode(cred): salt},
+                "scopes": signature["scopes"],
+                "required_scopes": signature["scopes"],
+            },
+        )
+        assert started_ticket.is_success, started_ticket.text
+        signed["ticket"] = started_ticket.json()["ticket"]
+        browser = {**owner, "origin": ORIGIN}
+        path = BASE + "/" + signed["ticket"]
+        options = (await client.post(path + "/options", headers=browser)).json()
+        verified = await client.post(path + "/verify", headers=browser, json=reply(private, cred, options))
+        assert verified.is_success, verified.text
+
     async def interrupted(*args, **kwargs):
         raise TimeoutError
 
@@ -611,7 +725,7 @@ async def test_a_draft_ends_in_its_own_repository(
             assert (await tags(source))["latest"] == before["latest"]
             return
         assert accepted.json()["status"] == "publishing"
-    if approve == "after":
+    if approve in ("after", "passkey"):
         assert (await tags(source))["latest"] == (await tags(drafts))[f"ingest-{upstream.hex}"]
     monkeypatch.setattr(jobs, "SessionLocal", session_factory)
     monkeypatch.setattr(jobs, "signing_key", lambda: registry)
@@ -631,8 +745,12 @@ async def test_a_draft_ends_in_its_own_repository(
         async with session_factory() as session:
             assert await session.get(PublicationFence, source) is not None
         return
-    expected = "approved" if approve == "after" else "failed"
+    expected = "approved" if approve in ("after", "passkey") else "failed"
     assert (await client.get(detail, headers=owner)).json()["status"] == expected
+    async with session_factory() as session:
+        events = (await session.scalars(select(UsageEvent).where(UsageEvent.name == "draft.promotions"))).all()
+        assert len(events) == int(expected == "approved")
+        assert all(event.details["billable"] is False and event.sent_at is None for event in events)
     if approve == "before":
         assert await tags(source) == before
     if approve == "expired":

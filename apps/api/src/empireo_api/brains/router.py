@@ -20,7 +20,7 @@ from empireo_api.brains.reader.cache import get_install, run, scoped_reader, ser
 from empireo_api.brains.reader.router import InstallOut, install_out
 from empireo_api.brains.removal import delete_brain
 from empireo_api.db import Brain, BrainHead, IndexedSnapshot, Project, Signature, TrustRootKey, User
-from empireo_api.db.models import BrainFootprint, Entitlement
+from empireo_api.db.models import BrainFootprint, Entitlement, PasskeyConfirmation
 from empireo_api.limits import limits_from, require_private_room, storage_full
 from empireo_api.projects.schemas import BrainPatch, BrainSummary, HeadOut
 from empireo_api.projects.service import brain_summary, head_out, require_brain, require_owner
@@ -56,6 +56,7 @@ class HistoryPlace(BaseModel):
 
 
 class SignatureOut(BaseModel):
+    passkey_confirmed: bool = False
     referrer_digest: str
     snapshot_digest: str
     key_fingerprint: str
@@ -171,8 +172,18 @@ async def brain_out(
         order = {d: i for i, d in enumerate(head_row.signature_refs or [])}
         sig_rows = sorted(sig_rows, key=lambda r: order.get(r.referrer_digest, len(order)))
         handles = await _handles(session, {r.user_id for r in [*sig_rows, *key_rows] if r.user_id})
+        confirmed = {
+            (c.record_digest, c.snapshot, c.fingerprint, c.user_id)
+            for c in await session.scalars(
+                select(PasskeyConfirmation).where(
+                    PasskeyConfirmation.record_digest.in_([r.record_digest for r in sig_rows])
+                )
+            )
+        }
         signatures = [
             SignatureOut(
+                passkey_confirmed=s.outcome == "valid"
+                and (s.record_digest, s.snapshot_digest, s.key_fingerprint, s.user_id) in confirmed,
                 referrer_digest=s.referrer_digest,
                 snapshot_digest=s.snapshot_digest,
                 key_fingerprint=s.key_fingerprint,

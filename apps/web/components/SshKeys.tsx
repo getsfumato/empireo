@@ -5,6 +5,7 @@ import { useCallback, useRef, useState, type FormEvent } from "react";
 
 import { clientApi } from "@/lib/client-api";
 
+import { TypedConfirm } from "./TypedConfirm";
 import { Chip } from "./Chip";
 import { ConfirmAction } from "./ConfirmAction";
 import { useFieldError } from "./FieldError";
@@ -22,6 +23,7 @@ export type SshKey = {
   source: string;
   created_at: string;
   verified_at: string | null;
+  passkey_bound?: boolean;
   proof_command: string | null;
 };
 
@@ -96,13 +98,14 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
     }
   }
 
-  async function remove(id: string) {
+  async function remove(id: string, fingerprint?: string) {
     setNotice(null);
     setFormError(null);
     setListError(null);
     setRowError(null);
     try {
-      await clientApi(`/me/ssh-keys/${id}`, { method: "DELETE" });
+      const suffix = fingerprint ? "?destroy_passkeys=" + encodeURIComponent(fingerprint) : "";
+      await clientApi(`/me/ssh-keys/${id}${suffix}`, { method: "DELETE" });
       await load();
     } catch (err) {
       setRowError({ id, message: apiError(err) });
@@ -154,7 +157,16 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
                     {t("verify")}
                   </button>
                 ) : null}
-                <ConfirmAction
+                {key.passkey_bound ? <TypedConfirm
+                  word={key.fingerprint}
+                  losses={[t("passkeyLoss")]}
+                  open={t("removeNamed", { fingerprint: key.fingerprint })}
+                  type={t("typeFingerprint", { fingerprint: key.fingerprint })}
+                  confirm={t("removeConfirm")}
+                  busyLabel={t("removing")}
+                  onConfirm={() => remove(key.id, key.fingerprint)}
+                  explain={apiError}
+                /> : <ConfirmAction
                   label={t("remove")}
                   labelNamed={t("removeNamed", { fingerprint: key.fingerprint })}
                   why={t("removeWhy")}
@@ -162,7 +174,7 @@ export function SshKeys({ initial, githubLogin }: { initial: SshKey[]; githubLog
                   busyLabel={t("removing")}
                   onConfirm={() => remove(key.id)}
                   focusAfter={focusList}
-                />
+                />}
                 {rowError?.id === key.id ? row.alert : null}
                 {proving === key.id && key.proof_command ? (
                   <KeyProof
