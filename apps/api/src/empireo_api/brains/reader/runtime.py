@@ -247,6 +247,8 @@ async def submit_draft(body, request, user, session, *, agent=None, request_key=
             recover_until = staged.expires_at + timedelta(hours=1)
     # Before the reservation, which holds the brain's row: two first drafts would each wait for the other.
     output = await _draft_repository(session, resource)
+    # Read again under that lock: the owner may have changed their mind since.
+    await session.refresh(resource, ["ocr_recipient"])
     await session.execute(
         insert(RuntimeJob)
         .values(

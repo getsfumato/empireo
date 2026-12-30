@@ -1204,6 +1204,17 @@ async def test_scanned_pages_go_only_to_whom_the_owner_agreed(client, installed,
     assert await agree("") == 200
     assert await ingest(after) == {"ocr": spec}
 
+    # withdrawn while a submission is on its way
+    assert await agree("pages.example") == 200
+    late, reserve = await stage(*scan), runtime._draft_repository
+
+    async def withdrawn(session, brain):
+        assert await agree("") == 200
+        return await reserve(session, brain)
+
+    monkeypatch.setattr(runtime, "_draft_repository", withdrawn)
+    assert await ingest(late) is None
+
 
 @pytest.mark.parametrize(
     ("pages", "told"),

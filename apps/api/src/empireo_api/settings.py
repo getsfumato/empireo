@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from empireo_api.plans import PLANS
@@ -113,6 +113,20 @@ class Settings(BaseSettings):
     # MultiFernet key list, newest first. EMPIREO_CREDENTIAL_KEYS='["new","old"]' or a comma-separated pair.
     # The legacy single key is appended when it is not already in this list, so rotation is additive.
     credential_keys: list[str] = Field(default_factory=list, repr=False)
+
+    @model_validator(mode="after")
+    def _ocr_is_complete(self) -> Settings:
+        """The rules of the runtime, which would refuse every job: what a job was sent with cannot be changed later."""
+        if bool(self.ocr_provider) != bool(self.ocr_model):
+            raise ValueError("EMPIREO_OCR_PROVIDER and EMPIREO_OCR_MODEL go together")
+        address = urlsplit(self.ocr_base_url)
+        if self.ocr_base_url and (address.scheme not in {"http", "https"} or not address.hostname):
+            raise ValueError("EMPIREO_OCR_BASE_URL must be an http or https address")
+        if self.ocr_base_url and self.ocr_provider not in {"ollama", "openai-compatible"}:
+            raise ValueError("EMPIREO_OCR_BASE_URL is for ollama and openai-compatible")
+        if self.ocr_provider == "openai-compatible" and not self.ocr_base_url:
+            raise ValueError("openai-compatible needs EMPIREO_OCR_BASE_URL")
+        return self
 
     @property
     def ocr_recipient(self) -> str | None:

@@ -28,7 +28,9 @@ export function BrainSettings({ canPublish = false, owner, project, brain, holdi
   const [visibility, setVisibility] = useState(brain.visibility);
   const [description, setDescription] = useState(brain.description ?? "");
   const [defaultTag, setDefaultTag] = useState(brain.default_tag);
-  const [readsScans, setReadsScans] = useState(ocr?.enabled ?? false);
+  // whom the owner said yes to, by name: when the page comes back with another recipient, the switch is off
+  const [agreed, setAgreed] = useState(ocr?.enabled ? ocr.recipient : null);
+  const readsScans = !!ocr && agreed === ocr.recipient;
   const [formError, setFormError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"save" | "sync" | null>(null);
@@ -61,8 +63,9 @@ export function BrainSettings({ canPublish = false, owner, project, brain, holdi
     setFormError(null);
     setSyncError(null);
     try {
-      // the recipient the page named goes along, so a yes is never taken for somebody else
-      const scans = ocr && readsScans !== ocr.enabled ? { ocr_recipient: readsScans ? ocr.recipient : "" } : {};
+      // the recipient the page named goes along, so a yes is never taken for somebody else; off also withdraws an
+      // older yes to a recipient the operator no longer uses
+      const scans = ocr && canPublish ? { ocr_recipient: readsScans ? ocr.recipient : "" } : {};
       await clientApi(path, { method: "PATCH", body: JSON.stringify({ visibility, description, default_tag: defaultTag, ...scans }) });
       toast({ title: t("saved") });
       router.refresh();
@@ -125,7 +128,7 @@ export function BrainSettings({ canPublish = false, owner, project, brain, holdi
           <fieldset className="field">
             <legend>{t("scans")}</legend>
             <label className="check">
-              <input className="switch" type="checkbox" name="ocr" disabled={!canPublish} checked={readsScans} onChange={(e) => setReadsScans(e.target.checked)} />
+              <input className="switch" type="checkbox" name="ocr" disabled={!canPublish} checked={readsScans} onChange={(e) => setAgreed(e.target.checked ? ocr.recipient : null)} />
               <span>{t("scansRead", { recipient: ocr.recipient })}</span>
             </label>
             <p className="hint">{t("scansHint", { recipient: ocr.recipient })}</p>
