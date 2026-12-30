@@ -359,8 +359,9 @@ async def test_concurrent_queries_cannot_pass_the_limit(client, auth, session_fa
         return await client.post(SEARCH, headers=headers, json={"text": "platform"})
 
     answers = await asyncio.gather(*[once() for _ in range(12)])
-    assert sum(answer.status_code == 200 for answer in answers) == 5
-    assert sum(answer.status_code == 402 for answer in answers) == 7
+    codes = [answer.status_code for answer in answers]
+    assert sum(code == 200 for code in codes) == 5, codes
+    assert sum(code == 402 for code in codes) == 7, codes
     assert len(await _events(session_factory)) == 5
 
 
