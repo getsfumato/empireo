@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("next-intl", () => ({
   useTranslations: () =>
     Object.assign((key: string, values?: Record<string, unknown>) => (values ? [key, ...Object.values(values)].join(" ") : key), {
-      has: () => false,
+      has: (key: string) => key.startsWith("syncErrors."),
     }),
   useFormatter: () => ({ dateTime: () => "", relativeTime: () => "" }),
 }));
@@ -90,6 +90,49 @@ describe("registry connections", () => {
     expect(screen.getByText("customOff")).toBeTruthy();
   });
 
+  it("offers Harbor and generic OCI for operator-allowed hosts when custom hosts are off", () => {
+    render(
+      <Credentials
+        initial={[]}
+        options={{ ...options, allow_custom_hosts: false, allowed_hosts: ["docker.io", "ghcr.io", "harbor.example.com"] }}
+      />,
+    );
+    const values = [...screen.getByRole("combobox").querySelectorAll("option")].map((o) => o.value);
+    expect(values).toEqual(["dockerhub", "ghcr", "ecr", "harbor", "oci"]);
+    expect(screen.getByText("allowedHostsOnly")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "harbor" } });
+    expect((document.querySelector('input[name="host"]') as HTMLInputElement).value).toBe("harbor.example.com");
+  });
+
+  it("labels unverified and failed credentials without calling them read-only", () => {
+    render(
+      <Credentials
+        initial={[
+          credential({ id: "u1", status: "unverified", can_pull: false, can_push: false }),
+          credential({ id: "f1", host: "ghcr.io", provider: "oci", status: "auth_failed", can_pull: false, can_push: false }),
+        ]}
+        options={options}
+      />,
+    );
+    expect(screen.getByText("notVerified")).toBeTruthy();
+    expect(screen.getByText("noAccess")).toBeTruthy();
+    expect(screen.queryByText("readOnly")).toBeNull();
+    expect(screen.getByText("ghcr · ghcr.io · ada")).toBeTruthy();
+  });
+
+  it("uses the credential provider for rotate labels", () => {
+    render(
+      <Credentials
+        initial={[credential({ host: "ghcr.io", provider: "ghcr" })]}
+        options={options}
+      />,
+    );
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "ecr" } });
+    fireEvent.click(screen.getByRole("button", { name: "rotate" }));
+    expect(screen.getByRole("heading", { name: "rotateTitle" }).closest("form")?.textContent).toContain("username");
+    expect(screen.getByRole("heading", { name: "rotateTitle" }).closest("form")?.textContent).not.toContain("accessKey");
+  });
+
   it("saves a provider-aware credential and never echoes the token", async () => {
     api.mockResolvedValueOnce({}).mockResolvedValueOnce([]);
     render(<Credentials initial={[]} options={options} />);
@@ -165,7 +208,8 @@ describe("linked brain registry settings", () => {
     api.mockResolvedValue({ configured: false, url: "https://api.example/webhooks/registry/1", last_synced_at: null, sync_error_code: "auth_failed" });
     render(<BrainRegistry owner="ada" project="p" brain={brain} runtimeEnabled />);
     expect(screen.getByText("readOnly")).toBeTruthy();
-    expect(screen.getByText("auth_failed")).toBeTruthy();
+    expect(screen.getByText("syncErrors.auth_failed")).toBeTruthy();
+    expect(screen.queryByText("auth_failed")).toBeNull();
     expect(screen.queryByText("publication")).toBeNull();
     expect(await screen.findByText("webhookOff")).toBeTruthy();
     api.mockResolvedValueOnce({

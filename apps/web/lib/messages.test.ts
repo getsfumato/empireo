@@ -18,6 +18,9 @@ describe("translations", () => {
       expect(catalog.Registries.readWrite).toBeTruthy();
       expect(catalog.Registries.providers.harbor).toBeTruthy();
       expect(catalog.BrainSettings.raceHint).toBeTruthy();
+      expect(catalog.BrainSettings.syncErrors.auth_failed).toBeTruthy();
+      expect(catalog.Registries.notVerified).toBeTruthy();
+      expect(catalog.Registries.allowedHostsOnly).toBeTruthy();
       expect(catalog.Search.failure.runtime_plan_required).toBeTruthy();
       expect(catalog.Search.failure.queries_limit).toBeTruthy();
     }

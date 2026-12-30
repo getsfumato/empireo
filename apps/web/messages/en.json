@@ -512,6 +512,16 @@
     "lastSynced": "Last sync",
     "neverSynced": "Not synced yet",
     "syncError": "Sync error",
+    "syncErrors": {
+      "auth_failed": "The registry refused the stored credential.",
+      "credentials_unavailable": "Empireo could not read the stored credential.",
+      "unreachable": "The registry could not be reached.",
+      "rate_limited": "The registry asked Empireo to wait before trying again.",
+      "not_found": "The linked repository or tag was not found.",
+      "index_failed": "The registry answered, but Empireo could not index the new snapshot.",
+      "webhook_unauthenticated": "A webhook arrived without a valid secret.",
+      "host_not_allowed": "That registry host is not allowed on this Empireo."
+    },
     "webhook": "Push webhook",
     "webhookHint": "A webhook only asks Empireo to re-check the registry. Harbor sends the Authorization header as-is; CI can sign the body with HMAC.",
     "webhookOn": "A webhook secret is configured.",
@@ -713,8 +723,11 @@
     "realmHosts": "Token realm hosts",
     "realmHint": "Comma-separated hosts allowed to receive this credential during a Bearer challenge, for registries such as GitLab.",
     "customOff": "Custom registry hosts are off on this Empireo. Docker Hub, GHCR and Amazon ECR still work.",
+    "allowedHostsOnly": "This Empireo only accepts the registry hosts the operator listed. Harbor and generic OCI can be used for those hosts.",
     "readOnly": "Read-only",
     "readWrite": "Read + Write",
+    "notVerified": "Not verified",
+    "noAccess": "No access",
     "status": {
       "unverified": "unverified",
       "active": "active",

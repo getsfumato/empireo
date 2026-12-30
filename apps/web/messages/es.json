@@ -512,6 +512,16 @@
     "lastSynced": "Última sincronización",
     "neverSynced": "Todavía no se sincronizó",
     "syncError": "Error de sincronización",
+    "syncErrors": {
+      "auth_failed": "El registro rechazó la credencial guardada.",
+      "credentials_unavailable": "Empireo no pudo leer la credencial guardada.",
+      "unreachable": "No se pudo alcanzar el registro.",
+      "rate_limited": "El registro pidió esperar antes de volver a intentar.",
+      "not_found": "No se encontró el repositorio o la etiqueta vinculados.",
+      "index_failed": "El registro respondió, pero Empireo no pudo indexar el snapshot nuevo.",
+      "webhook_unauthenticated": "Llegó un webhook sin un secreto válido.",
+      "host_not_allowed": "Ese host de registro no está permitido en este Empireo."
+    },
     "webhook": "Webhook de push",
     "webhookHint": "Un webhook solo le pide a Empireo que vuelva a revisar el registro. Harbor manda el encabezado Authorization tal cual; CI puede firmar el cuerpo con HMAC.",
     "webhookOn": "Hay un secreto de webhook configurado.",
@@ -713,8 +723,11 @@
     "realmHosts": "Hosts del realm de tokens",
     "realmHint": "Hosts, separados por coma, que pueden recibir esta credencial en un desafío Bearer, para registros como GitLab.",
     "customOff": "Los hosts de registro personalizados están apagados en este Empireo. Docker Hub, GHCR y Amazon ECR siguen andando.",
+    "allowedHostsOnly": "Este Empireo solo acepta los hosts de registro que listó el operador. Harbor y OCI genérico se pueden usar para esos hosts.",
     "readOnly": "Solo lectura",
     "readWrite": "Lectura + escritura",
+    "notVerified": "Sin verificar",
+    "noAccess": "Sin acceso",
     "status": {
       "unverified": "sin verificar",
       "active": "activa",

@@ -59,10 +59,45 @@ function needsCustomHost(provider: ProviderId): boolean {
   return provider === "harbor" || provider === "oci";
 }
 
+function extraAllowedHosts(options: RegistryOptions): string[] {
+  return options.allowed_hosts.filter((host) => host !== "docker.io" && host !== "ghcr.io");
+}
+
+function offerCustomProviders(options: RegistryOptions): boolean {
+  return options.allow_custom_hosts || extraAllowedHosts(options).length > 0;
+}
+
+export function displayProvider(credential: Pick<Credential, "provider" | "host">): ProviderId {
+  const stored = credential.provider;
+  if (stored === "dockerhub" || stored === "ghcr" || stored === "ecr" || stored === "harbor") return stored;
+  if (credential.host === "docker.io") return "dockerhub";
+  if (credential.host === "ghcr.io") return "ghcr";
+  if (/^\d{12}\.(?:dkr\.ecr(?:-fips)?|dkr-ecr(?:-fips)?)\.[a-z0-9-]+\.(?:amazonaws\.com(?:\.cn)?|on\.aws)$/.test(credential.host)) {
+    return "ecr";
+  }
+  return "oci";
+}
+
 function capabilityKind(credential: Credential): "" | "ok" | "warn" {
   if (credential.can_push) return "ok";
   if (credential.can_pull) return "warn";
   return "";
+}
+
+type RegistriesT = ReturnType<typeof useTranslations<"Registries">>;
+
+function capabilityLabel(credential: Credential, t: RegistriesT): string {
+  if (credential.can_push) return t("readWrite");
+  if (credential.can_pull) return t("readOnly");
+  if (credential.status === "auth_failed" || credential.status === "unreachable") return t("noAccess");
+  return t("notVerified");
+}
+
+function credentialLabels(provider: ProviderId, t: RegistriesT): { username: string; token: string } {
+  return {
+    username: provider === "ecr" ? t("accessKey") : provider === "harbor" ? t("robot") : t("username"),
+    token: provider === "ecr" ? t("secretKey") : t("token"),
+  };
 }
 
 export function Credentials({ initial, options = DEFAULT_OPTIONS }: { initial: Credential[]; options?: RegistryOptions }) {
@@ -70,7 +105,8 @@ export function Credentials({ initial, options = DEFAULT_OPTIONS }: { initial: C
   const apiError = useApiError();
   const format = useFormatter();
   const [rows, setRows] = useState(initial);
-  const available = PROVIDERS.filter((id) => options.providers.includes(id) && (options.allow_custom_hosts || !needsCustomHost(id)));
+  const available = PROVIDERS.filter((id) => options.providers.includes(id) && (offerCustomProviders(options) || !needsCustomHost(id)));
+  const allowedCustom = extraAllowedHosts(options);
   const [provider, setProvider] = useState<ProviderId>(available[0] ?? "dockerhub");
   const [host, setHost] = useState(defaultHost(available[0] ?? "dockerhub"));
   const [username, setUsername] = useState("");
@@ -105,7 +141,7 @@ export function Credentials({ initial, options = DEFAULT_OPTIONS }: { initial: C
 
   function chooseProvider(next: ProviderId) {
     setProvider(next);
-    setHost(defaultHost(next));
+    setHost(defaultHost(next) || (!options.allow_custom_hosts && needsCustomHost(next) ? (allowedCustom[0] ?? "") : ""));
     setUsername("");
     setToken("");
     setRepository("");
@@ -212,8 +248,7 @@ export function Credentials({ initial, options = DEFAULT_OPTIONS }: { initial: C
   }
 
   const hostLocked = provider === "dockerhub" || provider === "ghcr";
-  const usernameLabel = provider === "ecr" ? t("accessKey") : provider === "harbor" ? t("robot") : t("username");
-  const tokenLabel = provider === "ecr" ? t("secretKey") : t("token");
+  const addLabels = credentialLabels(provider, t);
 
   return (
     <>
@@ -224,12 +259,15 @@ export function Credentials({ initial, options = DEFAULT_OPTIONS }: { initial: C
           </div>
         ) : (
           <ul className="items rise">
-            {rows.map((c) => (
+            {rows.map((c) => {
+              const rowProvider = displayProvider(c);
+              const rowLabels = credentialLabels(rowProvider, t);
+              return (
               <li key={c.id}>
                 <span className="name">
                   <b>{c.label ?? c.host}</b>{" "}
                   <span className="mono muted">
-                    {c.provider ?? "oci"} · {c.host} · {c.username}
+                    {rowProvider} · {c.host} · {c.username}
                   </span>
                   <span className="detail">
                     {format.dateTime(new Date(c.created_at), { dateStyle: "medium" })}
@@ -237,7 +275,7 @@ export function Credentials({ initial, options = DEFAULT_OPTIONS }: { initial: C
                     {c.last_checked_at ? ` · ${t("lastChecked")} ${format.relativeTime(new Date(c.last_checked_at))}` : ""}
                   </span>
                   <span className="chips">
-                    <Chip kind={capabilityKind(c)}>{c.can_push ? t("readWrite") : t("readOnly")}</Chip>
+                    <Chip kind={capabilityKind(c)}>{capabilityLabel(c, t)}</Chip>
                     {c.status ? <Chip>{t(`status.${c.status}` as "status.active")}</Chip> : null}
                   </span>
                   {c.last_error_code ? <span className="detail">{t("connectionError", { code: c.last_error_code })}</span> : null}
@@ -274,11 +312,11 @@ export function Credentials({ initial, options = DEFAULT_OPTIONS }: { initial: C
                   <form className="form" onSubmit={(event) => void rotate(event, c.id)}>
                     <h3>{t("rotateTitle")}</h3>
                     <label className="field short">
-                      <span>{usernameLabel}</span>
+                      <span>{rowLabels.username}</span>
                       <input type="text" className="mono" value={rotateUser} onChange={(e) => setRotateUser(e.target.value)} autoComplete="off" maxLength={200} />
                     </label>
                     <label className="field">
-                      <span>{tokenLabel}</span>
+                      <span>{rowLabels.token}</span>
                       <input type="password" className="input mono" value={rotateToken} onChange={(e) => setRotateToken(e.target.value)} autoComplete="off" required maxLength={4000} />
                       <span className="desc">{t("rotateHint")}</span>
                     </label>
@@ -296,14 +334,15 @@ export function Credentials({ initial, options = DEFAULT_OPTIONS }: { initial: C
                 ) : null}
                 {rowError?.id === c.id ? row.alert : null}
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>
       {list.alert}
       <form className="form" onSubmit={add}>
         <h2>{t("addTitle")}</h2>
-        {!options.allow_custom_hosts ? <p className="hint">{t("customOff")}</p> : null}
+        {!options.allow_custom_hosts ? <p className="hint">{allowedCustom.length ? t("allowedHostsOnly") : t("customOff")}</p> : null}
         <label className="field short">
           <span>{t("provider")}</span>
           <span className="sel wide">
@@ -337,11 +376,11 @@ export function Credentials({ initial, options = DEFAULT_OPTIONS }: { initial: C
           )}
         </label>
         <label className="field short">
-          <span>{usernameLabel}</span>
+          <span>{addLabels.username}</span>
           <input type="text" className="mono" name="username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" required maxLength={200} />
         </label>
         <label className="field">
-          <span>{tokenLabel}</span>
+          <span>{addLabels.token}</span>
           <input type="password" className="input mono" name="token" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required maxLength={4000} {...form.invalid} />
           <span className="desc">{provider === "ecr" ? t("ecrHint") : t("tokenHint")}</span>
         </label>

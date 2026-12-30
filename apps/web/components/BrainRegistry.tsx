@@ -90,6 +90,8 @@ export function BrainRegistry({
 
   const synced = brain.last_synced_at ?? webhook?.last_synced_at ?? null;
   const syncError = brain.sync_error_code ?? webhook?.sync_error_code ?? null;
+  const syncErrorKey = syncError ? (`syncErrors.${syncError}` as "syncErrors.auth_failed") : null;
+  const syncErrorText = syncErrorKey ? (t.has(syncErrorKey) ? t(syncErrorKey) : syncError) : null;
 
   return (
     <>
@@ -105,7 +107,7 @@ export function BrainRegistry({
           {syncError ? (
             <>
               <dt>{t("syncError")}</dt>
-              <dd>{syncError}</dd>
+              <dd>{syncErrorText}</dd>
             </>
           ) : null}
         </dl>
