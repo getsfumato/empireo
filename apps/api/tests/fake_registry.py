@@ -35,6 +35,7 @@ class FakeRegistry:
         self.immutable_tags: set[str] = set()
         self.auth_headers: list[str] = []
         self.harbor_hosts: set[str] = set()
+        self.expected_basic: dict[str, tuple[str, str]] = {}
 
     def reset(self) -> None:
         self.auth_mode.clear()
@@ -51,6 +52,7 @@ class FakeRegistry:
         self.immutable_tags.clear()
         self.auth_headers.clear()
         self.harbor_hosts.clear()
+        self.expected_basic.clear()
 
     async def resolve(self, host: str, port: int) -> list[str]:
         if host in {"localhost", "localhost.localdomain"}:
@@ -120,21 +122,25 @@ class FakeRegistry:
         if method == "GET" and "/tags/list" in parts.path:
             return httpx.Response(200, json={"tags": ["latest"]}, request=req)
         if method == "HEAD" and "/manifests/" in parts.path:
+            return httpx.Response(200, headers={"Docker-Content-Digest": "sha256:" + "ab" * 32}, request=req)
+        if method == "PUT" and "/manifests/" in parts.path:
             tag = parts.path.rsplit("/", 1)[-1]
             if f"{repo}:{tag}" in self.immutable_tags:
+                # ECR PutImage / manifest PUT: ImageTagAlreadyExistsException. HEAD never returns this.
                 return httpx.Response(
                     400,
                     json={
                         "errors": [
                             {
                                 "code": "TAG_INVALID",
-                                "message": "ImageTagAlreadyExistsException: tag is immutable",
+                                "message": "ImageTagAlreadyExistsException: The image tag already exists "
+                                "in the repository and cannot be overwritten because the tag is immutable.",
                             }
                         ]
                     },
                     request=req,
                 )
-            return httpx.Response(200, headers={"Docker-Content-Digest": "sha256:" + "ab" * 32}, request=req)
+            return httpx.Response(201, headers={"Docker-Content-Digest": "sha256:" + "ab" * 32}, request=req)
         if method == "POST" and parts.path.endswith("/blobs/uploads/"):
             if not self._authorized(headers, auth, host, need_push=True):
                 return httpx.Response(403, request=req)
@@ -157,7 +163,7 @@ class FakeRegistry:
         auth: tuple[str, str] | None,
         host: str,
     ) -> httpx.Response:
-        if not self._basic_ok(headers, auth):
+        if not self._basic_ok(headers, auth, host):
             return httpx.Response(401, request=req)
         scope = parse_qs(parts.query).get("scope", [""])[0]
         actions = ["pull"]
@@ -171,7 +177,7 @@ class FakeRegistry:
         mode = self.auth_mode.get(host, "bearer")
         header = headers.get("authorization", "")
         if mode == "basic":
-            return self._basic_ok(headers, auth)
+            return self._basic_ok(headers, auth, host)
         if header.lower().startswith("bearer "):
             token = header.split(" ", 1)[1]
             if need_push:
@@ -179,11 +185,14 @@ class FakeRegistry:
             return bool(token)
         return False
 
-    def _basic_ok(self, headers: dict[str, str], auth: tuple[str, str] | None) -> bool:
-        if auth and auth[0] and auth[1]:
+    def _basic_ok(self, headers: dict[str, str], auth: tuple[str, str] | None, host: str) -> bool:
+        pair = auth if auth and auth[0] and auth[1] else _basic_pair(headers.get("authorization", ""))
+        if pair is None:
+            return False
+        expected = self.expected_basic.get(host)
+        if expected is None:
             return True
-        header = headers.get("authorization", "")
-        return header.lower().startswith("basic ") and len(header) > 6
+        return pair == expected
 
     def _token_has_push(self, token: str) -> bool:
         parts = token.split(".")
@@ -196,6 +205,19 @@ class FakeRegistry:
             return False
         access = payload.get("access") or []
         return any("push" in (item.get("actions") or []) for item in access if isinstance(item, dict))
+
+
+def _basic_pair(header: str) -> tuple[str, str] | None:
+    if not header.lower().startswith("basic ") or len(header) <= 6:
+        return None
+    try:
+        decoded = base64.b64decode(header.split(" ", 1)[1].encode("ascii")).decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return None
+    user, sep, password = decoded.partition(":")
+    if not sep or not user or not password:
+        return None
+    return user, password
 
 
 def _repo_from_path(path: str) -> str:

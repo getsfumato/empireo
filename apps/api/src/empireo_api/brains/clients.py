@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from empireo_api.db import Brain, RegistryCredential
 from empireo_api.db.base import utcnow
 from empireo_api.registries.crypto import CredentialsUnavailable, decrypt, needs_rotate, rotate
-from empireo_api.registries.hosts import canonical_host, host_is_allowed, parse_ecr_host
+from empireo_api.registries.hosts import canonical_host, host_is_allowed
 from empireo_api.registries.providers import DecryptedCredential, for_host
 from empireo_api.registries.providers.oci import ProviderError
 from empireo_api.registries.ssrf import SsrfRejected, connect_host, parse_registry_host
@@ -148,13 +148,13 @@ async def access_for(session: AsyncSession, brain: Brain, key: SigningKey | None
 
     username = token = None
     config: dict | None = None
-    provider_id: str | None = None
     credential = None
+    stored_provider = "oci"
     if brain.external_credential_id is not None:
         credential = await session.get(RegistryCredential, brain.external_credential_id)
         if credential is not None and credential.host == host:
-            provider_id = credential.provider
-    if not host_is_allowed(host, provider_id):
+            stored_provider = credential.provider or "oci"
+    if not host_is_allowed(host):
         raise RegistryRefused("host_not_allowed", f"{host} is not an allowed external registry")
     try:
         await guard_host(host)
@@ -162,7 +162,7 @@ async def access_for(session: AsyncSession, brain: Brain, key: SigningKey | None
         raise RegistryRefused(exc.code, exc.message) from exc
     if credential is not None and credential.host == host:
         try:
-            username, token = credential.username, decrypt(credential.token_ciphertext)
+            secret = decrypt(credential.token_ciphertext)
             if needs_rotate(credential.token_ciphertext):
                 credential.token_ciphertext = rotate(credential.token_ciphertext)
         except CredentialsUnavailable as exc:
@@ -170,25 +170,17 @@ async def access_for(session: AsyncSession, brain: Brain, key: SigningKey | None
         config = dict(credential.config or {})
         credential.last_used_at = utcnow()
         await session.commit()
-        if parse_ecr_host(host) is not None or provider_id == "ecr":
-            username, token = await _ecr_basic(brain.repository, username, token, config)
-    return external_access(brain.repository, username, token, config)
-
-
-async def _ecr_basic(repository: str, username: str, secret: str, config: dict | None) -> tuple[str, str]:
-    """Exchange IAM keys for the 12-hour ECR Basic credential. IAM secrets never go to the registry."""
-    import base64
-
-    provider = for_host(repository.split("/", 1)[0], "ecr")
-    ref = provider.normalize_ref(repository)
-    try:
-        auth = await provider.authenticate(
-            ref, DecryptedCredential(username=username, secret=secret, config=config or {}), ("pull",)
+        provider = for_host(host) if stored_provider == "oci" else for_host(host, stored_provider)
+        ref = provider.normalize_ref(brain.repository)
+        cred = DecryptedCredential(
+            username=credential.username,
+            secret=secret,
+            config=config,
+            credential_id=str(credential.id),
+            owner_id=str(credential.user_id),
         )
-    except ProviderError as exc:
-        raise RegistryRefused(exc.code, exc.message) from exc
-    decoded = base64.b64decode(auth.value.encode("ascii")).decode("utf-8")
-    user, _, password = decoded.partition(":")
-    if user != "AWS" or not password:
-        raise RegistryRefused("auth_failed", "Amazon ECR returned an unusable registry credential")
-    return user, password
+        try:
+            username, token = await provider.registry_client_auth(ref, cred)
+        except ProviderError as exc:
+            raise RegistryRefused(exc.code, exc.message) from exc
+    return external_access(brain.repository, username, token, config)

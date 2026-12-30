@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
+import hmac
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -37,10 +39,12 @@ from empireo_api.registries.providers.oci import (
 )
 from empireo_api.registries.realms import same_registry_endpoint
 from empireo_api.registries.ssrf import SsrfRejected, assert_safe_host, assert_safe_url
+from empireo_api.settings import settings
 
 log = logging.getLogger("empireo.registries")
 
 REFRESH_BEFORE = timedelta(minutes=30)
+MISSING_EXPIRY_TTL = timedelta(hours=1)
 
 
 @dataclass
@@ -71,6 +75,37 @@ def classify_ecr_error(status: int, body: bytes | str | None = None) -> str | No
 def reset_token_cache() -> None:
     _CACHE.clear()
     _LOCKS.clear()
+
+
+def invalidate_credential_cache(credential_id: str) -> None:
+    """Drop cached ECR tokens for one stored credential after rotation or delete."""
+    prefix = f"{credential_id}:"
+    for key in [item for item in _CACHE if item.startswith(prefix)]:
+        _CACHE.pop(key, None)
+    for key in [item for item in _LOCKS if item.startswith(prefix)]:
+        _LOCKS.pop(key, None)
+
+
+def _cache_secret() -> bytes:
+    material = (settings.credential_keys[0] if settings.credential_keys else None) or settings.credential_key
+    return (material or "empireo-ecr-cache").encode("utf-8")
+
+
+def _secret_digest(secret: str) -> str:
+    return hmac.new(_cache_secret(), secret.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _cache_key(parsed: EcrHost, cred: DecryptedCredential) -> str:
+    return ":".join(
+        [
+            cred.credential_id or "",
+            cred.owner_id or "",
+            cred.username,
+            parsed.region,
+            parsed.account,
+            _secret_digest(cred.secret),
+        ]
+    )
 
 
 class EcrProvider:
@@ -169,17 +204,28 @@ class EcrProvider:
         response = await self._request(
             "HEAD", f"https://{ref.connect_host}/v2/{ref.name}/manifests/{tag}", headers=headers
         )
-        mapped = classify_ecr_error(response.status_code, getattr(response, "content", b""))
-        if mapped:
-            raise ProviderError(mapped, "the ECR registry refused that manifest")
+        if response.status_code == 404:
+            raise ProviderError("EXTERNAL_REPO_NOT_FOUND", "that ECR repository does not exist")
         digest = response.headers.get("docker-content-digest")
         return HeadResult(digest=digest, etag=response.headers.get("etag"), status=response.status_code)
 
     def verify_webhook(self, headers: Mapping[str, str], body: bytes, secret: str) -> list[WebhookPushEvent]:
         raise NotImplementedError("Amazon ECR does not share Harbor's webhook signature scheme")
 
+    async def registry_client_auth(self, ref: NormalizedRef, cred: DecryptedCredential) -> tuple[str, str]:
+        auth = await self.authenticate(ref, cred, ("pull",))
+        decoded = base64.b64decode(auth.value.encode("ascii")).decode("utf-8")
+        user, _, password = decoded.partition(":")
+        if user != "AWS" or not password:
+            raise ProviderError("auth_failed", "Amazon ECR returned an unusable registry credential")
+        return user, password
+
+    def classify_write(self, status: int, body: bytes | str | None = None) -> str | None:
+        """Map a manifest PUT / PutImage failure. HEAD never carries ImageTagAlreadyExistsException."""
+        return classify_ecr_error(status, body)
+
     async def _authorization(self, parsed: EcrHost, cred: DecryptedCredential) -> DelegatedAuth:
-        key = f"{cred.username}:{parsed.region}:{parsed.account}"
+        key = _cache_key(parsed, cred)
         lock = _LOCKS.setdefault(key, asyncio.Lock())
         async with lock:
             cached = _CACHE.get(key)
@@ -253,9 +299,6 @@ class EcrProvider:
         if started.status_code in {401, 403}:
             return False
         if started.status_code != 202:
-            immutable = classify_ecr_error(started.status_code, started.content)
-            if immutable:
-                raise ProviderError(immutable, "the ECR registry refused that upload")
             return False
         location = started.headers.get("location")
         if not location:
@@ -293,4 +336,4 @@ def _expiry(value: Any) -> datetime:
         if stamp > 10_000_000_000:
             stamp = stamp / 1000.0
         return datetime.fromtimestamp(stamp, tz=UTC)
-    return datetime.now(UTC) + timedelta(hours=12)
+    return datetime.now(UTC) + MISSING_EXPIRY_TTL

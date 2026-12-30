@@ -221,6 +221,10 @@ class OciProvider:
     def verify_webhook(self, headers: Mapping[str, str], body: bytes, secret: str) -> list[WebhookPushEvent]:
         raise NotImplementedError("generic OCI registries do not share a webhook signature scheme")
 
+    async def registry_client_auth(self, ref: NormalizedRef, cred: DecryptedCredential) -> tuple[str, str]:
+        del ref
+        return cred.username, cred.secret
+
     async def _auth_for_ping(
         self,
         dial: str,

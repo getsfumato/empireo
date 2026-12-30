@@ -7,9 +7,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from cryptography.fernet import Fernet
+from empireo_api.registries import http as registry_http
 from empireo_api.registries.hosts import parse_ecr_host
 from empireo_api.registries.providers import DecryptedCredential, get, registered
-from empireo_api.registries.providers.ecr import classify_ecr_error, reset_token_cache
+from empireo_api.registries.providers.ecr import reset_token_cache
 from empireo_api.registries.providers.oci import ProviderError
 from empireo_api.settings import settings
 
@@ -62,7 +63,7 @@ def test_ecr_host_pattern_accepts_documented_endpoints_and_rejects_others():
 
 
 async def test_harbor_custom_host_robot_and_capabilities(credential_key, monkeypatch):
-    monkeypatch.setattr(settings, "allow_custom_external_registries", False)
+    monkeypatch.setattr(settings, "allow_custom_external_registries", True)
     REGISTRY.harbor_hosts.add("harbor.acme.test")
     provider = get("harbor")
     provider.validate_config("harbor.acme.test", {})
@@ -77,9 +78,33 @@ async def test_harbor_custom_host_robot_and_capabilities(credential_key, monkeyp
     assert REGISTRY.cancelled
 
 
-async def test_harbor_credential_saves_without_generic_custom_flag(client, auth, credential_key):
+async def test_harbor_custom_host_requires_the_operator_setting(client, auth, credential_key, monkeypatch):
     alice = await onboard(client, auth, "alice")
     REGISTRY.harbor_hosts.add("harbor.acme.test")
+    denied = await client.post(
+        "/api/me/registry-credentials",
+        json={
+            "host": "harbor.acme.test",
+            "username": "robot$team+empireo",
+            "token": "robot-secret",
+            "provider": "harbor",
+            "repository": "team/brain",
+        },
+        headers=alice,
+    )
+    assert denied.status_code == 422 and denied.json()["detail"]["code"] == "host_not_allowed"
+    labelled = await client.post(
+        "/api/me/registry-credentials",
+        json={
+            "host": "registry.example.test",
+            "username": "robot$team+empireo",
+            "token": "robot-secret",
+            "provider": "harbor",
+        },
+        headers=alice,
+    )
+    assert labelled.status_code == 422 and labelled.json()["detail"]["code"] == "host_not_allowed"
+    monkeypatch.setattr(settings, "allow_custom_external_registries", True)
     created = await client.post(
         "/api/me/registry-credentials",
         json={
@@ -177,8 +202,9 @@ async def test_ecr_refresh_missing_repo_and_immutable(credential_key, monkeypatc
 
     monkeypatch.setattr("empireo_api.registries.providers.ecr.EcrProvider._call_get_authorization_token", fake_token)
     REGISTRY.auth_mode[ECR_HOST] = "basic"
+    REGISTRY.expected_basic[ECR_HOST] = ("AWS", ECR_PASSWORD)
     provider = get("ecr")
-    cred = DecryptedCredential(IAM_KEY, IAM_SECRET)
+    cred = DecryptedCredential(IAM_KEY, IAM_SECRET, credential_id="cred-a", owner_id="user-a")
     first = await provider.authenticate(provider.normalize_ref(f"{ECR_HOST}/team/brain"), cred, ("pull",))
     assert first.scheme == "Basic"
     decoded = base64.b64decode(first.value.encode()).decode()
@@ -193,9 +219,20 @@ async def test_ecr_refresh_missing_repo_and_immutable(credential_key, monkeypatc
     missing = await provider.check_capabilities(ECR_HOST, cred, "team/brain")
     assert missing.error_code == "EXTERNAL_REPO_NOT_FOUND"
     REGISTRY.missing_repos.clear()
-    assert classify_ecr_error(400, b'{"message":"ImageTagAlreadyExistsException: tag is immutable"}') == (
-        "EXTERNAL_TAG_IMMUTABLE"
+    REGISTRY.immutable_tags.add("team/brain:latest")
+    put = await registry_http.request(
+        "PUT",
+        f"https://{ECR_HOST}/v2/team/brain/manifests/latest",
+        headers={"Authorization": "Basic " + base64.b64encode(f"AWS:{ECR_PASSWORD}".encode()).decode()},
     )
+    assert put.status_code == 400
+    assert provider.classify_write(put.status_code, put.content) == "EXTERNAL_TAG_IMMUTABLE"
+    head = await provider.head_manifest(
+        provider.normalize_ref(f"{ECR_HOST}/team/brain"),
+        "latest",
+        first,
+    )
+    assert head.status == 200
     reset_token_cache()
     calls["n"] = 0
 
@@ -215,6 +252,7 @@ async def test_ecr_secrets_stay_out_of_logs_and_api(client, auth, credential_key
 
     monkeypatch.setattr("empireo_api.registries.providers.ecr.EcrProvider._call_get_authorization_token", fake_token)
     REGISTRY.auth_mode[ECR_HOST] = "basic"
+    REGISTRY.expected_basic[ECR_HOST] = ("AWS", ECR_PASSWORD)
     alice = await onboard(client, auth, "alice")
     with caplog.at_level(logging.DEBUG):
         created = await client.post(
@@ -255,3 +293,73 @@ async def test_existing_docker_hub_and_ghcr_links_still_work(client, auth, crede
     assert hub.status_code == 201 and hub.json()["host"] == "docker.io"
     assert ghcr.status_code == 201 and ghcr.json()["host"] == "ghcr.io"
     assert "dckr_pat_secret" not in hub.text and "ghp_x" not in ghcr.text
+
+
+async def test_ecr_cache_rejects_a_wrong_secret_and_rotation(client, auth, credential_key, monkeypatch):
+    calls: list[str] = []
+
+    def fake_token(self, parsed, cred):
+        calls.append(cred.secret)
+        if cred.secret != IAM_SECRET and cred.secret != "rotated-secret":
+            raise ProviderError("auth_failed", "Amazon ECR refused the IAM credential")
+        return _ecr_token()
+
+    monkeypatch.setattr("empireo_api.registries.providers.ecr.EcrProvider._call_get_authorization_token", fake_token)
+    REGISTRY.auth_mode[ECR_HOST] = "basic"
+    REGISTRY.expected_basic[ECR_HOST] = ("AWS", ECR_PASSWORD)
+    provider = get("ecr")
+    owner = DecryptedCredential(IAM_KEY, IAM_SECRET, credential_id="cred-a", owner_id="user-a")
+    await provider.authenticate(provider.normalize_ref(f"{ECR_HOST}/team/brain"), owner, ("pull",))
+    assert calls == [IAM_SECRET]
+    with pytest.raises(ProviderError) as wrong:
+        await provider.authenticate(
+            provider.normalize_ref(f"{ECR_HOST}/team/brain"),
+            DecryptedCredential(IAM_KEY, "WRONG-SECRET", credential_id="cred-a", owner_id="user-a"),
+            ("pull",),
+        )
+    assert wrong.value.code == "auth_failed"
+    assert calls == [IAM_SECRET, "WRONG-SECRET"]
+    other = DecryptedCredential(IAM_KEY, IAM_SECRET, credential_id="cred-b", owner_id="user-b")
+    await provider.authenticate(provider.normalize_ref(f"{ECR_HOST}/team/brain"), other, ("pull",))
+    assert calls[-1] == IAM_SECRET and len(calls) == 3
+
+    alice = await onboard(client, auth, "alice")
+    created = await client.post(
+        "/api/me/registry-credentials",
+        json={
+            "host": ECR_HOST,
+            "username": IAM_KEY,
+            "token": IAM_SECRET,
+            "provider": "ecr",
+            "repository": "team/brain",
+        },
+        headers=alice,
+    )
+    assert created.status_code == 201, created.text
+    rotated = await client.patch(
+        f"/api/me/registry-credentials/{created.json()['id']}",
+        json={"token": "rotated-secret", "repository": "team/brain"},
+        headers=alice,
+    )
+    assert rotated.status_code == 200, rotated.text
+    assert "rotated-secret" in calls
+    assert IAM_SECRET not in rotated.text
+
+
+async def test_ecr_missing_expires_at_is_short_lived(credential_key, monkeypatch):
+    def fake_token(self, parsed, cred):
+        payload = _ecr_token()
+        payload["authorizationData"][0].pop("expiresAt")
+        return payload
+
+    monkeypatch.setattr("empireo_api.registries.providers.ecr.EcrProvider._call_get_authorization_token", fake_token)
+    provider = get("ecr")
+    auth = await provider.authenticate(
+        provider.normalize_ref(f"{ECR_HOST}/team/brain"),
+        DecryptedCredential(IAM_KEY, IAM_SECRET, credential_id="cred-a", owner_id="user-a"),
+        ("pull",),
+    )
+    assert auth.expires_at is not None
+    remaining = auth.expires_at - datetime.now(UTC)
+    assert remaining <= timedelta(hours=1, minutes=1)
+    assert remaining > timedelta(minutes=50)

@@ -46,7 +46,13 @@ def decrypted(credential: RegistryCredential) -> DecryptedCredential:
     secret = decrypt(credential.token_ciphertext)
     if needs_rotate(credential.token_ciphertext):
         credential.token_ciphertext = rotate(credential.token_ciphertext)
-    return DecryptedCredential(username=credential.username, secret=secret, config=dict(credential.config or {}))
+    return DecryptedCredential(
+        username=credential.username,
+        secret=secret,
+        config=dict(credential.config or {}),
+        credential_id=str(credential.id),
+        owner_id=str(credential.user_id),
+    )
 
 
 def apply_report(credential: RegistryCredential, report: CapabilityReport, *, probed_repository: bool) -> None:

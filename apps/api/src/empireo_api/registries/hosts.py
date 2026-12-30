@@ -53,24 +53,23 @@ def allowlisted(host: str) -> bool:
     return h in allowed or canonical_host(h) in allowed
 
 
-def host_is_allowed(host: str, provider: str | None = None) -> bool:
+def host_is_allowed(host: str) -> bool:
     if hosted_registry(host):
         return False
     if allowlisted(host):
         return True
+    # ECR hostnames identify the registry; a user-chosen provider label does not.
     if parse_ecr_host(host) is not None:
-        return True
-    if provider == "harbor":
         return True
     return bool(settings.allow_custom_external_registries)
 
 
-def normalize_external_host(host: str, provider: str | None = None) -> str:
+def normalize_external_host(host: str) -> str:
     """Canonical host for storage and credential matching. Raises SsrfRejected or ValueError via parse."""
     canonical = canonical_host(host)
     parse_registry_host(canonical if canonical != "docker.io" else "docker.io")
     if hosted_registry(canonical):
         raise SsrfRejected("hosted_host", "that is the hosted registry")
-    if not host_is_allowed(canonical, provider):
+    if not host_is_allowed(canonical):
         raise SsrfRejected("host_not_allowed", f"{canonical} is not an allowed external registry")
     return canonical

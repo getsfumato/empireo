@@ -79,9 +79,9 @@ class CheckIn(BaseModel):
     repository: str | None = Field(default=None, max_length=300)
 
 
-def normalize_host(host: str, provider: str | None = None) -> str:
+def normalize_host(host: str) -> str:
     try:
-        return normalize_external_host(host, provider)
+        return normalize_external_host(host)
     except SsrfRejected as exc:
         detail: dict[str, Any] = {"code": exc.code, "message": exc.message}
         if exc.code == "host_not_allowed":
@@ -158,7 +158,7 @@ async def list_credentials(user: CurrentUser, session: DbSession) -> list[Creden
 
 @router.post("", response_model=CredentialOut, status_code=201)
 async def add_credential(body: CredentialIn, user: CurrentUser, session: DbSession) -> CredentialOut:
-    host = normalize_host(body.host, body.provider)
+    host = normalize_host(body.host)
     _provider_or_422(body.provider, host, body.config)
     try:
         await guard_host(host)
@@ -201,6 +201,9 @@ async def rotate_credential(
         except CredentialsUnavailable as exc:
             raise HTTPException(503, {"code": "credentials_unavailable", "message": str(exc)}) from exc
     if body.token is not None or body.username is not None or body.repository is not None:
+        from empireo_api.registries.providers.ecr import invalidate_credential_cache
+
+        invalidate_credential_cache(str(row.id))
         sample = _sample_or_422(body.repository, row.host)
         if sample:
             await probe_credential(session, row, sample)
@@ -244,5 +247,8 @@ async def delete_credential(
                 "brains": used,
             },
         )
+    from empireo_api.registries.providers.ecr import invalidate_credential_cache
+
+    invalidate_credential_cache(str(row.id))
     await session.delete(row)  # brains that used it fall back to anonymous reads (ON DELETE SET NULL)
     await session.commit()

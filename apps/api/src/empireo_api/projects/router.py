@@ -272,14 +272,12 @@ async def link_brain(
         )
     credential = None
     credential_id = None
-    provider_id = None
     if body.credential_id is not None:
         credential = await session.get(RegistryCredential, body.credential_id)
         if credential is None or credential.user_id != user.id:
             raise HTTPException(404, {"code": "no_credential", "message": "no such credential of yours"})
-        provider_id = credential.provider
     try:
-        host = normalize_external_host(host, provider_id)
+        host = normalize_external_host(host)
         await guard_host(host)
     except SsrfRejected as exc:
         detail = {"code": exc.code, "message": exc.message}
