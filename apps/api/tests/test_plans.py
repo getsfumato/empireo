@@ -11,6 +11,8 @@ def test_prices():
     assert {p.id: (p.month, p.year) for p in CATALOGUE.plans} == {
         "free": (0, 0), "registry": (7, 70), "runtime": (15, 150), "complete": (29, 290)
     }  # fmt: skip
+    assert PLANS["runtime"].available is False
+    assert PLANS["runtime"].limits == {"queries": 10000, "pages": 500, "embedding_mtokens": 10}
     # a year is never dearer than ten months
     assert all(p.year <= p.month * 10 for p in CATALOGUE.plans)
 

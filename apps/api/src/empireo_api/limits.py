@@ -1,15 +1,20 @@
 """What an account holds, and whether its plan has room for more (ADR-0016).
 
-Nothing is refused while billing is off. A read is never refused, and nothing is ever deleted: a plan without room
-stops what is new.
+Storage and private brains are not refused while billing is off. A structural read is never refused, and nothing is
+ever deleted: a plan without room stops what is new. Paid BYO runtime queries are refused without a runtime or
+complete entitlement even while billing is off, so enabling the query flag cannot open unmetered usage.
 """
 
 from __future__ import annotations
 
+import contextlib
+import logging
+import re
 from calendar import monthrange
-from datetime import datetime, timedelta
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import BigInteger, cast, func, select
@@ -18,10 +23,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.db import Brain, Project, User
 from empireo_api.db.base import utcnow
-from empireo_api.db.models import BrainFootprint, Entitlement, Subscription
+from empireo_api.db.models import BrainFootprint, Entitlement, Subscription, UsageEvent
+from empireo_api.locks import redis_client
 from empireo_api.plans import CATALOGUE, PLANS, Limit, limits_of
 from empireo_api.settings import settings
 from empireo_api.usage import record
+
+log = logging.getLogger("empireo.limits")
 
 GB, MIB = 2**30, 2**20
 # a day of storage over a paid plan, in MiB-months: a day is one part of its month
@@ -171,3 +179,235 @@ async def record_holdings(session: AsyncSession, now: datetime | None = None) ->
         except IntegrityError:
             await session.rollback()  # the account was closed meanwhile; the others go on
     return written
+
+
+# runtime and complete are the plans that may run paid BYO queries
+RUNTIME_PLANS = frozenset({"runtime", "complete"})
+QUERY_EVENTS = ("query.search", "query.explain")
+PAGE_EVENT = "runtime.pages"
+EMBEDDING_EVENT = "runtime.embedding_tokens"
+MTOKENS = 1_000_000
+IDEMPOTENCY = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+# Redis holds the month's counter; two extra days cover a late write at the boundary
+QUOTA_TTL_PAD = timedelta(days=2)
+
+_RESERVE = """
+if redis.call('EXISTS', KEYS[1]) == 0 then
+  redis.call('SET', KEYS[1], ARGV[4])
+  redis.call('EXPIRE', KEYS[1], ARGV[3])
+end
+local current = tonumber(redis.call('GET', KEYS[1]))
+local amount = tonumber(ARGV[1])
+local limit = tonumber(ARGV[2])
+if limit >= 0 and current + amount > limit then
+  return {0, current}
+end
+local nxt = redis.call('INCRBY', KEYS[1], amount)
+return {1, nxt}
+"""
+
+_RELEASE = """
+if redis.call('EXISTS', KEYS[1]) == 0 then
+  return 0
+end
+local nxt = redis.call('DECRBY', KEYS[1], ARGV[1])
+if nxt < 0 then
+  redis.call('SET', KEYS[1], 0)
+  return 0
+end
+return nxt
+"""
+
+
+@dataclass
+class QuotaHold:
+    """A reserved slice of a monthly runtime meter. `replay` means this idempotency key already counted."""
+
+    owner: UUID
+    meter: Limit
+    amount: int
+    redis_key: str | None
+    hold_key: str | None
+    external_id: str
+    billable: bool
+    replay: bool = False
+    reserved: bool = False
+
+
+def runtime_entitled(entitlement: Entitlement | None) -> bool:
+    """Whether this account may consume paid BYO runtime usage."""
+    return entitlement is not None and entitlement.plan in RUNTIME_PLANS
+
+
+def query_billable(entitlement: Entitlement | None, *, external: bool) -> bool:
+    """Paid runtime usage is billable. Hosted queries stay unbilled unless the plan includes a query allowance."""
+    if external:
+        return runtime_entitled(entitlement)
+    return "queries" in limits_from(entitlement)
+
+
+def month_bounds(now: datetime | None = None) -> tuple[datetime, datetime]:
+    now = (now or utcnow()).astimezone(UTC)
+    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    end = start.replace(year=start.year + start.month // 12, month=start.month % 12 + 1)
+    return start, end
+
+
+def quota_key(owner: UUID, meter: Limit, start: datetime) -> str:
+    return f"empireo:quota:{owner}:{meter}:{start:%Y-%m}"
+
+
+def idempotency_key(value: str | None) -> str | None:
+    if value is None or value == "":
+        return None
+    if not IDEMPOTENCY.fullmatch(value):
+        raise HTTPException(
+            422, {"code": "bad_idempotency_key", "message": "Idempotency-Key is 1 to 128 safe characters"}
+        )
+    return value
+
+
+def _event_names(meter: Limit) -> tuple[str, ...]:
+    if meter == "queries":
+        return QUERY_EVENTS
+    if meter == "pages":
+        return (PAGE_EVENT,)
+    if meter == "embedding_mtokens":
+        return (EMBEDDING_EVENT,)
+    raise ValueError(meter)
+
+
+def _ceiling(entitlement: Entitlement | None, meter: Limit) -> int | None | bool:
+    """False when the plan does not meter this; None when it is unlimited; otherwise the ceiling in ledger units."""
+    limits = limits_from(entitlement)
+    if meter not in limits:
+        return False
+    limit = limits[meter]
+    if limit is None:
+        return None
+    return limit * MTOKENS if meter == "embedding_mtokens" else limit
+
+
+async def require_runtime_plan(session: AsyncSession, owner: UUID) -> Entitlement:
+    entitlement = await session.get(Entitlement, owner)
+    if not runtime_entitled(entitlement):
+        raise HTTPException(
+            402,
+            {
+                "code": "runtime_plan_required",
+                "message": "paid BYO runtime needs a runtime or complete plan",
+            },
+        )
+    return entitlement
+
+
+async def used_this_month(session: AsyncSession, owner: UUID, meter: Limit, now: datetime | None = None) -> int:
+    start, end = month_bounds(now)
+    total = await session.scalar(
+        select(func.coalesce(func.sum(UsageEvent.quantity), 0)).where(
+            UsageEvent.user_id == owner,
+            UsageEvent.name.in_(_event_names(meter)),
+            UsageEvent.occurred_at >= start,
+            UsageEvent.occurred_at < end,
+        )
+    )
+    return int(total or 0)
+
+
+async def recorded_query(session: AsyncSession, external_id: str) -> bool:
+    found = await session.scalar(select(UsageEvent.id).where(UsageEvent.external_id == external_id))
+    return found is not None
+
+
+def _unavailable() -> HTTPException:
+    return HTTPException(503, {"code": "QUOTA_UNAVAILABLE", "retryable": True})
+
+
+def _exceeded(meter: Limit, limit: int) -> HTTPException:
+    shown = limit // MTOKENS if meter == "embedding_mtokens" else limit
+    return HTTPException(
+        402, {"code": f"{meter}_limit", "message": f"the owner's plan includes {shown} {meter} a month"}
+    )
+
+
+async def reserve_runtime(
+    session: AsyncSession,
+    owner: UUID,
+    meter: Limit,
+    amount: int,
+    *,
+    external_id: str,
+    billable: bool,
+    idempotency: str | None = None,
+) -> QuotaHold:
+    """Take `amount` from the month before the work runs. Concurrent callers cannot pass the ceiling."""
+    if amount < 0:
+        raise ValueError("usage must be nonnegative")
+    entitlement = await session.get(Entitlement, owner)
+    ceiling = _ceiling(entitlement, meter)
+    hold = QuotaHold(owner, meter, amount, None, None, external_id, billable)
+    if idempotency and await recorded_query(session, external_id):
+        hold.replay = True
+        return hold
+    if ceiling is False:
+        return hold
+    start, end = month_bounds()
+    key = quota_key(owner, meter, start)
+    hold_key = f"empireo:quota:hold:{owner}:{meter}:{idempotency}" if idempotency else None
+    ttl = max(int((end + QUOTA_TTL_PAD - utcnow()).total_seconds()), 60)
+    try:
+        client = await redis_client()
+        if hold_key is not None and not await client.set(hold_key, external_id, nx=True, ex=ttl):
+            hold.replay = True
+            hold.hold_key = hold_key
+            return hold
+        seed = await used_this_month(session, owner, meter)
+        limit = -1 if ceiling is None else int(ceiling)
+        taken = await client.eval(_RESERVE, 1, key, amount, limit, ttl, seed)
+    except HTTPException:
+        raise
+    except Exception:
+        log.error("runtime quota store is unavailable")
+        if hold_key is not None:
+            with contextlib.suppress(Exception):
+                await (await redis_client()).delete(hold_key)
+        raise _unavailable() from None
+    ok, _current = int(taken[0]), int(taken[1])
+    if not ok:
+        if hold_key is not None:
+            await client.delete(hold_key)
+        raise _exceeded(meter, int(ceiling or 0))
+    hold.redis_key, hold.hold_key, hold.reserved = key, hold_key, True
+    return hold
+
+
+async def release_runtime(hold: QuotaHold | None) -> None:
+    """Give back a reservation after a failed query. A replay never reserved."""
+    if hold is None or not hold.reserved or hold.redis_key is None:
+        return
+    try:
+        client = await redis_client()
+        await client.eval(_RELEASE, 1, hold.redis_key, hold.amount)
+        if hold.hold_key is not None:
+            await client.delete(hold.hold_key)
+    except Exception:
+        log.error("could not release a runtime quota reservation")
+    hold.reserved = False
+
+
+async def prepare_query(
+    session: AsyncSession, owner: UUID, *, external: bool, operation: str, idempotency: str | None
+) -> QuotaHold:
+    """Authorize paid BYO runtime and reserve one query before the gateway runs."""
+    key = idempotency_key(idempotency)
+    entitlement = await session.get(Entitlement, owner)
+    if external:
+        entitlement = await require_runtime_plan(session, owner)
+    external_id = f"query:{operation}:{owner}:{key}" if key else str(uuid4())
+    billable = query_billable(entitlement, external=external)
+    ceiling = _ceiling(entitlement, "queries")
+    if not external and ceiling is False:
+        return QuotaHold(owner, "queries", 1, None, None, external_id, billable)
+    return await reserve_runtime(
+        session, owner, "queries", 1, external_id=external_id, billable=billable, idempotency=key
+    )

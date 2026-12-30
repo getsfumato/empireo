@@ -19,11 +19,32 @@ from polar.v2026_10 import PolarAsync
 
 from empireo_api.limits import STORAGE_OVER, pays_over
 from empireo_api.plans import CATALOGUE, PLANS
-from empireo_api.settings import enforce_billing, settings
-from empireo_api.users.subscriptions import polar_client
+from empireo_api.settings import Settings, enforce_billing, settings
 
 MIB_PER_GB = 1024
 MARK = "empireo"
+
+
+def mapped_products(config: Settings | None = None) -> dict[str, str]:
+    """Polar product id to plan, including the yearly product and anything retired."""
+    config = config or settings
+    sold = {product: plan for plan, product in config.polar_products.items()}
+    yearly = {product: plan for plan, product in config.polar_yearly_products.items()}
+    return {**sold, **yearly, **config.polar_retired_products}
+
+
+def runtime_products(config: Settings | None = None) -> dict[str, Any]:
+    """How the runtime plan maps at Polar. It stays unavailable until it is put on sale."""
+    config = config or settings
+    plan = PLANS["runtime"]
+    return {
+        "plan": "runtime",
+        "month": plan.month,
+        "year": plan.year,
+        "available": plan.available,
+        "monthly": config.polar_products.get("runtime"),
+        "yearly": config.polar_yearly_products.get("runtime"),
+    }
 
 
 def unit_amount() -> str:
@@ -126,6 +147,8 @@ async def set_up(polar: PolarAsync, apply: bool) -> dict[str, Any]:
 
 
 async def main(apply: bool) -> None:
+    from empireo_api.users.subscriptions import polar_client
+
     enforce_billing(settings)
     async with polar_client(settings) as polar:
         if polar is None:

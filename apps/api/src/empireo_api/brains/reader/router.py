@@ -7,7 +7,6 @@ import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
-from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
@@ -26,8 +25,9 @@ from empireo_api.brains.reader.cache import (
 )
 from empireo_api.brains.reader.media import normalize_media_type, stream_content
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
+from empireo_api.limits import prepare_query, release_runtime
 from empireo_api.projects.service import require_brain
-from empireo_api.usage import record
+from empireo_api.users.metering import record_query
 
 router = APIRouter(prefix="/b/{owner}/{project}/{brain}", tags=["reader"])
 
@@ -294,43 +294,58 @@ async def _query(request, response, owner, project, brain, body, user, session, 
     from empireo_api.brains.reader import gateway
 
     delegate = gateway.ranked_search if operation == "search" else gateway.explain
-    _, resource, head, _ = await locate(session, owner, project, brain, user, tag)
-    registry_auth = None
-    if resource.provider != "hosted":
-        registry_auth = await _external_query_auth(session, resource, operation)
-    await session.close()
-    evidence = await delegate(
-        resource,
-        head,
-        getattr(request.app.state, "token_signing_key", None),
-        registry_auth=registry_auth,
-        text=body.text,
-        limit=body.limit,
-        memory_types=[k for k in body.memory_types or [] if k in MEMORY_TYPES] or None,
-        include=body.include,
-    )
-    # The request may have spent seconds outside the transaction. Resolve the
-    # original route again, including the default tag if the caller omitted it.
-    if user is not None:
-        refreshed = await optional_api_user(request, session)
-        if refreshed is None or refreshed.id != user.id:
-            raise HTTPException(401, "invalid credentials")
-        user = refreshed
-    project_row, current, selected, _ = await locate(session, owner, project, brain, user, tag)
-    # relinked while the search ran: the brain at this address changed, it did not go away
-    if current.id != resource.id or current.repository != resource.repository:
-        raise gateway.changed()
-    if selected.tag != head.tag or selected.manifest_digest != head.manifest_digest:
-        raise gateway.changed()
-    await record(
-        session,
-        project_row.owner_user_id,
-        f"query.{operation}",
-        1,
-        str(uuid4()),
-        {"brain_id": str(current.id), "billable": False, "unit": "request"},
-    )
-    await session.commit()
+    project_row, resource, head, _ = await locate(session, owner, project, brain, user, tag)
+    hold = None
+    try:
+        # Flag first: a gated deployment still answers 503, not a plan error.
+        registry_auth = None
+        if resource.provider != "hosted":
+            _external_query_gate(operation)
+        hold = await prepare_query(
+            session,
+            project_row.owner_user_id,
+            external=resource.provider != "hosted",
+            operation=operation,
+            idempotency=request.headers.get("idempotency-key"),
+        )
+        if resource.provider != "hosted":
+            registry_auth = await _external_query_auth(session, resource)
+        await session.close()
+        evidence = await delegate(
+            resource,
+            head,
+            getattr(request.app.state, "token_signing_key", None),
+            registry_auth=registry_auth,
+            text=body.text,
+            limit=body.limit,
+            memory_types=[k for k in body.memory_types or [] if k in MEMORY_TYPES] or None,
+            include=body.include,
+        )
+        # The request may have spent seconds outside the transaction. Resolve the
+        # original route again, including the default tag if the caller omitted it.
+        if user is not None:
+            refreshed = await optional_api_user(request, session)
+            if refreshed is None or refreshed.id != user.id:
+                raise HTTPException(401, "invalid credentials")
+            user = refreshed
+        project_row, current, selected, _ = await locate(session, owner, project, brain, user, tag)
+        # relinked while the search ran: the brain at this address changed, it did not go away
+        if current.id != resource.id or current.repository != resource.repository:
+            raise gateway.changed()
+        if selected.tag != head.tag or selected.manifest_digest != head.manifest_digest:
+            raise gateway.changed()
+        await record_query(
+            session,
+            project_row.owner_user_id,
+            operation,
+            hold.external_id,
+            current.id,
+            billable=hold.billable,
+        )
+        await session.commit()
+    except Exception:
+        await release_runtime(hold)
+        raise
     response.headers["Cache-Control"] = "private, no-store"
     return evidence
 
@@ -344,9 +359,8 @@ _EXTERNAL_QUERY_ERRORS = {
 }
 
 
-async def _external_query_auth(session, resource, operation: str):
-    """Authorize first (already done), then mint a pull-only delegated credential. Responses carry a code only."""
-    from empireo_api.brains.clients import RegistryRefused, delegated_pull_auth
+def _external_query_gate(operation: str) -> None:
+    """Keep a gated deployment on 503 before any plan or credential work."""
     from empireo_api.brains.reader import gateway
     from empireo_api.settings import settings
 
@@ -354,6 +368,12 @@ async def _external_query_auth(session, resource, operation: str):
         raise gateway.unavailable()
     url = settings.pinned_search_url if operation == "search" else settings.pinned_explain_url
     gateway.check_endpoint(url)
+
+
+async def _external_query_auth(session, resource):
+    """Authorize first (already done), then mint a pull-only delegated credential. Responses carry a code only."""
+    from empireo_api.brains.clients import RegistryRefused, delegated_pull_auth
+
     try:
         _repository, auth = await delegated_pull_auth(session, resource)
     except RegistryRefused as exc:
