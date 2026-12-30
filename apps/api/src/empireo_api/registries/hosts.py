@@ -2,10 +2,34 @@
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
+
 from empireo_api.registries.ssrf import SsrfRejected, parse_registry_host
 from empireo_api.settings import settings
 
 DOCKER_ALIASES = {"registry-1.docker.io", "index.docker.io", "hub.docker.com"}
+_ECR_HOST = re.compile(
+    r"^(?P<account>\d{12})\."
+    r"(?:dkr\.ecr(?:-fips)?|dkr-ecr(?:-fips)?)\."
+    r"(?P<region>[a-z0-9-]+)\."
+    r"(?:amazonaws\.com(?:\.cn)?|on\.aws)$"
+)
+
+
+@dataclass(frozen=True)
+class EcrHost:
+    host: str
+    account: str
+    region: str
+
+
+def parse_ecr_host(host: str) -> EcrHost | None:
+    raw = canonical_host(host).split(":")[0]
+    match = _ECR_HOST.fullmatch(raw)
+    if not match:
+        return None
+    return EcrHost(host=raw, account=match.group("account"), region=match.group("region"))
 
 
 def canonical_host(host: str) -> str:
@@ -33,6 +57,9 @@ def host_is_allowed(host: str) -> bool:
     if hosted_registry(host):
         return False
     if allowlisted(host):
+        return True
+    # ECR hostnames identify the registry; a user-chosen provider label does not.
+    if parse_ecr_host(host) is not None:
         return True
     return bool(settings.allow_custom_external_registries)
 

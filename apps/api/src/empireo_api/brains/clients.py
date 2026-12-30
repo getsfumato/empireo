@@ -18,7 +18,8 @@ from empireo_api.db import Brain, RegistryCredential
 from empireo_api.db.base import utcnow
 from empireo_api.registries.crypto import CredentialsUnavailable, decrypt, needs_rotate, rotate
 from empireo_api.registries.hosts import canonical_host, host_is_allowed
-from empireo_api.registries.providers import for_host
+from empireo_api.registries.providers import DecryptedCredential, for_host
+from empireo_api.registries.providers.oci import ProviderError
 from empireo_api.registries.ssrf import SsrfRejected, connect_host, parse_registry_host
 from empireo_api.registry_token.keys import SigningKey, mint
 from empireo_api.settings import settings
@@ -143,26 +144,43 @@ async def access_for(session: AsyncSession, brain: Brain, key: SigningKey | None
             raise RegistryRefused("token_key_missing", "the registry token key is not configured")
         return hosted_access(brain.repository, key)
     host = canonical_host(host_of(brain.repository))
-    if not host_is_allowed(host):
-        raise RegistryRefused("host_not_allowed", f"{host} is not an allowed external registry")
     from empireo_api.registries.service import guard_host
 
+    username = token = None
+    config: dict | None = None
+    credential = None
+    stored_provider = "oci"
+    if brain.external_credential_id is not None:
+        credential = await session.get(RegistryCredential, brain.external_credential_id)
+        if credential is not None and credential.host == host:
+            stored_provider = credential.provider or "oci"
+    if not host_is_allowed(host):
+        raise RegistryRefused("host_not_allowed", f"{host} is not an allowed external registry")
     try:
         await guard_host(host)
     except SsrfRejected as exc:
         raise RegistryRefused(exc.code, exc.message) from exc
-    username = token = None
-    config: dict | None = None
-    if brain.external_credential_id is not None:
-        credential = await session.get(RegistryCredential, brain.external_credential_id)
-        if credential is not None and credential.host == host:
-            try:
-                username, token = credential.username, decrypt(credential.token_ciphertext)
-                if needs_rotate(credential.token_ciphertext):
-                    credential.token_ciphertext = rotate(credential.token_ciphertext)
-            except CredentialsUnavailable as exc:
-                raise RegistryRefused("credentials_unavailable", str(exc)) from exc
-            config = dict(credential.config or {})
-            credential.last_used_at = utcnow()
-            await session.commit()
+    if credential is not None and credential.host == host:
+        try:
+            secret = decrypt(credential.token_ciphertext)
+            if needs_rotate(credential.token_ciphertext):
+                credential.token_ciphertext = rotate(credential.token_ciphertext)
+        except CredentialsUnavailable as exc:
+            raise RegistryRefused("credentials_unavailable", str(exc)) from exc
+        config = dict(credential.config or {})
+        credential.last_used_at = utcnow()
+        await session.commit()
+        provider = for_host(host) if stored_provider == "oci" else for_host(host, stored_provider)
+        ref = provider.normalize_ref(brain.repository)
+        cred = DecryptedCredential(
+            username=credential.username,
+            secret=secret,
+            config=config,
+            credential_id=str(credential.id),
+            owner_id=str(credential.user_id),
+        )
+        try:
+            username, token = await provider.registry_client_auth(ref, cred)
+        except ProviderError as exc:
+            raise RegistryRefused(exc.code, exc.message) from exc
     return external_access(brain.repository, username, token, config)

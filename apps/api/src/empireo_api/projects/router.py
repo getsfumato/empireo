@@ -270,6 +270,12 @@ async def link_brain(
         raise HTTPException(
             422, {"code": "hosted_host", "message": "that is the hosted registry: register a hosted brain instead"}
         )
+    credential = None
+    credential_id = None
+    if body.credential_id is not None:
+        credential = await session.get(RegistryCredential, body.credential_id)
+        if credential is None or credential.user_id != user.id:
+            raise HTTPException(404, {"code": "no_credential", "message": "no such credential of yours"})
     try:
         host = normalize_external_host(host)
         await guard_host(host)
@@ -279,11 +285,7 @@ async def link_brain(
             detail["allowed"] = settings.external_registry_hosts
         raise HTTPException(422, detail) from exc
     brain_slug = validate_slug(body.slug or parts[-1], "brain")
-    credential_id = None
-    if body.credential_id is not None:
-        credential = await session.get(RegistryCredential, body.credential_id)
-        if credential is None or credential.user_id != user.id:
-            raise HTTPException(404, {"code": "no_credential", "message": "no such credential of yours"})
+    if credential is not None:
         if credential.host != host:
             raise HTTPException(
                 422, {"code": "credential_host", "message": f"that credential is for {credential.host}, not {host}"}

@@ -201,6 +201,9 @@ async def rotate_credential(
         except CredentialsUnavailable as exc:
             raise HTTPException(503, {"code": "credentials_unavailable", "message": str(exc)}) from exc
     if body.token is not None or body.username is not None or body.repository is not None:
+        from empireo_api.registries.providers.ecr import invalidate_credential_cache
+
+        invalidate_credential_cache(str(row.id))
         sample = _sample_or_422(body.repository, row.host)
         if sample:
             await probe_credential(session, row, sample)
@@ -244,5 +247,8 @@ async def delete_credential(
                 "brains": used,
             },
         )
+    from empireo_api.registries.providers.ecr import invalidate_credential_cache
+
+    invalidate_credential_cache(str(row.id))
     await session.delete(row)  # brains that used it fall back to anonymous reads (ON DELETE SET NULL)
     await session.commit()

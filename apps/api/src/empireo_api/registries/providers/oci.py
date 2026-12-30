@@ -167,6 +167,9 @@ class OciProvider:
             return CapabilityReport(False, False, False, None, exc.code, "unreachable")
         except RegistryHttpError as exc:
             return CapabilityReport(False, False, False, None, exc.code, "unreachable")
+        except ProviderError as exc:
+            status = "auth_failed" if exc.code in {"auth_failed", "untrusted_realm"} else "unreachable"
+            return CapabilityReport(exc.code != "unreachable", False, False, None, exc.code, status)
 
         scheme, params = parse_challenge(ping.headers.get("www-authenticate"))
         auth_scheme = scheme or ("none" if ping.status_code == 200 else None)
@@ -217,6 +220,10 @@ class OciProvider:
 
     def verify_webhook(self, headers: Mapping[str, str], body: bytes, secret: str) -> list[WebhookPushEvent]:
         raise NotImplementedError("generic OCI registries do not share a webhook signature scheme")
+
+    async def registry_client_auth(self, ref: NormalizedRef, cred: DecryptedCredential) -> tuple[str, str]:
+        del ref
+        return cred.username, cred.secret
 
     async def _auth_for_ping(
         self,

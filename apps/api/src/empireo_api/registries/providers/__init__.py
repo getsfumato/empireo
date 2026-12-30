@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from empireo_api.registries.hosts import canonical_host
+from collections.abc import Callable
+
+from empireo_api.registries.hosts import canonical_host, parse_ecr_host
 from empireo_api.registries.providers.base import (
     CapabilityReport,
     DecryptedCredential,
@@ -12,10 +14,15 @@ from empireo_api.registries.providers.base import (
     RegistryProvider,
     WebhookPushEvent,
 )
+from empireo_api.registries.providers.dockerhub import DockerHubProvider
+from empireo_api.registries.providers.ecr import EcrProvider
+from empireo_api.registries.providers.ghcr import GhcrProvider
+from empireo_api.registries.providers.harbor import HarborProvider
 from empireo_api.registries.providers.oci import OciProvider
 
 _PROVIDERS: dict[str, RegistryProvider] = {}
 _HOST_OWNERS: dict[str, str] = {}
+_HOST_MATCHERS: list[tuple[Callable[[str], bool], str]] = []
 
 
 class UnknownProvider(Exception):
@@ -24,11 +31,18 @@ class UnknownProvider(Exception):
         self.provider_id = provider_id
 
 
-def register(provider: RegistryProvider, *, hosts: tuple[str, ...] = ()) -> None:
+def register(
+    provider: RegistryProvider,
+    *,
+    hosts: tuple[str, ...] = (),
+    match: Callable[[str], bool] | None = None,
+) -> None:
     """Install an adapter. `hosts` lets a later adapter claim docker.io or ghcr.io without changing callers."""
     _PROVIDERS[provider.id] = provider
     for host in hosts:
         _HOST_OWNERS[canonical_host(host)] = provider.id
+    if match is not None:
+        _HOST_MATCHERS.append((match, provider.id))
 
 
 def get(provider_id: str) -> RegistryProvider:
@@ -44,6 +58,9 @@ def for_host(host: str, provider_id: str | None = None) -> RegistryProvider:
     claimed = _HOST_OWNERS.get(canonical_host(host))
     if claimed:
         return get(claimed)
+    for matcher, provider_id in _HOST_MATCHERS:
+        if matcher(host):
+            return get(provider_id)
     return get("oci")
 
 
@@ -52,11 +69,19 @@ def registered() -> tuple[str, ...]:
 
 
 register(OciProvider())
+register(HarborProvider())
+register(DockerHubProvider(), hosts=("docker.io",))
+register(GhcrProvider(), hosts=("ghcr.io",))
+register(EcrProvider(), match=lambda host: parse_ecr_host(host) is not None)
 
 __all__ = [
     "CapabilityReport",
     "DecryptedCredential",
     "DelegatedAuth",
+    "DockerHubProvider",
+    "EcrProvider",
+    "GhcrProvider",
+    "HarborProvider",
     "HeadResult",
     "NormalizedRef",
     "OciProvider",

@@ -46,7 +46,13 @@ def decrypted(credential: RegistryCredential) -> DecryptedCredential:
     secret = decrypt(credential.token_ciphertext)
     if needs_rotate(credential.token_ciphertext):
         credential.token_ciphertext = rotate(credential.token_ciphertext)
-    return DecryptedCredential(username=credential.username, secret=secret, config=dict(credential.config or {}))
+    return DecryptedCredential(
+        username=credential.username,
+        secret=secret,
+        config=dict(credential.config or {}),
+        credential_id=str(credential.id),
+        owner_id=str(credential.user_id),
+    )
 
 
 def apply_report(credential: RegistryCredential, report: CapabilityReport, *, probed_repository: bool) -> None:
@@ -83,7 +89,8 @@ async def probe_credential(
     sample_repo: str | None = None,
 ) -> CapabilityReport:
     try:
-        provider = for_host(credential.host, credential.provider)
+        stored = credential.provider or "oci"
+        provider = for_host(credential.host) if stored == "oci" else for_host(credential.host, stored)
         provider.validate_config(credential.host, dict(credential.config or {}))
         cred = decrypted(credential)
         report = await provider.check_capabilities(credential.host, cred, sample_repo)
@@ -91,6 +98,9 @@ async def probe_credential(
         report = CapabilityReport(False, False, False, None, "credentials_unavailable", "auth_failed")
     except UnknownProvider:
         report = CapabilityReport(False, False, False, None, "unknown_provider", "unreachable")
+    except ProviderError as exc:
+        status = "auth_failed" if exc.code in {"auth_failed", "untrusted_realm"} else "unreachable"
+        report = CapabilityReport(False, False, False, None, exc.code, status)
     except SsrfRejected as exc:
         report = CapabilityReport(False, False, False, None, exc.code, "unreachable")
     apply_report(credential, report, probed_repository=sample_repo is not None)

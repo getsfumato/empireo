@@ -70,7 +70,13 @@ recomputes it. Indexing is serialized per repository, because one push arrives a
 
 A brain can live in a registry empireo does not operate (`provider = external`). By default the allow-list is
 `EMPIREO_EXTERNAL_REGISTRY_HOSTS` (Docker Hub and GHCR); `EMPIREO_ALLOW_CUSTOM_EXTERNAL_REGISTRIES=true` also
-accepts a public HTTPS hostname that passes the SSRF guard. It is linked, not pushed: the repository is
+accepts a public HTTPS hostname that passes the SSRF guard. First-class adapters cover Harbor (custom HTTPS
+host, robot account, `/service/token`), Docker Hub (`auth.docker.io`, pull-rate 429 → `rate_limited`), GHCR
+(`ghcr.io/token`) and Amazon ECR (IAM access key → `GetAuthorizationToken`, 12-hour Basic refresh). Harbor
+custom domains use that same operator setting; a user-chosen `provider=harbor` label does not open a host.
+ECR hosts are allowed by the documented registry hostname pattern. Both still pass the SSRF guard. Adding a
+provider is one module, one `register()` call, and tests. Structural reads ask the adapter for
+`registry_client_auth`, so ECR can exchange IAM keys without a branch in the client builder. It is linked, not pushed: the repository is
 registered under a project, the index reads it where it is, installs pull from there, and pushes keep going there
 from the author's own CLI. Those registries do not notify empireo, so the page offers a manual re-read. A linker
 may attach one of their stored credentials (`registry_credentials`: encrypted with MultiFernet under
@@ -84,7 +90,8 @@ reads use a guarded requests session: each hop is resolved, checked and pinned, 
 a stored credential is sent to a Bearer realm only when that realm is the registry host and port, is a documented
 auth host (`auth.docker.io` for Docker Hub), or is listed in `config.token_realm_hosts`. A custom registry whose
 token server is on another host, such as GitLab, must list that host in `config.token_realm_hosts`. Sibling hosts
-are not trusted merely because they share a public suffix.
+are not trusted merely because they share a public suffix. ECR reads exchange the stored IAM key for the
+temporary `AWS:<token>` Basic credential; the long-lived secret is never sent to the registry.
 Remote runtime queries against external brains stay blocked.
 
 ## Reading a brain

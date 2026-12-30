@@ -25,6 +25,8 @@ class DecryptedCredential:
     username: str
     secret: str
     config: dict[str, Any] = field(default_factory=dict)
+    credential_id: str | None = None
+    owner_id: str | None = None
 
 
 @dataclass
@@ -80,3 +82,7 @@ class RegistryProvider(Protocol):
     ) -> HeadResult: ...
 
     def verify_webhook(self, headers: Mapping[str, str], body: bytes, secret: str) -> list[WebhookPushEvent]: ...
+
+    async def registry_client_auth(self, ref: NormalizedRef, cred: DecryptedCredential) -> tuple[str, str]:
+        """Username and password the registry client should present. Default: the stored credential."""
+        ...
