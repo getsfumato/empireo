@@ -8,7 +8,7 @@ changes by changing the file. One account's limits change with `entitlements.cap
 |---|---|---|---|---|
 | Free | $0 | $0 | 2 private brains, 1 GB; stops at the limit | yes |
 | Registry only | $7 | $70 | Unlimited private brains, 25 GB, 5 branches per brain; $0.05 per GB more | yes |
-| Runtime only | $15 | $150 | 10,000 queries, 500 pages, 10M embedding tokens | not built |
+| Runtime only | $15 | $150 | 10,000 queries, 500 pages, 10M embedding tokens | not on sale |
 | Complete | $29 | $290 | Unlimited private brains, 50 GB, 5 branches per brain, images, 25,000 queries, 2,000 pages, 25M tokens, 300 min of audio, 60 of video, 300 OCR pages | not built |
 | Audio, over Runtime | +$10 | | 300 min; $0.02 per minute more | not built |
 | Audio, video and OCR, over Runtime | +$15 | | 300 min, 60 min, 300 pages; $0.05 per minute of video and $0.015 per OCR page more | not built |
@@ -20,13 +20,23 @@ Not decided: the price of extra queries, pages and embedding tokens.
 
 ## What is enforced
 
-Nothing while billing is off. With billing on, an account without a plan has Free, and ADR-0016 applies:
+Storage and private brains are not refused while billing is off. With billing on, an account without a plan has Free, and ADR-0016 applies:
 
 - **Private brains**: one more than the plan includes is refused, on creating it or on making it private.
 - **Storage**: Free stops taking pushes when it is full. A paid plan goes on, and what is over is charged as
   below.
 - **Branches**: counted and shown, never refused.
-- Pulls, reads and what is already published are never touched.
+- Pulls, structural reads and what is already published are never touched.
+
+Runtime queries against a brain in somebody else's registry need a `runtime` or `complete` entitlement on the
+owner, even while billing is off. Free and registry-only accounts receive `402 runtime_plan_required`. Hosted
+search and explain stay available without that plan. When the owner's plan includes `queries`, `pages` or
+`embedding_mtokens`, Redis reserves the month's allowance before the work runs; concurrent requests cannot pass
+it. A failed query releases the reservation and writes no usage. If Redis cannot be reached, the metered call
+returns `503 QUOTA_UNAVAILABLE`. An `Idempotency-Key` records the successful query once.
+
+External brains, including a temporary draft repository, take no hosted storage and generate no egress events.
+The `runtime` plan stays `available: false` until it is put on sale.
 
 The worker counts storage after each push and once a day, so it has to be running. Deleting a brain frees its storage at
 once (ADR-0017).
@@ -54,7 +64,7 @@ Only Polar's sandbox is accepted (ADR-0010). Before real charges:
 - Make the meter and its prices at Polar, as above.
 - Turn on the registry's weekly collection (`docs/registry-collection.md`). What no tag reaches is not counted, so without
   it an account can store past its limit by replacing a tag.
-- The check before each query, for the plans with a runtime, which are not on sale.
+- Putting the runtime and complete plans on sale, after Polar has their monthly and yearly products.
 - Change the landing's pricing line (`Landing.pricing.lede`), which says that billing is not open.
 
 The yearly price is a second product at Polar (`EMPIREO_POLAR_YEARLY_PRODUCTS`). A plan without one is sold by the month.
