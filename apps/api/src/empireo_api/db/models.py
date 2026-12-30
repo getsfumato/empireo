@@ -532,6 +532,7 @@ class SigningRequest(Base):
     signature: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failure_code: Mapped[str | None] = mapped_column(String(64))
     __table_args__ = (
         Index("uq_publishing_repo", "repository", unique=True, postgresql_where=text("status = 'publishing'")),
     )
@@ -583,6 +584,16 @@ class DraftRetention(Base):
     job_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"))
     upstream_id: Mapped[uuid.UUID] = mapped_column(unique=True)
+    repository: Mapped[str] = mapped_column(String(300))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    next_attempt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class MirrorRetention(Base):
+    """A mirrored external head is recorded before it is written, whether or not a draft follows."""
+
+    __tablename__ = "mirror_retention"
+    brain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("brains.id", ondelete="CASCADE"), primary_key=True)
     repository: Mapped[str] = mapped_column(String(300))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     next_attempt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)

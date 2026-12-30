@@ -105,8 +105,8 @@ class Settings(BaseSettings):
     external_poll_batch: int = Field(default=25, ge=1, le=200)
     external_webhook_max_bytes: int = Field(default=64 * 1024, ge=1024, le=1024 * 1024)
     external_webhook_max_per_minute: int = Field(default=30, ge=1, le=600)
-    # Remote search/explain against BYO registries. Off until query quotas land (#177), so production cannot
-    # open unmetered paid runtime to every account. Hosted queries ignore this flag.
+    # Remote search, explain, draft ingestion and verified publication against BYO registries.
+    # Off by default. Hosted queries and drafts ignore this flag.
     external_runtime_enabled: bool = False
     # Fernet key (urlsafe base64, 32 bytes) for stored registry credentials: `python -c "from cryptography.fernet import
     # Fernet; print(Fernet.generate_key().decode())"`. Without it, credentials cannot be saved.

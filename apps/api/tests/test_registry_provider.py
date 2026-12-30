@@ -64,6 +64,36 @@ async def test_basic_registry_and_unreachable(credential_key):
     assert report.status == "unreachable" and not report.can_pull
 
 
+async def test_authenticate_does_not_let_a_challenge_widen_pull_scope(credential_key, monkeypatch):
+    provider = get("oci")
+    ref = provider.normalize_ref("ghcr.io/acme/brain")
+    seen = {}
+
+    async def ping(method, url, **kwargs):
+        return type(
+            "R",
+            (),
+            {
+                "status_code": 401,
+                "headers": {
+                    "www-authenticate": (
+                        'Bearer realm="https://ghcr.io/token",service="ghcr.io",'
+                        'scope="repository:acme/brain:pull,push"'
+                    )
+                },
+            },
+        )()
+
+    async def exchange(realm, service, scope, cred, registry_host, config):
+        seen["scope"] = scope
+        return "header.payload.sig"
+
+    monkeypatch.setattr(provider, "_request", ping)
+    monkeypatch.setattr(provider, "_exchange", exchange)
+    await provider.authenticate(ref, DecryptedCredential("alex", "secret-token"), ("pull",))
+    assert seen["scope"] == "repository:acme/brain:pull"
+
+
 async def test_head_manifest_uses_delegated_auth(credential_key):
     provider = get("oci")
     ref = provider.normalize_ref("ghcr.io/acme/brain")

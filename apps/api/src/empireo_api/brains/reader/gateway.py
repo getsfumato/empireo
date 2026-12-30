@@ -9,7 +9,7 @@ import httpx
 from fastapi import HTTPException
 
 from empireo_api.registry_token.keys import SigningKey, mint
-from empireo_api.settings import DRAFT_SUBJECT, settings
+from empireo_api.settings import DRAFT_SUBJECT, DRAFT_SUFFIX, settings
 
 # the registry tokens of a job ran out before it ended: submitting it again, with new ones, starts it again
 CREDENTIAL_EXPIRED = "CREDENTIAL_EXPIRED"
@@ -167,13 +167,23 @@ async def submit(url, resource, head, key, parameters, *, output=None, submissio
     if draft:
         if key is None:
             raise misconfigured()
-        if resource.provider != "hosted":
-            raise unavailable()
-        token = _registry_token(key, resource.repository, ["pull"], draft=True)
-        target = dict(repository=resource.repository, tag=head.tag, expected_manifest_digest=head.manifest_digest)
-        body = {**parameters, "brain": target}
         if output == resource.repository:
             raise misconfigured()
+        if output.partition("/")[0] != settings.registry_host:
+            raise misconfigured()
+        if resource.provider == "hosted":
+            token = _registry_token(key, resource.repository, ["pull"], draft=True)
+            target = dict(repository=resource.repository, tag=head.tag, expected_manifest_digest=head.manifest_digest)
+        else:
+            if not settings.external_runtime_enabled:
+                raise unavailable()
+            # External credentials stay in the API. The worker pulls the mirrored head from Empireo.
+            source = output[: -len(DRAFT_SUFFIX)] if output.endswith(DRAFT_SUFFIX) else ""
+            if not source or source == output:
+                raise misconfigured()
+            token = _registry_token(key, source, ["pull"], draft=True)
+            target = dict(repository=source, tag=head.tag, expected_manifest_digest=head.manifest_digest)
+        body = {**parameters, "brain": target}
         # pull as well: a worker that takes over looks for what the one before it may have published
         output_token = _registry_token(key, output, ["pull", "push"], draft=True)
         body["output"] = {"repository": output}

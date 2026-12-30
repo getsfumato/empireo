@@ -31,8 +31,31 @@ def test_review_status(state):
         repository="repo",
         draft_digest="draft",
         snapshot="head",
+        failure_code=None,
     )
-    assert describe((job, brain, "other" if state == "stale" else "base", item))["status"] == state
+    described = describe((job, brain, "other" if state == "stale" else "base", item))
+    assert described["status"] == state
+    assert described["failure_code"] is None
+
+
+def test_failed_promotion_keeps_its_code():
+    job = SimpleNamespace(id="job", tag="latest", manifest_digest="base")
+    brain = SimpleNamespace(repository="repo")
+    item = SimpleNamespace(
+        confirmation="ssh",
+        approved_at=None,
+        status="failed",
+        expires_at=utcnow() + timedelta(hours=1),
+        id="item",
+        code="code",
+        repository="repo",
+        draft_digest="draft",
+        snapshot="head",
+        failure_code="EXTERNAL_PROMOTION_RACED",
+    )
+    described = describe((job, brain, "base", item))
+    assert described["status"] == "failed"
+    assert described["failure_code"] == "EXTERNAL_PROMOTION_RACED"
 
 
 async def test_two_jobs_share_a_cold_install(session_factory, monkeypatch):
