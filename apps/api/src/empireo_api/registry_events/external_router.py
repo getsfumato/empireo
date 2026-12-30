@@ -61,14 +61,18 @@ async def registry_webhook(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, int | str]:
+    from empireo_api.metrics import bound_provider, record
+
     body = await _read_body(request)
     brain = await session.get(Brain, brain_id)
     if brain is None or brain.provider != "external" or not brain.webhook_secret_ciphertext:
+        record("webhook", "failure", "unknown")
         raise HTTPException(401, _UNAUTHENTICATED)
     try:
         secret = decrypt_webhook_secret(brain)
         await session.commit()
     except SyncRefused as exc:
+        record("webhook", "failure", "unknown")
         if exc.code == "credentials_unavailable":
             raise HTTPException(503, {"code": exc.code, "message": "webhook authentication failed"}) from exc
         raise HTTPException(401, _UNAUTHENTICATED) from exc
@@ -79,9 +83,11 @@ async def registry_webhook(
         credential = await session.get(RegistryCredential, brain.external_credential_id)
         if credential is not None:
             provider_id = credential.provider or "oci"
+    provider_id = bound_provider(provider_id)
     try:
         events = verify_incoming(provider_id, headers, body, secret)
     except ProviderError as exc:
+        record("webhook", "failure", provider_id)
         status = 409 if exc.code == "webhook_replay" else 401
         if exc.code == "webhook_invalid":
             status = 400
@@ -90,24 +96,30 @@ async def registry_webhook(
         raise HTTPException(status, {"code": exc.code, "message": "webhook authentication failed"}) from exc
 
     if not events:
+        record("webhook", "ignored", provider_id)
         return {"accepted": 0, "status": "ignored"}
     if not any(repository_matches(brain, event.repository) for event in events):
         log.info("ignored webhook for brain %s: repository hint did not match", brain.id)
+        record("webhook", "ignored", provider_id)
         return {"accepted": 0, "status": "ignored"}
 
     if not await flood_allowed(str(brain.id)):
+        record("webhook", "failure", provider_id)
         raise HTTPException(429, {"code": "rate_limited", "message": "too many webhook deliveries"})
 
     delivery = delivery_id(headers, body, secret)
     fresh = await remember_delivery(str(brain.id), delivery)
     if fresh is None:
+        record("webhook", "failure", provider_id)
         raise HTTPException(503, {"code": "enqueue_failed", "message": "the reindex could not be queued"})
     already_pending = bool(brain.sync_pending)
     # A repeated body is coalesced, never dropped: the webhook only triggers a registry re-check.
     await mark_pending(session, brain)
     queued = await _enqueue(request, brain)
     if not queued:
+        record("webhook", "failure", provider_id)
         raise HTTPException(503, {"code": "enqueue_failed", "message": "the reindex could not be queued"})
+    record("webhook", "success", provider_id)
     if not fresh or already_pending:
         return {"accepted": 1, "status": "coalesced"}
     return {"accepted": 1, "status": "queued"}

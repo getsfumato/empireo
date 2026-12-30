@@ -515,9 +515,14 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
     from empireo_api.registries.providers.ecr import classify_ecr_error
 
     condition = SigningRequest.code == code
+    from empireo_api.metrics import provider_for_brain
+    from empireo_api.metrics import record as note
+
+    provider = await provider_for_brain(session, brain)
     try:
         target, draft_access = await _promotion_accesses(session, brain, key, write=True)
     except RegistryRefused:
+        note("promotion", "failure", provider)
         raise gateway.unavailable() from None
     current = await asyncio.to_thread(asyncio.run, target.client.resolve(target.repository, job.tag))
     digest = str(current.digest)
@@ -537,8 +542,10 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
                     f"promotion-raced:{item.id}",
                     {"unit": "promotions", "billable": False, "digest": item.draft_digest},
                 )
+                note("promotion", "raced", provider)
             else:
                 item.status = "stale"
+                note("promotion", "stale", provider)
             await session.commit()
         return
     elif item.expires_at <= utcnow() or not can_write(brain.project, user):
@@ -546,6 +553,7 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
         if item.status == "publishing" and await lock.owned():
             item.status = "failed"
             await session.commit()
+            note("promotion", "failure", provider)
         return
     else:
         with promotion.workspace() as root:
@@ -639,7 +647,9 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
                     if fence is not None and fence.request_id == row[3].id:
                         await session.delete(fence)
                     await session.commit()
+                    note("promotion", "failure", provider)
                     raise HTTPException(409, {"code": "EXTERNAL_TAG_IMMUTABLE"}) from None
+                note("promotion", "failure", provider)
                 raise gateway.unavailable() from None
         live = await asyncio.to_thread(asyncio.run, target.client.resolve(target.repository, job.tag))
         if str(live.digest) != item.draft_digest:
@@ -658,6 +668,7 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
             if fence is not None and fence.request_id == item.id:
                 await session.delete(fence)
             await session.commit()
+            note("promotion", "raced", provider)
             return
     await session.close()
     brain = (
@@ -670,12 +681,15 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
     result = await index_brain(session, brain, key, [job.tag])
     head = result.heads.get(job.tag)
     if head is None or head.manifest_digest != item.draft_digest or head.snapshot_digest != item.snapshot:
+        note("promotion", "failure", provider)
         raise gateway.changed()
     if not any(s.record_digest == str(signature.digest) and s.outcome == "valid" for s in head.signatures):
+        note("promotion", "failure", provider)
         raise gateway.unavailable()
     row = await claim(session, user, condition)
     item = row[3]
     if row[2] != item.draft_digest or item.status != "publishing":
+        note("promotion", "failure", provider)
         raise gateway.changed()
     fence = await session.get(PublicationFence, item.repository)
     if fence is not None and fence.request_id == item.id:
@@ -692,6 +706,7 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
         {"unit": "promotions", "billable": False, "record": str(signature.digest)},
     )
     await session.commit()
+    note("promotion", "success", provider)
 
 
 async def finish(session, user, key, code, *, prepared=None):
