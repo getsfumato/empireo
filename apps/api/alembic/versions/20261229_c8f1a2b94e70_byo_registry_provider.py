@@ -1,10 +1,10 @@
 """BYO registry provider fields, capability flags and webhook secret.
 
 Revision ID: c8f1a2b94e70
-Revises: e9d465efad50
+Revises: 2cca85ea421e
 Create Date: 2026-12-29 14:30:00
 
-Independent of signing, runtime jobs and MCP draft tables so this revision rebases cleanly if those land first.
+Independent of signing, runtime jobs and MCP draft tables. Re-pointed onto the Hito 3 head after #172 and #183.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
 revision = "c8f1a2b94e70"
-down_revision = "e9d465efad50"
+down_revision = "2cca85ea421e"
 branch_labels = None
 depends_on = None
 

@@ -50,7 +50,7 @@ async def test_upgrade_preserves_legacy_ciphertext(monkeypatch):
     monkeypatch.setattr(settings, "credential_keys", [])
     token = Fernet(key.encode()).encrypt(b"legacy-token")
 
-    await asyncio.to_thread(_alembic, "e9d465efad50")
+    await asyncio.to_thread(_alembic, "2cca85ea421e")
 
     conn = await asyncpg.connect(plain)
     try:
