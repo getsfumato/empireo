@@ -195,3 +195,8 @@ committed, resume works after ticket cleanup while the registration remains.
 If it never arrived and the window expired, repeat enrollment for a new key or
 use an existing credential to repeat add-passkey. This retry window never extends
 a signing or publication challenge.
+
+For local signing, the initial confirmation must reach Empireo before the
+three-minute ticket expires. If it did not arrive, sign again with a fresh
+ceremony. If the confirmation committed, the same account can resume with the
+original ticket, record and signed proof even after ticket cleanup.

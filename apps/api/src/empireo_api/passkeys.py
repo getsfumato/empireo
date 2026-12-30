@@ -22,7 +22,6 @@ from fido2.webauthn import (
 )
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
 from empireo_api import signing
@@ -400,9 +399,11 @@ async def confirm_record(session, user, row, record):
         raise refused()
     digest = str(record.digest)
     row.consumed = digest
-    await session.execute(
-        insert(PasskeyConfirmation)
-        .values(
+    session.add(
+        PasskeyConfirmation(
+            ticket=row.id,
+            origin=row.origin,
+            purpose=intent["purpose"],
             record_digest=digest,
             user_id=user.id,
             credential=row.credential,
@@ -410,15 +411,26 @@ async def confirm_record(session, user, row, record):
             fingerprint=record.key,
             confirmed_at=row.verified_at,
         )
-        .on_conflict_do_nothing()
     )
 
 
 @router.post("/{ticket}/confirm")
 async def confirm(ticket: UUID, body: Receipt, user: Device, session: DbSession):
-    row = await receipt(session, user, ticket, body, "sign")
     if not body.signature or body.record_digest != str(body.signature.digest):
         raise refused()
+    saved = await session.scalar(
+        select(PasskeyConfirmation).where(
+            PasskeyConfirmation.ticket == ticket,
+            PasskeyConfirmation.user_id == user.id,
+            PasskeyConfirmation.purpose == "sign",
+            PasskeyConfirmation.origin == origin(),
+        )
+    )
+    if saved:
+        if saved.record_digest != body.record_digest or receipt_key(ticket, body) != saved.fingerprint:
+            raise refused()
+        return {"confirmed": saved.record_digest}
+    row = await receipt(session, user, ticket, body, "sign")
     if not row.consumed:
         await confirm_record(session, user, row, body.signature)
         await session.commit()

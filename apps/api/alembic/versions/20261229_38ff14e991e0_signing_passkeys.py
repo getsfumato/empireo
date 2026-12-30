@@ -37,7 +37,10 @@ def upgrade() -> None:
     )
     op.create_table(
         "passkey_confirmations",
-        sa.Column("record_digest", sa.String(71), primary_key=True),
+        sa.Column("ticket", sa.Uuid(), primary_key=True),
+        sa.Column("origin", sa.Text(), nullable=False),
+        sa.Column("purpose", sa.String(16), nullable=False),
+        sa.Column("record_digest", sa.String(71), nullable=False, index=True),
         sa.Column("user_id", sa.Uuid(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
         sa.Column("snapshot", sa.String(71), nullable=False),
         sa.Column("fingerprint", sa.String(64), nullable=False),

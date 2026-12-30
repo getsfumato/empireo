@@ -540,7 +540,10 @@ class PasskeyTicket(Base):
 
 class PasskeyConfirmation(Base):
     __tablename__ = "passkey_confirmations"
-    record_digest: Mapped[str] = mapped_column(String(71), primary_key=True)
+    ticket: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    origin: Mapped[str] = mapped_column(Text)
+    purpose: Mapped[str] = mapped_column(String(16))
+    record_digest: Mapped[str] = mapped_column(String(71), index=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     fingerprint: Mapped[str] = mapped_column(String(64))
     snapshot: Mapped[str] = mapped_column(String(71))

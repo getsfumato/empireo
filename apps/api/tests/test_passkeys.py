@@ -2,6 +2,7 @@
 
 import hashlib
 import secrets
+from uuid import UUID
 
 from boltzmann.authenticity import SshPublicKey, rfc4253_signature, sshsig
 from boltzmann.authenticity.record import SignatureRecord
@@ -158,7 +159,8 @@ async def test_device_signing_is_bound_to_owner_credential_and_portable_record(
     for _ in range(2):
         assert (await client.post(path + "/confirm", headers=cli, json=signed)).is_success
     async with session_factory() as session:
-        row = await session.get(PasskeyConfirmation, str(record.digest))
+        row = await session.get(PasskeyConfirmation, UUID(ticket))
+        assert row.record_digest == str(record.digest)
         assert row.user_id == uid and row.snapshot == str(snapshot)
 
     second = await begin(enroll)
@@ -175,7 +177,6 @@ async def test_device_signing_is_bound_to_owner_credential_and_portable_record(
     response["response"]["userHandle"] = second_handle
     assert (await client.post(path + "/verify", headers=owner, json=response)).is_success
     from datetime import timedelta
-    from uuid import UUID
 
     from empireo_api import jobs
     from empireo_api.db.base import utcnow
@@ -193,6 +194,14 @@ async def test_device_signing_is_bound_to_owner_credential_and_portable_record(
         await jobs.job_expire_sources({})
     async with session_factory() as session:
         assert await session.get(PasskeyTicket, UUID(second)) is None
+        assert await session.get(PasskeyTicket, UUID(ticket)) is None
+    confirm_path = f"{BASE}/{ticket}/confirm"
+    assert (await client.post(confirm_path, headers=cli, json=signed)).is_success
+    assert (await client.post(confirm_path, headers=cli, json={**signed, "proof": binding["proof"]})).status_code == 422
+    wrong_digest = str(SignatureRecord.model_validate(altered["signature"]).digest)
+    assert (
+        await client.post(confirm_path, headers=cli, json={**altered, **receipt(ticket, wrong_digest)})
+    ).status_code == 422
     assert (await client.post(path + "/bind", headers=cli, json=receipt(second, "enroll"))).is_success
     assert (await client.post(path + "/bind", headers=cli, json=binding)).status_code == 422
     keys = (await client.get("/api/me/ssh-keys", headers=owner)).json()
