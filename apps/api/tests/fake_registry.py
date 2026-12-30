@@ -163,7 +163,12 @@ class FakeRegistry:
         auth: tuple[str, str] | None,
         host: str,
     ) -> httpx.Response:
-        if not self._basic_ok(headers, auth, host):
+        expected = self.expected_basic.get(host)
+        presented = bool(auth) or bool(headers.get("authorization"))
+        if not presented:
+            if expected is not None:
+                return httpx.Response(401, request=req)
+        elif not self._basic_ok(headers, auth, host):
             return httpx.Response(401, request=req)
         scope = parse_qs(parts.query).get("scope", [""])[0]
         actions = ["pull"]

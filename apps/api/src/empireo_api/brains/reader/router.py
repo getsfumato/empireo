@@ -1,4 +1,4 @@
-"""Read installed snapshots and authorize optional hosted search."""
+"""Read installed snapshots and authorize optional hosted or external search."""
 
 from __future__ import annotations
 
@@ -295,11 +295,15 @@ async def _query(request, response, owner, project, brain, body, user, session, 
 
     delegate = gateway.ranked_search if operation == "search" else gateway.explain
     _, resource, head, _ = await locate(session, owner, project, brain, user, tag)
+    registry_auth = None
+    if resource.provider != "hosted":
+        registry_auth = await _external_query_auth(session, resource, operation)
     await session.close()
     evidence = await delegate(
         resource,
         head,
         getattr(request.app.state, "token_signing_key", None),
+        registry_auth=registry_auth,
         text=body.text,
         limit=body.limit,
         memory_types=[k for k in body.memory_types or [] if k in MEMORY_TYPES] or None,
@@ -329,3 +333,30 @@ async def _query(request, response, owner, project, brain, body, user, session, 
     await session.commit()
     response.headers["Cache-Control"] = "private, no-store"
     return evidence
+
+
+_EXTERNAL_QUERY_ERRORS = {
+    "auth_failed": (502, "EXTERNAL_AUTH_FAILED"),
+    "untrusted_realm": (502, "EXTERNAL_AUTH_FAILED"),
+    "rate_limited": (502, "EXTERNAL_RATE_LIMITED"),
+    "unreachable": (502, "REGISTRY_FAILED"),
+    "credentials_unavailable": (503, "credentials_unavailable"),
+}
+
+
+async def _external_query_auth(session, resource, operation: str):
+    """Authorize first (already done), then mint a pull-only delegated credential. Responses carry a code only."""
+    from empireo_api.brains.clients import RegistryRefused, delegated_pull_auth
+    from empireo_api.brains.reader import gateway
+    from empireo_api.settings import settings
+
+    if not settings.external_runtime_enabled:
+        raise gateway.unavailable()
+    url = settings.pinned_search_url if operation == "search" else settings.pinned_explain_url
+    gateway.check_endpoint(url)
+    try:
+        _repository, auth = await delegated_pull_auth(session, resource)
+    except RegistryRefused as exc:
+        status, code = _EXTERNAL_QUERY_ERRORS.get(exc.code, (503, "RUNTIME_UNAVAILABLE"))
+        raise HTTPException(status, {"code": code}) from None
+    return auth

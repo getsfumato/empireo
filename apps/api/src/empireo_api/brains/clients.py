@@ -18,7 +18,7 @@ from empireo_api.db import Brain, RegistryCredential
 from empireo_api.db.base import utcnow
 from empireo_api.registries.crypto import CredentialsUnavailable, decrypt, needs_rotate, rotate
 from empireo_api.registries.hosts import canonical_host, host_is_allowed
-from empireo_api.registries.providers import DecryptedCredential, for_host
+from empireo_api.registries.providers import DecryptedCredential, DelegatedAuth, for_host
 from empireo_api.registries.providers.oci import ProviderError
 from empireo_api.registries.ssrf import SsrfRejected, connect_host, parse_registry_host
 from empireo_api.registry_token.keys import SigningKey, mint
@@ -184,3 +184,63 @@ async def access_for(session: AsyncSession, brain: Brain, key: SigningKey | None
         except ProviderError as exc:
             raise RegistryRefused(exc.code, exc.message) from exc
     return external_access(brain.repository, username, token, config)
+
+
+async def delegated_pull_auth(session: AsyncSession, brain: Brain) -> tuple[str, DelegatedAuth]:
+    """Pull-only credential for a remote query. Call only after the Empireo reader is authorized.
+
+    The returned repository is the one Vitruvio should pull. The credential is a short-lived Bearer token when
+    the adapter can mint one, otherwise the least-privileged Basic value the registry accepts. ECR yields only
+    the temporary `AWS:` password. Secrets are never logged.
+    """
+    if brain.provider == "hosted":
+        raise RegistryRefused("hosted_brain", "hosted brains use a minted registry token")
+    host = canonical_host(host_of(brain.repository))
+    from empireo_api.registries.service import guard_host
+
+    credential = None
+    stored_provider = "oci"
+    if brain.external_credential_id is not None:
+        credential = await session.get(RegistryCredential, brain.external_credential_id)
+        if credential is not None and credential.host == host:
+            stored_provider = credential.provider or "oci"
+        else:
+            credential = None
+    if not host_is_allowed(host):
+        raise RegistryRefused("host_not_allowed", f"{host} is not an allowed external registry")
+    try:
+        await guard_host(host)
+    except SsrfRejected as exc:
+        raise RegistryRefused(exc.code, exc.message) from exc
+    cred = None
+    if credential is not None:
+        try:
+            secret = decrypt(credential.token_ciphertext)
+            if needs_rotate(credential.token_ciphertext):
+                credential.token_ciphertext = rotate(credential.token_ciphertext)
+        except CredentialsUnavailable as exc:
+            raise RegistryRefused("credentials_unavailable", str(exc)) from exc
+        config = dict(credential.config or {})
+        credential.last_used_at = utcnow()
+        await session.commit()
+        cred = DecryptedCredential(
+            username=credential.username,
+            secret=secret,
+            config=config,
+            credential_id=str(credential.id),
+            owner_id=str(credential.user_id),
+        )
+    provider = for_host(host) if stored_provider == "oci" else for_host(host, stored_provider)
+    try:
+        ref = provider.normalize_ref(brain.repository)
+        auth = await provider.authenticate(ref, cred, ("pull",))
+    except ProviderError as exc:
+        raise RegistryRefused(exc.code, exc.message) from exc
+    except SsrfRejected as exc:
+        raise RegistryRefused(exc.code, exc.message) from exc
+    if not auth.value:
+        # Vitruvio Server requires a delegated header even when the registry answered /v2/ without a challenge.
+        auth = DelegatedAuth(scheme="Bearer", value="anonymous", expires_at=auth.expires_at)
+    if auth.scheme not in {"Bearer", "Basic"}:
+        raise RegistryRefused("auth_failed", "the registry adapter returned an unsupported credential")
+    return f"{ref.connect_host}/{ref.name}", auth
