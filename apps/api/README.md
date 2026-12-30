@@ -77,7 +77,7 @@ reference with `owner`, `project`, `brain` and optional `tag`.
 
 - POST `/runtime/v1/search` accepts the same search parameters as the brain search route.
 - POST `/runtime/v1/ingestions` accepts `source_id` (UUID) and `media_type`
-  (text/plain, text/markdown or application/pdf). It returns 202 and a platform
+  (text/plain, text/markdown, application/pdf or the type of a `.docx`). It returns 202 and a platform
   job ID. Only owners and maintainers can submit drafts.
 - GET `/runtime/v1/ingestions/{job_id}` checks the submitter, current write access
   and pinned tag again. It exposes job status, and whether the job can be

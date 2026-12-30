@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
     // the /api rewrite gives up after 30 s by default and answers 500; linking and syncing index a registry inline and
     // can take minutes, so the proxy waits as long as the API's own index lock (30 min)
     proxyTimeout: 30 * 60 * 1000,
+    // over this, Next forwards part of the body and the API waits for the rest; a draft source has up to 25 MiB
+    proxyClientMaxBodySize: "26mb",
   },
   async rewrites() {
     // Same-origin API: the browser talks to /api/*, Next forwards to the FastAPI service. Cookies and the

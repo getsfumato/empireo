@@ -1,6 +1,6 @@
 # Private query gateway
 
-The tested server is Vitruvio v0.52.0. Drafts need v0.40.0 or later. Configure the HTTPS search
+The tested server is Vitruvio v0.53.0. Drafts need v0.40.0 or later. Configure the HTTPS search
 endpoint and service token together. Every search sends the authorized
 manifest digest and a short-lived repository pull credential. An incompatible
 server fails closed. Never retry without the digest.
@@ -68,7 +68,7 @@ returns 502 `EXTERNAL_RATE_LIMITED`. A digest mismatch returns 409
 `MANIFEST_CHANGED`. Unauthorized readers still see 404.
 
 A public registry that answers `/v2/` with 200 and has no stored credential
-cannot mint a token. Vitruvio Server 0.52.0 still requires a non-empty
+cannot mint a token. Vitruvio Server 0.53.0 still requires a non-empty
 `X-Registry-Authorization` value and always forwards it, and it has no
 anonymous-delegation scheme. Empireo therefore sends `Bearer anonymous` in
 that case. A registry that rejects unknown bearer tokens needs a Vitruvio
@@ -139,9 +139,17 @@ checksum validation. Give the worker read-only access. Set `EMPIREO_DRAFT_SOURCE
 Use the media region. Keep managed and externally staged deployments on separate buckets. When rolling back,
 disable ingestion before removing the endpoint. An unset endpoint preserves the external staging contract.
 
-POST raw UTF-8 text to `/api/runtime/v1/sources?owner=alice&project=project&brain=book` with Content-Type
-`text/plain` or `text/markdown` and X-Content-SHA256 set to `sha256:` followed by lowercase hex. Limit uploads
-to 1 MiB at the proxy too. A 201 response includes source_id, media_type, digest and expires_at. Submit the same
+POST the raw bytes of a document to `/api/runtime/v1/sources?owner=alice&project=project&brain=book` with its
+Content-Type and X-Content-SHA256 set to `sha256:` followed by lowercase hex:
+
+| Content-Type | Limit |
+|---|---|
+| `text/plain`, `text/markdown` (UTF-8) | 1 MiB |
+| `application/pdf` | 25 MiB |
+| `application/vnd.openxmlformats-officedocument.wordprocessingml.document` (`.docx`) | 25 MiB |
+
+Bytes that are not of the declared type return 422 `invalid_document`, and any other type 415
+`unsupported_document`. Let 25 MiB through at the proxy; the API applies the limit of each type. A 201 response includes source_id, media_type, digest and expires_at. Submit the same
 source_id and media_type to /ingestions within 24 hours. Retain the job ID for status after source expiration.
 Use the same source ID for submission retries. Uploading again creates a distinct document. Usage events
 draft.bytes and draft.jobs are internal measurements.
@@ -152,7 +160,8 @@ have failed before reaching the worker. Retrying completes the original reservat
 job past this deadline reports 410 submission_expired. Linked jobs still support status reads.
 
 Staging accepts HTTPS, plus HTTP on a numeric loopback address with an explicit port for tests.
-EMPIREO_DRAFT_STAGING_BYTES limits each owner's aggregate uploads over 48 hours (64 MiB by default).
+EMPIREO_DRAFT_STAGING_BYTES limits each owner's aggregate uploads over 48 hours (64 MiB by default, which is two PDF
+files of the largest size). Raise it where people upload many scans.
 Each attempt reserves capacity before the storage request, including ambiguous failures. This limit applies
 even with billing disabled. The draft.reserved events do not represent successful uploads or billable usage.
 
@@ -273,7 +282,7 @@ Quota reservations, staged bytes, accepted jobs and approved promotions are
 internal events. A retry of the same upstream job or promotion does not create
 another event. The billing exporter only sends the configured storage overage.
 
-Vitruvio Server 0.52.0 requires a dedicated Fernet key in
+Vitruvio Server 0.53.0 requires a dedicated Fernet key in
 `VITRUVIO_SERVER_JOB_CREDENTIAL_KEY` on both ingest and worker. Generate it
 once per deployment with `Fernet.generate_key()`, store it in the secret
 manager and keep it independent of the gateway token. Retain the previous key

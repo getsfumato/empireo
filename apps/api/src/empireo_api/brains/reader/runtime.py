@@ -31,6 +31,24 @@ from empireo_api.usage import record
 
 router = APIRouter(prefix="/runtime/v1", tags=["runtime"])
 
+PDF = "application/pdf"
+WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+MIB = 1024 * 1024
+UPLOAD_LIMITS = {"text/plain": MIB, "text/markdown": MIB, PDF: 25 * MIB, WORD: 25 * MIB}
+
+
+def _is(media: str, data: bytes | bytearray) -> bool:
+    """Whether the bytes are of the type they were declared as. The worker reads the file, in a process of its own."""
+    if media == PDF:
+        return b"%PDF-" in data[:1024]
+    if media == WORD:
+        # an archive keeps the names of its files uncompressed
+        return data.startswith(b"PK\x03\x04") and b"word/" in data
+    try:
+        return bool(data.decode("utf-8").strip()) and 0 not in data
+    except ValueError:
+        return False
+
 
 class Target(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -46,7 +64,7 @@ class Search(Target, SearchIn):
 
 class Draft(Target):
     source_id: UUID
-    media_type: Literal["text/plain", "application/pdf", "text/markdown"]
+    media_type: Literal["text/plain", "text/markdown", PDF, WORD]  # type: ignore[valid-type]
 
 
 @router.post("/search", response_model=SearchResult)
@@ -101,22 +119,19 @@ async def stage_document(request, user, session, target, *, inline=None):
     await session.close()
     if inline is None:
         media = request.headers.get("content-type", "").partition(";")[0].strip().lower()
-        if media not in {"text/plain", "text/markdown"}:
+        if media not in UPLOAD_LIMITS:
             raise HTTPException(415, {"code": "unsupported_document"})
         data = bytearray()
         async for chunk in request.stream():
-            if len(data) + len(chunk) > 1024 * 1024:
+            if len(data) + len(chunk) > UPLOAD_LIMITS[media]:
                 raise HTTPException(413, {"code": "document_too_large"})
             data.extend(chunk)
     else:
         media, data = inline
-        if len(data) > 1024 * 1024:
+        if len(data) > UPLOAD_LIMITS[media]:
             raise HTTPException(413, {"code": "document_too_large"})
-    try:
-        if not data.decode("utf-8").strip() or 0 in data:
-            raise ValueError
-    except ValueError:
-        raise HTTPException(422, {"code": "invalid_document"}) from None
+    if not _is(media, data):
+        raise HTTPException(422, {"code": "invalid_document"})
     checksum = hashlib.sha256(data)
     digest = "sha256:" + checksum.hexdigest()
     if inline is None and request.headers.get("x-content-sha256") != digest:

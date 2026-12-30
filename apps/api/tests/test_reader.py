@@ -1082,6 +1082,68 @@ async def test_staged_text_is_bound_to_the_authorized_brain(client, installed, m
     assert (await client.post(path, headers=owner, json=payload)).status_code == 404
 
 
+async def test_a_pdf_and_a_word_file_are_staged_and_submitted(client, installed, monkeypatch, session_factory):
+    import hashlib
+    import io
+    import zipfile
+
+    from empireo_api.brains.reader import gateway, runtime
+    from empireo_api.db.models import DraftSource
+
+    _, owner = installed
+    await _expired_draft(client, monkeypatch, owner)
+    monkeypatch.setattr(settings, "draft_upload_endpoint", "https://s3.example")
+    monkeypatch.setattr(settings, "draft_upload_access_key", "test")
+    monkeypatch.setattr(settings, "draft_upload_secret_key", "test")
+    sent, items = [], []
+    monkeypatch.setattr(runtime, "put_draft", lambda *args: sent.append(args))
+
+    async def submit(url, resource, head, key, payload, **_):
+        items.extend(payload["items"])
+        raise gateway.unavailable()
+
+    monkeypatch.setattr(gateway, "submit", submit)
+    target = {"owner": "alice", "project": "facultad", "brain": "simulacion"}
+
+    def archive(name):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as built:
+            built.writestr(name, "<w:document/>")
+        return out.getvalue()
+
+    async def upload(media, data):
+        digest = "sha256:" + hashlib.sha256(data).hexdigest()
+        headers = {**owner, "Content-Type": media, "X-Content-SHA256": digest}
+        return await client.post("/api/runtime/v1/sources", params=target, content=data, headers=headers)
+
+    pdf, word = b"%PDF-1.7\n\x00\xff" + b"x" * runtime.MIB, archive("word/document.xml")
+    wrong = [
+        (runtime.PDF, word),
+        (runtime.WORD, pdf),
+        (runtime.WORD, archive("xl/workbook.xml")),
+        ("text/plain", pdf[:99]),
+    ]
+    for media, data in wrong:
+        refused = await upload(media, data)
+        assert (refused.status_code, refused.json()["detail"]["code"]) == (422, "invalid_document")
+    assert (await upload("application/msword", b"\xd0\xcf\x11\xe0")).status_code == 415
+    with monkeypatch.context() as small:
+        small.setitem(runtime.UPLOAD_LIMITS, runtime.PDF, len(pdf) - 1)
+        assert (await upload(runtime.PDF, pdf)).status_code == 413
+    assert not sent
+
+    for media, data in [(runtime.PDF, pdf), (runtime.WORD, word)]:
+        staged = await upload(media, data)
+        assert staged.status_code == 201, staged.text
+        assert staged.json()["media_type"] == media
+        assert sent[-1][1] == data and sent[-1][3] == media
+        body = {**target, "source_id": staged.json()["source_id"], "media_type": media}
+        assert (await client.post("/api/runtime/v1/ingestions", headers=owner, json=body)).status_code == 503
+        assert items[-1]["media_type"] == media and items[-1]["kind"] == "document"
+    async with session_factory() as session:
+        assert set(await session.scalars(select(DraftSource.media_type))) == {runtime.PDF, runtime.WORD}
+
+
 async def test_staging_rechecks_write_access_after_reading(client, installed, monkeypatch):
     import hashlib
 

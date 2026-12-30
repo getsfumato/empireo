@@ -51,10 +51,10 @@ jobs:
         with:
           python-version: "3.11"
       - run: uv sync --locked --all-packages --all-groups
-      - name: Build the server image from Vitruvio v0.52.0
+      - name: Build the server image from Vitruvio v0.53.0
         run: |
           docker build -t vitruvio-server-contract \
-            'https://github.com/getsfumato/vitruvio.git#452ab3061294e11bdb441017fbc81c33e54e595c' \
+            'https://github.com/getsfumato/vitruvio.git#30f1151fcfd8da21f5846a5516720b1457cf0251' \
             -f apps/server/Dockerfile
       - name: Verify pinned search and drafts over HTTPS
         run: |
