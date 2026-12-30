@@ -261,10 +261,68 @@ async def test_a_query_that_finishes_during_another_reservation_still_counts(
         return value
 
     monkeypatch.setattr(limits, "used_this_month", stale_then_finish)
-    second = await client.post(SEARCH, headers=headers, json={"text": "platform"})
-    assert (await pending).status_code == 200
+    second = await asyncio.wait_for(client.post(SEARCH, headers=headers, json={"text": "platform"}), 5)
+    assert (await asyncio.wait_for(pending, 5)).status_code == 200
     assert second.status_code == 402 and second.json()["detail"]["code"] == "queries_limit"
     assert len(await _events(session_factory)) == 1
+
+
+async def test_three_queries_cannot_pass_the_limit_when_a_recheck_overlaps_commits(
+    client, auth, session_factory, runtime, monkeypatch
+):
+    headers, owner = await _owner(client, auth, session_factory)
+    await _brain(session_factory, owner, provider="external")
+    await _entitle(session_factory, owner, "runtime", queries=2)
+    started = [asyncio.Event(), asyncio.Event()]
+    release = [asyncio.Event(), asyncio.Event()]
+    entered = {"n": 0}
+    holders: dict[int, asyncio.Task] = {}
+
+    async def search(resource, head, key, **params):
+        index = entered["n"]
+        entered["n"] += 1
+        if index < 2:
+            holders[index] = asyncio.current_task()
+            started[index].set()
+            await release[index].wait()
+        return {
+            "manifest_digest": head.manifest_digest,
+            "embedding": {"declared": [], "effective": [], "semantic": True},
+            "matches": [],
+        }
+
+    monkeypatch.setattr("empireo_api.brains.reader.gateway.ranked_search", search)
+    pending = [
+        asyncio.create_task(client.post(SEARCH, headers=headers, json={"text": "platform"})),
+        asyncio.create_task(client.post(SEARCH, headers=headers, json={"text": "platform"})),
+    ]
+    await asyncio.wait_for(started[0].wait(), 5)
+    await asyncio.wait_for(started[1].wait(), 5)
+
+    real = limits.used_this_month
+    seen = {"n": 0}
+
+    async def finish_between_recheck_reads(session, owner_id, meter, now=None):
+        value = await real(session, owner_id, meter, now)
+        seen["n"] += 1
+        if seen["n"] == 1:
+            release[1].set()
+            await asyncio.wait_for(holders[1], 5)
+        elif seen["n"] == 2:
+            release[0].set()
+            await asyncio.wait_for(holders[0], 5)
+        return value
+
+    monkeypatch.setattr(limits, "used_this_month", finish_between_recheck_reads)
+    try:
+        third = await asyncio.wait_for(client.post(SEARCH, headers=headers, json={"text": "platform"}), 5)
+    finally:
+        release[0].set()
+        release[1].set()
+    finished = [await asyncio.wait_for(task, 5) for task in pending]
+    assert [answer.status_code for answer in finished] == [200, 200]
+    assert third.status_code == 402 and third.json()["detail"]["code"] == "queries_limit"
+    assert len(await _events(session_factory)) == 2
 
 
 async def test_concurrent_queries_cannot_pass_the_limit(client, auth, session_factory, runtime):

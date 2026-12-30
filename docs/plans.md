@@ -38,8 +38,8 @@ query result is not stored. A failed or cancelled query releases the reservation
 unfinished reservation expires on its own after two minutes. If Redis cannot be reached, the metered call
 returns `503 QUOTA_UNAVAILABLE`. Postgres billable query events stay authoritative: Redis only adds live
 holds, so a failed Redis commit or a crash after the ledger write cannot give the query back. A reservation
-rechecks committed usage after taking its hold, so a query that finishes during another reservation still
-counts.
+rechecks after taking its hold: it reads live holds, then a fresh Postgres count, so a query that finishes
+during another reservation still counts. Usage is committed to Postgres before its hold is dropped.
 
 Pages and embedding tokens are plan limits, but current search and explain paths do not report those
 quantities, and remote ingestion is still closed. Those meters stay unenforced until a path produces the

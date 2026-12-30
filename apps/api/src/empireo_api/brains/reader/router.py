@@ -343,6 +343,7 @@ async def _query(request, response, owner, project, brain, body, user, session, 
         )
         await session.commit()
         committed = True
+        # The hold stays until this commit is visible, so a later reservation cannot miss the query.
         await asyncio.shield(commit_runtime(hold))
     except BaseException:
         if not committed:

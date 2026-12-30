@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 from fastapi import HTTPException
 from sqlalchemy import BigInteger, cast, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from empireo_api.db import Brain, Project, User
 from empireo_api.db.base import utcnow
@@ -330,6 +330,17 @@ async def used_this_month(session: AsyncSession, owner: UUID, meter: Limit, now:
     return int(total or 0)
 
 
+async def _fresh_used_this_month(session: AsyncSession, owner: UUID, meter: Limit) -> int:
+    """Count committed usage on a new session, so the request transaction cannot hide a concurrent commit."""
+    bind = session.bind
+    if bind is None:
+        await session.commit()
+        return await used_this_month(session, owner, meter)
+    factory = async_sessionmaker(bind, expire_on_commit=False)
+    async with factory() as fresh:
+        return await used_this_month(fresh, owner, meter)
+
+
 def _unavailable() -> HTTPException:
     return HTTPException(503, {"code": "QUOTA_UNAVAILABLE", "retryable": True})
 
@@ -381,10 +392,12 @@ async def reserve_runtime(
     if not ok:
         raise _exceeded(meter, int(ceiling or 0))
     hold.holds_key, hold.expiry_key, hold.hold_id, hold.reserved = held, expiry, hold_id, True
-    # The Postgres seed can still be stale. Recheck committed usage after the hold is visible.
+    # The Postgres seed can still be stale. A hold is dropped only after its usage is committed,
+    # so live holds are read first and the later Postgres count is taken on a fresh session.
     try:
-        committed = await used_this_month(session, owner, meter)
+        await client.eval(_CLEAN, 2, held, expiry, int(utcnow().timestamp()))
         live = sum(int(value) for value in await client.hvals(held))
+        committed = await _fresh_used_this_month(session, owner, meter)
     except Exception:
         await release_runtime(hold)
         log.error("runtime quota store is unavailable")
