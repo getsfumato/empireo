@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from ipaddress import IPv6Address
+from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import func, select
@@ -132,6 +133,7 @@ async def open_proposal(
         state="planning",
         opened_by=user.id,
         planning_user_id=user.id,
+        plan_attempt=uuid4(),
         external_at_open=src is None,
         source_brain_id=src.id if src else None,
     )
@@ -188,6 +190,7 @@ async def replan(
         raise HTTPException(409, {"code": "finished", "message": f"the proposal is {p.state}"})
     p.planning_user_id = user.id
     p.state = "planning"
+    p.plan_attempt = uuid4()
     p.error = None
     await session.commit()
     await schedule_plan(p)

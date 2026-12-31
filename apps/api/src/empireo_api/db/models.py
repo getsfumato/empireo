@@ -392,6 +392,7 @@ class Proposal(Base):
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str | None] = mapped_column(Text)
     planning_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    plan_attempt: Mapped[uuid.UUID | None] = mapped_column()
     external_at_open: Mapped[bool] = mapped_column(Boolean, default=False)
     source_brain_id: Mapped[uuid.UUID | None] = mapped_column()  # retain identity even after deletion
     source_repository: Mapped[str] = mapped_column(String(300))

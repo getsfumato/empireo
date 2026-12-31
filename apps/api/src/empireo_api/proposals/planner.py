@@ -15,10 +15,11 @@ import shutil
 import tempfile
 import time
 import traceback
+import uuid
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -159,12 +160,34 @@ def _summarize(plan: dict[str, Any], auth: dict[str, Any], titles: dict[str, str
     }
 
 
-def sweep_abandoned_plans() -> None:
-    """Sweep only expired, unlocked workspaces inside the worker-owned directory."""
+def _planning_root() -> Path | None:
+    root = settings.cache_dir / "planning"
+    if root.is_symlink() or not root.is_dir():
+        return None
+    return root
+
+
+def _discard_workspace(path: Path) -> None:
     import fcntl
 
-    root = settings.cache_dir / "planning"
-    if root.is_symlink():
+    if path.is_symlink() or not path.is_dir():
+        return
+    lease = path / ".lease"
+    # A workspace without a lease is still being created; leave it for the next sweep.
+    if lease.is_symlink() or not lease.is_file():
+        return
+    try:
+        with lease.open("rb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            shutil.rmtree(path)
+    except (BlockingIOError, FileNotFoundError):
+        return
+
+
+def sweep_abandoned_plans() -> None:
+    """Sweep only expired, unlocked workspaces inside the worker-owned directory."""
+    root = _planning_root()
+    if root is None:
         return
     for path in root.glob("empireo-plan-*"):
         if path.is_symlink() or not path.is_dir():
@@ -172,12 +195,18 @@ def sweep_abandoned_plans() -> None:
         lease = path / ".lease"
         if lease.is_symlink() or not lease.is_file() or time.time() - lease.stat().st_mtime < 86400:
             continue
-        try:
-            with lease.open("rb") as lock:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                shutil.rmtree(path)
-        except (BlockingIOError, FileNotFoundError):
+        _discard_workspace(path)
+
+
+def discard_idle_plan_workspaces() -> None:
+    """Drop unlocked planning workspaces. The worker calls this after a plan finishes."""
+    root = _planning_root()
+    if root is None:
+        return
+    for path in root.glob("empireo-plan-*"):
+        if path.is_symlink() or not path.is_dir():
             continue
+        _discard_workspace(path)
 
 
 def _isolated_plan(install_path: Path, source: RegistryAccess, tag: str) -> dict[str, Any]:
@@ -223,26 +252,84 @@ def _plan_blocking(workspace: Path, source: RegistryAccess, tag: str) -> dict[st
     return {"theirs": theirs, "contained": False, "plan": plan, "auth": auth, "summary": _summarize(plan, auth, titles)}
 
 
+async def _claim_attempt(session: AsyncSession, proposal: Proposal) -> uuid.UUID | None:
+    """Use the attempt claimed when planning started, or claim one for a legacy planning row."""
+    if proposal.plan_attempt is not None:
+        return proposal.plan_attempt
+    attempt = uuid.uuid4()
+    claimed = await session.execute(
+        update(Proposal)
+        .where(Proposal.id == proposal.id, Proposal.state == "planning", Proposal.plan_attempt.is_(None))
+        .values(plan_attempt=attempt, updated_at=utcnow())
+    )
+    await session.commit()
+    await session.refresh(proposal)
+    if claimed.rowcount == 1:
+        return attempt
+    if proposal.state != "planning":
+        return None
+    return proposal.plan_attempt
+
+
+async def _commit_attempt(
+    session: AsyncSession,
+    proposal: Proposal,
+    attempt: uuid.UUID,
+    requester: uuid.UUID | None,
+    **values: Any,
+) -> bool:
+    """Write only while this attempt still owns the planning row. Zero rows means discard the result."""
+    requester_ok = (
+        Proposal.planning_user_id.is_(None)
+        if requester is None
+        else or_(Proposal.planning_user_id == requester, Proposal.planning_user_id.is_(None))
+    )
+    written = await session.execute(
+        update(Proposal)
+        .where(
+            Proposal.id == proposal.id,
+            Proposal.state == "planning",
+            Proposal.plan_attempt == attempt,
+            requester_ok,
+        )
+        .values(updated_at=utcnow(), **values)
+    )
+    await session.commit()
+    await session.refresh(proposal)
+    if written.rowcount == 1:
+        return True
+    discard_idle_plan_workspaces()
+    return False
+
+
 async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningKey | None) -> Proposal:
     """Blocking work in a thread; the proposal row carries the outcome. The worker serializes plans."""
     await session.refresh(proposal)
     if proposal.state != "planning":
         return proposal
     requester = proposal.planning_user_id
+    attempt = await _claim_attempt(session, proposal)
+    if attempt is None:
+        return proposal
 
     async def still_current() -> bool:
         # Close and replan can race a worker even when job execution is serialized.
-        await session.refresh(proposal, with_for_update=True)
-        return proposal.state == "planning" and proposal.planning_user_id in (requester, None)
+        await session.refresh(proposal)
+        return (
+            proposal.state == "planning"
+            and proposal.plan_attempt == attempt
+            and proposal.planning_user_id in (requester, None)
+        )
 
     async def fail(code: str = "access_revoked", message: str = "proposal access changed") -> Proposal:
         if not await still_current():
+            discard_idle_plan_workspaces()
             return proposal
         if code != "access_revoked" and not await _authorized(session, proposal):
             code, message = "access_revoked", "proposal access changed"
-        proposal.state = "failed"
-        proposal.error = {"code": code, "message": message}
-        await session.commit()
+        await _commit_attempt(
+            session, proposal, attempt, requester, state="failed", error={"code": code, "message": message}
+        )
         return proposal
 
     if not await _authorized(session, proposal):
@@ -289,6 +376,7 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
         log.warning("planning proposal %s failed (%s) at %s", proposal.id, type(exc).__name__, frames)
         return await fail("plan_failed", "planning failed")
     if not await still_current():
+        discard_idle_plan_workspaces()
         return proposal
     if not await _authorized(session, proposal):
         return await fail()
@@ -307,24 +395,29 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
     if current != (tag, manifest, snapshot):
         from empireo_api.jobs import queue_plan
 
-        await session.commit()
-        await queue_plan(str(proposal.id), defer_by=5)
+        if await still_current():
+            await session.commit()
+            await queue_plan(str(proposal.id), defer_by=5)
+        else:
+            discard_idle_plan_workspaces()
         return proposal
-    proposal.source_snapshot_digest = outcome["theirs"]
-    proposal.target_head_digest_at_plan = snapshot
-    proposal.error = None
-    proposal.planned_at = utcnow()
+    values: dict[str, Any] = {
+        "source_snapshot_digest": outcome["theirs"],
+        "target_head_digest_at_plan": snapshot,
+        "error": None,
+        "planned_at": utcnow(),
+    }
     if outcome["contained"]:
-        proposal.state = "merged"
-        proposal.merged_snapshot_digest = snapshot
-        proposal.closed_at = utcnow()
+        values.update(state="merged", merged_snapshot_digest=snapshot, closed_at=utcnow())
     else:
-        proposal.plan = outcome["plan"]
-        proposal.authenticity = outcome["auth"]
-        proposal.plan_summary = outcome["summary"]
-        proposal.ancestor_digest = outcome["summary"].get("ancestor")
-        proposal.state = "blocked" if outcome["summary"].get("is_blocked") else "planned"
-    await session.commit()
+        values.update(
+            plan=outcome["plan"],
+            authenticity=outcome["auth"],
+            plan_summary=outcome["summary"],
+            ancestor_digest=outcome["summary"].get("ancestor"),
+            state="blocked" if outcome["summary"].get("is_blocked") else "planned",
+        )
+    await _commit_attempt(session, proposal, attempt, requester, **values)
     return proposal
 
 
