@@ -224,6 +224,24 @@ def test_worker_sweeps_only_abandoned_plans(tmp_path, monkeypatch):
     assert not old.exists()
 
 
+def test_worker_discards_idle_plan_workspaces(tmp_path, monkeypatch):
+    import fcntl
+
+    monkeypatch.setattr(settings, "cache_dir", tmp_path)
+    idle = tmp_path / "planning" / "empireo-plan-idle"
+    busy = tmp_path / "planning" / "empireo-plan-busy"
+    idle.mkdir(parents=True)
+    busy.mkdir(parents=True)
+    (idle / ".lease").write_bytes(b"")
+    with (busy / ".lease").open("xb") as lease:
+        fcntl.flock(lease, fcntl.LOCK_EX)
+        planner.discard_idle_plan_workspaces()
+        assert not idle.exists()
+        assert busy.is_dir()
+    planner.discard_idle_plan_workspaces()
+    assert not busy.exists()
+
+
 @pytest.fixture
 async def pending_proposal(client, world, monkeypatch):
     from unittest.mock import AsyncMock
@@ -265,6 +283,52 @@ async def test_revocation_during_install_preserves_newer_state(pending_proposal,
         assert proposal.state == ("closed" if change == "closed" else "planning")
         if change == "replanned":
             assert proposal.planning_user_id != proposal.opened_by
+
+
+@pytest.mark.parametrize("outcome", ["success", "failure"])
+async def test_same_requester_second_plan_discards_first_attempt(
+    pending_proposal, client, world, session_factory, monkeypatch, outcome
+):
+    """A retry by the same requester must not keep the in-flight attempt's result."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(
+        planner, "ensure_install", AsyncMock(return_value=SimpleNamespace(state="ready", path="/unused"))
+    )
+    loop = asyncio.get_running_loop()
+    async with session_factory() as session:
+        proposal = await session.scalar(select(Proposal))
+
+        async def replan():
+            response = await client.post(
+                "/api/b/alice/facultad/simulacion/proposals/1/plan",
+                headers=world["carol"],
+            )
+            assert response.status_code == 202
+            assert response.json()["state"] == "planning"
+
+        def compute(*args):
+            asyncio.run_coroutine_threadsafe(replan(), loop).result(timeout=5)
+            if outcome == "failure":
+                raise RuntimeError("stale plan")
+            return {
+                "theirs": OFFERED,
+                "contained": False,
+                "plan": {"modules": {}},
+                "auth": {"state": "unsigned"},
+                "summary": {"is_blocked": False, "ancestor": HEAD},
+            }
+
+        monkeypatch.setattr(planner, "_isolated_plan", compute)
+        await real_plan(session, proposal, None)
+        await session.refresh(proposal)
+        assert proposal.state == "planning"
+        assert proposal.plan is None
+        assert proposal.plan_summary is None
+        assert proposal.error is None
+        assert proposal.planned_at is None
+        assert proposal.source_snapshot_digest is None
 
 
 @pytest.mark.parametrize("changed", ["snapshot", "manifest", "removed", None])

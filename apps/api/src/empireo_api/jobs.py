@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 
 from arq import Retry, cron
 from arq.connections import RedisSettings
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_, select, update
 
 from empireo_api.auth.clerk import users_from_settings
 from empireo_api.brains import retention
@@ -124,7 +124,7 @@ async def _fail_abandoned_install(manifest_digest: str) -> None:
     )
 
 
-async def _fail_abandoned_plan(proposal_id: str) -> None:
+async def _fail_abandoned_plan(proposal_id: str, attempt: Any = None) -> None:
     """`failed` only when the proposal is still `planning` and no worker holds the lock."""
     if await lock_held("plan", proposal_id):
         return
@@ -132,11 +132,21 @@ async def _fail_abandoned_plan(proposal_id: str) -> None:
         proposal = await session.get(Proposal, UUID(proposal_id))
         if proposal is None or proposal.state != "planning":
             return
-        proposal.state = "failed"
-        proposal.error = {
-            "code": "lock_expired",
-            "message": "the plan lock expired before the job finished",
-        }
+        clause = [Proposal.id == proposal.id, Proposal.state == "planning"]
+        if attempt is not None:
+            clause.append(Proposal.plan_attempt == attempt)
+        await session.execute(
+            update(Proposal)
+            .where(*clause)
+            .values(
+                state="failed",
+                error={
+                    "code": "lock_expired",
+                    "message": "the plan lock expired before the job finished",
+                },
+                updated_at=utcnow(),
+            )
+        )
         await session.commit()
 
 
@@ -298,9 +308,22 @@ async def job_plan(ctx: dict[str, Any], proposal_id: str) -> None:
             log.info("plan %s deferred; another worker holds the lock", proposal_id)
             await queue_plan(proposal_id, defer_by=2)
             return
-        await plan_in_background(proposal_id, signing_key())
-        if lock.lost or not await lock.owned():
-            await _fail_abandoned_plan(proposal_id)
+        attempt = None
+        async with SessionLocal() as session:
+            current = await session.get(Proposal, UUID(proposal_id))
+            if current is not None:
+                attempt = current.plan_attempt
+        from empireo_api.proposals.planner import discard_idle_plan_workspaces
+
+        try:
+            await plan_in_background(proposal_id, signing_key())
+            if lock.lost or not await lock.owned():
+                await _fail_abandoned_plan(proposal_id, attempt)
+        finally:
+            async with SessionLocal() as session:
+                finished = await session.get(Proposal, UUID(proposal_id))
+            if finished is None or finished.state != "planning":
+                await asyncio.to_thread(discard_idle_plan_workspaces)
 
 
 async def recover_stranded() -> list[str]:
