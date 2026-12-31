@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Callable
+from contextlib import suppress
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -19,7 +21,7 @@ from empireo_api.brains import retention
 from empireo_api.brains.clients import RegistryRefused, access_for, hosted_access
 from empireo_api.brains.footprint import measure_brain
 from empireo_api.brains.indexer import IndexLockLost, index_brain
-from empireo_api.brains.reader.cache import _finish, evict_if_needed
+from empireo_api.brains.reader.cache import _finish, evict_if_needed, sweep_staging
 from empireo_api.brains.reader.service import InstallRefused, install
 from empireo_api.brains.removal import drop_installs, empty_repositories
 from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
@@ -181,7 +183,7 @@ async def run_install(manifest_digest: str) -> bool:
                 await _finish(manifest_digest, error={"code": exc.code, "message": str(exc)})
                 return False
         try:
-            outcome = await asyncio.to_thread(install, access, tag, manifest_digest)
+            outcome = await _await_thread(install, access, tag, manifest_digest)
         except Exception as exc:  # noqa: BLE001 - recorded on the row
             if lock.lost or not await lock.owned():
                 await _fail_abandoned_install(manifest_digest)
@@ -201,6 +203,25 @@ async def run_install(manifest_digest: str) -> bool:
             return False
         await _finish(manifest_digest, outcome=outcome)
         return True
+
+
+async def _await_thread(fn: Callable[..., Any], *args: Any) -> Any:
+    """Run blocking install work. Repeated cancellation still waits until the thread finishes."""
+    work = asyncio.ensure_future(asyncio.to_thread(fn, *args))
+    cancelled = False
+    while not work.done():
+        try:
+            await asyncio.wait({work})
+        except asyncio.CancelledError:
+            cancelled = True
+            task = asyncio.current_task()
+            if task is not None:
+                task.uncancel()
+    if cancelled:
+        with suppress(Exception):
+            work.result()
+        raise asyncio.CancelledError
+    return work.result()
 
 
 async def job_install(ctx: dict[str, Any], manifest_digest: str) -> None:
@@ -347,9 +368,23 @@ async def startup(ctx: dict[str, Any]) -> None:
     except OSError as exc:
         log.warning("planning cleanup failed: %s", type(exc).__name__)
     try:
+        await sweep_staging()
+    except Exception as exc:  # noqa: BLE001 - a sweep failure must not stop the worker
+        log.warning("staging cleanup at worker startup failed: %s", type(exc).__name__)
+    try:
         await evict_if_needed()
     except Exception as exc:  # noqa: BLE001 - a sweep failure must not stop the worker
         log.warning("cache eviction at worker startup failed: %s", type(exc).__name__)
+
+
+async def job_sweep_staging(ctx: dict[str, Any]) -> int:
+    """Retry leftover staging cleanup after a crash restart, once stale install locks have expired."""
+    try:
+        removed = await sweep_staging()
+    except Exception as exc:  # noqa: BLE001 - a sweep failure must not stop the worker
+        log.warning("periodic staging cleanup failed: %s", type(exc).__name__)
+        return 0
+    return len(removed)
 
 
 async def job_settle_closings(ctx: dict[str, Any]) -> int:
@@ -487,6 +522,7 @@ class WorkerSettings:
         cron(job_send_usage, minute=27),
         cron(job_compare_usage, hour=6, minute=37),
         cron(job_remove_deleted, minute=set(range(4, 60, 5))),
+        cron(job_sweep_staging, minute=set(range(1, 60, 5))),
     ]
     on_startup = startup
     redis_settings = redis_settings()
