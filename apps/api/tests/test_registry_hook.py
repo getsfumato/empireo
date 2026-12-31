@@ -5,7 +5,7 @@ import asyncio
 from empireo_api.db import RegistryEvent
 from empireo_api.settings import settings
 from httpx import ASGITransport, AsyncClient
-from starlette.requests import Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.test_projects import onboard
 
@@ -113,16 +113,35 @@ async def test_a_failed_queue_does_not_drop_the_index(app, session_factory):
 
 
 async def test_concurrent_duplicate_deliveries_do_not_fail(client, app, session_factory, monkeypatch):
-    """Two deliveries of the same event must not race a get-then-insert into a 500."""
+    """Two overlapping deliveries of the same event store one row and enqueue one job."""
     barrier = asyncio.Barrier(2)
-    original = Request.json
+    seen: set[int] = set()
+    inserted: set[int] = set()
+    original_get = AsyncSession.get
+    original_scalar = AsyncSession.scalar
 
-    async def gated(self):
-        body = await original(self)
+    async def arrive(session) -> None:
+        ident = id(session)
+        if ident in seen:
+            return
+        seen.add(ident)
         await barrier.wait()
-        return body
 
-    monkeypatch.setattr(Request, "json", gated)
+    async def gated_get(self, entity, ident, *args, **kwargs):
+        row = await original_get(self, entity, ident, *args, **kwargs)
+        # Old code reads first. Wait after the lookup so both sessions have seen the same table.
+        if entity is RegistryEvent and id(self) not in inserted:
+            await arrive(self)
+        return row
+
+    async def gated_scalar(self, statement, *args, **kwargs):
+        # New code inserts first. Wait before the insert so both writes overlap, without holding the row lock.
+        await arrive(self)
+        inserted.add(id(self))
+        return await original_scalar(self, statement, *args, **kwargs)
+
+    monkeypatch.setattr(AsyncSession, "get", gated_get)
+    monkeypatch.setattr(AsyncSession, "scalar", gated_scalar)
     payload = {"events": [event("dup-race", "alice/p-b", "latest")]}
     first, second = await asyncio.gather(
         client.post("/hooks/registry", json=payload, headers=HOOK),
@@ -133,6 +152,6 @@ async def test_concurrent_duplicate_deliveries_do_not_fail(client, app, session_
     assert first.status_code == 202 and second.status_code == 202
     assert sorted([first.json()["accepted"], second.json()["accepted"]]) == [0, 1]
     async with session_factory() as session:
-        row = await session.get(RegistryEvent, "dup-race")
+        row = await original_get(session, RegistryEvent, "dup-race")
         assert row is not None
-    assert len(app.state.reindex_calls) >= 1
+    assert app.state.reindex_calls == [(f"{settings.registry_host}/alice/p-b", ["latest"])]

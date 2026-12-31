@@ -87,24 +87,38 @@ async def registry_hook(
         )
         if inserted is None:
             existing = await session.get(RegistryEvent, event["id"])
-            # A retry after a failed enqueue still has to index; a finished event stays a duplicate.
+            # A finished event stays a duplicate. An unfinished one may still need a dispatch claim.
             if existing is None or existing.processed_at is not None:
                 continue
         else:
             accepted += 1
+        pending.setdefault(repository, set())
         _remember_tag(pending, repository, target.get("tag"))
     await session.commit()
     if key is not None:
-        from empireo_api.jobs import queue_index, queue_measure
+        from empireo_api.jobs import (
+            claim_index_dispatch,
+            queue_index,
+            queue_measure,
+            release_index_dispatch,
+            tags_to_reindex,
+        )
 
         # apart from the index, which may fail or not know what this is
         measure = getattr(request.app.state, "measure", None) or queue_measure
         for repository in sorted(pushed):
             await measure(repository)
-        for repository, tags in pending.items():
-            tag_list = sorted(tags) if tags else None
-            if indexer is not None:
-                await indexer(repository, tag_list, key)
-            else:
-                await queue_index(repository, tag_list)
+        for repository in pending:
+            claimed = await claim_index_dispatch(session, repository)
+            if not claimed:
+                continue
+            tag_list = tags_to_reindex(claimed)
+            try:
+                if indexer is not None:
+                    await indexer(repository, tag_list, key)
+                else:
+                    await queue_index(repository, tag_list)
+            except Exception:
+                await release_index_dispatch(session, [row.id for row in claimed])
+                raise
     return {"accepted": accepted}

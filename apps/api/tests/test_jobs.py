@@ -364,6 +364,7 @@ async def test_lost_index_lock_does_not_write_and_is_requeued(jobs_db, session_f
 
     monkeypatch.setattr(jobs, "index_brain", explode)
     monkeypatch.setattr(jobs, "queue_index", queue_index)
+    await _brain_with_event(session_factory, repository, "evt-reindex")
     await jobs.job_index({}, repository, ["latest"])
     assert queued == [repository]
 
@@ -453,25 +454,42 @@ async def test_worker_startup_refuses_the_dev_hook_secret(monkeypatch):
         await jobs.startup({})
 
 
-async def _brain_with_event(session_factory, repository: str, event_id: str, *, processed: bool = False) -> None:
+async def _brain_with_event(
+    session_factory,
+    repository: str,
+    event_id: str,
+    *,
+    processed: bool = False,
+    tag: str | None = "latest",
+    received_at=None,
+    queued_at=None,
+) -> None:
+    from datetime import timedelta
+
     async with session_factory() as session:
-        user = User(clerk_user_id=f"jobs-{event_id}", handle=f"jobs{event_id.replace('-', '')}"[:39])
-        session.add(user)
-        await session.flush()
-        project = Project(owner_user_id=user.id, slug="p", name="P")
-        session.add(project)
-        await session.flush()
-        session.add(Brain(project_id=project.id, slug="b", repository=repository))
+        existing = (
+            await session.execute(select(Brain).where(Brain.repository == repository))
+        ).scalar_one_or_none()
+        if existing is None:
+            user = User(clerk_user_id=f"jobs-{event_id}", handle=f"jobs{event_id.replace('-', '')}"[:39])
+            session.add(user)
+            await session.flush()
+            project = Project(owner_user_id=user.id, slug="p", name="P")
+            session.add(project)
+            await session.flush()
+            session.add(Brain(project_id=project.id, slug="b", repository=repository))
         session.add(
             RegistryEvent(
                 id=event_id,
                 action="push",
                 repository=repository,
-                tag="latest",
+                tag=tag,
                 digest=_digest("ab"),
                 media_type="application/vnd.oci.image.manifest.v1+json",
                 raw={},
+                received_at=received_at or (jobs.utcnow() - timedelta(minutes=1)),
                 processed_at=jobs.utcnow() if processed else None,
+                queued_at=queued_at,
             )
         )
         await session.commit()
@@ -544,3 +562,92 @@ async def test_recovery_requeues_unprocessed_events_without_repeating_finished_w
     assert await jobs.recover_unprocessed_events() == []
     assert queued == []
     await held_lock.release()
+
+
+async def test_tag_specific_job_leaves_other_tags_pending(jobs_db, session_factory, monkeypatch):
+    repository = "localhost/jobs/two-tags"
+    await _brain_with_event(session_factory, repository, "evt-alpha", tag="alpha")
+    await _brain_with_event(session_factory, repository, "evt-beta", tag="beta")
+
+    async def indexed(_session, _brain, _key, _tags=None):
+        return IndexResult()
+
+    monkeypatch.setattr(jobs, "index_brain", indexed)
+    monkeypatch.setattr(jobs, "signing_key", lambda: object())
+    await jobs.job_index({}, repository, ["beta"])
+    async with session_factory() as session:
+        alpha = await session.get(RegistryEvent, "evt-alpha")
+        beta = await session.get(RegistryEvent, "evt-beta")
+        assert alpha is not None and alpha.processed_at is None
+        assert beta is not None and beta.processed_at is not None
+
+
+async def test_index_errors_leave_events_pending(jobs_db, session_factory, monkeypatch):
+    repository = "localhost/jobs/index-error"
+    await _brain_with_event(session_factory, repository, "evt-error")
+
+    async def indexed(_session, _brain, _key, _tags=None):
+        return IndexResult(errors={"latest": "registry unavailable"})
+
+    monkeypatch.setattr(jobs, "index_brain", indexed)
+    monkeypatch.setattr(jobs, "signing_key", lambda: object())
+    await jobs.job_index({}, repository, ["latest"])
+    async with session_factory() as session:
+        row = await session.get(RegistryEvent, "evt-error")
+        assert row is not None
+        assert row.processed_at is None
+        assert row.attempts == 1
+        assert row.next_attempt_at is not None
+
+
+async def test_skipped_non_brain_tags_are_marked_processed(jobs_db, session_factory, monkeypatch):
+    repository = "localhost/jobs/skipped"
+    await _brain_with_event(session_factory, repository, "evt-skip", tag="probe")
+
+    async def indexed(_session, _brain, _key, _tags=None):
+        return IndexResult(skipped=["probe"])
+
+    monkeypatch.setattr(jobs, "index_brain", indexed)
+    monkeypatch.setattr(jobs, "signing_key", lambda: object())
+    await jobs.job_index({}, repository, ["probe"])
+    async with session_factory() as session:
+        row = await session.get(RegistryEvent, "evt-skip")
+        assert row is not None and row.processed_at is not None
+
+
+async def test_recovery_does_not_duplicate_a_queued_job(jobs_db, session_factory, monkeypatch):
+    repository = "localhost/jobs/already-queued"
+    await _brain_with_event(session_factory, repository, "evt-queued", queued_at=jobs.utcnow())
+    queued: list[str] = []
+
+    async def queue_index(repo: str, tags: list[str] | None) -> None:
+        queued.append(repo)
+
+    monkeypatch.setattr(jobs, "queue_index", queue_index)
+    assert await jobs.recover_unprocessed_events() == []
+    assert queued == []
+
+
+async def test_persistent_index_failures_become_terminal(jobs_db, session_factory, monkeypatch):
+    repository = "localhost/jobs/terminal"
+    await _brain_with_event(session_factory, repository, "evt-terminal")
+
+    async def explode(_session, _brain, _key, _tags=None):
+        raise RuntimeError("registry refused")
+
+    monkeypatch.setattr(jobs, "index_brain", explode)
+    monkeypatch.setattr(jobs, "signing_key", lambda: object())
+    for _ in range(jobs.INDEX_TRIES):
+        async with session_factory() as session:
+            row = await session.get(RegistryEvent, "evt-terminal")
+            assert row is not None
+            row.next_attempt_at = None
+            row.queued_at = None
+            await session.commit()
+        await jobs.job_index({}, repository, ["latest"])
+    async with session_factory() as session:
+        row = await session.get(RegistryEvent, "evt-terminal")
+        assert row is not None
+        assert row.processed_at is not None
+        assert row.attempts == jobs.INDEX_TRIES
+        assert row.error is not None and row.error.get("terminal") is True

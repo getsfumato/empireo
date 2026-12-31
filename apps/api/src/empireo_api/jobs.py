@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -19,7 +20,7 @@ from empireo_api.auth.clerk import users_from_settings
 from empireo_api.brains import retention
 from empireo_api.brains.clients import RegistryRefused, access_for, hosted_access
 from empireo_api.brains.footprint import measure_brain
-from empireo_api.brains.indexer import IndexLockLost, index_brain
+from empireo_api.brains.indexer import IndexLockLost, IndexResult, index_brain
 from empireo_api.brains.reader.cache import _finish, evict_if_needed
 from empireo_api.brains.reader.service import InstallRefused, install
 from empireo_api.brains.removal import drop_installs, empty_repositories
@@ -39,6 +40,10 @@ log = logging.getLogger("empireo.jobs")
 # how many brains the hourly job counts again; a push is counted by itself
 STALE_PER_HOUR = 500
 MEASURE_TRIES = 4  # below arq's own limit of 5
+INDEX_TRIES = 5
+INDEX_BACKOFF_S = 30
+INDEX_QUEUE_LEASE = timedelta(seconds=120)
+INDEX_RECOVERY_GRACE = timedelta(seconds=15)
 
 _pool: Any = None
 
@@ -231,12 +236,34 @@ async def cron_poll_external_brains(ctx: dict[str, Any]) -> int:
         return await poll_due_brains(session, signing_key())
 
 
+def _full_refresh(tag: str | None) -> bool:
+    return not tag or tag.startswith("sha256-")
+
+
+def _event_covered(event: RegistryEvent, tags: list[str] | None) -> bool:
+    """A tag-specific job covers only that tag. Untagged and signature events need a full refresh."""
+    if tags is None:
+        return True
+    if _full_refresh(event.tag):
+        return False
+    return event.tag in tags
+
+
+def _event_failed(event: RegistryEvent, result: IndexResult) -> bool:
+    if event.tag and event.tag in result.skipped:
+        return False
+    if _full_refresh(event.tag):
+        return bool(result.errors)
+    tag = event.tag
+    return tag in result.errors or f"{tag}:history" in result.errors or f"{tag}:referrers" in result.errors
+
+
 async def _mark_events_processed(
     session: AsyncSession, event_ids: list[str], *, error: dict[str, Any] | None = None
 ) -> None:
     if not event_ids:
         return
-    values: dict[str, Any] = {"processed_at": utcnow()}
+    values: dict[str, Any] = {"processed_at": utcnow(), "queued_at": None, "next_attempt_at": None}
     if error is not None:
         values["error"] = error
     await session.execute(
@@ -247,30 +274,115 @@ async def _mark_events_processed(
     await session.commit()
 
 
+async def _retry_or_fail(session: AsyncSession, events: list[RegistryEvent], error: dict[str, Any]) -> None:
+    now = utcnow()
+    for event in events:
+        event.attempts = (event.attempts or 0) + 1
+        event.error = error
+        event.queued_at = None
+        if event.attempts >= INDEX_TRIES:
+            event.processed_at = now
+            event.next_attempt_at = None
+            event.error = {**error, "terminal": True}
+        else:
+            event.next_attempt_at = now + timedelta(seconds=INDEX_BACKOFF_S * event.attempts)
+    await session.commit()
+
+
+async def claim_index_dispatch(session: AsyncSession, repository: str) -> list[RegistryEvent]:
+    """Claim pending events for one repository. An empty result means a job is already queued or in backoff."""
+    now = utcnow()
+    stale_before = now - INDEX_QUEUE_LEASE
+    rows = list(
+        (
+            await session.scalars(
+                update(RegistryEvent)
+                .where(
+                    RegistryEvent.repository == repository,
+                    RegistryEvent.processed_at.is_(None),
+                    or_(RegistryEvent.next_attempt_at.is_(None), RegistryEvent.next_attempt_at <= now),
+                    or_(RegistryEvent.queued_at.is_(None), RegistryEvent.queued_at < stale_before),
+                )
+                .values(queued_at=now)
+                .returning(RegistryEvent)
+            )
+        ).all()
+    )
+    await session.commit()
+    return rows
+
+
+async def release_index_dispatch(session: AsyncSession, event_ids: list[str]) -> None:
+    if not event_ids:
+        return
+    await session.execute(
+        update(RegistryEvent)
+        .where(RegistryEvent.id.in_(event_ids), RegistryEvent.processed_at.is_(None))
+        .values(queued_at=None)
+    )
+    await session.commit()
+
+
 async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None = None) -> None:
     """Index under the shared repository lock. A lost lock is re-queued, not only logged."""
+    covered: list[RegistryEvent] = []
     try:
         async with SessionLocal() as session:
             pending = list(
                 (
                     await session.scalars(
-                        select(RegistryEvent.id).where(
+                        select(RegistryEvent).where(
                             RegistryEvent.repository == repository, RegistryEvent.processed_at.is_(None)
                         )
                     )
                 ).all()
             )
+            covered = [event for event in pending if _event_covered(event, tags)]
+            if not covered:
+                return
+            now = utcnow()
+            for event in covered:
+                event.queued_at = now
+            await session.commit()
             brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
             if brain is None:
                 await _mark_events_processed(
-                    session, pending, error={"code": "unknown_repository", "message": "no brain for this repository"}
+                    session,
+                    [event.id for event in covered],
+                    error={"code": "unknown_repository", "message": "no brain for this repository"},
                 )
                 return
-            await index_brain(session, brain, signing_key(), tags)
-            await _mark_events_processed(session, pending)
+            result = await index_brain(session, brain, signing_key(), tags)
+            failed = [event for event in covered if _event_failed(event, result)]
+            succeeded = [event.id for event in covered if event not in failed]
+            await _mark_events_processed(session, succeeded)
+            if failed:
+                await _retry_or_fail(
+                    session,
+                    failed,
+                    {"code": "index_failed", "message": "the registry read returned errors", "errors": result.errors},
+                )
     except IndexLockLost:
         log.warning("re-queueing index of %s after the lock was lost", repository)
         await queue_index(repository, tags)
+    except Exception as exc:  # noqa: BLE001 - recorded on the event; recovery retries until the limit
+        log.warning("index of %s failed: %s", repository, type(exc).__name__)
+        async with SessionLocal() as session:
+            rows = list(
+                (
+                    await session.scalars(
+                        select(RegistryEvent).where(
+                            RegistryEvent.id.in_([event.id for event in covered]),
+                            RegistryEvent.processed_at.is_(None),
+                        )
+                    )
+                ).all()
+            )
+            await _retry_or_fail(
+                session,
+                rows,
+                {"code": "index_failed", "message": type(exc).__name__},
+            )
 
 
 async def job_measure(ctx: dict[str, Any], repository: str) -> None:
@@ -337,7 +449,7 @@ async def recover_stranded() -> list[str]:
     return queued
 
 
-def _tags_to_reindex(rows: list[RegistryEvent]) -> list[str] | None:
+def tags_to_reindex(rows: list[RegistryEvent]) -> list[str] | None:
     tags: set[str] = set()
     for row in rows:
         if not row.tag or row.tag.startswith("sha256-"):
@@ -346,19 +458,38 @@ def _tags_to_reindex(rows: list[RegistryEvent]) -> list[str] | None:
     return sorted(tags)
 
 
+def _ready_for_recovery(event: RegistryEvent, now) -> bool:
+    if event.next_attempt_at is not None and event.next_attempt_at > now:
+        return False
+    if event.queued_at is not None and event.queued_at >= now - INDEX_QUEUE_LEASE:
+        return False
+    return not (event.queued_at is None and event.received_at > now - INDEX_RECOVERY_GRACE)
+
+
 async def recover_unprocessed_events() -> list[str]:
-    """Re-queue repositories whose push events are still unfinished. A held index lock is left alone."""
+    """Re-queue repositories whose push events are still unfinished. A queued or running job is left alone."""
     queued: list[str] = []
+    now = utcnow()
     async with SessionLocal() as session:
         rows = list((await session.scalars(select(RegistryEvent).where(RegistryEvent.processed_at.is_(None)))).all())
-    by_repository: dict[str, list[RegistryEvent]] = {}
-    for row in rows:
-        by_repository.setdefault(row.repository, []).append(row)
-    for repository, events in by_repository.items():
-        if await lock_held("index", repository):
-            continue
-        await queue_index(repository, _tags_to_reindex(events))
-        queued.append(repository)
+        by_repository: dict[str, list[RegistryEvent]] = {}
+        for row in rows:
+            by_repository.setdefault(row.repository, []).append(row)
+        for repository, events in by_repository.items():
+            if await lock_held("index", repository):
+                continue
+            ready = [event for event in events if _ready_for_recovery(event, now)]
+            if not ready:
+                continue
+            claimed = await claim_index_dispatch(session, repository)
+            if not claimed:
+                continue
+            try:
+                await queue_index(repository, tags_to_reindex(claimed))
+            except Exception:
+                await release_index_dispatch(session, [event.id for event in claimed])
+                raise
+            queued.append(repository)
     return queued
 
 
