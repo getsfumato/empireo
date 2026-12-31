@@ -6,6 +6,7 @@ import hmac
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.db import RegistryEvent, get_session
@@ -27,6 +28,15 @@ def require_hook_secret(request: Request) -> None:
     given = request.headers.get("authorization", "").encode()
     if not settings.registry_hook_secret or not hmac.compare_digest(given, expected):
         raise HTTPException(401, {"code": "unauthorized", "message": "bad hook secret"})
+
+
+def _remember_tag(pending: dict[str, set[str] | None], repository: str, tag: str | None) -> None:
+    if tag and not tag.startswith("sha256-"):
+        tags = pending.setdefault(repository, set())
+        if tags is not None:
+            tags.add(tag)
+    else:
+        pending[repository] = None  # a referrer or an untagged manifest: refresh every tag
 
 
 @router.post("/hooks/registry", status_code=202, dependencies=[Depends(require_hook_secret)])
@@ -58,41 +68,57 @@ async def registry_hook(
             pushed.add(repository)
         if action != "push" or target.get("mediaType") not in MANIFEST_MEDIA_TYPES:
             continue
-        if await session.get(RegistryEvent, event["id"]) is not None:
-            continue
-        row = RegistryEvent(
-            id=event["id"],
-            action=action,
-            repository=repository,
-            tag=target.get("tag"),
-            digest=target.get("digest"),
-            media_type=target.get("mediaType"),
-            actor=(event.get("actor") or {}).get("name"),
-            # not from which address or with which program: nothing here needs it
-            raw={name: value for name, value in event.items() if name != "request"},
-            processed_at=utcnow(),
+        inserted = await session.scalar(
+            insert(RegistryEvent)
+            .values(
+                id=event["id"],
+                received_at=utcnow(),
+                action=action,
+                repository=repository,
+                tag=target.get("tag"),
+                digest=target.get("digest"),
+                media_type=target.get("mediaType"),
+                actor=(event.get("actor") or {}).get("name"),
+                # not from which address or with which program: nothing here needs it
+                raw={name: value for name, value in event.items() if name != "request"},
+            )
+            .on_conflict_do_nothing(index_elements=[RegistryEvent.id])
+            .returning(RegistryEvent.id)
         )
-        session.add(row)
-        accepted += 1
-        tag = target.get("tag")
-        if tag and not tag.startswith("sha256-"):
-            tags = pending.setdefault(repository, set())
-            if tags is not None:
-                tags.add(tag)
+        if inserted is None:
+            existing = await session.get(RegistryEvent, event["id"])
+            # A finished event stays a duplicate. An unfinished one may still need a dispatch claim.
+            if existing is None or existing.processed_at is not None:
+                continue
         else:
-            pending[repository] = None  # a referrer or an untagged manifest: refresh every tag
+            accepted += 1
+        pending.setdefault(repository, set())
+        _remember_tag(pending, repository, target.get("tag"))
     await session.commit()
     if key is not None:
-        from empireo_api.jobs import queue_index, queue_measure
+        from empireo_api.jobs import (
+            claim_index_dispatch,
+            queue_index,
+            queue_measure,
+            release_index_dispatch,
+            tags_to_reindex,
+        )
 
         # apart from the index, which may fail or not know what this is
         measure = getattr(request.app.state, "measure", None) or queue_measure
         for repository in sorted(pushed):
             await measure(repository)
-        for repository, tags in pending.items():
-            tag_list = sorted(tags) if tags else None
-            if indexer is not None:
-                await indexer(repository, tag_list, key)
-            else:
-                await queue_index(repository, tag_list)
+        for repository in pending:
+            claimed = await claim_index_dispatch(session, repository)
+            if not claimed:
+                continue
+            tag_list = tags_to_reindex(claimed)
+            try:
+                if indexer is not None:
+                    await indexer(repository, tag_list, key)
+                else:
+                    await queue_index(repository, tag_list)
+            except Exception:
+                await release_index_dispatch(session, [row.id for row in claimed])
+                raise
     return {"accepted": accepted}
