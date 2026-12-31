@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.brains.reader.media import drop_media
 from empireo_api.brains.reader.sdk import Reader
-from empireo_api.brains.reader.service import install_root, open_service
+from empireo_api.brains.reader.service import REPLACING_PREFIX, STAGING_PREFIX, install_root, open_service
 from empireo_api.db import Brain, BrainHead, BrainInstall, SessionLocal
 from empireo_api.db.base import utcnow
 from empireo_api.registry_token.keys import SigningKey
@@ -219,6 +219,72 @@ async def _protected_digests(session: AsyncSession) -> set[str]:
     )
     protected.update(rows.scalars())
     return protected
+
+
+def _digest_hex(manifest_digest: str) -> str:
+    return manifest_digest.split(":", 1)[1] if ":" in manifest_digest else manifest_digest
+
+
+def _staging_digest_hex(name: str) -> str | None:
+    """The digest hex encoded in a staging or replacing directory name, if it has one."""
+    for prefix in (STAGING_PREFIX, REPLACING_PREFIX):
+        if name.startswith(prefix):
+            rest = name[len(prefix) :]
+            hex_part, _, _suffix = rest.partition("-")
+            if len(hex_part) == 64 and all(c in "0123456789abcdef" for c in hex_part):
+                return hex_part
+    return None
+
+
+def _remove_staging(path: Path) -> None:
+    try:
+        if path.is_symlink() or not path.is_dir():
+            return
+        shutil.rmtree(path)
+    except OSError:
+        log.warning("could not remove staging directory %s", path)
+
+
+def _parent_has_locked_install(parent: Path, locked_hex: set[str]) -> bool:
+    names = {child.name for child in parent.iterdir()}
+    return any(
+        hex_part in names or any(name.startswith(f"{STAGING_PREFIX}{hex_part}-") for name in names)
+        for hex_part in locked_hex
+    )
+
+
+async def sweep_staging() -> list[str]:
+    """Delete leftover install staging. Skip a directory whose digest lock is held.
+
+    Staging names carry the digest hex, so a live install on another worker is left alone. Legacy
+    `tmp*` directories are removed only when that cache parent has no locked install.
+    """
+    from empireo_api.locks import locked_idents
+
+    root = settings.cache_dir
+    if root.is_symlink() or not root.is_dir():
+        return []
+    locked_hex = {_digest_hex(digest) for digest in await locked_idents("install")}
+    removed: list[str] = []
+    for parent in root.iterdir():
+        if parent.name == "planning" or parent.is_symlink() or not parent.is_dir():
+            continue
+        parent_locked = _parent_has_locked_install(parent, locked_hex)
+        for child in list(parent.iterdir()):
+            if child.is_symlink() or not child.is_dir():
+                continue
+            hex_part = _staging_digest_hex(child.name)
+            if hex_part is not None:
+                if hex_part in locked_hex:
+                    continue
+            elif child.name.startswith("tmp"):
+                if parent_locked:
+                    continue
+            else:
+                continue
+            await asyncio.to_thread(_remove_staging, child)
+            removed.append(str(child))
+    return removed
 
 
 async def evict_if_needed(session: AsyncSession | None = None) -> list[str]:

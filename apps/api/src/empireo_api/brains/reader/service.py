@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import ctypes
 import hashlib
 import json
+import os
 import shutil
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Any
 
 from boltzmann.blocks.provenance import Actor
@@ -22,6 +24,10 @@ from .sdk import Reader
 
 READER_ACTOR = {"id": "empireo/reader", "kind": "service"}
 REF_NAME_ANNOTATION = "org.opencontainers.image.ref.name"
+STAGING_PREFIX = "staging-"
+REPLACING_PREFIX = ".replacing-"
+_AT_FDCWD = -100
+_RENAME_EXCHANGE = 2
 
 
 class InstallRefused(Exception):
@@ -108,14 +114,52 @@ def install(access: RegistryAccess, tag: str, manifest_digest: str) -> InstallOu
             "too_large", f"the brain would fetch {fetch_bytes} bytes; the limit is {settings.max_brain_bytes}"
         )
     root.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=root.parent) as staging:
-        layout = Path(staging) / "install"
+    staging = Path(tempfile.mkdtemp(prefix=f"{STAGING_PREFIX}{root.name}-", dir=root.parent))
+    try:
+        layout = staging / "install"
         client = _PinnedPull(access.client, manifest)
         outcome = _pull(layout, client, access, tag, manifest_digest, fetch_bytes)
-        if root.exists():
-            shutil.rmtree(root)
-        layout.rename(root)
+        _publish(layout, root)
         return outcome
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
+
+
+def _publish(layout: Path, root: Path) -> None:
+    """Put a finished layout at `root` without removing the live tree first.
+
+    A missing destination is a single rename. An existing one is exchanged with the new layout so a
+    reader never observes a missing directory between delete and replace.
+    """
+    if not root.exists():
+        layout.rename(root)
+        return
+    try:
+        _rename_exchange(layout, root)
+    except OSError:
+        replaced = root.parent / f"{REPLACING_PREFIX}{root.name}-{os.urandom(4).hex()}"
+        root.rename(replaced)
+        try:
+            layout.rename(root)
+        except OSError:
+            if replaced.exists() and not root.exists():
+                replaced.rename(root)
+            raise
+        shutil.rmtree(replaced, ignore_errors=True)
+
+
+def _rename_exchange(src: Path, dst: Path) -> None:
+    libc = ctypes.CDLL(None, use_errno=True)
+    renameat2 = getattr(libc, "renameat2", None)
+    if renameat2 is None:
+        raise OSError("renameat2 is unavailable")
+    renameat2.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    renameat2.restype = ctypes.c_int
+    rc = renameat2(_AT_FDCWD, os.fsencode(src), _AT_FDCWD, os.fsencode(dst), _RENAME_EXCHANGE)
+    if rc != 0:
+        err = ctypes.get_errno()
+        raise OSError(err, os.strerror(err), str(src), None, str(dst))
 
 
 def _pull(root, client, access, tag, manifest_digest, fetch_bytes):
