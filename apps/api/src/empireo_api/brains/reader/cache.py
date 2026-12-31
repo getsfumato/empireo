@@ -5,6 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import shutil
+from collections import OrderedDict
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +18,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.brains.reader.media import drop_media
 from empireo_api.brains.reader.sdk import Reader
-from empireo_api.brains.reader.service import REPLACING_PREFIX, STAGING_PREFIX, install_root, open_service
+from empireo_api.brains.reader.service import (
+    REPLACING_PREFIX,
+    STAGING_PREFIX,
+    InstallRefused,
+    install_root,
+    open_service,
+)
 from empireo_api.db import Brain, BrainHead, BrainInstall, SessionLocal
 from empireo_api.db.base import utcnow
 from empireo_api.registry_token.keys import SigningKey
@@ -24,10 +33,16 @@ from empireo_api.storage import media_storage
 
 log = logging.getLogger("empireo.reader")
 
-_services: dict[str, Any] = {}
+# Bound the process-local reader cache so a long-lived API cannot retain every digest it has ever opened.
+MAX_OPEN_READERS = 32
+
+_services: OrderedDict[str, Any] = OrderedDict()
 # where each was opened: another process may delete an install, and the same content come back at another path
 _opened_at: dict[str, str] = {}
+# whether the path existed when the reader was opened; fake test paths never existed and must still be reusable
+_opened_exists: dict[str, bool] = {}
 _service_locks: dict[str, asyncio.Lock] = {}
+_holds: dict[str, int] = {}
 
 
 async def get_install(session: AsyncSession, manifest_digest: str) -> BrainInstall | None:
@@ -126,20 +141,118 @@ def scoped_reader(service, row: BrainInstall, brain: Brain, head: BrainHead):
     return Reader(service.brain, trusted=False, audits=service.audits)
 
 
+async def _live_install(row: BrainInstall) -> tuple[BrainInstall, bool]:
+    """The current row, if the database still has one. Tests may pass a detached install."""
+    try:
+        async with SessionLocal() as session:
+            live = await session.get(BrainInstall, row.manifest_digest)
+            if live is not None:
+                session.expunge(live)
+                return live, True
+    except Exception:
+        log.warning("could not refresh install row %s", row.manifest_digest)
+    return row, False
+
+
+def _close_reader(service: Any) -> None:
+    brain = getattr(service, "brain", None)
+    store = getattr(brain, "store", None)
+    for obj in (service, brain, store):
+        closer = getattr(obj, "close", None)
+        if callable(closer):
+            try:
+                closer()
+            except Exception:
+                log.warning("could not close a cached reader")
+
+
+def _drop_idle_lock(manifest_digest: str) -> None:
+    lock = _service_locks.get(manifest_digest)
+    if lock is not None and not lock.locked() and manifest_digest not in _services:
+        _service_locks.pop(manifest_digest, None)
+
+
+def _bound_readers(keep: str) -> None:
+    """Drop least-recently-used readers, and idle locks, so the maps cannot grow without bound."""
+    while len(_services) > MAX_OPEN_READERS:
+        dropped = False
+        for digest in list(_services):
+            if digest == keep or _holds.get(digest, 0) > 0:
+                continue
+            lock = _service_locks.get(digest)
+            if lock is not None and lock.locked():
+                continue
+            forget(digest)
+            dropped = True
+            break
+        if not dropped:
+            break
+    if len(_service_locks) > MAX_OPEN_READERS * 2:
+        for digest, lock in list(_service_locks.items()):
+            if digest == keep or digest in _services or lock.locked() or _holds.get(digest, 0) > 0:
+                continue
+            _service_locks.pop(digest, None)
+
+
+def _stale_cached(digest: str, row: BrainInstall, from_db: bool) -> bool:
+    service = _services.get(digest)
+    if service is None:
+        return False
+    opened = _opened_at.get(digest)
+    if opened != row.path:
+        return True
+    if from_db and row.state == "evicted":
+        return True
+    return bool(_opened_exists.get(digest) and not Path(row.path).exists())
+
+
 async def service_for(row: BrainInstall) -> Any:
     """The open SDK reader for a ready install, built once per process."""
-    lock = _service_locks.setdefault(row.manifest_digest, asyncio.Lock())
+    digest = row.manifest_digest
+    lock = _service_locks.setdefault(digest, asyncio.Lock())
     async with lock:
-        service = _services.get(row.manifest_digest)
-        if service is None or _opened_at.get(row.manifest_digest) != row.path:
-            service = await asyncio.to_thread(open_service, Path(row.path))
-        if str(service.brain.snapshot().digest) != row.snapshot_digest:
+        live, from_db = await _live_install(row)
+        if _stale_cached(digest, live, from_db):
+            forget(digest)
+        if from_db and (live.state != "ready" or not Path(live.path).exists()):
+            forget(digest)
+            raise HTTPException(
+                409,
+                {"code": "not_installed", "state": live.state, "manifest_digest": digest},
+            )
+        service = _services.get(digest)
+        if service is None or _opened_at.get(digest) != live.path:
+            try:
+                service = await asyncio.to_thread(open_service, Path(live.path))
+            except InstallRefused as exc:
+                raise HTTPException(409, {"code": exc.code, "message": str(exc)}) from exc
+        snapshot = live.snapshot_digest or row.snapshot_digest
+        if str(service.brain.snapshot().digest) != snapshot:
             raise HTTPException(409, {"code": "snapshot_changed"})
-        _services[row.manifest_digest], _opened_at[row.manifest_digest] = service, row.path
-    from empireo_api.locks import note_open
-
-    await note_open(row.manifest_digest)
+        _services[digest] = service
+        _services.move_to_end(digest)
+        _opened_at[digest] = live.path
+        _opened_exists[digest] = Path(live.path).exists()
+        _bound_readers(digest)
     return service
+
+
+@asynccontextmanager
+async def hold_reader(row: BrainInstall) -> AsyncIterator[Any]:
+    """Open a reader and keep a lease until the caller is done with the install."""
+    from empireo_api.locks import hold_lease
+
+    digest = row.manifest_digest
+    _holds[digest] = _holds.get(digest, 0) + 1
+    try:
+        async with hold_lease(digest):
+            yield await service_for(row)
+    finally:
+        remaining = _holds.get(digest, 1) - 1
+        if remaining <= 0:
+            _holds.pop(digest, None)
+        else:
+            _holds[digest] = remaining
 
 
 async def run(service: Any, method: str, *args: Any, **kwargs: Any) -> Any:
@@ -148,8 +261,12 @@ async def run(service: Any, method: str, *args: Any, **kwargs: Any) -> Any:
 
 
 def forget(manifest_digest: str) -> None:
-    _services.pop(manifest_digest, None)
+    service = _services.pop(manifest_digest, None)
     _opened_at.pop(manifest_digest, None)
+    _opened_exists.pop(manifest_digest, None)
+    if service is not None:
+        _close_reader(service)
+    _drop_idle_lock(manifest_digest)
 
 
 def _known_bytes(row: BrainInstall) -> int | None:
@@ -206,12 +323,12 @@ def discard(path: str) -> bool:
 async def _protected_digests(session: AsyncSession) -> set[str]:
     """Open installs in this process, installs another process marked open, and hosted heads.
 
-    External heads are not protected. The worker does not share `_services` with the API; the Redis
-    open-key is how a read in the API stays off the eviction list.
+    External heads are not protected. The worker does not share `_services` with the API; a Redis
+    lease is how a read in the API stays off the eviction list.
     """
-    from empireo_api.locks import locked_idents, open_digests
+    from empireo_api.locks import leased_digests, locked_idents
 
-    protected = set(_services) | await open_digests() | await locked_idents("install")
+    protected = set(_services) | await leased_digests() | await locked_idents("install")
     installing = await session.execute(select(BrainInstall.manifest_digest).where(BrainInstall.state == "installing"))
     protected.update(installing.scalars())
     rows = await session.execute(
