@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import errno
 import os
 import threading
 import time
@@ -104,7 +105,7 @@ async def _startup_without_recovery(monkeypatch) -> None:
     await jobs.startup({})
 
 
-async def test_interrupted_install_leaves_staging_until_startup_sweeps(tmp_path, monkeypatch):
+async def test_interrupted_install_leaves_staging_until_startup_sweeps(jobs_db, tmp_path, monkeypatch):
     """A killed pull leaves a staging directory. Worker startup must remove it when no row owns it."""
     monkeypatch.setattr(settings, "cache_dir", tmp_path)
     root = install_root(REPO, DIGEST)
@@ -112,8 +113,12 @@ async def test_interrupted_install_leaves_staging_until_startup_sweeps(tmp_path,
     leftover = root.parent / "tmpabandoned"
     leftover.mkdir()
     (leftover / "partial").write_text("partial", encoding="utf-8")
+    named = root.parent / f"staging-{root.name}-dead"
+    named.mkdir()
+    (named / "partial").write_text("partial", encoding="utf-8")
     await _startup_without_recovery(monkeypatch)
     assert not leftover.exists()
+    assert not named.exists()
 
 
 async def test_startup_sweep_leaves_an_in_progress_install_alone(jobs_db, tmp_path, monkeypatch):
@@ -224,3 +229,135 @@ async def test_cancelled_install_holds_the_lock_until_the_thread_finishes(jobs_d
     assert held
     assert not acquired
     assert calls == ["install"]
+
+
+async def test_repeated_cancellation_still_holds_the_lock_until_the_thread_finishes(
+    jobs_db, session_factory, monkeypatch
+):
+    digest = _digest("c2")
+    async with session_factory() as session:
+        await _install_row(session, digest)
+        await session.commit()
+
+    monkeypatch.setattr(jobs, "signing_key", lambda: object())
+
+    async def allow(_session, brain, _key):
+        return brain
+
+    started = threading.Event()
+    finished = threading.Event()
+
+    def slow_install(_access, _tag, _digest):
+        started.set()
+        time.sleep(0.5)
+        finished.set()
+        return _outcome()
+
+    monkeypatch.setattr(jobs, "access_for", allow)
+    monkeypatch.setattr(jobs, "install", slow_install)
+
+    task = asyncio.create_task(jobs.run_install(digest))
+    while not started.is_set():
+        await asyncio.sleep(0.01)
+    task.cancel()
+    await asyncio.sleep(0.05)
+    task.cancel()
+    await asyncio.sleep(0.05)
+
+    still_running = not finished.is_set()
+    held = await lock_held("install", digest)
+    second = JobLock("install", digest)
+    acquired = await second.acquire()
+    if acquired:
+        await second.release()
+
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert still_running
+    assert held
+    assert not acquired
+    assert finished.is_set()
+
+
+async def test_stale_lock_keeps_crash_staging_until_a_later_sweep(jobs_db, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_dir", tmp_path)
+    root = install_root(REPO, DIGEST)
+    leftover = root.parent / f"staging-{root.name}-crash"
+    leftover.mkdir(parents=True)
+    (leftover / "partial").write_text("partial", encoding="utf-8")
+    stale = JobLock("install", DIGEST)
+    assert await stale.acquire()
+    try:
+        await cache.sweep_staging()
+        assert leftover.exists()
+    finally:
+        await stale.release()
+    await cache.sweep_staging()
+    assert not leftover.exists()
+    assert jobs.job_sweep_staging in [job.coroutine for job in jobs.WorkerSettings.cron_jobs]
+
+
+async def test_sweep_takes_the_digest_lock_before_deleting(jobs_db, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_dir", tmp_path)
+    root = install_root(REPO, DIGEST)
+    live = root.parent / f"staging-{root.name}-live"
+    live.mkdir(parents=True)
+    (live / "partial").write_text("partial", encoding="utf-8")
+    held = JobLock("install", DIGEST)
+    original = cache._sweep_digest
+
+    async def start_install_then_sweep(parent, hex_part):
+        assert await held.acquire()
+        return await original(parent, hex_part)
+
+    monkeypatch.setattr(cache, "_sweep_digest", start_install_then_sweep)
+    try:
+        await cache.sweep_staging()
+        assert live.exists()
+    finally:
+        await held.release()
+
+
+async def test_redis_error_skips_the_sweep(jobs_db, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_dir", tmp_path)
+    root = install_root(REPO, DIGEST)
+    leftover = root.parent / f"staging-{root.name}-orphan"
+    leftover.mkdir(parents=True)
+    (leftover / "partial").write_text("partial", encoding="utf-8")
+
+    async def boom(*_args, **_kwargs):
+        raise ConnectionError("redis down")
+
+    monkeypatch.setattr("empireo_api.locks.locked_idents", boom)
+    assert await cache.sweep_staging() == []
+    assert leftover.exists()
+
+
+def test_exchange_error_does_not_fall_back_or_touch_the_live_install(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_dir", tmp_path)
+    root = install_root(REPO, DIGEST)
+    _plant_layout(root, "original")
+
+    def fake_pull(layout, *args, **kwargs):
+        _plant_layout(layout, "replacement")
+        return _outcome()
+
+    def denied(*_args, **_kwargs):
+        raise OSError(errno.EACCES, "denied")
+
+    monkeypatch.setattr(service, "_pull", fake_pull)
+    monkeypatch.setattr(service, "_rename_exchange", denied)
+    with pytest.raises(OSError, match="denied"):
+        install(_access(), "latest", DIGEST)
+    assert (root / "marker").read_text(encoding="utf-8") == "original"
+
+
+async def test_sweep_restores_a_replacing_tree_when_the_live_root_is_missing(jobs_db, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "cache_dir", tmp_path)
+    root = install_root(REPO, DIGEST)
+    replacing = root.parent / f".replacing-{root.name}-crash"
+    _plant_layout(replacing, "previous")
+    await cache.sweep_staging()
+    assert (root / "marker").read_text(encoding="utf-8") == "previous"
+    assert not replacing.exists()

@@ -196,14 +196,22 @@ async def run_install(manifest_digest: str) -> bool:
 
 
 async def _await_thread(fn: Callable[..., Any], *args: Any) -> Any:
-    """Run blocking install work. Cancellation waits until the thread finishes so the lock stays held."""
+    """Run blocking install work. Repeated cancellation still waits until the thread finishes."""
     work = asyncio.ensure_future(asyncio.to_thread(fn, *args))
-    try:
-        return await asyncio.shield(work)
-    except asyncio.CancelledError:
+    cancelled = False
+    while not work.done():
+        try:
+            await asyncio.wait({work})
+        except asyncio.CancelledError:
+            cancelled = True
+            task = asyncio.current_task()
+            if task is not None:
+                task.uncancel()
+    if cancelled:
         with suppress(Exception):
-            await work
-        raise
+            work.result()
+        raise asyncio.CancelledError
+    return work.result()
 
 
 async def job_install(ctx: dict[str, Any], manifest_digest: str) -> None:
@@ -346,6 +354,16 @@ async def startup(ctx: dict[str, Any]) -> None:
         log.warning("cache eviction at worker startup failed: %s", type(exc).__name__)
 
 
+async def job_sweep_staging(ctx: dict[str, Any]) -> int:
+    """Retry leftover staging cleanup after a crash restart, once stale install locks have expired."""
+    try:
+        removed = await sweep_staging()
+    except Exception as exc:  # noqa: BLE001 - a sweep failure must not stop the worker
+        log.warning("periodic staging cleanup failed: %s", type(exc).__name__)
+        return 0
+    return len(removed)
+
+
 async def job_settle_closings(ctx: dict[str, Any]) -> int:
     """Finish the account closings that were cut short."""
     clerk_users = users_from_settings()
@@ -481,6 +499,7 @@ class WorkerSettings:
         cron(job_send_usage, minute=27),
         cron(job_compare_usage, hour=6, minute=37),
         cron(job_remove_deleted, minute=set(range(4, 60, 5))),
+        cron(job_sweep_staging, minute=set(range(1, 60, 5))),
     ]
     on_startup = startup
     redis_settings = redis_settings()

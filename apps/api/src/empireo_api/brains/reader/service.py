@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import ctypes
+import errno
 import hashlib
 import json
 import os
@@ -28,6 +29,9 @@ STAGING_PREFIX = "staging-"
 REPLACING_PREFIX = ".replacing-"
 _AT_FDCWD = -100
 _RENAME_EXCHANGE = 2
+_EXCHANGE_UNSUPPORTED = {errno.EINVAL, errno.ENOSYS, errno.EOPNOTSUPP}
+if hasattr(errno, "ENOTSUP"):
+    _EXCHANGE_UNSUPPORTED.add(errno.ENOTSUP)
 
 
 class InstallRefused(Exception):
@@ -137,23 +141,40 @@ def _publish(layout: Path, root: Path) -> None:
         return
     try:
         _rename_exchange(layout, root)
-    except OSError:
-        replaced = root.parent / f"{REPLACING_PREFIX}{root.name}-{os.urandom(4).hex()}"
-        root.rename(replaced)
-        try:
-            layout.rename(root)
-        except OSError:
-            if replaced.exists() and not root.exists():
-                replaced.rename(root)
+    except OSError as exc:
+        if not _exchange_unsupported(exc):
             raise
-        shutil.rmtree(replaced, ignore_errors=True)
+        _publish_fallback(layout, root)
+
+
+def _exchange_unsupported(exc: OSError) -> bool:
+    if exc.errno in _EXCHANGE_UNSUPPORTED:
+        return True
+    return exc.errno is None and "renameat2" in str(exc)
+
+
+def _publish_fallback(layout: Path, root: Path) -> None:
+    """Replace `root` only on platforms without directory exchange.
+
+    The previous tree is renamed aside first. If the process dies before the new layout is in place,
+    the sweep restores `.replacing-*` when `root` is missing.
+    """
+    replaced = root.parent / f"{REPLACING_PREFIX}{root.name}-{os.urandom(4).hex()}"
+    root.rename(replaced)
+    try:
+        layout.rename(root)
+    except OSError:
+        if replaced.exists() and not root.exists():
+            replaced.rename(root)
+        raise
+    shutil.rmtree(replaced, ignore_errors=True)
 
 
 def _rename_exchange(src: Path, dst: Path) -> None:
     libc = ctypes.CDLL(None, use_errno=True)
     renameat2 = getattr(libc, "renameat2", None)
     if renameat2 is None:
-        raise OSError("renameat2 is unavailable")
+        raise OSError(errno.ENOSYS, "renameat2 is unavailable")
     renameat2.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
     renameat2.restype = ctypes.c_int
     rc = renameat2(_AT_FDCWD, os.fsencode(src), _AT_FDCWD, os.fsencode(dst), _RENAME_EXCHANGE)

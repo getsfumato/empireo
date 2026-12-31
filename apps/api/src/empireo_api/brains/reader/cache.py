@@ -245,43 +245,92 @@ def _remove_staging(path: Path) -> None:
         log.warning("could not remove staging directory %s", path)
 
 
-def _parent_has_locked_install(parent: Path, locked_hex: set[str]) -> bool:
-    names = {child.name for child in parent.iterdir()}
-    return any(
-        hex_part in names or any(name.startswith(f"{STAGING_PREFIX}{hex_part}-") for name in names)
-        for hex_part in locked_hex
+def _restore_replacing(parent: Path, hex_part: str) -> None:
+    """Put a fallback `.replacing-*` tree back if a crash left the live root missing."""
+    root = parent / hex_part
+    if root.exists():
+        return
+    candidates = sorted(
+        child
+        for child in parent.iterdir()
+        if child.is_dir() and not child.is_symlink() and child.name.startswith(f"{REPLACING_PREFIX}{hex_part}-")
     )
+    if candidates:
+        candidates[0].rename(root)
+
+
+async def _sweep_digest(parent: Path, hex_part: str) -> list[str]:
+    """Take the digest lock, then restore or delete leftover staging for that digest."""
+    from empireo_api.locks import JobLock
+
+    lock = JobLock("install", f"sha256:{hex_part}")
+    if not await lock.acquire():
+        return []
+    removed: list[str] = []
+    try:
+        await asyncio.to_thread(_restore_replacing, parent, hex_part)
+        root = parent / hex_part
+        for child in list(parent.iterdir()):
+            if child.is_symlink() or not child.is_dir():
+                continue
+            if _staging_digest_hex(child.name) != hex_part:
+                continue
+            if child.name.startswith(REPLACING_PREFIX) and not root.exists():
+                continue
+            await asyncio.to_thread(_remove_staging, child)
+            removed.append(str(child))
+    finally:
+        await lock.release()
+    return removed
 
 
 async def sweep_staging() -> list[str]:
-    """Delete leftover install staging. Skip a directory whose digest lock is held.
+    """Delete leftover install staging. Each digest is locked before its directories are touched.
 
-    Staging names carry the digest hex, so a live install on another worker is left alone. Legacy
-    `tmp*` directories are removed only when that cache parent has no locked install.
+    A Redis error skips the sweep and deletes nothing. A lock that cannot be acquired means an
+    install is live, or a crashed worker's lock has not yet expired; the periodic sweep retries.
     """
     from empireo_api.locks import locked_idents
 
     root = settings.cache_dir
     if root.is_symlink() or not root.is_dir():
         return []
-    locked_hex = {_digest_hex(digest) for digest in await locked_idents("install")}
+    try:
+        locked = await locked_idents("install", strict=True)
+    except Exception:
+        log.warning("staging sweep skipped: install locks could not be read")
+        return []
+    locked_hex = {_digest_hex(digest) for digest in locked}
     removed: list[str] = []
+    seen: set[tuple[str, str]] = set()
     for parent in root.iterdir():
         if parent.name == "planning" or parent.is_symlink() or not parent.is_dir():
             continue
-        parent_locked = _parent_has_locked_install(parent, locked_hex)
         for child in list(parent.iterdir()):
             if child.is_symlink() or not child.is_dir():
                 continue
             hex_part = _staging_digest_hex(child.name)
             if hex_part is not None:
-                if hex_part in locked_hex:
+                key = (str(parent), hex_part)
+                if key in seen:
                     continue
-            elif child.name.startswith("tmp"):
-                if parent_locked:
-                    continue
-            else:
+                seen.add(key)
+                try:
+                    removed.extend(await _sweep_digest(parent, hex_part))
+                except Exception:
+                    log.warning("staging sweep stopped: install lock failed")
+                    return removed
                 continue
+            if not child.name.startswith("tmp"):
+                continue
+            try:
+                live = await locked_idents("install", strict=True)
+            except Exception:
+                log.warning("staging sweep stopped: install locks could not be read")
+                return removed
+            if live or locked_hex:
+                continue
+            # Recheck by taking no digest lock: a live install of any digest keeps legacy tmp*.
             await asyncio.to_thread(_remove_staging, child)
             removed.append(str(child))
     return removed
