@@ -1,7 +1,7 @@
 """Index registry events the index job has not finished, so recovery can find them.
 
 Revision ID: a7c3e91b4d20
-Revises: d4a1c8e27b90
+Revises: 1eddd5d969b8
 Create Date: 2026-12-31 18:20:00
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "a7c3e91b4d20"
-down_revision = "d4a1c8e27b90"
+down_revision = "1eddd5d969b8"
 branch_labels = None
 depends_on = None
 
