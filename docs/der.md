@@ -198,6 +198,8 @@ erDiagram
         jsonb plan
         jsonb authenticity "stance OFFERED"
         uuid opened_by FK
+        uuid planning_user_id FK "nullable, the account that asked for the current plan"
+        uuid plan_attempt "nullable, claimed when planning starts"
         timestamptz created_at
         timestamptz planned_at
         text merged_snapshot_digest
@@ -213,6 +215,9 @@ erDiagram
         text actor
         jsonb raw
         timestamptz processed_at
+        timestamptz queued_at "dispatch claim; stale claims can be recovered"
+        int attempts
+        timestamptz next_attempt_at
         jsonb error
     }
 ```

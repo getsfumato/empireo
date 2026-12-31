@@ -295,6 +295,13 @@ class RegistryPause(Base):
 
 class RegistryEvent(Base):
     __tablename__ = "registry_events"
+    __table_args__ = (
+        Index(
+            "ix_registry_events_unprocessed_repository",
+            "repository",
+            postgresql_where=text("processed_at IS NULL"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(80), primary_key=True)  # the registry's event id
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -306,6 +313,9 @@ class RegistryEvent(Base):
     actor: Mapped[str | None] = mapped_column(String(200))
     raw: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    queued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
@@ -382,6 +392,7 @@ class Proposal(Base):
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str | None] = mapped_column(Text)
     planning_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    plan_attempt: Mapped[uuid.UUID | None] = mapped_column()
     external_at_open: Mapped[bool] = mapped_column(Boolean, default=False)
     source_brain_id: Mapped[uuid.UUID | None] = mapped_column()  # retain identity even after deletion
     source_repository: Mapped[str] = mapped_column(String(300))
