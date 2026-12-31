@@ -293,14 +293,14 @@ async def test_failed_or_expired_release_does_not_drop_another_lease(redis_db, m
 
     digest = "sha256:" + "cc" * 32
     failed = reader_lease(digest)
-    real_acquire = locks.acquire_lease
+    real_beat = locks.beat_lease
 
     async def boom(*_args, **_kwargs):
-        return False
+        return None
 
-    monkeypatch.setattr(locks, "acquire_lease", boom)
+    monkeypatch.setattr(locks, "beat_lease", boom)
     await failed.start()
-    monkeypatch.setattr(locks, "acquire_lease", real_acquire)
+    monkeypatch.setattr(locks, "beat_lease", real_beat)
 
     holder = reader_lease(digest)
     await holder.start()
@@ -334,15 +334,15 @@ async def test_cancelling_during_acquire_does_not_leak_the_lease(redis_db, monke
     digest = "sha256:" + "dd" * 32
     started = asyncio.Event()
     release = asyncio.Event()
-    real_acquire = acquire
+    real_beat = locks.beat_lease
 
-    async def slow_acquire(*args, **kwargs):
-        result = await real_acquire(*args, **kwargs)
+    async def slow_beat(*args, **kwargs):
+        result = await real_beat(*args, **kwargs)
         started.set()
         await release.wait()
         return result
 
-    monkeypatch.setattr(locks, "acquire_lease", slow_acquire)
+    monkeypatch.setattr(locks, "beat_lease", slow_beat)
 
     async def reader():
         async with hold(digest):
@@ -552,6 +552,134 @@ async def test_double_cancel_while_releasing_the_install_lock_does_not_leak(redi
     assert digest not in await locks.leased_digests()
     assert await redis_db.exists(locks.lock_key("install", digest)) == 0
     await lease.stop()
+
+
+async def _evict_unless_leased(session_factory, tmp_path, monkeypatch, digest: str) -> bool:
+    monkeypatch.setattr(settings, "cache_max_bytes", 1)
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
+    path = tmp_path / digest.replace(":", "")
+    path.mkdir()
+    (path / "blob").write_bytes(b"x" * 40)
+    row = _row(path, digest, "sha256:" + "ee" * 32, size=40)
+    async with session_factory() as session:
+        session.add(row)
+        await session.commit()
+    held_services = dict(cache._services)
+    cache._services.clear()
+    try:
+        async with session_factory() as session:
+            evicted = await cache.evict_if_needed(session)
+        return digest in evicted or not path.exists()
+    finally:
+        cache._services.update(held_services)
+
+
+async def test_stalled_loop_while_waiting_for_the_lock_restores_the_lease(
+    session_factory, tmp_path, monkeypatch, redis_db
+):
+    locks = _locks()
+    monkeypatch.setattr(locks, "LEASE_TTL_SECONDS", 2)
+    monkeypatch.setattr(locks, "_LEASE_KEY_TTL_SECONDS", 4)
+    digest = "sha256:" + "56" * 32
+    held = locks.JobLock("install", digest)
+    assert await held.acquire()
+    reader = locks.ReaderLease(digest)
+    started = asyncio.create_task(reader.start())
+    try:
+        await asyncio.sleep(0.2)
+        time.sleep(3)
+        await held.release()
+        await started
+        await asyncio.sleep(2.5)
+        assert await locks.lease_token_held(digest, reader.token)
+        assert not await _evict_unless_leased(session_factory, tmp_path, monkeypatch, digest)
+    finally:
+        if not started.done():
+            started.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await started
+        await reader.stop()
+        await held.release()
+
+
+async def test_redis_down_while_waiting_for_the_lock_restores_the_lease(
+    session_factory, tmp_path, monkeypatch, redis_db
+):
+    locks = _locks()
+    monkeypatch.setattr(locks, "LEASE_TTL_SECONDS", 2)
+    monkeypatch.setattr(locks, "_LEASE_KEY_TTL_SECONDS", 4)
+    digest = "sha256:" + "78" * 32
+    held = locks.JobLock("install", digest)
+    assert await held.acquire()
+    reader = locks.ReaderLease(digest)
+    started = asyncio.create_task(reader.start())
+    real_beat = locks.beat_lease
+    try:
+        await asyncio.sleep(0.2)
+
+        async def down(*_args, **_kwargs):
+            return None
+
+        monkeypatch.setattr(locks, "beat_lease", down)
+        await asyncio.sleep(2.5)
+        monkeypatch.setattr(locks, "beat_lease", real_beat)
+        await held.release()
+        await started
+        await asyncio.sleep(2.5)
+        assert await locks.lease_token_held(digest, reader.token)
+        assert not await _evict_unless_leased(session_factory, tmp_path, monkeypatch, digest)
+    finally:
+        monkeypatch.setattr(locks, "beat_lease", real_beat)
+        if not started.done():
+            started.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await started
+        await reader.stop()
+        await held.release()
+
+
+async def test_stalled_loop_during_an_active_read_restores_the_lease(
+    session_factory, tmp_path, monkeypatch, redis_db
+):
+    locks = _locks()
+    monkeypatch.setattr(locks, "LEASE_TTL_SECONDS", 2)
+    monkeypatch.setattr(locks, "_LEASE_KEY_TTL_SECONDS", 4)
+    digest = "sha256:" + "9a" * 32
+    reader = locks.ReaderLease(digest)
+    await reader.start()
+    try:
+        time.sleep(3)
+        await asyncio.sleep(2.5)
+        assert await locks.lease_token_held(digest, reader.token)
+        assert not await _evict_unless_leased(session_factory, tmp_path, monkeypatch, digest)
+    finally:
+        await reader.stop()
+
+
+async def test_redis_down_during_an_active_read_restores_the_lease(
+    session_factory, tmp_path, monkeypatch, redis_db
+):
+    locks = _locks()
+    monkeypatch.setattr(locks, "LEASE_TTL_SECONDS", 2)
+    monkeypatch.setattr(locks, "_LEASE_KEY_TTL_SECONDS", 4)
+    digest = "sha256:" + "bc" * 32
+    reader = locks.ReaderLease(digest)
+    await reader.start()
+    real_beat = locks.beat_lease
+    try:
+
+        async def down(*_args, **_kwargs):
+            return None
+
+        monkeypatch.setattr(locks, "beat_lease", down)
+        await asyncio.sleep(2.5)
+        monkeypatch.setattr(locks, "beat_lease", real_beat)
+        await asyncio.sleep(2.5)
+        assert await locks.lease_token_held(digest, reader.token)
+        assert not await _evict_unless_leased(session_factory, tmp_path, monkeypatch, digest)
+    finally:
+        monkeypatch.setattr(locks, "beat_lease", real_beat)
+        await reader.stop()
 
 
 async def test_concurrent_refused_opens_share_one_service_lock(session_factory, tmp_path, monkeypatch):

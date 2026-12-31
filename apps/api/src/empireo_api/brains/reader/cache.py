@@ -508,6 +508,7 @@ async def _digest_busy(manifest_digest: str) -> bool:
 
     if manifest_digest in _services or _holds.get(manifest_digest, 0) > 0:
         return True
+    # lease_held reads ZRANGEBYSCORE now..+inf under the install lock the caller already holds.
     return await lease_held(manifest_digest)
 
 

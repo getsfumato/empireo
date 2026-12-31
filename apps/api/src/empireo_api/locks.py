@@ -29,10 +29,10 @@ else
 end
 """
 
-_ACQUIRE_LEASE = """
+_UPSERT_LEASE = """
 redis.call("zremrangebyscore", KEYS[1], "-inf", ARGV[2])
 redis.call("zadd", KEYS[1], ARGV[3], ARGV[1])
-redis.call("expire", KEYS[1], ARGV[4])
+redis.call("pexpire", KEYS[1], ARGV[4])
 return 1
 """
 
@@ -45,19 +45,8 @@ end
 return 1
 """
 
-_BEAT_LEASE = """
-redis.call("zremrangebyscore", KEYS[1], "-inf", ARGV[2])
-if redis.call("zscore", KEYS[1], ARGV[1]) then
-  redis.call("zadd", KEYS[1], ARGV[3], ARGV[1])
-  redis.call("expire", KEYS[1], ARGV[4])
-  return 1
-end
-return 0
-"""
-
 _LEASED = """
-redis.call("zremrangebyscore", KEYS[1], "-inf", ARGV[1])
-return redis.call("zcard", KEYS[1])
+return #redis.call("zrangebyscore", KEYS[1], ARGV[1], "+inf")
 """
 
 _TOKEN_HELD = """
@@ -167,21 +156,12 @@ async def lock_held(kind: str, ident: str) -> bool:
 
 def _lease_window() -> tuple[str, str, str]:
     now = time.time()
-    return str(now), str(now + LEASE_TTL_SECONDS), str(_LEASE_KEY_TTL_SECONDS)
+    return str(now), str(now + LEASE_TTL_SECONDS), str(_LEASE_KEY_TTL_SECONDS * 1000)
 
 
 async def acquire_lease(manifest_digest: str, token: str) -> bool:
-    """Hold a lease named by `token`. False when Redis cannot be reached."""
-    try:
-        client = await redis_client()
-        now, expiry, key_ttl = _lease_window()
-        await cast(
-            Awaitable[int],
-            client.eval(_ACQUIRE_LEASE, 1, lease_key(manifest_digest), token, now, expiry, key_ttl),
-        )
-        return True
-    except Exception:
-        return False
+    """Upsert this holder's token. False when Redis cannot be reached."""
+    return await beat_lease(manifest_digest, token) is True
 
 
 async def release_lease(manifest_digest: str, token: str) -> None:
@@ -195,14 +175,14 @@ async def release_lease(manifest_digest: str, token: str) -> None:
 
 
 async def beat_lease(manifest_digest: str, token: str) -> bool | None:
-    """Renew this holder. True when renewed, False when the token is gone, None on a Redis error."""
+    """Upsert this holder's token with a new expiry. True when written, None on a Redis error."""
     try:
         client = await redis_client()
-        now, expiry, key_ttl = _lease_window()
+        now, expiry, key_ttl_ms = _lease_window()
         return bool(
             await cast(
                 Awaitable[int],
-                client.eval(_BEAT_LEASE, 1, lease_key(manifest_digest), token, now, expiry, key_ttl),
+                client.eval(_UPSERT_LEASE, 1, lease_key(manifest_digest), token, now, expiry, key_ttl_ms),
             )
         )
     except Exception:
@@ -256,43 +236,33 @@ class ReaderLease:
         self.manifest_digest = manifest_digest
         self.token = secrets.token_hex(16)
         self._stop = asyncio.Event()
+        self._registered = asyncio.Event()
         self._beat: asyncio.Task[None] | None = None
         self._held = False
 
     async def start(self) -> None:
         if self._held:
             return
-        acquired = False
         lock: JobLock | None = None
-        pending: asyncio.Task[bool] | None = None
+        self._held = True
+        self._stop.clear()
+        self._registered.clear()
+        # One heartbeat owns the token from registration until release.
+        self._beat = asyncio.create_task(self._heartbeat())
         try:
-            # Register the lease and start renewing it before waiting on the install lock.
-            pending = asyncio.create_task(acquire_lease(self.manifest_digest, self.token))
-            acquired = await asyncio.shield(pending)
-            if acquired:
-                self._held = True
-                self._beat = asyncio.create_task(self._heartbeat())
+            with suppress(TimeoutError):
+                await asyncio.wait_for(self._registered.wait(), 2)
             lock = await _hold_install_lock(self.manifest_digest)
-            if acquired and not await lease_token_held(self.manifest_digest, self.token):
-                acquired = await acquire_lease(self.manifest_digest, self.token)
-                if not acquired:
-                    await self._abandon_start(False)
-            if not acquired:
-                return
+            # The same upsert restores a token that expired while this reader waited.
+            await beat_lease(self.manifest_digest, self.token)
         except asyncio.CancelledError:
-            if pending is not None and not pending.done():
-                with suppress(Exception):
-                    acquired = await pending
-            elif pending is not None and pending.done() and not pending.cancelled():
-                with suppress(Exception):
-                    acquired = bool(pending.result())
             self._held = False
             raise
         finally:
             await self._release_start_lock(lock)
             task = asyncio.current_task()
             if task is not None and task.cancelling():
-                await self._abandon_start(acquired)
+                await self._abandon_start(True)
                 raise asyncio.CancelledError
 
     async def _release_start_lock(self, lock: JobLock | None) -> None:
@@ -307,13 +277,23 @@ class ReaderLease:
                 continue
         await release
 
+    async def _halt_heartbeat(self) -> None:
+        """Stop renewing before the token is released, so a late upsert cannot restore it."""
+        self._stop.set()
+        if self._beat is None:
+            return
+        beat = self._beat
+        self._beat = None
+        try:
+            await asyncio.wait_for(beat, 2)
+        except TimeoutError:
+            beat.cancel()
+            with suppress(asyncio.CancelledError):
+                await beat
+
     async def _abandon_start(self, acquired: bool) -> None:
         self._held = False
-        if self._beat is not None:
-            self._beat.cancel()
-            with suppress(asyncio.CancelledError):
-                await self._beat
-            self._beat = None
+        await self._halt_heartbeat()
         if acquired:
             release = asyncio.create_task(release_lease(self.manifest_digest, self.token))
             while not release.done():
@@ -325,27 +305,25 @@ class ReaderLease:
 
     async def _heartbeat(self) -> None:
         base = max(LEASE_TTL_SECONDS / 3, 1)
-        interval = base
+        interval = 0.0
         while not self._stop.is_set():
-            try:
-                await asyncio.wait_for(self._stop.wait(), interval)
-                return
-            except TimeoutError:
-                renewed = await beat_lease(self.manifest_digest, self.token)
-                if renewed is False:
+            if interval:
+                try:
+                    await asyncio.wait_for(self._stop.wait(), interval)
                     return
-                interval = 0.2 if renewed is None else base
+                except TimeoutError:
+                    pass
+            renewed = await beat_lease(self.manifest_digest, self.token)
+            self._registered.set()
+            if self._stop.is_set():
+                return
+            interval = 0.2 if renewed is None else base
 
     async def stop(self) -> None:
         if not self._held:
             return
         self._held = False
-        self._stop.set()
-        if self._beat is not None:
-            self._beat.cancel()
-            with suppress(asyncio.CancelledError):
-                await self._beat
-            self._beat = None
+        await self._halt_heartbeat()
         await asyncio.shield(release_lease(self.manifest_digest, self.token))
 
 
