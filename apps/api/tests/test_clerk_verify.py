@@ -59,7 +59,9 @@ async def test_unknown_kid_refetches_then_fails(signer):
     class V(ClerkVerifier):
         async def fetch_jwks(self):
             fetched.append(1)
-            return {"keys": []}
+            other = dict(signer.jwks["keys"][0])
+            other["kid"] = "kid-other"
+            return {"keys": [other]}
 
     v = V(ISSUER, "https://x/jwks", [PARTY])
     with pytest.raises(AuthError) as exc:
@@ -210,32 +212,119 @@ async def test_jwks_fetches_reuse_one_http_client(signer, monkeypatch):
         server.server_close()
 
 
-async def test_verifier_works_on_a_second_event_loop(signer):
+async def test_concurrent_cold_start_failures_share_one_fetch(signer):
+    fetched = []
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    class V(ClerkVerifier):
+        async def fetch_jwks(self):
+            fetched.append(1)
+            started.set()
+            await release.wait()
+            raise httpx.ConnectError("clerk unavailable")
+
+    v = V(ISSUER, "https://x/jwks", [PARTY])
+    first = asyncio.create_task(v.verify(_token_with_kid(signer, "kid-missing")))
+    await started.wait()
+    rest = [asyncio.create_task(v.verify(_token_with_kid(signer, f"kid-missing-{i}"))) for i in range(19)]
+    await asyncio.sleep(0.05)
+    release.set()
+    results = await asyncio.gather(first, *rest, return_exceptions=True)
+    assert len(results) == 20
+    assert all(isinstance(result, Exception) for result in results)
+    assert fetched == [1]
+
+    with pytest.raises(httpx.ConnectError):
+        await v.verify(_token_with_kid(signer, "kid-missing-later"))
+    assert fetched == [1]
+
+
+async def test_malformed_jwks_refresh_keeps_serving_cached_keys(signer):
     fetched = []
 
     class V(ClerkVerifier):
         async def fetch_jwks(self):
             fetched.append(1)
-            return signer.jwks
+            return ["not", "a", "jwks"]
 
     v = V(ISSUER, "https://x/jwks", [PARTY], jwks_ttl=0, jwks_refresh_min_interval=0)
-    claims = await v.verify(signer.token(sub="loop-one"))
-    assert claims.sub == "loop-one"
+    v.load_jwks(signer.jwks)
+    claims = await v.verify(signer.token(sub="user_cached"))
+    assert claims.sub == "user_cached"
+    assert fetched == [1]
 
-    result: dict[str, str] = {}
 
-    def run_other_loop() -> None:
-        async def check() -> None:
-            other = await v.verify(signer.token(sub="loop-two"))
-            result["sub"] = other.sub
+async def test_unparsable_jwks_key_keeps_serving_cached_keys(signer):
+    fetched = []
 
-        asyncio.run(check())
+    class V(ClerkVerifier):
+        async def fetch_jwks(self):
+            fetched.append(1)
+            return {"keys": [{"kid": "kid-test", "kty": "RSA", "n": "??", "e": "AQAB"}]}
 
-    thread = threading.Thread(target=run_other_loop)
+    v = V(ISSUER, "https://x/jwks", [PARTY], jwks_ttl=0, jwks_refresh_min_interval=0)
+    v.load_jwks(signer.jwks)
+    claims = await v.verify(signer.token(sub="user_cached"))
+    assert claims.sub == "user_cached"
+    assert fetched == [1]
+
+
+async def test_empty_jwks_refresh_keeps_serving_cached_keys(signer):
+    fetched = []
+
+    class V(ClerkVerifier):
+        async def fetch_jwks(self):
+            fetched.append(1)
+            return {"keys": []}
+
+    v = V(ISSUER, "https://x/jwks", [PARTY], jwks_ttl=0, jwks_refresh_min_interval=0)
+    v.load_jwks(signer.jwks)
+    claims = await v.verify(signer.token(sub="user_cached"))
+    assert claims.sub == "user_cached"
+    assert fetched == [1]
+    assert "kid-test" in v._keys
+
+
+async def test_switching_event_loops_closes_the_previous_http_client(signer, monkeypatch):
+    _JwksHandler.document = signer.jwks
+    _JwksHandler.hits = 0
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _JwksHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    thread.join()
-    assert result["sub"] == "loop-two"
-    assert fetched == [1, 1]
+    constructed = []
+    real_client = httpx.AsyncClient
+
+    class CountingClient(real_client):
+        def __init__(self, *args, **kwargs):
+            constructed.append(self)
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(clerk_mod.httpx, "AsyncClient", CountingClient)
+    url = f"http://127.0.0.1:{server.server_address[1]}/jwks"
+    v = ClerkVerifier(ISSUER, url, [PARTY], jwks_ttl=0, jwks_refresh_min_interval=0)
+    try:
+        claims = await v.verify(signer.token(sub="loop-one"))
+        assert claims.sub == "loop-one"
+        assert len(constructed) == 1
+        first = constructed[0]
+        assert not first.is_closed
+
+        def run_other_loop() -> str:
+            async def check() -> str:
+                other = await v.verify(signer.token(sub="loop-two"))
+                await v.aclose()
+                return other.sub
+
+            return asyncio.run(check())
+
+        assert await asyncio.to_thread(run_other_loop) == "loop-two"
+        assert first.is_closed
+        assert len(constructed) == 2
+        assert constructed[1].is_closed
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 async def test_pending_session_rejected(verifier, signer):
