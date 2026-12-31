@@ -215,6 +215,9 @@ erDiagram
         text actor
         jsonb raw
         timestamptz processed_at
+        timestamptz queued_at "dispatch claim; stale claims can be recovered"
+        int attempts
+        timestamptz next_attempt_at
         jsonb error
     }
 ```
