@@ -41,8 +41,16 @@ _services: OrderedDict[str, Any] = OrderedDict()
 _opened_at: dict[str, str] = {}
 # whether the path existed when the reader was opened; fake test paths never existed and must still be reusable
 _opened_exists: dict[str, bool] = {}
-_service_locks: dict[str, asyncio.Lock] = {}
+_service_locks: dict[str, _ServiceLock] = {}
 _holds: dict[str, int] = {}
+
+
+class _ServiceLock:
+    """One asyncio lock plus a waiter count so cleanup cannot drop a queued caller."""
+
+    def __init__(self) -> None:
+        self.lock = asyncio.Lock()
+        self.refs = 0
 
 
 async def get_install(session: AsyncSession, manifest_digest: str) -> BrainInstall | None:
@@ -172,10 +180,22 @@ def _close_reader(service: Any) -> None:
                 log.warning("could not close a cached reader")
 
 
+def _borrow_service_lock(manifest_digest: str) -> _ServiceLock:
+    entry = _service_locks.get(manifest_digest)
+    if entry is None:
+        entry = _ServiceLock()
+        _service_locks[manifest_digest] = entry
+    entry.refs += 1
+    return entry
+
+
 def _drop_idle_lock(manifest_digest: str) -> None:
-    lock = _service_locks.get(manifest_digest)
-    if lock is not None and not lock.locked() and manifest_digest not in _services:
-        _service_locks.pop(manifest_digest, None)
+    entry = _service_locks.get(manifest_digest)
+    if entry is None:
+        return
+    if entry.refs > 0 or entry.lock.locked() or manifest_digest in _services:
+        return
+    _service_locks.pop(manifest_digest, None)
 
 
 def _bound_readers(keep: str) -> None:
@@ -185,8 +205,8 @@ def _bound_readers(keep: str) -> None:
         for digest in list(_services):
             if digest == keep or _holds.get(digest, 0) > 0:
                 continue
-            lock = _service_locks.get(digest)
-            if lock is not None and lock.locked():
+            entry = _service_locks.get(digest)
+            if entry is not None and (entry.lock.locked() or entry.refs > 0):
                 continue
             forget(digest)
             dropped = True
@@ -215,8 +235,8 @@ def _sweep_idle_locks(keep: str | None = None) -> None:
                 continue
             _drop_idle_lock(digest)
         return
-    for digest, lock in list(_service_locks.items()):
-        if digest == keep or digest in _services or lock.locked() or _holds.get(digest, 0) > 0:
+    for digest, entry in list(_service_locks.items()):
+        if digest == keep or digest in _services or entry.lock.locked() or entry.refs > 0 or _holds.get(digest, 0) > 0:
             continue
         _service_locks.pop(digest, None)
 
@@ -224,9 +244,9 @@ def _sweep_idle_locks(keep: str | None = None) -> None:
 async def service_for(row: BrainInstall) -> Any:
     """The open SDK reader for a ready install, built once per process."""
     digest = row.manifest_digest
-    lock = _service_locks.setdefault(digest, asyncio.Lock())
+    entry = _borrow_service_lock(digest)
     try:
-        async with lock:
+        async with entry.lock:
             live, source = await _live_install(row)
             if source == "missing" or live is None:
                 forget(digest)
@@ -258,6 +278,7 @@ async def service_for(row: BrainInstall) -> Any:
             _bound_readers(digest)
         return service
     finally:
+        entry.refs = max(0, entry.refs - 1)
         _drop_idle_lock(digest)
         _sweep_idle_locks(digest if digest in _services else None)
 
@@ -503,6 +524,9 @@ async def _evict_row(row: BrainInstall) -> bool:
     if not held:
         return False
     try:
+        if await _digest_busy(row.manifest_digest):
+            return False
+        # Re-check immediately before delete: a reader may have leased while we held the lock wait.
         if await _digest_busy(row.manifest_digest):
             return False
         if not await asyncio.to_thread(discard, row.path):

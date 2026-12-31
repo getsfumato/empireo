@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import os
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -181,7 +182,8 @@ async def test_active_lease_keeps_the_worker_from_evicting(session_factory, tmp_
     assert not path.exists()
 
 
-async def test_open_readers_and_locks_are_bounded(monkeypatch, tmp_path):
+async def test_open_readers_and_locks_are_bounded(session_factory, monkeypatch, tmp_path):
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
     monkeypatch.setattr(cache, "MAX_OPEN_READERS", 2, raising=False)
     opened: list[str] = []
 
@@ -198,6 +200,10 @@ async def test_open_readers_and_locks_are_bounded(monkeypatch, tmp_path):
         path.mkdir()
         digest = "sha256:" + f"{index + 1:02x}" * 32
         rows.append(_row(path, digest, snapshot))
+
+    async with session_factory() as session:
+        session.add_all(rows)
+        await session.commit()
 
     for row in rows:
         await cache.service_for(row)
@@ -392,3 +398,130 @@ async def test_deleted_install_row_is_not_installed(session_factory, tmp_path, m
     assert raised.value.status_code == 409
     detail = raised.value.detail
     assert isinstance(detail, dict) and detail.get("code") == "not_installed"
+
+
+async def test_reader_does_not_open_while_a_slow_eviction_holds_the_lock(
+    session_factory, tmp_path, monkeypatch, redis_db
+):
+    monkeypatch.setattr(settings, "cache_max_bytes", 1)
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
+    digest = "sha256:" + "ee" * 32
+    path = tmp_path / "slow-evict"
+    path.mkdir()
+    (path / "blob").write_bytes(b"x" * 40)
+    row = _row(path, digest, "sha256:" + "ff" * 32, size=40)
+    async with session_factory() as session:
+        session.add(row)
+        await session.commit()
+
+    started = asyncio.Event()
+    real_discard = cache.discard
+
+    def slow_discard(target: str) -> bool:
+        started.set()
+        time.sleep(1.5)
+        return real_discard(target)
+
+    monkeypatch.setattr(cache, "discard", slow_discard)
+
+    async def evict():
+        async with session_factory() as session:
+            return await cache.evict_if_needed(session)
+
+    evict_task = asyncio.create_task(evict())
+    await started.wait()
+
+    opened = False
+    try:
+        async with cache.hold_reader(row) as reader:
+            opened = True
+            reader.brain.snapshot()
+    except Exception:
+        opened = False
+    await evict_task
+    assert not opened
+    assert not path.exists()
+
+
+async def test_heartbeat_keeps_the_lease_after_a_transient_redis_error(redis_db, monkeypatch):
+    locks = _locks()
+    monkeypatch.setattr(locks, "LEASE_TTL_SECONDS", 2)
+    monkeypatch.setattr(locks, "_LEASE_KEY_TTL_SECONDS", 4)
+    digest = "sha256:" + "ab" * 32
+    lease = locks.ReaderLease(digest)
+    real_beat = locks.beat_lease
+    calls = {"n": 0}
+
+    async def flaky(manifest_digest, token):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return None
+        return await real_beat(manifest_digest, token)
+
+    monkeypatch.setattr(locks, "beat_lease", flaky)
+    await lease.start()
+    try:
+        await asyncio.sleep(3.2)
+        assert digest in await locks.leased_digests()
+        assert calls["n"] >= 2
+    finally:
+        await lease.stop()
+
+
+async def test_cancelling_while_releasing_the_install_lock_does_not_leak(redis_db, monkeypatch):
+    locks = _locks()
+    digest = "sha256:" + "cd" * 32
+    lease = locks.ReaderLease(digest)
+    releasing = asyncio.Event()
+    real_release = locks.JobLock.release
+
+    async def slow_release(self):
+        releasing.set()
+        await asyncio.sleep(0.2)
+        await real_release(self)
+
+    monkeypatch.setattr(locks.JobLock, "release", slow_release)
+
+    async def start():
+        await lease.start()
+
+    task = asyncio.create_task(start())
+    await releasing.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    await asyncio.sleep(0.3)
+    assert digest not in await locks.leased_digests()
+    assert await redis_db.exists(locks.lock_key("install", digest)) == 0
+    await lease.stop()
+
+
+async def test_concurrent_refused_opens_share_one_service_lock(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
+    digest = "sha256:" + "99" * 32
+    path = tmp_path / "missing"
+    row = _row(path, digest, "sha256:" + "11" * 32)
+    row.state = "evicted"
+    async with session_factory() as session:
+        session.add(row)
+        await session.commit()
+
+    entered = 0
+    original = cache._live_install
+
+    async def slow_live(install):
+        nonlocal entered
+        entered += 1
+        await asyncio.sleep(0.1)
+        return await original(install)
+
+    monkeypatch.setattr(cache, "_live_install", slow_live)
+
+    async def refuse():
+        with pytest.raises(HTTPException):
+            await cache.service_for(row)
+
+    await asyncio.gather(refuse(), refuse())
+    assert entered == 2
+    entry = cache._service_locks.get(digest)
+    assert entry is None or getattr(entry, "refs", 0) == 0

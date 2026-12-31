@@ -182,7 +182,8 @@ async def release_lease(manifest_digest: str, token: str) -> None:
         return
 
 
-async def beat_lease(manifest_digest: str, token: str) -> bool:
+async def beat_lease(manifest_digest: str, token: str) -> bool | None:
+    """Renew this holder. True when renewed, False when the token is gone, None on a Redis error."""
     try:
         client = await redis_client()
         now, expiry, key_ttl = _lease_window()
@@ -193,7 +194,7 @@ async def beat_lease(manifest_digest: str, token: str) -> bool:
             )
         )
     except Exception:
-        return False
+        return None
 
 
 async def lease_held(manifest_digest: str) -> bool:
@@ -207,16 +208,18 @@ async def lease_held(manifest_digest: str) -> bool:
 
 
 async def _hold_install_lock(manifest_digest: str) -> JobLock | None:
-    """Take the per-digest install lock, waiting briefly if eviction or a pull holds it."""
+    """Take the per-digest install lock. Wait until it is free; do not give up after a short timeout.
+
+    None means Redis could not be reached, so the caller cannot coordinate with eviction.
+    """
     lock = JobLock("install", manifest_digest)
-    for _ in range(50):
+    while True:
         try:
             if await lock.acquire():
                 return lock
         except Exception:
             return None
-        await asyncio.sleep(0.02)
-    return None
+        await asyncio.sleep(0.05)
 
 
 class ReaderLease:
@@ -233,25 +236,54 @@ class ReaderLease:
         if self._held:
             return
         acquired = False
-        lock = await _hold_install_lock(self.manifest_digest)
-        pending = asyncio.create_task(acquire_lease(self.manifest_digest, self.token))
+        lock: JobLock | None = None
+        pending: asyncio.Task[bool] | None = None
         try:
+            # Register the lease before waiting, so eviction can see this reader.
+            pending = asyncio.create_task(acquire_lease(self.manifest_digest, self.token))
             acquired = await asyncio.shield(pending)
+            lock = await _hold_install_lock(self.manifest_digest)
+            if acquired and lock is not None and not await lease_held(self.manifest_digest):
+                acquired = await acquire_lease(self.manifest_digest, self.token)
+            if not acquired:
+                return
+            self._held = True
+            self._beat = asyncio.create_task(self._heartbeat())
         except asyncio.CancelledError:
-            try:
-                acquired = await pending
-            except Exception:
-                acquired = False
-            if acquired:
-                await release_lease(self.manifest_digest, self.token)
+            if pending is not None and not pending.done():
+                with suppress(Exception):
+                    acquired = await pending
+            elif pending is not None and pending.done() and not pending.cancelled():
+                with suppress(Exception):
+                    acquired = bool(pending.result())
+            self._held = False
             raise
         finally:
-            if lock is not None:
-                await lock.release()
-        if not acquired:
-            return
-        self._held = True
-        self._beat = asyncio.create_task(self._heartbeat())
+            cleanup = asyncio.create_task(self._finish_start(lock, acquired))
+            cancelled_in_cleanup = False
+            try:
+                await asyncio.shield(cleanup)
+            except asyncio.CancelledError:
+                cancelled_in_cleanup = True
+                await cleanup
+            task = asyncio.current_task()
+            if cancelled_in_cleanup or (task is not None and task.cancelling()):
+                self._held = False
+                if self._beat is not None:
+                    self._beat.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await self._beat
+                    self._beat = None
+                if acquired:
+                    await release_lease(self.manifest_digest, self.token)
+            if cancelled_in_cleanup:
+                raise asyncio.CancelledError
+
+    async def _finish_start(self, lock: JobLock | None, acquired: bool) -> None:
+        if lock is not None:
+            await lock.release()
+        if acquired and not self._held:
+            await release_lease(self.manifest_digest, self.token)
 
     async def _heartbeat(self) -> None:
         interval = max(LEASE_TTL_SECONDS / 3, 1)
@@ -260,8 +292,11 @@ class ReaderLease:
                 await asyncio.wait_for(self._stop.wait(), interval)
                 return
             except TimeoutError:
-                if not await beat_lease(self.manifest_digest, self.token):
+                renewed = await beat_lease(self.manifest_digest, self.token)
+                if renewed is False:
                     return
+                if renewed is None:
+                    interval = 0.2
 
     async def stop(self) -> None:
         if not self._held:
@@ -273,7 +308,7 @@ class ReaderLease:
             with suppress(asyncio.CancelledError):
                 await self._beat
             self._beat = None
-        await release_lease(self.manifest_digest, self.token)
+        await asyncio.shield(release_lease(self.manifest_digest, self.token))
 
 
 @asynccontextmanager
