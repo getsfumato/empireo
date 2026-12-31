@@ -496,6 +496,64 @@ async def test_cancelling_while_releasing_the_install_lock_does_not_leak(redis_d
     await lease.stop()
 
 
+async def test_waiting_past_ttl_keeps_this_readers_own_lease(redis_db, monkeypatch):
+    locks = _locks()
+    monkeypatch.setattr(locks, "LEASE_TTL_SECONDS", 2)
+    monkeypatch.setattr(locks, "_LEASE_KEY_TTL_SECONDS", 4)
+    digest = "sha256:" + "12" * 32
+    reader_a = locks.ReaderLease(digest)
+    reader_b = locks.ReaderLease(digest)
+    await reader_b.start()
+    held = locks.JobLock("install", digest)
+    assert await held.acquire()
+    started = asyncio.create_task(reader_a.start())
+    try:
+        await asyncio.sleep(2.5)
+        await held.release()
+        await started
+        token_held = getattr(locks, "lease_token_held", None)
+        if token_held is not None:
+            assert await token_held(digest, reader_a.token)
+        await reader_b.stop()
+        if token_held is not None:
+            assert await token_held(digest, reader_a.token)
+        assert digest in await locks.leased_digests()
+    finally:
+        if not started.done():
+            started.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await started
+        await reader_a.stop()
+        await reader_b.stop()
+        await held.release()
+
+
+async def test_double_cancel_while_releasing_the_install_lock_does_not_leak(redis_db, monkeypatch):
+    locks = _locks()
+    digest = "sha256:" + "34" * 32
+    lease = locks.ReaderLease(digest)
+    releasing = asyncio.Event()
+    real_release = locks.JobLock.release
+
+    async def slow_release(self):
+        releasing.set()
+        await asyncio.sleep(0.3)
+        await real_release(self)
+
+    monkeypatch.setattr(locks.JobLock, "release", slow_release)
+    task = asyncio.create_task(lease.start())
+    await releasing.wait()
+    task.cancel()
+    await asyncio.sleep(0.05)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    await asyncio.sleep(0.4)
+    assert digest not in await locks.leased_digests()
+    assert await redis_db.exists(locks.lock_key("install", digest)) == 0
+    await lease.stop()
+
+
 async def test_concurrent_refused_opens_share_one_service_lock(session_factory, tmp_path, monkeypatch):
     monkeypatch.setattr(cache, "SessionLocal", session_factory)
     digest = "sha256:" + "99" * 32
