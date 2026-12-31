@@ -12,7 +12,8 @@ from uuid import UUID, uuid4
 
 from arq import Retry, cron
 from arq.connections import RedisSettings
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.auth.clerk import users_from_settings
 from empireo_api.brains import retention
@@ -22,7 +23,7 @@ from empireo_api.brains.indexer import IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import _finish, evict_if_needed
 from empireo_api.brains.reader.service import InstallRefused, install
 from empireo_api.brains.removal import drop_installs, empty_repositories
-from empireo_api.db import Brain, BrainInstall, Proposal, SessionLocal
+from empireo_api.db import Brain, BrainInstall, Proposal, RegistryEvent, SessionLocal
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import DraftSource, PasskeyTicket, PublicationFence, RuntimeJob, SigningRequest, User
 from empireo_api.limits import record_holdings, unmeasured
@@ -230,14 +231,43 @@ async def cron_poll_external_brains(ctx: dict[str, Any]) -> int:
         return await poll_due_brains(session, signing_key())
 
 
+async def _mark_events_processed(
+    session: AsyncSession, event_ids: list[str], *, error: dict[str, Any] | None = None
+) -> None:
+    if not event_ids:
+        return
+    values: dict[str, Any] = {"processed_at": utcnow()}
+    if error is not None:
+        values["error"] = error
+    await session.execute(
+        update(RegistryEvent)
+        .where(RegistryEvent.id.in_(event_ids), RegistryEvent.processed_at.is_(None))
+        .values(**values)
+    )
+    await session.commit()
+
+
 async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None = None) -> None:
     """Index under the shared repository lock. A lost lock is re-queued, not only logged."""
     try:
         async with SessionLocal() as session:
+            pending = list(
+                (
+                    await session.scalars(
+                        select(RegistryEvent.id).where(
+                            RegistryEvent.repository == repository, RegistryEvent.processed_at.is_(None)
+                        )
+                    )
+                ).all()
+            )
             brain = (await session.execute(select(Brain).where(Brain.repository == repository))).scalar_one_or_none()
             if brain is None:
+                await _mark_events_processed(
+                    session, pending, error={"code": "unknown_repository", "message": "no brain for this repository"}
+                )
                 return
             await index_brain(session, brain, signing_key(), tags)
+            await _mark_events_processed(session, pending)
     except IndexLockLost:
         log.warning("re-queueing index of %s after the lock was lost", repository)
         await queue_index(repository, tags)
@@ -303,7 +333,37 @@ async def recover_stranded() -> list[str]:
             continue
         await queue_plan(ident)
         queued.append(ident)
+    queued.extend(await recover_unprocessed_events())
     return queued
+
+
+def _tags_to_reindex(rows: list[RegistryEvent]) -> list[str] | None:
+    tags: set[str] = set()
+    for row in rows:
+        if not row.tag or row.tag.startswith("sha256-"):
+            return None
+        tags.add(row.tag)
+    return sorted(tags)
+
+
+async def recover_unprocessed_events() -> list[str]:
+    """Re-queue repositories whose push events are still unfinished. A held index lock is left alone."""
+    queued: list[str] = []
+    async with SessionLocal() as session:
+        rows = list((await session.scalars(select(RegistryEvent).where(RegistryEvent.processed_at.is_(None)))).all())
+    by_repository: dict[str, list[RegistryEvent]] = {}
+    for row in rows:
+        by_repository.setdefault(row.repository, []).append(row)
+    for repository, events in by_repository.items():
+        if await lock_held("index", repository):
+            continue
+        await queue_index(repository, _tags_to_reindex(events))
+        queued.append(repository)
+    return queued
+
+
+async def cron_recover_unprocessed_events(ctx: dict[str, Any]) -> list[str]:
+    return await recover_unprocessed_events()
 
 
 async def startup(ctx: dict[str, Any]) -> None:
@@ -464,6 +524,7 @@ class WorkerSettings:
         cron(job_send_usage, minute=27),
         cron(job_compare_usage, hour=6, minute=37),
         cron(job_remove_deleted, minute=set(range(4, 60, 5))),
+        cron(cron_recover_unprocessed_events, minute=set(range(0, 60))),
     ]
     on_startup = startup
     redis_settings = redis_settings()

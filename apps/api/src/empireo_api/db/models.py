@@ -295,6 +295,13 @@ class RegistryPause(Base):
 
 class RegistryEvent(Base):
     __tablename__ = "registry_events"
+    __table_args__ = (
+        Index(
+            "ix_registry_events_unprocessed_repository",
+            "repository",
+            postgresql_where=text("processed_at IS NULL"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(80), primary_key=True)  # the registry's event id
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

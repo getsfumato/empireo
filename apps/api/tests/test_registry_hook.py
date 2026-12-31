@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import asyncio
+
+from empireo_api.db import RegistryEvent
 from empireo_api.settings import settings
+from httpx import ASGITransport, AsyncClient
+from starlette.requests import Request
 
 from tests.test_projects import onboard
 
@@ -78,3 +83,56 @@ async def test_the_hook_refuses_a_wrong_or_empty_secret(client, monkeypatch):
     monkeypatch.setattr(settings, "registry_hook_secret", "")
     r = await client.post("/hooks/registry", json={"events": []}, headers={"Authorization": "Bearer "})
     assert r.status_code == 401
+
+
+async def test_a_failed_queue_does_not_drop_the_index(app, session_factory):
+    """Marking the event processed before the job is queued loses the push when enqueue fails."""
+
+    async def boom(repository, tags, key):
+        raise RuntimeError("redis down")
+
+    app.state.reindex = boom
+    payload = {"events": [event("lost-index", "alice/p-b", "latest")]}
+    async with AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test") as raw:
+        failed = await raw.post("/hooks/registry", json=payload, headers=HOOK)
+        assert failed.status_code == 500
+        async with session_factory() as session:
+            row = await session.get(RegistryEvent, "lost-index")
+            assert row is not None
+            assert row.processed_at is None
+
+        queued: list[tuple[str, list[str] | None]] = []
+
+        async def capture(repository, tags, key):
+            queued.append((repository, tags))
+
+        app.state.reindex = capture
+        retry = await raw.post("/hooks/registry", json=payload, headers=HOOK)
+        assert retry.status_code == 202
+        assert queued == [(f"{settings.registry_host}/alice/p-b", ["latest"])]
+
+
+async def test_concurrent_duplicate_deliveries_do_not_fail(client, app, session_factory, monkeypatch):
+    """Two deliveries of the same event must not race a get-then-insert into a 500."""
+    barrier = asyncio.Barrier(2)
+    original = Request.json
+
+    async def gated(self):
+        body = await original(self)
+        await barrier.wait()
+        return body
+
+    monkeypatch.setattr(Request, "json", gated)
+    payload = {"events": [event("dup-race", "alice/p-b", "latest")]}
+    first, second = await asyncio.gather(
+        client.post("/hooks/registry", json=payload, headers=HOOK),
+        client.post("/hooks/registry", json=payload, headers=HOOK),
+        return_exceptions=True,
+    )
+    assert not isinstance(first, BaseException) and not isinstance(second, BaseException)
+    assert first.status_code == 202 and second.status_code == 202
+    assert sorted([first.json()["accepted"], second.json()["accepted"]]) == [0, 1]
+    async with session_factory() as session:
+        row = await session.get(RegistryEvent, "dup-race")
+        assert row is not None
+    assert len(app.state.reindex_calls) >= 1

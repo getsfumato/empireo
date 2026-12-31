@@ -11,7 +11,7 @@ from empireo_api import jobs
 from empireo_api.brains import indexer
 from empireo_api.brains.indexer import IndexLockLost, IndexResult
 from empireo_api.brains.reader import cache
-from empireo_api.db import Brain, BrainHead, BrainInstall, Project, Proposal, User
+from empireo_api.db import Brain, BrainHead, BrainInstall, Project, Proposal, RegistryEvent, User
 from empireo_api.locks import JobLock, lock_key, redis_client, reset_client
 from empireo_api.proposals import planner
 from empireo_api.settings import DEV_HOOK_SECRET, settings
@@ -451,3 +451,96 @@ async def test_worker_startup_refuses_the_dev_hook_secret(monkeypatch):
     monkeypatch.setattr(settings, "registry_hook_secret", DEV_HOOK_SECRET)
     with pytest.raises(RuntimeError, match="EMPIREO_REGISTRY_HOOK_SECRET"):
         await jobs.startup({})
+
+
+async def _brain_with_event(session_factory, repository: str, event_id: str, *, processed: bool = False) -> None:
+    async with session_factory() as session:
+        user = User(clerk_user_id=f"jobs-{event_id}", handle=f"jobs{event_id.replace('-', '')}"[:39])
+        session.add(user)
+        await session.flush()
+        project = Project(owner_user_id=user.id, slug="p", name="P")
+        session.add(project)
+        await session.flush()
+        session.add(Brain(project_id=project.id, slug="b", repository=repository))
+        session.add(
+            RegistryEvent(
+                id=event_id,
+                action="push",
+                repository=repository,
+                tag="latest",
+                digest=_digest("ab"),
+                media_type="application/vnd.oci.image.manifest.v1+json",
+                raw={},
+                processed_at=jobs.utcnow() if processed else None,
+            )
+        )
+        await session.commit()
+
+
+async def test_index_job_marks_events_processed_when_it_finishes(jobs_db, session_factory, monkeypatch):
+    repository = "localhost/jobs/unprocessed"
+    await _brain_with_event(session_factory, repository, "evt-finish")
+
+    async def indexed(_session, _brain, _key, _tags=None):
+        return IndexResult()
+
+    monkeypatch.setattr(jobs, "index_brain", indexed)
+    monkeypatch.setattr(jobs, "signing_key", lambda: object())
+    await jobs.job_index({}, repository, ["latest"])
+    async with session_factory() as session:
+        row = await session.get(RegistryEvent, "evt-finish")
+        assert row is not None and row.processed_at is not None
+
+
+async def test_index_job_leaves_events_unprocessed_when_the_lock_is_lost(jobs_db, session_factory, monkeypatch):
+    repository = "localhost/jobs/lock-lost"
+    await _brain_with_event(session_factory, repository, "evt-lock")
+
+    async def explode(_session, _brain, _key, _tags=None):
+        raise IndexLockLost(repository)
+
+    queued: list[str] = []
+
+    async def queue_index(repo: str, tags: list[str] | None) -> None:
+        queued.append(repo)
+
+    monkeypatch.setattr(jobs, "index_brain", explode)
+    monkeypatch.setattr(jobs, "queue_index", queue_index)
+    await jobs.job_index({}, repository, ["latest"])
+    async with session_factory() as session:
+        row = await session.get(RegistryEvent, "evt-lock")
+        assert row is not None and row.processed_at is None
+    assert queued == [repository]
+
+
+async def test_recovery_requeues_unprocessed_events_without_repeating_finished_work(
+    jobs_db, session_factory, monkeypatch
+):
+    pending = "localhost/jobs/pending"
+    done = "localhost/jobs/done"
+    held = "localhost/jobs/held"
+    await _brain_with_event(session_factory, pending, "evt-pending")
+    await _brain_with_event(session_factory, done, "evt-done", processed=True)
+    await _brain_with_event(session_factory, held, "evt-held")
+
+    queued: list[tuple[str, list[str] | None]] = []
+
+    async def queue_index(repository: str, tags: list[str] | None) -> None:
+        queued.append((repository, tags))
+
+    monkeypatch.setattr(jobs, "queue_index", queue_index)
+    held_lock = JobLock("index", held)
+    assert await held_lock.acquire()
+    recovered = await jobs.recover_unprocessed_events()
+    assert recovered == [pending]
+    assert queued == [(pending, ["latest"])]
+
+    queued.clear()
+    async with session_factory() as session:
+        row = await session.get(RegistryEvent, "evt-pending")
+        assert row is not None
+        row.processed_at = jobs.utcnow()
+        await session.commit()
+    assert await jobs.recover_unprocessed_events() == []
+    assert queued == []
+    await held_lock.release()
