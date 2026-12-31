@@ -126,8 +126,8 @@ async def note_open(manifest_digest: str) -> None:
         return
 
 
-async def locked_idents(kind: str) -> set[str]:
-    """Idents whose lock key currently exists. Empty when Redis cannot be reached."""
+async def locked_idents(kind: str, *, strict: bool = False) -> set[str]:
+    """Idents whose lock key currently exists. Empty when Redis cannot be reached, unless `strict`."""
     prefix = f"empireo:lock:{kind}:"
     try:
         client = await redis_client()
@@ -136,6 +136,8 @@ async def locked_idents(kind: str) -> set[str]:
             found.add(str(key)[len(prefix) :])
         return found
     except Exception:
+        if strict:
+            raise
         return set()
 
 
