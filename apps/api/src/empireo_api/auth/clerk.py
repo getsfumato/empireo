@@ -3,11 +3,14 @@
 The web app signs users in with Clerk; what reaches this API is Clerk's session JWT, in the `__session` cookie
 (same origin, through the Next rewrite) or an `Authorization: Bearer` header (server components). It is an RS256
 token issued by the instance's Frontend API; the keys are published at <issuer>/.well-known/jwks.json. Nothing
-here calls Clerk per request: the JWKS is cached and refetched only when a token names a key we do not hold.
+here calls Clerk per request: the JWKS is cached and refetched on an unknown `kid` at most once per 30 seconds.
+A failed refresh keeps serving the cached keys.
 """
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -16,6 +19,11 @@ import httpx
 import jwt
 
 from empireo_api.settings import settings
+
+log = logging.getLogger("empireo.auth")
+
+# Unknown kids and stale-cache retries share this floor so a burst cannot stampede Clerk.
+JWKS_REFRESH_MIN_INTERVAL = 30.0
 
 
 class AuthError(Exception):
@@ -75,6 +83,7 @@ class ClerkVerifier:
         authorized_parties: list[str],
         leeway: int = 10,
         jwks_ttl: int = 3600,
+        jwks_refresh_min_interval: float = JWKS_REFRESH_MIN_INTERVAL,
         client: httpx.AsyncClient | None = None,
     ) -> None:
         self.issuer = issuer.rstrip("/")
@@ -82,28 +91,84 @@ class ClerkVerifier:
         self.authorized_parties = set(authorized_parties)
         self.leeway = leeway
         self.jwks_ttl = jwks_ttl
+        self.jwks_refresh_min_interval = jwks_refresh_min_interval
+        self._injected_client = client
         self._client = client
+        self._owns_client = client is None
         self._keys: dict[str, Any] = {}
         self._fetched_at = 0.0
+        self._attempted_at = 0.0
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._refresh_lock: asyncio.Lock | None = None
+
+    def _bind_loop(self) -> asyncio.Lock:
+        """Keep the refresh lock and owned HTTP client on the running loop.
+
+        Each worker process has its own verifier. A later loop in the same process gets a fresh lock, because an
+        `asyncio.Lock` cannot be awaited from two loops.
+        """
+        loop = asyncio.get_running_loop()
+        if self._loop is not loop or self._refresh_lock is None:
+            self._loop = loop
+            self._refresh_lock = asyncio.Lock()
+            if self._owns_client:
+                self._client = None
+        return self._refresh_lock
+
+    def _http(self) -> httpx.AsyncClient:
+        if self._injected_client is not None:
+            return self._injected_client
+        if self._client is None:
+            self._client = httpx.AsyncClient(timeout=10)
+        return self._client
+
+    async def aclose(self) -> None:
+        client = self._client if self._owns_client else None
+        if self._owns_client:
+            self._client = None
+        if client is not None and not client.is_closed:
+            await client.aclose()
 
     async def fetch_jwks(self) -> dict[str, Any]:
-        client = self._client or httpx.AsyncClient(timeout=10)
-        try:
-            response = await client.get(self.jwks_url)
-            response.raise_for_status()
-            return response.json()
-        finally:
-            if client is not self._client:
-                await client.aclose()
+        self._bind_loop()
+        response = await self._http().get(self.jwks_url)
+        response.raise_for_status()
+        return response.json()
 
     def load_jwks(self, document: dict[str, Any]) -> None:
         self._keys = {k["kid"]: jwt.PyJWK(k).key for k in document.get("keys", []) if k.get("kid")}
-        self._fetched_at = time.monotonic()
+        now = time.monotonic()
+        self._fetched_at = now
+        self._attempted_at = now
+
+    def _cache_fresh(self) -> bool:
+        return bool(self._keys) and not (time.monotonic() - self._fetched_at > self.jwks_ttl)
+
+    def _may_refresh(self) -> bool:
+        if not self._keys:
+            return True
+        return time.monotonic() - self._attempted_at >= self.jwks_refresh_min_interval
+
+    async def _refresh_jwks(self) -> None:
+        self._attempted_at = time.monotonic()
+        try:
+            document = await self.fetch_jwks()
+        except Exception:
+            if self._keys:
+                log.warning("Clerk JWKS refresh failed; serving cached keys")
+                return
+            raise
+        self.load_jwks(document)
 
     async def key_for(self, kid: str) -> Any:
-        stale = time.monotonic() - self._fetched_at > self.jwks_ttl
-        if kid not in self._keys or stale:
-            self.load_jwks(await self.fetch_jwks())
+        if kid in self._keys and self._cache_fresh():
+            return self._keys[kid]
+        lock = self._bind_loop()
+        async with lock:
+            if kid in self._keys and self._cache_fresh():
+                return self._keys[kid]
+            if ((not self._keys) or kid not in self._keys or not self._cache_fresh()) and self._may_refresh():
+                await self._refresh_jwks()
         try:
             return self._keys[kid]
         except KeyError:

@@ -12,8 +12,8 @@ a trust-root subject), the SSH keys that sign snapshots, and the credentials the
 
 - **Clerk owns identity.** The web uses `@clerk/nextjs` (`<SignIn/>`, `clerkMiddleware` wrapping next-intl). The
   API has no login route: it verifies Clerk's session JWT itself, RS256 against the instance JWKS (cached, refetched
-  only on an unknown `kid`), issuer derived from the publishable key, `azp` checked against an allow-list. No call
-  to Clerk on the hot path.
+  on an unknown `kid` at most once per 30 seconds, keeping the cached keys if a refresh fails), issuer derived from
+  the publishable key, `azp` checked against an allow-list. No call to Clerk on the hot path.
 - **Users are created by Clerk's webhook** (`POST /hooks/clerk`, Svix-verified), or from the Backend API the first
   time a session arrives before the webhook.
 - **empireo keeps what the protocol needs:** the handle (chosen once, a valid OCI path component), SSH public keys

@@ -97,10 +97,16 @@ async def lifespan(app: FastAPI):
         else:
             app.state.token_signing_key = None
             log.warning("no registry token key at %s: /v2/token answers 503", settings.token_key_path)
-    async with polar_client(settings) as polar:
-        if getattr(app.state, "polar", None) is None:
-            app.state.polar = polar
-        yield
+    try:
+        async with polar_client(settings) as polar:
+            if getattr(app.state, "polar", None) is None:
+                app.state.polar = polar
+            yield
+    finally:
+        verifier = getattr(app.state, "clerk_verifier", None)
+        closer = getattr(verifier, "aclose", None)
+        if closer is not None:
+            await closer()
 
 
 def create_app() -> FastAPI:
