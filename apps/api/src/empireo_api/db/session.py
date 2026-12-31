@@ -20,3 +20,11 @@ SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 async def get_session() -> AsyncIterator[AsyncSession]:
     async with SessionLocal() as session:
         yield session
+
+
+async def release_session(session: AsyncSession | None) -> None:
+    """End the open transaction so the pooled connection is free during slow work."""
+    if session is None:
+        return
+    if session.in_transaction():
+        await session.commit()

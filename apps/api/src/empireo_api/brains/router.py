@@ -15,7 +15,7 @@ from empireo_api.auth.deps import CurrentUser as SessionUser
 from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused
-from empireo_api.brains.indexer import IndexLockLost, index_brain
+from empireo_api.brains.indexer import IndexLockBusy, IndexLockLost, index_brain
 from empireo_api.brains.reader.cache import get_install, run, scoped_reader, service_for
 from empireo_api.brains.reader.router import InstallOut, install_out
 from empireo_api.brains.removal import delete_brain
@@ -440,7 +440,9 @@ async def sync(
         raise HTTPException(403, {"code": "forbidden", "message": "members only"})
     key = getattr(request.app.state, "token_signing_key", None)
     try:
-        result = await index_brain(session, row, key)
+        result = await index_brain(session, row, key, wait=False)
+    except IndexLockBusy as exc:
+        raise HTTPException(409, {"code": "index_busy", "message": str(exc)}) from exc
     except IndexLockLost as exc:
         raise HTTPException(503, {"code": "index_busy", "message": str(exc)}) from exc
     except RegistryRefused as exc:

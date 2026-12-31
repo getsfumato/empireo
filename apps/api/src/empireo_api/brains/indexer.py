@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from empireo_api.brains.clients import RegistryAccess, access_for, hosted_access
 from empireo_api.db import Brain, BrainHead, IndexedSnapshot, Signature, SshKey, TrustRootKey
 from empireo_api.db.base import utcnow
+from empireo_api.db.session import release_session
 from empireo_api.locks import JobLock
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
@@ -38,6 +39,14 @@ class IndexLockLost(Exception):
     def __init__(self, repository: str) -> None:
         self.repository = repository
         super().__init__(f"the index lock for {repository} was lost")
+
+
+class IndexLockBusy(IndexLockLost):
+    """The repository lock is held and this caller will not wait for it."""
+
+    def __init__(self, repository: str) -> None:
+        super().__init__(repository)
+        self.args = (f"the index lock for {repository} is busy",)
 
 
 @dataclass
@@ -416,40 +425,86 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
     return heads
 
 
+async def _reload_brain(session: AsyncSession | None, brain: Brain, brain_id, repository: str) -> Brain:
+    if session is None or brain_id is None:
+        return brain
+    current = await session.get(Brain, brain_id, populate_existing=True)
+    if current is None or current.repository != repository:
+        raise IndexLockLost(repository)
+    return current
+
+
+async def _index_held(
+    session: AsyncSession | None,
+    brain: Brain,
+    key: SigningKey | None,
+    tags: list[str] | None,
+    lock: JobLock,
+    started_at,
+    brain_id,
+    repository: str,
+) -> IndexResult:
+    """Fetch with no open transaction, then reopen, re-check the brain, and write."""
+    current = await _reload_brain(session, brain, brain_id, repository)
+    access = await access_for(session, current, key)
+    await release_session(session)
+    result = await asyncio.to_thread(fetch_index, access, tags)
+    if lock.lost or not await lock.owned():
+        log.warning("index lock expired for %s before the rows were written", repository)
+        raise IndexLockLost(repository)
+    current = await _reload_brain(session, brain, brain_id, repository)
+    if session is not None and brain_id is not None:
+        # Recheck that this process can still read the registry with current credentials.
+        await access_for(session, current, key)
+    await apply_index(session, current, result)
+    if result.errors:
+        log.warning("index of %s had errors: %s", repository, result.errors)
+    if current.provider == "external":
+        from empireo_api.registries.sync import index_failed, record_sync_failure, record_sync_success
+
+        if index_failed(result, current.default_tag):
+            current.sync_pending = True
+            await record_sync_failure(session, current, "index_failed")
+        else:
+            tag_head = result.heads.get(current.default_tag)
+            etag = tag_head.manifest_digest if tag_head is not None else None
+            await record_sync_success(session, current, etag, started_at=started_at)
+    if session is not None and brain_id is not None:
+        await session.refresh(brain)
+    return result
+
+
 async def index_brain(
-    session: AsyncSession, brain: Brain, key: SigningKey | None, tags: list[str] | None = None
+    session: AsyncSession,
+    brain: Brain,
+    key: SigningKey | None,
+    tags: list[str] | None = None,
+    *,
+    wait: bool = True,
 ) -> IndexResult:
     """Fetch in a thread, then apply. `tags=None` indexes every tag the repository publishes.
 
     Every caller (the worker, `POST /sync`, and linking a brain) holds the same Redis lock for this
     repository, so two indexes cannot write it at once. The lock is refreshed while the fetch runs.
     If it disappears mid-fetch, the rows are not written and `IndexLockLost` is raised.
+    HTTP callers pass `wait=False` and receive `IndexLockBusy` instead of polling for up to 30 minutes.
     """
-    lock = JobLock("index", brain.repository)
-    deadline = time.monotonic() + _INDEX_LOCK_WAIT_S
+    brain_id = getattr(brain, "id", None)
+    repository = brain.repository
+    lock = JobLock("index", repository)
     started_at = utcnow()
+    if not wait:
+        await release_session(session)
+        async with lock.hold() as got:
+            if not got:
+                raise IndexLockBusy(repository)
+            return await _index_held(session, brain, key, tags, lock, started_at, brain_id, repository)
+    deadline = time.monotonic() + _INDEX_LOCK_WAIT_S
     while time.monotonic() < deadline:
+        await release_session(session)
         async with lock.hold() as got:
             if not got:
                 await asyncio.sleep(0.05)
                 continue
-            access = await access_for(session, brain, key)
-            result = await asyncio.to_thread(fetch_index, access, tags)
-            if lock.lost or not await lock.owned():
-                log.warning("index lock expired for %s before the rows were written", brain.repository)
-                raise IndexLockLost(brain.repository)
-            await apply_index(session, brain, result)
-            if result.errors:
-                log.warning("index of %s had errors: %s", brain.repository, result.errors)
-            if brain.provider == "external":
-                from empireo_api.registries.sync import index_failed, record_sync_failure, record_sync_success
-
-                if index_failed(result, brain.default_tag):
-                    brain.sync_pending = True
-                    await record_sync_failure(session, brain, "index_failed")
-                else:
-                    tag_head = result.heads.get(brain.default_tag)
-                    etag = tag_head.manifest_digest if tag_head is not None else None
-                    await record_sync_success(session, brain, etag, started_at=started_at)
-            return result
-    raise IndexLockLost(brain.repository)
+            return await _index_held(session, brain, key, tags, lock, started_at, brain_id, repository)
+    raise IndexLockLost(repository)
