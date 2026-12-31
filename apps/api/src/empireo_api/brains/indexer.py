@@ -19,11 +19,13 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from empireo_api.brains.clients import RegistryAccess, access_for, hosted_access
-from empireo_api.db import Brain, BrainHead, IndexedSnapshot, Signature, SshKey, TrustRootKey
+from empireo_api.brains import clients
+from empireo_api.brains.clients import RegistryAccess, RegistryRefused, access_for, host_of, hosted_access
+from empireo_api.db import Brain, BrainHead, IndexedSnapshot, RegistryCredential, Signature, SshKey, TrustRootKey
 from empireo_api.db.base import utcnow
 from empireo_api.db.session import release_session
 from empireo_api.locks import JobLock
+from empireo_api.registries.hosts import canonical_host, host_is_allowed
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import settings
 
@@ -47,6 +49,14 @@ class IndexLockBusy(IndexLockLost):
     def __init__(self, repository: str) -> None:
         super().__init__(repository)
         self.args = (f"the index lock for {repository} is busy",)
+
+
+class IndexBrainGone(Exception):
+    """The brain was deleted or its repository changed while the index was running."""
+
+    def __init__(self, repository: str) -> None:
+        self.repository = repository
+        super().__init__(f"the brain for {repository} is gone")
 
 
 @dataclass
@@ -430,8 +440,70 @@ async def _reload_brain(session: AsyncSession | None, brain: Brain, brain_id, re
         return brain
     current = await session.get(Brain, brain_id, populate_existing=True)
     if current is None or current.repository != repository:
-        raise IndexLockLost(repository)
+        raise IndexBrainGone(repository)
     return current
+
+
+async def _access_for_index(
+    session: AsyncSession | None, brain: Brain, key: SigningKey | None
+) -> tuple[RegistryAccess, object]:
+    """Read credentials, release the session, then run the SSRF DNS check and registry auth."""
+    credential_id = getattr(brain, "external_credential_id", None)
+    if session is None or brain.provider == "hosted":
+        access = await access_for(session, brain, key)
+        await release_session(session)
+        return access, credential_id
+    host = canonical_host(host_of(brain.repository))
+    username = token = None
+    config: dict | None = None
+    stored_provider = "oci"
+    secret = None
+    cred_username = None
+    cred_owner = None
+    if credential_id is not None:
+        credential = await session.get(RegistryCredential, credential_id)
+        if credential is not None and credential.host == host:
+            stored_provider = credential.provider or "oci"
+            from empireo_api.registries.crypto import CredentialsUnavailable, decrypt, needs_rotate, rotate
+
+            try:
+                secret = decrypt(credential.token_ciphertext)
+                if needs_rotate(credential.token_ciphertext):
+                    credential.token_ciphertext = rotate(credential.token_ciphertext)
+            except CredentialsUnavailable as exc:
+                raise RegistryRefused("credentials_unavailable", str(exc)) from exc
+            config = dict(credential.config or {})
+            cred_username = credential.username
+            cred_owner = str(credential.user_id)
+            credential.last_used_at = utcnow()
+    if not host_is_allowed(host):
+        raise RegistryRefused("host_not_allowed", f"{host} is not an allowed external registry")
+    repository = brain.repository
+    await release_session(session)
+    from empireo_api.registries.providers import DecryptedCredential, for_host
+    from empireo_api.registries.providers.oci import ProviderError
+    from empireo_api.registries.service import guard_host
+    from empireo_api.registries.ssrf import SsrfRejected
+
+    try:
+        await guard_host(host)
+    except SsrfRejected as exc:
+        raise RegistryRefused(exc.code, exc.message) from exc
+    if secret is not None and cred_username is not None:
+        provider = for_host(host) if stored_provider == "oci" else for_host(host, stored_provider)
+        ref = provider.normalize_ref(repository)
+        cred = DecryptedCredential(
+            username=cred_username,
+            secret=secret,
+            config=config,
+            credential_id=str(credential_id),
+            owner_id=cred_owner or "",
+        )
+        try:
+            username, token = await provider.registry_client_auth(ref, cred)
+        except ProviderError as exc:
+            raise RegistryRefused(exc.code, exc.message) from exc
+    return clients.external_access(repository, username, token, config), credential_id
 
 
 async def _index_held(
@@ -446,16 +518,18 @@ async def _index_held(
 ) -> IndexResult:
     """Fetch with no open transaction, then reopen, re-check the brain, and write."""
     current = await _reload_brain(session, brain, brain_id, repository)
-    access = await access_for(session, current, key)
-    await release_session(session)
+    access, credential_id = await _access_for_index(session, current, key)
     result = await asyncio.to_thread(fetch_index, access, tags)
     if lock.lost or not await lock.owned():
         log.warning("index lock expired for %s before the rows were written", repository)
         raise IndexLockLost(repository)
     current = await _reload_brain(session, brain, brain_id, repository)
-    if session is not None and brain_id is not None:
-        # Recheck that this process can still read the registry with current credentials.
-        await access_for(session, current, key)
+    if (
+        session is not None
+        and brain_id is not None
+        and getattr(current, "external_credential_id", None) != credential_id
+    ):
+        raise RegistryRefused("access_revoked", "registry credential changed")
     await apply_index(session, current, result)
     if result.errors:
         log.warning("index of %s had errors: %s", repository, result.errors)
@@ -469,8 +543,6 @@ async def _index_held(
             tag_head = result.heads.get(current.default_tag)
             etag = tag_head.manifest_digest if tag_head is not None else None
             await record_sync_success(session, current, etag, started_at=started_at)
-    if session is not None and brain_id is not None:
-        await session.refresh(brain)
     return result
 
 

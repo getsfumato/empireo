@@ -832,6 +832,13 @@ async def finish(session, user, key, code, *, prepared=None):
         elif str(current.digest) != item.draft_digest:
             raise gateway.changed()
         await session.close()
+        brain = (
+            await session.execute(
+                select(Brain)
+                .where(Brain.id == brain.id)
+                .options(selectinload(Brain.project).selectinload(Project.owner))
+            )
+        ).scalar_one()
         try:
             result = await index_brain(session, brain, key, [job.tag], wait=False)
         except IndexLockBusy as exc:

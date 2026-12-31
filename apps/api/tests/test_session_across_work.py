@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import threading
 from collections.abc import AsyncIterator
 from types import SimpleNamespace
@@ -25,6 +26,7 @@ from tests.test_index import HEAD, result
 from tests.test_projects import onboard
 
 OFFERED = "sha256:" + "08" * 32
+REDIS_URL = os.environ.get("EMPIREO_TEST_REDIS_URL", "redis://localhost:6379/15")
 
 
 def _gated(call, entered: threading.Event, leave: threading.Event):
@@ -44,7 +46,7 @@ async def _wait_entered(entered: threading.Event, task: asyncio.Task) -> None:
 
 @pytest.fixture
 async def redis_ready(monkeypatch):
-    monkeypatch.setattr(settings, "redis_url", "redis://localhost:6379/15")
+    monkeypatch.setattr(settings, "redis_url", REDIS_URL)
     reset_client()
     from empireo_api.locks import redis_client
 
@@ -210,7 +212,7 @@ async def test_sync_holds_no_connection_during_fetch_index(
 async def test_external_link_holds_no_connection_during_fetch_index(
     app, client, auth, monkeypatch, redis_ready
 ):
-    """A pool of one connection: while linking waits on the registry, another request still gets it."""
+    """Guard only: linking already committed before `fetch_index`, so this also passed on the base commit."""
     from cryptography.fernet import Fernet
 
     monkeypatch.setattr(settings, "credential_key", Fernet.generate_key().decode())
@@ -252,6 +254,86 @@ async def test_external_link_holds_no_connection_during_fetch_index(
         await narrow.dispose()
 
 
+async def test_index_brain_after_the_session_was_closed(hosted_brain, session_factory, monkeypatch, redis_ready, app):
+    """Signing closes the session before indexing; that detached brain must still be writable."""
+    monkeypatch.setattr(indexer, "fetch_index", lambda access, tags: result())
+    key = app.state.token_signing_key
+    async with session_factory() as session:
+        brain = (await session.execute(select(Brain))).scalar_one()
+        await session.close()
+        indexed = await indexer.index_brain(session, brain, key, ["latest"])
+    assert indexed.heads["latest"].snapshot_digest == HEAD
+
+
+async def test_sync_returns_404_when_the_brain_is_deleted_during_fetch(
+    client, hosted_brain, session_factory, monkeypatch, redis_ready
+):
+    alice = hosted_brain
+    entered, leave = threading.Event(), threading.Event()
+    monkeypatch.setattr(indexer, "fetch_index", _gated(lambda access, tags: result(), entered, leave))
+    syncing = asyncio.create_task(client.post("/api/b/alice/facultad/simulacion/sync", headers=alice))
+    try:
+        await _wait_entered(entered, syncing)
+        async with session_factory() as session:
+            brain = (await session.execute(select(Brain))).scalar_one()
+            await session.delete(brain)
+            await session.commit()
+    finally:
+        leave.set()
+    response = await syncing
+    assert response.status_code == 404
+    assert response.json()["detail"]["code"] == "not_found"
+
+
+async def test_external_sync_holds_no_connection_during_guard_host(
+    app, client, auth, monkeypatch, redis_ready
+):
+    """A pool of one: the SSRF DNS check for an external `/sync` must not keep the connection."""
+    from cryptography.fernet import Fernet
+
+    monkeypatch.setattr(settings, "credential_key", Fernet.generate_key().decode())
+    alice = await onboard(client, auth, "alice")
+    await client.post("/api/projects", json={"slug": "facultad"}, headers=alice)
+    monkeypatch.setattr(indexer, "fetch_index", lambda access, tags: result())
+    linked = await client.post(
+        "/api/projects/alice/facultad/brains/link",
+        json={"repository": "docker.io/alexfiorenza/facultad-simulacion"},
+        headers=alice,
+    )
+    assert linked.status_code == 201, linked.text
+    narrow, sessions = await _narrow_session()
+
+    async def the_only_connection() -> AsyncIterator:
+        async with sessions() as session:
+            yield session
+
+    monkeypatch.setitem(app.dependency_overrides, get_session, the_only_connection)
+    entered, leave = threading.Event(), threading.Event()
+    from empireo_api.registries import service as registry_service
+
+    original = registry_service.guard_host
+
+    async def gated(host):
+        entered.set()
+        assert await asyncio.to_thread(leave.wait, 10), "DNS gate timed out"
+        return await original(host)
+
+    monkeypatch.setattr(registry_service, "guard_host", gated)
+    monkeypatch.setattr(indexer, "guard_host", gated, raising=False)
+    syncing = asyncio.create_task(client.post("/api/b/alice/facultad/facultad-simulacion/sync", headers=alice))
+    try:
+        await _wait_entered(entered, syncing)
+        assert narrow.pool.checkedout() == 0
+        listed = await client.get("/api/projects", headers=alice)
+        assert listed.status_code == 200
+        assert not syncing.done(), "the DNS check completed before the second request"
+    finally:
+        leave.set()
+        synced = await syncing
+        assert synced.status_code == 200, synced.text
+        await narrow.dispose()
+
+
 async def test_sync_does_not_wait_for_the_index_lock(client, hosted_brain, redis_ready, session_factory):
     alice = hosted_brain
     async with session_factory() as session:
@@ -266,6 +348,7 @@ async def test_sync_does_not_wait_for_the_index_lock(client, hosted_brain, redis
         await holder.release()
     assert response.status_code == 409
     assert response.json()["detail"]["code"] == "index_busy"
+    assert response.headers["retry-after"] == "5"
 
 
 async def test_external_link_does_not_wait_for_the_index_lock(client, auth, redis_ready):
