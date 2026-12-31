@@ -141,17 +141,23 @@ def scoped_reader(service, row: BrainInstall, brain: Brain, head: BrainHead):
     return Reader(service.brain, trusted=False, audits=service.audits)
 
 
-async def _live_install(row: BrainInstall) -> tuple[BrainInstall, bool]:
-    """The current row, if the database still has one. Tests may pass a detached install."""
+async def _live_install(row: BrainInstall) -> tuple[BrainInstall | None, str]:
+    """Refresh the install row.
+
+    Returns `("db", row)` when the row is still there, `("missing", None)` when the database
+    answered and the row is gone, and `("fallback", row)` when the refresh itself failed.
+    Tests may pass a detached install; a failed refresh keeps that fallback.
+    """
     try:
         async with SessionLocal() as session:
             live = await session.get(BrainInstall, row.manifest_digest)
-            if live is not None:
-                session.expunge(live)
-                return live, True
+            if live is None:
+                return None, "missing"
+            session.expunge(live)
+            return live, "db"
     except Exception:
         log.warning("could not refresh install row %s", row.manifest_digest)
-    return row, False
+        return row, "fallback"
 
 
 def _close_reader(service: Any) -> None:
@@ -187,54 +193,73 @@ def _bound_readers(keep: str) -> None:
             break
         if not dropped:
             break
-    if len(_service_locks) > MAX_OPEN_READERS * 2:
-        for digest, lock in list(_service_locks.items()):
-            if digest == keep or digest in _services or lock.locked() or _holds.get(digest, 0) > 0:
-                continue
-            _service_locks.pop(digest, None)
+    _sweep_idle_locks(keep)
 
 
-def _stale_cached(digest: str, row: BrainInstall, from_db: bool) -> bool:
+def _stale_cached(digest: str, row: BrainInstall, source: str) -> bool:
     service = _services.get(digest)
     if service is None:
         return False
     opened = _opened_at.get(digest)
     if opened != row.path:
         return True
-    if from_db and row.state == "evicted":
+    if source == "db" and row.state == "evicted":
         return True
     return bool(_opened_exists.get(digest) and not Path(row.path).exists())
+
+
+def _sweep_idle_locks(keep: str | None = None) -> None:
+    if len(_service_locks) <= MAX_OPEN_READERS * 2:
+        for digest in list(_service_locks):
+            if digest == keep:
+                continue
+            _drop_idle_lock(digest)
+        return
+    for digest, lock in list(_service_locks.items()):
+        if digest == keep or digest in _services or lock.locked() or _holds.get(digest, 0) > 0:
+            continue
+        _service_locks.pop(digest, None)
 
 
 async def service_for(row: BrainInstall) -> Any:
     """The open SDK reader for a ready install, built once per process."""
     digest = row.manifest_digest
     lock = _service_locks.setdefault(digest, asyncio.Lock())
-    async with lock:
-        live, from_db = await _live_install(row)
-        if _stale_cached(digest, live, from_db):
-            forget(digest)
-        if from_db and (live.state != "ready" or not Path(live.path).exists()):
-            forget(digest)
-            raise HTTPException(
-                409,
-                {"code": "not_installed", "state": live.state, "manifest_digest": digest},
-            )
-        service = _services.get(digest)
-        if service is None or _opened_at.get(digest) != live.path:
-            try:
-                service = await asyncio.to_thread(open_service, Path(live.path))
-            except InstallRefused as exc:
-                raise HTTPException(409, {"code": exc.code, "message": str(exc)}) from exc
-        snapshot = live.snapshot_digest or row.snapshot_digest
-        if str(service.brain.snapshot().digest) != snapshot:
-            raise HTTPException(409, {"code": "snapshot_changed"})
-        _services[digest] = service
-        _services.move_to_end(digest)
-        _opened_at[digest] = live.path
-        _opened_exists[digest] = Path(live.path).exists()
-        _bound_readers(digest)
-    return service
+    try:
+        async with lock:
+            live, source = await _live_install(row)
+            if source == "missing" or live is None:
+                forget(digest)
+                raise HTTPException(
+                    409,
+                    {"code": "not_installed", "state": "absent", "manifest_digest": digest},
+                )
+            if _stale_cached(digest, live, source):
+                forget(digest)
+            if source == "db" and (live.state != "ready" or not Path(live.path).exists()):
+                forget(digest)
+                raise HTTPException(
+                    409,
+                    {"code": "not_installed", "state": live.state, "manifest_digest": digest},
+                )
+            service = _services.get(digest)
+            if service is None or _opened_at.get(digest) != live.path:
+                try:
+                    service = await asyncio.to_thread(open_service, Path(live.path))
+                except InstallRefused as exc:
+                    raise HTTPException(409, {"code": exc.code, "message": str(exc)}) from exc
+            snapshot = live.snapshot_digest or row.snapshot_digest
+            if str(service.brain.snapshot().digest) != snapshot:
+                raise HTTPException(409, {"code": "snapshot_changed"})
+            _services[digest] = service
+            _services.move_to_end(digest)
+            _opened_at[digest] = live.path
+            _opened_exists[digest] = Path(live.path).exists()
+            _bound_readers(digest)
+        return service
+    finally:
+        _drop_idle_lock(digest)
+        _sweep_idle_locks(digest if digest in _services else None)
 
 
 @asynccontextmanager
@@ -453,6 +478,42 @@ async def sweep_staging() -> list[str]:
     return removed
 
 
+async def _digest_busy(manifest_digest: str) -> bool:
+    """True when this process or a reader lease still needs the digest.
+
+    The caller already holds the install lock, so a lock check here would always succeed.
+    """
+    from empireo_api.locks import lease_held
+
+    if manifest_digest in _services or _holds.get(manifest_digest, 0) > 0:
+        return True
+    return await lease_held(manifest_digest)
+
+
+async def _evict_row(row: BrainInstall) -> bool:
+    """Re-check the lease under the install lock, then delete. False when the install stays."""
+    from empireo_api.locks import JobLock
+
+    lock = JobLock("install", row.manifest_digest)
+    try:
+        held = await lock.acquire()
+    except Exception:
+        log.warning("could not lock %s for eviction", row.manifest_digest)
+        return False
+    if not held:
+        return False
+    try:
+        if await _digest_busy(row.manifest_digest):
+            return False
+        if not await asyncio.to_thread(discard, row.path):
+            return False
+        row.state = "evicted"
+        forget(row.manifest_digest)
+        return True
+    finally:
+        await lock.release()
+
+
 async def evict_if_needed(session: AsyncSession | None = None) -> list[str]:
     """Drop the oldest unused installs until the cache is within `settings.cache_max_bytes`.
 
@@ -477,10 +538,8 @@ async def evict_if_needed(session: AsyncSession | None = None) -> list[str]:
                 break
             if row.manifest_digest in protected or size is None:
                 continue
-            if not await asyncio.to_thread(discard, row.path):
+            if not await _evict_row(row):
                 continue
-            row.state = "evicted"
-            forget(row.manifest_digest)
             total -= size
             evicted.append(row.manifest_digest)
         await bound.commit()

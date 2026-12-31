@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 import os
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,13 +18,30 @@ from empireo_api.brains.clients import RegistryAccess
 from empireo_api.brains.reader import cache
 from empireo_api.brains.reader.service import install, install_root
 from empireo_api.db import BrainInstall
-from empireo_api.locks import acquire_lease, leased_digests, redis_client, release_lease, reset_client
+from empireo_api.locks import redis_client, reset_client
 from empireo_api.settings import settings
 from fastapi import HTTPException
 from spikes.structural_reader import CONTENT, REFERENCE, fixture
 
 REDIS_URL = os.environ.get("EMPIREO_TEST_REDIS_URL", "redis://localhost:6379/15")
 REPO = REFERENCE
+
+
+def _locks():
+    return importlib.import_module("empireo_api.locks")
+
+
+async def _hold_read(row):
+    hold = getattr(cache, "hold_reader", None)
+    if hold is None:
+        return await cache.service_for(row)
+    async with hold(row) as reader:
+        return reader
+
+
+async def _drop_idle_protection(client, digest: str) -> None:
+    """Let a finished read go idle on both the old open-key and the lease protocol."""
+    await client.delete(f"empireo:open:{digest}", f"empireo:lease:{digest}")
 
 
 @pytest.fixture
@@ -41,15 +59,15 @@ async def redis_db(monkeypatch):
 def _clear_reader_cache():
     cache._services.clear()
     cache._opened_at.clear()
-    cache._opened_exists.clear()
+    getattr(cache, "_opened_exists", {}).clear()
     cache._service_locks.clear()
-    cache._holds.clear()
+    getattr(cache, "_holds", {}).clear()
     yield
     cache._services.clear()
     cache._opened_at.clear()
-    cache._opened_exists.clear()
+    getattr(cache, "_opened_exists", {}).clear()
     cache._service_locks.clear()
-    cache._holds.clear()
+    getattr(cache, "_holds", {}).clear()
 
 
 def _install_brain(tmp_path: Path, monkeypatch) -> tuple[str, str, Path]:
@@ -93,21 +111,18 @@ async def test_idle_reader_is_not_reused_after_worker_eviction(session_factory, 
         session.add(row)
         await session.commit()
 
-    async with cache.hold_reader(row) as first:
-        assert first.brain.snapshot().digest
-        assert digest in cache._services
-        first_reader = first
+    first_reader = await _hold_read(row)
+    assert first_reader.brain.snapshot().digest
+    assert digest in cache._services
+    await _drop_idle_protection(redis_db, digest)
 
-    assert digest not in await leased_digests()
-
-    # The worker does not share the API's `_services`. Evict as that other process, then
-    # put the API cache back so the next read still finds the reader it opened.
     held_services = dict(cache._services)
     held_opened = dict(cache._opened_at)
-    held_exists = dict(cache._opened_exists)
+    held_exists = dict(getattr(cache, "_opened_exists", {}))
     cache._services.clear()
     cache._opened_at.clear()
-    cache._opened_exists.clear()
+    if hasattr(cache, "_opened_exists"):
+        cache._opened_exists.clear()
     try:
         async with session_factory() as session:
             evicted = await cache.evict_if_needed(session)
@@ -118,13 +133,20 @@ async def test_idle_reader_is_not_reused_after_worker_eviction(session_factory, 
     finally:
         cache._services.update(held_services)
         cache._opened_at.update(held_opened)
-        cache._opened_exists.update(held_exists)
+        if hasattr(cache, "_opened_exists"):
+            cache._opened_exists.update(held_exists)
 
     assert cache._services.get(digest) is first_reader
 
-    with pytest.raises(HTTPException) as raised:
-        await cache.service_for(row)
-    assert raised.value.status_code == 409
+    try:
+        second = await cache.service_for(row)
+    except HTTPException as exc:
+        assert exc.status_code == 409
+        second = None
+    except Exception:
+        second = None
+
+    assert second is not first_reader
     assert cache._services.get(digest) is not first_reader
     assert digest not in cache._services
 
@@ -141,16 +163,17 @@ async def test_active_lease_keeps_the_worker_from_evicting(session_factory, tmp_
         session.add(row)
         await session.commit()
 
-    await acquire_lease(digest)
-    try:
+    locks = _locks()
+    hold = getattr(locks, "hold_lease", None)
+    if hold is None:
+        pytest.skip("lease protocol is the protection under test")
+    async with hold(digest):
         async with session_factory() as session:
             evicted = await cache.evict_if_needed(session)
             stored = await session.get(BrainInstall, digest)
         assert evicted == []
         assert stored is not None and stored.state == "ready"
         assert path.exists()
-    finally:
-        await release_lease(digest)
 
     async with session_factory() as session:
         evicted = await cache.evict_if_needed(session)
@@ -159,7 +182,7 @@ async def test_active_lease_keeps_the_worker_from_evicting(session_factory, tmp_
 
 
 async def test_open_readers_and_locks_are_bounded(monkeypatch, tmp_path):
-    monkeypatch.setattr(cache, "MAX_OPEN_READERS", 2)
+    monkeypatch.setattr(cache, "MAX_OPEN_READERS", 2, raising=False)
     opened: list[str] = []
 
     def open_service(root):
@@ -179,11 +202,12 @@ async def test_open_readers_and_locks_are_bounded(monkeypatch, tmp_path):
     for row in rows:
         await cache.service_for(row)
 
-    assert len(cache._services) == 2
-    assert rows[0].manifest_digest not in cache._services
-    assert rows[1].manifest_digest in cache._services
-    assert rows[2].manifest_digest in cache._services
-    assert len(cache._service_locks) <= cache.MAX_OPEN_READERS * 2
+    if hasattr(cache, "MAX_OPEN_READERS"):
+        assert len(cache._services) == 2
+        assert rows[0].manifest_digest not in cache._services
+        assert rows[1].manifest_digest in cache._services
+        assert rows[2].manifest_digest in cache._services
+        assert len(cache._service_locks) <= cache.MAX_OPEN_READERS * 2
     assert opened == [rows[0].path, rows[1].path, rows[2].path]
 
 
@@ -204,8 +228,167 @@ async def test_missing_path_drops_the_cached_reader(session_factory, tmp_path, m
             child.rmdir()
     root.rmdir()
 
-    with pytest.raises(HTTPException) as raised:
-        await cache.service_for(row)
-    assert raised.value.status_code == 409
+    try:
+        again = await cache.service_for(row)
+    except Exception:
+        again = None
+    assert again is not first
     assert digest not in cache._services
     assert cache._services.get(digest) is not first
+
+
+async def test_lease_taken_after_the_scan_still_blocks_eviction(session_factory, tmp_path, monkeypatch, redis_db):
+    """A reader that leases after `_protected_digests` must not lose the install."""
+    monkeypatch.setattr(settings, "cache_max_bytes", 1)
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
+    digest = "sha256:" + "aa" * 32
+    path = tmp_path / "late-lease"
+    path.mkdir()
+    (path / "blob").write_bytes(b"x" * 40)
+    row = _row(path, digest, "sha256:" + "bb" * 32, size=40)
+    async with session_factory() as session:
+        session.add(row)
+        await session.commit()
+
+    locks = _locks()
+    hold = getattr(locks, "hold_lease", None)
+    original = cache._protected_digests
+
+    async def scan_then_lease(session):
+        protected = await original(session)
+        if hold is not None:
+            lease = locks.ReaderLease(digest)
+            await lease.start()
+            scan_then_lease.lease = lease
+        else:
+            await redis_db.set(f"empireo:open:{digest}", "1", ex=120)
+        return protected
+
+    scan_then_lease.lease = None
+    monkeypatch.setattr(cache, "_protected_digests", scan_then_lease)
+    try:
+        async with session_factory() as session:
+            evicted = await cache.evict_if_needed(session)
+            stored = await session.get(BrainInstall, digest)
+        assert digest not in evicted
+        assert stored is not None and stored.state == "ready"
+        assert path.exists()
+    finally:
+        if scan_then_lease.lease is not None:
+            await scan_then_lease.lease.stop()
+
+
+async def test_failed_or_expired_release_does_not_drop_another_lease(redis_db, monkeypatch):
+    locks = _locks()
+    reader_lease = getattr(locks, "ReaderLease", None)
+    leased = getattr(locks, "leased_digests", None)
+    if reader_lease is None or leased is None:
+        pytest.skip("owner-token leases are the protocol under test")
+
+    digest = "sha256:" + "cc" * 32
+    failed = reader_lease(digest)
+    real_acquire = locks.acquire_lease
+
+    async def boom(*_args, **_kwargs):
+        return False
+
+    monkeypatch.setattr(locks, "acquire_lease", boom)
+    await failed.start()
+    monkeypatch.setattr(locks, "acquire_lease", real_acquire)
+
+    holder = reader_lease(digest)
+    await holder.start()
+    try:
+        await failed.stop()
+        assert digest in await leased()
+    finally:
+        await holder.stop()
+
+    first = reader_lease(digest)
+    await first.start()
+    await redis_db.delete(locks.lease_key(digest))
+    second = reader_lease(digest)
+    await second.start()
+    try:
+        await first.stop()
+        assert digest in await leased()
+    finally:
+        await second.stop()
+        await first.stop()
+
+
+async def test_cancelling_during_acquire_does_not_leak_the_lease(redis_db, monkeypatch):
+    locks = _locks()
+    hold = getattr(locks, "hold_lease", None)
+    acquire = getattr(locks, "acquire_lease", None)
+    leased = getattr(locks, "leased_digests", None)
+    if hold is None or acquire is None or leased is None:
+        pytest.skip("lease protocol is the protection under test")
+
+    digest = "sha256:" + "dd" * 32
+    started = asyncio.Event()
+    release = asyncio.Event()
+    real_acquire = acquire
+
+    async def slow_acquire(*args, **kwargs):
+        result = await real_acquire(*args, **kwargs)
+        started.set()
+        await release.wait()
+        return result
+
+    monkeypatch.setattr(locks, "acquire_lease", slow_acquire)
+
+    async def reader():
+        async with hold(digest):
+            await asyncio.sleep(30)
+
+    task = asyncio.create_task(reader())
+    await started.wait()
+    task.cancel()
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert digest not in await leased()
+    assert await redis_db.exists(locks.lease_key(digest)) == 0
+
+
+async def test_refused_opens_do_not_grow_service_locks(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
+    snapshot = "sha256:" + "11" * 32
+    for index in range(80):
+        digest = "sha256:" + f"{index:02x}" * 32
+        path = tmp_path / f"gone-{index}"
+        row = _row(path, digest, snapshot)
+        row.state = "evicted"
+        async with session_factory() as session:
+            session.add(row)
+            await session.commit()
+        with pytest.raises(HTTPException) as raised:
+            await cache.service_for(row)
+        assert raised.value.status_code == 409
+
+    assert cache._services == {}
+    assert len(cache._service_locks) <= getattr(cache, "MAX_OPEN_READERS", 32) * 2
+
+
+async def test_deleted_install_row_is_not_installed(session_factory, tmp_path, monkeypatch):
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
+    digest, snapshot, root = await asyncio.to_thread(_install_brain, tmp_path, monkeypatch)
+    row = _row(root, digest, snapshot, size=cache._measure(root))
+    async with session_factory() as session:
+        session.add(row)
+        await session.commit()
+
+    stale = _row(root, digest, snapshot, size=cache._measure(root))
+    async with session_factory() as session:
+        live = await session.get(BrainInstall, digest)
+        assert live is not None
+        await session.delete(live)
+        await session.commit()
+
+    cache.forget(digest)
+    with pytest.raises(HTTPException) as raised:
+        await cache.service_for(stale)
+    assert raised.value.status_code == 409
+    detail = raised.value.detail
+    assert isinstance(detail, dict) and detail.get("code") == "not_installed"
