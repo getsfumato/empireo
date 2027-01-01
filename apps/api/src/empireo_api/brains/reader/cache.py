@@ -17,7 +17,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.brains.reader.media import drop_media
-from empireo_api.brains.reader.projection import projection_path, sweep_projection_temps
+from empireo_api.brains.reader.projection import sweep_projection_temps
 from empireo_api.brains.reader.service import (
     REPLACING_PREFIX,
     STAGING_PREFIX,
@@ -264,7 +264,8 @@ async def service_for(row: BrainInstall) -> Any:
                     {"code": "not_installed", "state": live.state, "manifest_digest": digest},
                 )
             service = _services.get(digest)
-            if service is None or _opened_at.get(digest) != live.path:
+            opened_now = service is None or _opened_at.get(digest) != live.path
+            if opened_now:
                 try:
                     service = await asyncio.to_thread(open_service, Path(live.path))
                 except InstallRefused as exc:
@@ -272,11 +273,12 @@ async def service_for(row: BrainInstall) -> Any:
             snapshot = live.snapshot_digest or row.snapshot_digest
             if str(service.brain.snapshot().digest) != snapshot:
                 raise HTTPException(409, {"code": "snapshot_changed"})
-            if projection_path(Path(live.path)).is_file():
+            if opened_now and getattr(service, "projection_written", False):
                 measured = await asyncio.to_thread(disk_usage, Path(live.path))
                 if live.disk_bytes != measured:
                     await _store_disk_bytes(digest, measured)
                     live.disk_bytes = measured
+                service.projection_written = False
             _services[digest] = service
             _services.move_to_end(digest)
             _opened_at[digest] = live.path

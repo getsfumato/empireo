@@ -8,9 +8,13 @@ file and are renamed into place; existing install files are never opened for wri
 
 from __future__ import annotations
 
+import contextlib
+import errno
 import fcntl
+import hashlib
 import json
 import os
+import shutil
 import sqlite3
 import threading
 from collections import defaultdict
@@ -21,9 +25,22 @@ from boltzmann.blocks.memory_type import MemoryType
 from boltzmann.catalog import Catalog
 from boltzmann.identity.digest import OciDigest
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 FILENAME = "projection.sqlite"
 TEMP_PREFIX = ".projection-"
+_CONTENT_TABLES = (
+    ("blocks", "memory_type, position"),
+    ("rows", "block_id"),
+    ("records", "target, position"),
+    ("canonical_blobs", "digest"),
+    ("schemes", "position"),
+    ("classes", "position"),
+    ("unclassified", "position"),
+)
+_verified: dict[tuple, str] = {}
+_verified_lock = threading.Lock()
+_rebuilding: set[str] = set()
+_rebuilding_lock = threading.Lock()
 
 
 def projection_path(root: Path) -> Path:
@@ -133,27 +150,32 @@ class SnapshotProjection:
         )
 
 
-def ensure_projection(reader: Any, root: Path | None) -> SnapshotProjection:
-    """Open a valid projection, building one when the install has none or the format changed."""
+def ensure_projection(reader: Any, root: Path | None, *, force: bool = False) -> tuple[SnapshotProjection, bool]:
+    """Open a valid projection, building one when the install has none or the format changed.
+
+    Returns the handle and whether this call wrote a new file.
+    """
     snapshot = str(reader.brain.snapshot().digest)
     if root is None:
-        return _memory_projection(reader)
+        return _memory_projection(reader), False
     root = Path(root)
     destination = projection_path(root)
-    opened = _open_if_valid(destination, snapshot)
-    if opened is not None:
-        return opened
+    if not force:
+        opened = _open_if_valid(destination, snapshot)
+        if opened is not None:
+            return opened, False
     fd = os.open(root, os.O_RDONLY)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
-        opened = _open_if_valid(destination, snapshot)
-        if opened is not None:
-            return opened
+        if not force:
+            opened = _open_if_valid(destination, snapshot)
+            if opened is not None:
+                return opened, False
         _rebuild(reader, root, destination, snapshot)
         opened = _open_if_valid(destination, snapshot)
         if opened is None:
             raise OSError("projection rebuild did not produce a readable file")
-        return opened
+        return opened, True
     finally:
         fcntl.flock(fd, fcntl.LOCK_UN)
         os.close(fd)
@@ -168,19 +190,43 @@ def write_projection(reader: Any, root: Path) -> Path:
 
 
 def sweep_projection_temps(root: Path) -> list[str]:
-    """Remove leftover temporary projection files inside one install directory."""
+    """Remove leftover temporary projection files inside one install directory.
+
+    A lazy rebuild holds an exclusive flock on the install directory. If that lock is
+    busy the sweep skips the directory rather than unlinking a temp that is still being
+    written.
+    """
     removed: list[str] = []
     if root.is_symlink() or not root.is_dir():
         return removed
-    for child in root.iterdir():
-        if child.is_symlink() or not child.is_file() or not is_projection_temp(child.name):
-            continue
+    key = str(root.resolve())
+    with _rebuilding_lock:
+        if key in _rebuilding:
+            return removed
+    fd = os.open(root, os.O_RDONLY)
+    try:
         try:
-            child.unlink()
-        except OSError:
-            continue
-        removed.append(str(child))
-    return removed
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno in {errno.EAGAIN, errno.EACCES, errno.EWOULDBLOCK}:
+                return removed
+            raise
+        with _rebuilding_lock:
+            if key in _rebuilding:
+                return removed
+        for child in root.iterdir():
+            if child.is_symlink() or not child.is_file() or not is_projection_temp(child.name):
+                continue
+            try:
+                child.unlink()
+            except OSError:
+                continue
+            removed.append(str(child))
+        return removed
+    finally:
+        with contextlib.suppress(OSError):
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
 
 
 def _memory_projection(reader: Any) -> SnapshotProjection:
@@ -189,8 +235,17 @@ def _memory_projection(reader: Any) -> SnapshotProjection:
     return SnapshotProjection(connection, path=None)
 
 
+def _file_identity(path: Path) -> tuple:
+    status = path.stat()
+    return (str(path), status.st_dev, status.st_ino, status.st_size, status.st_mtime_ns)
+
+
 def _open_if_valid(path: Path, snapshot: str) -> SnapshotProjection | None:
     if path.is_symlink() or not path.is_file():
+        return None
+    try:
+        identity = _file_identity(path)
+    except OSError:
         return None
     try:
         connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
@@ -201,24 +256,71 @@ def _open_if_valid(path: Path, snapshot: str) -> SnapshotProjection | None:
         if meta.get("format_version") != str(FORMAT_VERSION) or meta.get("snapshot") != snapshot:
             connection.close()
             return None
-    except sqlite3.Error:
+        expected = meta.get("content_checksum")
+        if not expected:
+            connection.close()
+            return None
+        with _verified_lock:
+            cached = _verified.get(identity)
+        if cached != expected:
+            observed = _content_checksum(connection)
+            if observed != expected:
+                connection.close()
+                return None
+            with _verified_lock:
+                _verified[identity] = expected
+                while len(_verified) > 256:
+                    _verified.pop(next(iter(_verified)))
+    except (sqlite3.Error, json.JSONDecodeError, KeyError, TypeError, ValueError):
         connection.close()
         return None
     return SnapshotProjection(connection, path=path)
 
 
-def _rebuild(reader: Any, root: Path, destination: Path, snapshot: str) -> None:
-    tmp = root / f"{TEMP_PREFIX}{os.urandom(8).hex()}"
+def _clear_blocking_destination(destination: Path) -> None:
+    """A directory or other non-file at the projection path cannot be replaced by rename."""
+    if destination.is_symlink() or not destination.exists():
+        return
+    if destination.is_dir():
+        shutil.rmtree(destination)
+
+
+def _fsync_directory(root: Path) -> None:
+    fd = os.open(root, os.O_RDONLY)
     try:
-        connection = sqlite3.connect(tmp)
-        try:
-            _build_into(connection, reader, snapshot)
-        finally:
-            connection.close()
-        os.replace(tmp, destination)
+        os.fsync(fd)
     finally:
-        if tmp.exists():
-            tmp.unlink(missing_ok=True)
+        os.close(fd)
+
+
+def _rebuild(reader: Any, root: Path, destination: Path, snapshot: str) -> None:
+    key = str(Path(root).resolve())
+    with _rebuilding_lock:
+        _rebuilding.add(key)
+    last_error: BaseException | None = None
+    try:
+        for _attempt in range(2):
+            tmp = root / f"{TEMP_PREFIX}{os.urandom(8).hex()}"
+            try:
+                connection = sqlite3.connect(tmp)
+                try:
+                    _build_into(connection, reader, snapshot)
+                finally:
+                    connection.close()
+                _clear_blocking_destination(destination)
+                os.replace(tmp, destination)
+                _fsync_directory(root)
+                return
+            except FileNotFoundError as exc:
+                last_error = exc
+            finally:
+                if tmp.exists():
+                    tmp.unlink(missing_ok=True)
+        if last_error is not None:
+            raise last_error
+    finally:
+        with _rebuilding_lock:
+            _rebuilding.discard(key)
 
 
 def _build_into(connection: sqlite3.Connection, reader: Any, snapshot: str) -> None:
@@ -269,7 +371,23 @@ def _build_into(connection: sqlite3.Connection, reader: Any, snapshot: str) -> N
         "INSERT INTO meta(key, value) VALUES (?, ?)",
         (("format_version", str(FORMAT_VERSION)), ("snapshot", snapshot)),
     )
+    connection.execute(
+        "INSERT INTO meta(key, value) VALUES (?, ?)",
+        ("content_checksum", _content_checksum(connection)),
+    )
     connection.commit()
+
+
+def _content_checksum(connection: sqlite3.Connection) -> str:
+    hasher = hashlib.sha256()
+    for table, order in _CONTENT_TABLES:
+        for row in connection.execute(f"SELECT * FROM {table} ORDER BY {order}"):
+            hasher.update(json.dumps(list(row), ensure_ascii=False, default=str).encode())
+            hasher.update(b"\n")
+    for key, value in connection.execute("SELECT key, value FROM meta WHERE key != 'content_checksum' ORDER BY key"):
+        hasher.update(json.dumps([key, value], ensure_ascii=False).encode())
+        hasher.update(b"\n")
+    return hasher.hexdigest()
 
 
 def _scan_records(reader: Any) -> dict[str, list[dict[str, Any]]]:

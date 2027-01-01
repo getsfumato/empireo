@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sqlite3
+import threading
 from pathlib import Path
 
 from boltzmann import ClassDeclaration, MemoryType, PlacementDeclaration, SchemeDeclaration
@@ -16,6 +18,7 @@ from boltzmann.ingest.proposer import Candidate, CandidateSet
 from boltzmann.ingest.register import RegistrationRequest
 from empireo_api.brains.clients import RegistryAccess
 from empireo_api.brains.reader import cache
+from empireo_api.brains.reader import projection as projection_mod
 from empireo_api.brains.reader.cache import discard
 from empireo_api.brains.reader.sdk import Reader
 from empireo_api.brains.reader.service import install, install_root, open_service
@@ -26,7 +29,8 @@ from spikes.structural_reader import REFERENCE
 from tests.test_sdk_reader import signed_brain
 
 PAGE = 2
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
+REDIS_URL = os.environ.get("EMPIREO_TEST_REDIS_URL", "redis://localhost:6379/15")
 
 
 def projection_path(root: Path) -> Path:
@@ -287,9 +291,7 @@ def test_projection_is_removed_with_the_install(tmp_path, monkeypatch):
 def test_rebuild_does_not_mutate_hardlinked_install_files(tmp_path, monkeypatch):
     source = _classified_brain(tmp_path / "source")
     _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
-    blob = next((root / "brain").rglob("*"))
-    while blob.is_dir() or blob.is_symlink():
-        blob = next(p for p in (root / "brain").rglob("*") if p.is_file() and not p.is_symlink())
+    blob = next(p for p in (root / "brain").rglob("*") if p.is_file() and not p.is_symlink())
     before = blob.stat()
     workspace = tmp_path / "workspace"
     clone_install(root, workspace)
@@ -297,14 +299,23 @@ def test_rebuild_does_not_mutate_hardlinked_install_files(tmp_path, monkeypatch)
     assert cloned.stat().st_ino == before.st_ino
     path = projection_path(root)
     assert path.is_file()
-    with sqlite3.connect(path) as connection:
-        connection.execute("UPDATE meta SET value = '0' WHERE key = 'format_version'")
-        connection.commit()
+    projection_before = path.stat()
+    workspace_projection = workspace / path.name
+    workspace_bytes = workspace_projection.read_bytes()
+    assert workspace_projection.stat().st_ino == projection_before.st_ino
+    replacement = root / "projection.sqlite.invalid"
+    replacement.write_bytes(b"not a sqlite database")
+    os.replace(replacement, path)
+    assert workspace_projection.stat().st_ino == projection_before.st_ino
+    assert workspace_projection.read_bytes() == workspace_bytes
     open_service(root)
     after = blob.stat()
     assert after.st_ino == before.st_ino
     assert after.st_mtime_ns == before.st_mtime_ns
     assert cloned.stat().st_ino == before.st_ino
+    assert path.stat().st_ino != projection_before.st_ino
+    assert workspace_projection.stat().st_ino == projection_before.st_ino
+    assert workspace_projection.read_bytes() == workspace_bytes
 
 
 def test_startup_sweep_removes_projection_temps(tmp_path, monkeypatch):
@@ -312,7 +323,7 @@ def test_startup_sweep_removes_projection_temps(tmp_path, monkeypatch):
     digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
     leftover = root / ".projection-deadbeef"
     leftover.write_text("partial", encoding="utf-8")
-    monkeypatch.setattr(settings, "redis_url", "redis://localhost:6379/15")
+    monkeypatch.setattr(settings, "redis_url", REDIS_URL)
     from empireo_api.locks import reset_client
 
     reset_client()
@@ -360,3 +371,143 @@ def test_lazy_open_builds_a_missing_projection(tmp_path, monkeypatch):
     reopened = open_service(root)
     assert projection_path(root).is_file()
     assert reopened.blocks("semantic", contains="plain-token")["matched"] == 1
+
+
+def _replace_projection(path: Path, data: bytes) -> None:
+    replacement = path.with_name(path.name + ".invalid")
+    replacement.write_bytes(data)
+    os.replace(replacement, path)
+
+
+def test_corrupt_data_page_is_rebuilt(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source", extra=8)
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    expected = reader.catalog_tree()
+    expected_contains = reader.blocks("semantic", contains="filler")
+    path = projection_path(root)
+    data = bytearray(path.read_bytes())
+    assert len(data) > 8192
+    page = 4096
+    data[page : page + 64] = b"\x00" * 64
+    _replace_projection(path, bytes(data))
+    rebuilt = open_service(root)
+    assert rebuilt.catalog_tree() == expected
+    assert rebuilt.blocks("semantic", contains="filler")["matched"] == expected_contains["matched"]
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as connection:
+        meta = dict(connection.execute("SELECT key, value FROM meta"))
+    assert meta["format_version"] == str(FORMAT_VERSION)
+    assert meta.get("content_checksum")
+
+
+def test_altered_row_with_valid_meta_is_rebuilt(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source")
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    expected = reader.blocks("semantic", contains="plain-token")
+    assert expected["matched"] == 1
+    path = projection_path(root)
+    copy = tmp_path / "altered.sqlite"
+    copy.write_bytes(path.read_bytes())
+    with sqlite3.connect(copy) as connection:
+        connection.execute("UPDATE blocks SET search_text = NULL")
+        connection.commit()
+    os.replace(copy, path)
+    rebuilt = open_service(root)
+    observed = rebuilt.blocks("semantic", contains="plain-token")
+    assert observed["matched"] == 1
+    assert [row["block_id"] for row in observed["rows"]] == [row["block_id"] for row in expected["rows"]]
+
+
+def test_sweep_does_not_unlink_an_in_progress_lazy_rebuild(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source")
+    digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    projection_path(root).unlink()
+    started = threading.Event()
+    release = threading.Event()
+    real = projection_mod._build_into
+
+    def slow(connection, service, snapshot):
+        started.set()
+        assert release.wait(10)
+        return real(connection, service, snapshot)
+
+    monkeypatch.setattr(projection_mod, "_build_into", slow)
+    monkeypatch.setattr(settings, "redis_url", REDIS_URL)
+    from empireo_api.locks import reset_client
+
+    reset_client()
+    errors: list[BaseException] = []
+    opened: list[Reader] = []
+
+    def rebuild():
+        try:
+            opened.append(open_service(root))
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    thread = threading.Thread(target=rebuild)
+    thread.start()
+    assert started.wait(10)
+    removed = asyncio.run(cache.sweep_staging())
+    release.set()
+    thread.join(15)
+    assert errors == []
+    assert opened and projection_path(root).is_file()
+    assert opened[0].blocks("semantic", contains="plain-token")["matched"] == 1
+    assert not any(Path(item).name.startswith(".projection-") and Path(item).parent == root for item in removed)
+    assert digest
+
+
+def test_concurrent_first_builds_run_once(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source")
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    projection_path(root).unlink()
+    builds = []
+    real = projection_mod._rebuild
+
+    def counted(*args, **kwargs):
+        builds.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(projection_mod, "_rebuild", counted)
+    barrier = threading.Barrier(6)
+    errors: list[BaseException] = []
+    results: list[int] = []
+
+    def open_once():
+        try:
+            barrier.wait(5)
+            service = open_service(root)
+            results.append(service.blocks("semantic", contains="plain-token")["matched"])
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=open_once) for _ in range(6)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(15)
+    assert errors == []
+    assert results == [1] * 6
+    assert len(builds) == 1
+
+
+def test_directory_at_projection_path_is_replaced(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source")
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    path = projection_path(root)
+    path.unlink()
+    path.mkdir()
+    reopened = open_service(root)
+    assert path.is_file()
+    assert reopened.blocks("semantic", contains="plain-token")["matched"] == 1
+
+
+def test_planning_open_skips_projection_build(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source")
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    projection_path(root).unlink()
+    planned = open_service(root, projection=False)
+    assert not projection_path(root).exists()
+    assert planned.brain.snapshot().digest
+    open_service(root)
+    assert projection_path(root).is_file()

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import math
+import sqlite3
 import threading
 import time
 
@@ -126,6 +128,7 @@ class Reader:
         self._shared = shared
         self._root = root
         self._projection_lock = threading.RLock()
+        self.projection_written = False
 
     def untrusted(self):
         """Trust-stripped view of this install. Cached bytes stay on the shared reader."""
@@ -142,11 +145,39 @@ class Reader:
     def projection(self) -> SnapshotProjection:
         if self._shared is not None:
             return self._shared.projection
-        return self._cached("projection", lambda: ensure_projection(self, self._root))
+        return self._cached("projection", self._open_projection)
+
+    def _open_projection(self) -> SnapshotProjection:
+        opened, written = ensure_projection(self, self._root)
+        if written:
+            self.projection_written = True
+        return opened
 
     def ensure_ready(self):
         """Open or rebuild the persisted projection before the first browse."""
         return self.projection
+
+    def _recover_projection(self):
+        owner = self._shared or self
+        cached = owner.__dict__.pop("projection", None)
+        if isinstance(cached, SnapshotProjection):
+            cached.close()
+        owner.__dict__.pop("records", None)
+        owner.__dict__.pop("canonical_blobs", None)
+        opened, written = ensure_projection(owner, owner._root, force=True)
+        if written:
+            owner.projection_written = True
+        owner.__dict__["projection"] = opened
+        return opened
+
+    def _projection_call(self, name, *args, **kwargs):
+        try:
+            return getattr(self.projection, name)(*args, **kwargs)
+        except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError):
+            if self._root is None and (self._shared is None or self._shared._root is None):
+                raise
+            self._recover_projection()
+            return getattr(self.projection, name)(*args, **kwargs)
 
     def _cached(self, name, build):
         cached = self.__dict__.get(name, _MISSING)
@@ -183,7 +214,7 @@ class Reader:
                 yield identity
 
     def _build_records(self):
-        return self.projection.records()
+        return self._projection_call("records")
 
     @property
     def records(self):
@@ -192,7 +223,7 @@ class Reader:
         return self._cached("records", self._build_records)
 
     def _build_canonical_blobs(self):
-        return self.projection.canonical_blobs()
+        return self._projection_call("canonical_blobs")
 
     @property
     def canonical_blobs(self):
@@ -305,11 +336,11 @@ class Reader:
         matches = ids
         rows = None
         if contains and ref:
-            matches = self.projection.match(kind.value, contains.casefold())
+            matches = self._projection_call("match", kind.value, contains.casefold())
             rows = [
                 present_row(stored, self.verified_records)
                 for block_id in matches[offset : offset + limit]
-                if (stored := self.projection.stored_row(block_id)) is not None
+                if (stored := self._projection_call("stored_row", block_id)) is not None
             ]
         return dict(
             memory_type=memory_type,
@@ -381,10 +412,19 @@ class Reader:
         return {**result.model_dump(mode="json"), "source_rows": [self.row(i) for i in result.sources]}
 
     def catalog_tree(self):
-        catalog = self.projection.catalog()
+        try:
+            return self._catalog_tree()
+        except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError, KeyError):
+            if self._root is None and (self._shared is None or self._shared._root is None):
+                raise
+            self._recover_projection()
+            return self._catalog_tree()
+
+    def _catalog_tree(self):
+        catalog = self._projection_call("catalog")
         rows = {}
-        for block_id in self.projection.module_ids(MemoryType.CANONICAL.value):
-            stored = self.projection.stored_row(block_id)
+        for block_id in self._projection_call("module_ids", MemoryType.CANONICAL.value):
+            stored = self._projection_call("stored_row", block_id)
             if stored is not None:
                 rows[block_id] = present_row(stored, self.verified_records)
         schemes = []

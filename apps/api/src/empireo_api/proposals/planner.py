@@ -245,7 +245,7 @@ async def proposal_budget_allowed(user_id: Any) -> bool | None:
 
 
 def _plan_blocking(workspace: Path, source: RegistryAccess, tag: str) -> dict[str, Any]:
-    service = open_service(workspace)
+    service = open_service(workspace, projection=False)
     brain = service.brain
     fetched = asyncio.run(brain.fetch(source.client, source.repository, tag))
     theirs = str(fetched.digest)

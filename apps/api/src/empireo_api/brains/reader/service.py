@@ -46,12 +46,13 @@ def install_root(repository: str, manifest_digest: str) -> Path:
     return settings.cache_dir / hashlib.sha256(repository.encode()).hexdigest()[:16] / digest_hex
 
 
-def open_service(root: Path) -> Reader:
+def open_service(root: Path, *, projection: bool = True) -> Reader:
     layout = root / "brain"
     if not (layout / "index.json").is_file():
         raise InstallRefused("missing_layout", "The cached layout is missing")
     reader = Reader(Brain.open(layout, actor=Actor(**READER_ACTOR)), root=root)
-    reader.ensure_ready()
+    if projection:
+        reader.ensure_ready()
     return reader
 
 
