@@ -513,6 +513,32 @@ async def test_seeking(client, installed, session_factory, auth, tmp_path):
     assert (await client.get(url, headers=alice)).status_code == 502
 
 
+async def test_content_304_authorizes_and_releases_the_reader_lease(client, installed, auth, session_factory):
+    from empireo_api.locks import leased_digests
+
+    _, alice = installed
+    manifest = result().heads["latest"].manifest_digest
+    url = f"/api/b/alice/facultad/simulacion/content/{BLOB}"
+    matched = {"If-None-Match": f'"{BLOB}"'}
+    public = await client.get(url, headers=matched)
+    assert public.status_code == 304 and public.headers["etag"] == f'"{BLOB}"'
+    assert manifest not in await leased_digests()
+    missing = await client.get(url.replace(BLOB, "sha256:" + "00" * 32), headers=matched)
+    assert missing.status_code == 404
+    assert manifest not in await leased_digests()
+    async with session_factory() as session:
+        brain = (await session.execute(select(Brain).where(Brain.slug == "simulacion"))).scalar_one()
+        brain.visibility = "private"
+        await session.commit()
+    bob = await onboard(client, auth, "bob")
+    denied = await client.get(url, headers={**bob, **matched})
+    assert denied.status_code == 404
+    assert manifest not in await leased_digests()
+    allowed = await client.get(url, headers={**alice, **matched})
+    assert allowed.status_code == 200
+    assert manifest not in await leased_digests()
+
+
 async def test_media_search_is_opt_in(client, installed, monkeypatch):
     fake, _ = installed
     path = "/api/b/alice/facultad/simulacion/search"
