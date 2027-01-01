@@ -21,6 +21,7 @@ from boltzmann.distribution.registry import RegistryReferrers
 from empireo_api.brains.clients import RegistryAccess
 from empireo_api.settings import settings
 
+from .projection import write_projection
 from .sdk import Reader
 
 READER_ACTOR = {"id": "empireo/reader", "kind": "service"}
@@ -49,7 +50,9 @@ def open_service(root: Path) -> Reader:
     layout = root / "brain"
     if not (layout / "index.json").is_file():
         raise InstallRefused("missing_layout", "The cached layout is missing")
-    return Reader(Brain.open(layout, actor=Actor(**READER_ACTOR)))
+    reader = Reader(Brain.open(layout, actor=Actor(**READER_ACTOR)), root=root)
+    reader.ensure_ready()
+    return reader
 
 
 def installed_manifest_digest(layout: Path, tag: str) -> str | None:
@@ -189,15 +192,17 @@ def _pull(root, client, access, tag, manifest_digest, fetch_bytes):
     observed = installed_manifest_digest(root / "brain", tag)
     if observed != manifest_digest:
         raise InstallRefused("tag_moved", f"the tag moved while installing: expected {manifest_digest}, got {observed}")
-    service = Reader(brain)
+    service = Reader(brain, root=root)
     verified = brain.verify()
     authenticity = service.auth_status(integrity=verified)
     attribution = authenticity.get("attribution")
+    write_projection(service, root)
     if access.hosted and verified:
         from empireo_api.brains.reader.media import copy_media
         from empireo_api.storage import media_storage
 
         copy_media(service, root, media_storage())
+    service.close()
     return InstallOutcome(
         manifest_digest=manifest_digest,
         snapshot_digest=str(pulled.digest),

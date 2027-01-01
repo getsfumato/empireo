@@ -17,10 +17,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.brains.reader.media import drop_media
+from empireo_api.brains.reader.projection import projection_path, sweep_projection_temps
 from empireo_api.brains.reader.service import (
     REPLACING_PREFIX,
     STAGING_PREFIX,
     InstallRefused,
+    disk_usage,
     install_root,
     open_service,
 )
@@ -270,6 +272,11 @@ async def service_for(row: BrainInstall) -> Any:
             snapshot = live.snapshot_digest or row.snapshot_digest
             if str(service.brain.snapshot().digest) != snapshot:
                 raise HTTPException(409, {"code": "snapshot_changed"})
+            if projection_path(Path(live.path)).is_file():
+                measured = await asyncio.to_thread(disk_usage, Path(live.path))
+                if live.disk_bytes != measured:
+                    await _store_disk_bytes(digest, measured)
+                    live.disk_bytes = measured
             _services[digest] = service
             _services.move_to_end(digest)
             _opened_at[digest] = live.path
@@ -303,6 +310,17 @@ async def hold_reader(row: BrainInstall) -> AsyncIterator[Any]:
 async def run(service: Any, method: str, *args: Any, **kwargs: Any) -> Any:
     """Every SDK read is synchronous: call it off the loop."""
     return await asyncio.to_thread(getattr(service, method), *args, **kwargs)
+
+
+async def _store_disk_bytes(manifest_digest: str, size: int) -> None:
+    try:
+        async with SessionLocal() as session:
+            row = await session.get(BrainInstall, manifest_digest)
+            if row is not None:
+                row.disk_bytes = size
+                await session.commit()
+    except Exception:
+        log.warning("could not record install size %s", manifest_digest)
 
 
 def forget(manifest_digest: str) -> None:
@@ -441,6 +459,8 @@ async def _sweep_digest(parent: Path, hex_part: str) -> list[str]:
                 continue
             await asyncio.to_thread(_remove_staging, child)
             removed.append(str(child))
+        if root.is_dir() and not root.is_symlink():
+            removed.extend(await asyncio.to_thread(sweep_projection_temps, root))
     finally:
         await lock.release()
     return removed
@@ -483,18 +503,30 @@ async def sweep_staging() -> list[str]:
                     log.warning("staging sweep stopped: install lock failed")
                     return removed
                 continue
-            if not child.name.startswith("tmp"):
+            if child.name.startswith("tmp"):
+                try:
+                    live = await locked_idents("install", strict=True)
+                except Exception:
+                    log.warning("staging sweep stopped: install locks could not be read")
+                    return removed
+                if live or locked_hex:
+                    continue
+                # Recheck by taking no digest lock: a live install of any digest keeps legacy tmp*.
+                await asyncio.to_thread(_remove_staging, child)
+                removed.append(str(child))
                 continue
-            try:
-                live = await locked_idents("install", strict=True)
-            except Exception:
-                log.warning("staging sweep stopped: install locks could not be read")
-                return removed
-            if live or locked_hex:
-                continue
-            # Recheck by taking no digest lock: a live install of any digest keeps legacy tmp*.
-            await asyncio.to_thread(_remove_staging, child)
-            removed.append(str(child))
+            if len(child.name) == 64 and all(c in "0123456789abcdef" for c in child.name):
+                hex_part = child.name
+                key = (str(parent), hex_part)
+                if key in seen:
+                    continue
+                seen.add(key)
+                try:
+                    removed.extend(await _sweep_digest(parent, hex_part))
+                except Exception:
+                    log.warning("staging sweep stopped: install lock failed")
+                    return removed
+            continue
     return removed
 
 
