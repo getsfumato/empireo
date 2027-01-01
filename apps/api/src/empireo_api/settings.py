@@ -97,6 +97,8 @@ class Settings(BaseSettings):
     cache_dir: Path = Field(default=Path(".empireo-cache"), description="Where installed brains live")
     max_brain_bytes: int = 2 * 1024**3
     cache_max_bytes: int = 50 * 1024**3
+    # Opening or re-planning a proposal copies a workspace and fetches the offered history.
+    proposal_open_max_per_minute: int = Field(default=30, ge=1, le=600)
     external_registry_hosts: list[str] = Field(default_factory=lambda: ["docker.io", "ghcr.io"])
     # When true, a public HTTPS hostname that passes the SSRF guard may be used even if it is not on the allow-list.
     allow_custom_external_registries: bool = False

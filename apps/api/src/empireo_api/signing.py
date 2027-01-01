@@ -131,9 +131,7 @@ async def mirror_external_head(session, brain, tag, digest, key):
     await session.execute(select(Brain.id).where(Brain.id == brain.id).with_for_update())
     brain = (
         await session.execute(
-            select(Brain)
-            .where(Brain.id == brain.id)
-            .options(selectinload(Brain.project).selectinload(Project.owner))
+            select(Brain).where(Brain.id == brain.id).options(selectinload(Brain.project).selectinload(Project.owner))
         )
     ).scalar_one()
     repository = byo.review_repository(brain.project, brain)
@@ -141,9 +139,7 @@ async def mirror_external_head(session, brain, tag, digest, key):
     await session.commit()
     brain = (
         await session.execute(
-            select(Brain)
-            .where(Brain.id == brain.id)
-            .options(selectinload(Brain.project).selectinload(Project.owner))
+            select(Brain).where(Brain.id == brain.id).options(selectinload(Brain.project).selectinload(Project.owner))
         )
     ).scalar_one()
     source = await access_for(session, brain, key)
@@ -214,7 +210,10 @@ async def create(body: CreateRequest, request: Request, user: CurrentUser, sessi
         source = hosted_access(output, key, timeout=15)
         source = replace(source, client=PinnedDraft(source.client, digest))
         try:
-            outcome = await asyncio.to_thread(_isolated_plan, workspace, source, f"ingest-{job.upstream_id.hex}")
+            from empireo_api.locks import hold_lease
+
+            async with hold_lease(base):
+                outcome = await asyncio.to_thread(_isolated_plan, workspace, source, f"ingest-{job.upstream_id.hex}")
         except HTTPException:
             raise
         except Exception:  # noqa: BLE001 - registry and SDK exceptions may include private data
@@ -677,9 +676,7 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
     await session.close()
     brain = (
         await session.execute(
-            select(Brain)
-            .where(Brain.id == brain.id)
-            .options(selectinload(Brain.project).selectinload(Project.owner))
+            select(Brain).where(Brain.id == brain.id).options(selectinload(Brain.project).selectinload(Project.owner))
         )
     ).scalar_one()
     result = await index_brain(session, brain, key, [job.tag])

@@ -170,7 +170,8 @@ them push to the target. empireo plans the proposal on a workspace copy of the t
 plan` reports the common ancestor, the changes per module, a verdict per incoming block (validated, contradicted,
 pending_review, rejected) and what each strategy keeps (merge keeps their snapshots and signatures; rebase and
 squash mint new identities), and `auth_status(offered=True)` judges the offered snapshot as an offer, where an
-unlisted key is attributable rather than an impersonation. The page shows all of it and the exact commands; the
+unlisted key is attributable rather than an impersonation. The workspace shares install bytes by reflink or
+hardlink, and those extra bytes count toward the install cache. The page shows all of it and the exact commands; the
 merge happens in the maintainer's CLI, signed or not by them, and the push that follows is indexed like any other.
 When the new head's history contains the offered snapshot, the indexer marks the proposal merged. States:
 open → planning → planned | blocked | failed → merged | closed.
