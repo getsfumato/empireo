@@ -25,7 +25,7 @@ from empireo_api import promotion
 from empireo_api.auth.deps import CurrentUser, DbSession, current_user, get_claims
 from empireo_api.brains import byo, retention
 from empireo_api.brains.clients import RegistryRefused, access_for, hosted_access
-from empireo_api.brains.indexer import index_brain
+from empireo_api.brains.indexer import IndexLockBusy, index_brain
 from empireo_api.brains.reader import gateway
 from empireo_api.brains.reader.cache import ensure_install
 from empireo_api.db import Brain, BrainHead, Project, ProjectMember, SshKey, User
@@ -682,7 +682,10 @@ async def finish_external(session, user, key, code, job, brain, item, signature,
             .options(selectinload(Brain.project).selectinload(Project.owner))
         )
     ).scalar_one()
-    result = await index_brain(session, brain, key, [job.tag])
+    try:
+        result = await index_brain(session, brain, key, [job.tag], wait=False)
+    except IndexLockBusy as exc:
+        raise HTTPException(409, {"code": "index_busy", "message": str(exc)}, headers={"Retry-After": "5"}) from exc
     head = result.heads.get(job.tag)
     if head is None or head.manifest_digest != item.draft_digest or head.snapshot_digest != item.snapshot:
         note("promotion", "failure", provider)
@@ -829,7 +832,17 @@ async def finish(session, user, key, code, *, prepared=None):
         elif str(current.digest) != item.draft_digest:
             raise gateway.changed()
         await session.close()
-        result = await index_brain(session, brain, key, [job.tag])
+        brain = (
+            await session.execute(
+                select(Brain)
+                .where(Brain.id == brain.id)
+                .options(selectinload(Brain.project).selectinload(Project.owner))
+            )
+        ).scalar_one()
+        try:
+            result = await index_brain(session, brain, key, [job.tag], wait=False)
+        except IndexLockBusy as exc:
+            raise HTTPException(409, {"code": "index_busy", "message": str(exc)}, headers={"Retry-After": "5"}) from exc
         head = result.heads.get(job.tag)
         if head is None or head.manifest_digest != item.draft_digest or head.snapshot_digest != item.snapshot:
             raise gateway.changed()

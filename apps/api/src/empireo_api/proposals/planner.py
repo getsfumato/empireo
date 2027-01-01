@@ -36,6 +36,7 @@ from empireo_api.brains.reader.sdk import Reader
 from empireo_api.brains.reader.service import open_service
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, Proposal, SessionLocal, User
 from empireo_api.db.base import utcnow
+from empireo_api.db.session import release_session
 from empireo_api.registries.hosts import host_is_allowed, hosted_registry
 from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.registry_token.keys import SigningKey
@@ -348,20 +349,35 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
     tag, manifest, snapshot = head.tag, head.manifest_digest, head.snapshot_digest
     initial = await ensure_install(session, brain, tag, manifest, key)
     install: BrainInstall | None = initial
-    if initial.state != "ready":
+    install_state = initial.state
+    install_path = getattr(initial, "path", None)
+    install_error = getattr(initial, "error", None)
+    proposal_id, source_tag = proposal.id, proposal.source_tag
+    if install_state != "ready":
         from empireo_api.jobs import run_install
 
-        await run_install(initial.manifest_digest)
+        await release_session(session)
+        await run_install(manifest)
+        if not await still_current():
+            discard_idle_plan_workspaces()
+            return proposal
+        if not await _authorized(session, proposal):
+            return await fail()
         install = await get_install(session, manifest)
         if install is not None:
             await session.refresh(install)
-    if install is None or install.state != "ready":
-        if install is not None and install.state == "installing":
+            install_state, install_path, install_error = install.state, install.path, install.error
+        else:
+            install_state, install_path, install_error = None, None, None
+    if install_state != "ready":
+        if install_state == "installing":
             from empireo_api.jobs import queue_plan
 
-            await queue_plan(str(proposal.id), defer_by=5)
+            await queue_plan(str(proposal_id), defer_by=5)
             return proposal
-        message = (install.error or {}).get("message", "the target could not be installed") if install else "no install"
+        message = (install_error or {}).get("message", "the target could not be installed") if install_error else (
+            "the target could not be installed" if install_state else "no install"
+        )
         return await fail("target_not_installed", message)
     try:
         source = await source_access(session, proposal, key)
@@ -369,11 +385,12 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
         return await fail(exc.code, str(exc))
     if not await _authorized(session, proposal):
         return await fail()
+    await release_session(session)
     try:
-        outcome = await asyncio.to_thread(_isolated_plan, Path(install.path), source, proposal.source_tag)
+        outcome = await asyncio.to_thread(_isolated_plan, Path(install_path), source, source_tag)
     except Exception as exc:  # noqa: BLE001
         frames = [(Path(f.filename).name, f.name, f.lineno) for f in traceback.extract_tb(exc.__traceback__)]
-        log.warning("planning proposal %s failed (%s) at %s", proposal.id, type(exc).__name__, frames)
+        log.warning("planning proposal %s failed (%s) at %s", proposal_id, type(exc).__name__, frames)
         return await fail("plan_failed", "planning failed")
     if not await still_current():
         discard_idle_plan_workspaces()
