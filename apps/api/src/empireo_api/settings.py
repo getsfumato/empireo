@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     redis_url: str = Field(default="redis://localhost:6379/0", repr=False)
     # How long a worker may hold an install or index lock. Expiry mid-run fails the row.
     job_lock_ttl_ms: int = 10 * 60 * 1000
+    # How long linking or re-reading a brain keeps its request open before the worker takes over. Below the two minutes
+    # a hosted web proxy waits for an API that says nothing.
+    index_request_seconds: float = Field(default=60, gt=0, le=100)
 
     media_backend: Literal["local", "s3"] = "local"
     media_dir: Path = Path(".empireo-media")

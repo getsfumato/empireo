@@ -13,7 +13,7 @@ from empireo_api.auth.deps import CurrentUser as SessionUser
 from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused, host_of
-from empireo_api.brains.indexer import IndexLockBusy, index_brain
+from empireo_api.brains.indexer import IndexLockBusy, index_in_request
 from empireo_api.brains.removal import delete_project
 from empireo_api.db import Brain, Project, ProjectMember, RegistryCredential, RepositoryName, User
 from empireo_api.limits import require_private_room
@@ -323,16 +323,13 @@ async def link_brain(
             brain.external_can_push = False
             await session.commit()
             await session.refresh(brain)
-    repository = brain.repository
     try:
-        result = await index_brain(
-            session, brain, getattr(request.app.state, "token_signing_key", None), wait=False
-        )
+        result = await index_in_request(session, brain, getattr(request.app.state, "token_signing_key", None))
         errors = dict(result.errors)
     except IndexLockBusy:
-        from empireo_api.jobs import queue_index
+        from empireo_api.jobs import queue_reindex
 
-        await queue_index(repository, None)
+        await queue_reindex(str(brain_id))
         errors = {"index": "index_busy"}
     except RegistryRefused as exc:
         errors = {"access": str(exc)}

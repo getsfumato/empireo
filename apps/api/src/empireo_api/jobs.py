@@ -141,6 +141,10 @@ async def restore_index_tags(repository: str, tags: list[str] | None) -> None:
     await merge_index_tags(repository, tags)
 
 
+async def queue_reindex(brain_id: str) -> None:
+    await enqueue("job_reindex", brain_id, job_id=_job_id("reindex", brain_id))
+
+
 async def queue_external_sync(brain_id: str) -> None:
     pool = await _pool_conn()
     job_id = _job_id("extsync", brain_id)
@@ -288,6 +292,18 @@ async def job_install(ctx: dict[str, Any], manifest_digest: str) -> None:
         row = await session.get(BrainInstall, manifest_digest)
     if row is not None and row.state == "installing":
         await enqueue("job_install", manifest_digest, job_id=_job_id("install", manifest_digest), defer_by=5)
+
+
+async def job_reindex(ctx: dict[str, Any], brain_id: str) -> None:
+    """Read a whole repository again because a person asked for it. `job_index` only answers to registry events."""
+    async with SessionLocal() as session:
+        brain = await session.get(Brain, UUID(brain_id))
+        if brain is None:
+            return
+        try:
+            await index_brain(session, brain, signing_key())
+        except (IndexLockLost, RegistryRefused) as exc:
+            log.warning("re-reading brain %s failed: %s", brain_id, type(exc).__name__)
 
 
 async def job_sync_external(ctx: dict[str, Any], brain_id: str) -> None:
@@ -782,7 +798,7 @@ async def job_resume_publications(ctx: dict[str, Any]) -> None:
 
 
 class WorkerSettings:
-    functions = [job_index, job_install, job_measure, job_plan, job_sync_external]
+    functions = [job_index, job_install, job_measure, job_plan, job_reindex, job_sync_external]
     cron_jobs = [
         cron(cron_poll_external_brains, minute=set(range(0, 60))),
         cron(job_settle_closings, minute=set(range(0, 60, 5))),
