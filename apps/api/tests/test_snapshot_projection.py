@@ -29,7 +29,7 @@ from spikes.structural_reader import REFERENCE
 from tests.test_sdk_reader import signed_brain
 
 PAGE = 2
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 REDIS_URL = os.environ.get("EMPIREO_TEST_REDIS_URL", "redis://localhost:6379/15")
 
 
@@ -511,3 +511,56 @@ def test_planning_open_skips_projection_build(tmp_path, monkeypatch):
     assert planned.brain.snapshot().digest
     open_service(root)
     assert projection_path(root).is_file()
+
+
+def test_canonical_blobs_table_page_damage_rebuilds(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source", extra=8)
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    expected = reader.blocks("canonical", limit=50)
+    assert all(row.get("blob") for row in expected["rows"])
+    path = projection_path(root)
+    before = path.stat().st_ino
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as connection:
+        page_size = connection.execute("PRAGMA page_size").fetchone()[0]
+        table_page = connection.execute(
+            "SELECT rootpage FROM sqlite_master WHERE type = 'table' AND name = 'canonical_blobs'"
+        ).fetchone()[0]
+        index_page = connection.execute(
+            "SELECT rootpage FROM sqlite_master WHERE type = 'index' AND tbl_name = 'canonical_blobs'"
+        ).fetchone()[0]
+    assert table_page != index_page
+    data = bytearray(path.read_bytes())
+    offset = (table_page - 1) * page_size
+    data[offset + 32] ^= 0x5A
+    _replace_projection(path, bytes(data))
+    rebuilt = open_service(root)
+    assert path.stat().st_ino != before
+    observed = rebuilt.blocks("canonical", limit=50)
+    assert [row.get("blob") for row in observed["rows"]] == [row.get("blob") for row in expected["rows"]]
+    blob = expected["rows"][0]["blob"]
+    assert rebuilt.has_content(blob)
+
+
+def test_persistent_catalog_error_rebuilds_once(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source")
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    builds = []
+    real = projection_mod._rebuild
+
+    def counted(*args, **kwargs):
+        builds.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(projection_mod, "_rebuild", counted)
+    def broken_catalog(self):
+        raise KeyError("scheme")
+
+    monkeypatch.setattr(projection_mod.SnapshotProjection, "catalog", broken_catalog)
+    for _ in range(3):
+        try:
+            reader.catalog_tree()
+        except KeyError:
+            pass
+        else:
+            raise AssertionError("catalog_tree should surface the persistent KeyError")
+    assert len(builds) == 1

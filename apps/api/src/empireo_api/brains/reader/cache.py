@@ -273,7 +273,7 @@ async def service_for(row: BrainInstall) -> Any:
             snapshot = live.snapshot_digest or row.snapshot_digest
             if str(service.brain.snapshot().digest) != snapshot:
                 raise HTTPException(409, {"code": "snapshot_changed"})
-            if opened_now and getattr(service, "projection_written", False):
+            if getattr(service, "projection_written", False):
                 measured = await asyncio.to_thread(disk_usage, Path(live.path))
                 if live.disk_bytes != measured:
                     await _store_disk_bytes(digest, measured)

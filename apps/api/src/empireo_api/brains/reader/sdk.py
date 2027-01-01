@@ -19,7 +19,12 @@ from boltzmann.module.composition import Composition
 from boltzmann.module.snapshot import Snapshot
 from fastapi import HTTPException
 
-from empireo_api.brains.reader.projection import SnapshotProjection, ensure_projection, present_row
+from empireo_api.brains.reader.projection import (
+    SnapshotProjection,
+    claim_error_rebuild,
+    ensure_projection,
+    present_row,
+)
 
 # a row verified in one hold of the lock; between two of them another reader's page can go ahead
 BATCH = 5
@@ -159,6 +164,8 @@ class Reader:
 
     def _recover_projection(self):
         owner = self._shared or self
+        if not claim_error_rebuild(owner._root):
+            return False
         cached = owner.__dict__.pop("projection", None)
         if isinstance(cached, SnapshotProjection):
             cached.close()
@@ -168,7 +175,7 @@ class Reader:
         if written:
             owner.projection_written = True
         owner.__dict__["projection"] = opened
-        return opened
+        return True
 
     def _projection_call(self, name, *args, **kwargs):
         try:
@@ -176,7 +183,8 @@ class Reader:
         except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError):
             if self._root is None and (self._shared is None or self._shared._root is None):
                 raise
-            self._recover_projection()
+            if not self._recover_projection():
+                raise
             return getattr(self.projection, name)(*args, **kwargs)
 
     def _cached(self, name, build):
@@ -417,7 +425,8 @@ class Reader:
         except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError, KeyError):
             if self._root is None and (self._shared is None or self._shared._root is None):
                 raise
-            self._recover_projection()
+            if not self._recover_projection():
+                raise
             return self._catalog_tree()
 
     def _catalog_tree(self):

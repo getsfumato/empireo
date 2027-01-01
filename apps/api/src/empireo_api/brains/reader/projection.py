@@ -25,22 +25,25 @@ from boltzmann.blocks.memory_type import MemoryType
 from boltzmann.catalog import Catalog
 from boltzmann.identity.digest import OciDigest
 
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 FILENAME = "projection.sqlite"
 TEMP_PREFIX = ".projection-"
+# Table scans, never covering indexes: readers and the checksum must see the same pages.
 _CONTENT_TABLES = (
-    ("blocks", "memory_type, position"),
-    ("rows", "block_id"),
-    ("records", "target, position"),
-    ("canonical_blobs", "digest"),
-    ("schemes", "position"),
-    ("classes", "position"),
-    ("unclassified", "position"),
+    "blocks",
+    "rows",
+    "records",
+    "canonical_blobs",
+    "schemes",
+    "classes",
+    "unclassified",
 )
 _verified: dict[tuple, str] = {}
 _verified_lock = threading.Lock()
 _rebuilding: set[str] = set()
 _rebuilding_lock = threading.Lock()
+_error_rebuilds: set[str] = set()
+_error_rebuilds_lock = threading.Lock()
 
 
 def projection_path(root: Path) -> Path:
@@ -75,7 +78,8 @@ class SnapshotProjection:
         found: list[str] = []
         with self._lock:
             cursor = self._connection.execute(
-                "SELECT block_id, search_text FROM blocks WHERE memory_type = ? AND live = 1 ORDER BY position",
+                "SELECT block_id, search_text FROM blocks NOT INDEXED "
+                "WHERE memory_type = ? AND live = 1 ORDER BY position",
                 (memory_type,),
             )
             for block_id, text in cursor:
@@ -85,13 +89,15 @@ class SnapshotProjection:
 
     def stored_row(self, block_id: str) -> dict[str, Any] | None:
         with self._lock:
-            row = self._connection.execute("SELECT row_json FROM rows WHERE block_id = ?", (block_id,)).fetchone()
+            row = self._connection.execute(
+                "SELECT row_json FROM rows NOT INDEXED WHERE block_id = ?", (block_id,)
+            ).fetchone()
         return json.loads(row["row_json"]) if row else None
 
     def module_ids(self, memory_type: str) -> list[str]:
         with self._lock:
             rows = self._connection.execute(
-                "SELECT block_id FROM blocks WHERE memory_type = ? ORDER BY position",
+                "SELECT block_id FROM blocks NOT INDEXED WHERE memory_type = ? ORDER BY position",
                 (memory_type,),
             ).fetchall()
         return [row["block_id"] for row in rows]
@@ -100,7 +106,7 @@ class SnapshotProjection:
         index: dict[str, list[dict[str, Any]]] = defaultdict(list)
         with self._lock:
             cursor = self._connection.execute(
-                "SELECT target, block_id, record_json FROM records ORDER BY target, position"
+                "SELECT target, block_id, record_json FROM records NOT INDEXED ORDER BY target, position"
             )
             for target, block_id, record_json in cursor:
                 index[target].append(dict(block_id=block_id, record=json.loads(record_json)))
@@ -108,21 +114,25 @@ class SnapshotProjection:
 
     def canonical_blobs(self) -> frozenset[str]:
         with self._lock:
-            rows = self._connection.execute("SELECT digest FROM canonical_blobs").fetchall()
+            rows = self._connection.execute("SELECT digest FROM canonical_blobs NOT INDEXED").fetchall()
         return frozenset(row["digest"] for row in rows)
 
     def catalog(self) -> dict[str, Any]:
         with self._lock:
             meta = {
                 row["key"]: row["value"]
-                for row in self._connection.execute("SELECT key, value FROM meta WHERE key LIKE 'catalog.%'")
+                for row in self._connection.execute(
+                    "SELECT key, value FROM meta NOT INDEXED WHERE key LIKE 'catalog.%'"
+                )
             }
             schemes = []
-            for scheme in self._connection.execute("SELECT name, exclusive FROM schemes ORDER BY position"):
+            for scheme in self._connection.execute(
+                "SELECT name, exclusive FROM schemes NOT INDEXED ORDER BY position"
+            ):
                 classes = []
                 for item in self._connection.execute(
                     "SELECT class_id, scheme, label, reference, broader_json, narrower_json, "
-                    "direct_json, effective_json FROM classes WHERE scheme = ? ORDER BY position",
+                    "direct_json, effective_json FROM classes NOT INDEXED WHERE scheme = ? ORDER BY position",
                     (scheme["name"],),
                 ):
                     classes.append(
@@ -140,7 +150,9 @@ class SnapshotProjection:
                 schemes.append(dict(name=scheme["name"], exclusive=bool(scheme["exclusive"]), classes=classes))
             unclassified = [
                 row["block_id"]
-                for row in self._connection.execute("SELECT block_id FROM unclassified ORDER BY position")
+                for row in self._connection.execute(
+                    "SELECT block_id FROM unclassified NOT INDEXED ORDER BY position"
+                )
             ]
         return dict(
             snapshot=meta.get("catalog.snapshot"),
@@ -380,14 +392,28 @@ def _build_into(connection: sqlite3.Connection, reader: Any, snapshot: str) -> N
 
 def _content_checksum(connection: sqlite3.Connection) -> str:
     hasher = hashlib.sha256()
-    for table, order in _CONTENT_TABLES:
-        for row in connection.execute(f"SELECT * FROM {table} ORDER BY {order}"):
+    for table in _CONTENT_TABLES:
+        for row in connection.execute(f"SELECT * FROM {table} NOT INDEXED ORDER BY rowid"):
             hasher.update(json.dumps(list(row), ensure_ascii=False, default=str).encode())
             hasher.update(b"\n")
-    for key, value in connection.execute("SELECT key, value FROM meta WHERE key != 'content_checksum' ORDER BY key"):
+    for key, value in connection.execute(
+        "SELECT key, value FROM meta NOT INDEXED WHERE key != 'content_checksum' ORDER BY rowid"
+    ):
         hasher.update(json.dumps([key, value], ensure_ascii=False).encode())
         hasher.update(b"\n")
     return hasher.hexdigest()
+
+
+def claim_error_rebuild(root: Path | None) -> bool:
+    """Allow one query-error rebuild per install path in this process."""
+    if root is None:
+        return False
+    key = str(Path(root).resolve())
+    with _error_rebuilds_lock:
+        if key in _error_rebuilds:
+            return False
+        _error_rebuilds.add(key)
+        return True
 
 
 def _scan_records(reader: Any) -> dict[str, list[dict[str, Any]]]:
