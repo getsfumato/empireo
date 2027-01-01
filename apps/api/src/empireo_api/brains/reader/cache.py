@@ -8,6 +8,7 @@ import shutil
 from collections import OrderedDict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,9 @@ log = logging.getLogger("empireo.reader")
 
 # Bound the process-local reader cache so a long-lived API cannot retain every digest it has ever opened.
 MAX_OPEN_READERS = 32
+
+# An install used this recently is kept even when the cache is over its limit.
+RECENT_USE = timedelta(minutes=10)
 
 _services: OrderedDict[str, Any] = OrderedDict()
 # where each was opened: another process may delete an install, and the same content come back at another path
@@ -386,20 +390,22 @@ def discard(path: str) -> bool:
 
 
 async def _protected_digests(session: AsyncSession) -> set[str]:
-    """Open installs in this process, installs another process marked open, and hosted heads.
+    """Open installs in this process, and installs another process marked open or is writing.
 
-    External heads are not protected. The worker does not share `_services` with the API; a Redis
-    lease is how a read in the API stays off the eviction list.
+    What is merely the head of a brain is not protected: it is installed again when somebody opens it, and a cache that
+    may not drop the heads grows with every brain that is published. The worker does not share `_services` with the API;
+    a Redis lease is how a read in the API stays off the eviction list.
     """
     from empireo_api.locks import leased_digests, locked_idents
 
     protected = set(_services) | await leased_digests() | await locked_idents("install")
     installing = await session.execute(select(BrainInstall.manifest_digest).where(BrainInstall.state == "installing"))
     protected.update(installing.scalars())
-    rows = await session.execute(
-        select(BrainHead.manifest_digest).join(Brain, Brain.id == BrainHead.brain_id).where(Brain.provider == "hosted")
+    # somebody is going through its pages: between two requests nothing holds it
+    recent = await session.execute(
+        select(BrainInstall.manifest_digest).where(BrainInstall.last_used_at > utcnow() - RECENT_USE)
     )
-    protected.update(rows.scalars())
+    protected.update(recent.scalars())
     return protected
 
 
@@ -587,15 +593,19 @@ async def evict_if_needed(session: AsyncSession | None = None) -> list[str]:
         rows = list(
             (
                 await bound.execute(
-                    select(BrainInstall).order_by(BrainInstall.last_used_at.asc(), BrainInstall.manifest_digest.asc())
+                    select(BrainInstall)
+                    .where(BrainInstall.state != "evicted")
+                    .order_by(BrainInstall.last_used_at.asc(), BrainInstall.manifest_digest.asc())
                 )
             ).scalars()
         )
-        sized = [(row, _known_bytes(row)) for row in rows if row.state != "evicted"]
+        # measuring walks the disk, and the lock heartbeats of this worker share the loop
+        sizes = await asyncio.to_thread(lambda: [_known_bytes(row) for row in rows])
+        sized = list(zip(rows, sizes, strict=True))
         from empireo_api.proposals.workspace import workspace_extra_bytes
 
         total = sum(size for _, size in sized if size is not None)
-        total += workspace_extra_bytes([Path(row.path) for row, _ in sized])
+        total += await asyncio.to_thread(workspace_extra_bytes, [Path(row.path) for row in rows])
         limit = settings.cache_max_bytes
         evicted: list[str] = []
         for row, size in sized:
