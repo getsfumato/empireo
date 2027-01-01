@@ -49,7 +49,29 @@ async def test_manifest_push_schedules_reindex(client, app, auth):
     assert r.json()["accepted"] == 0
     app.state.reindex_calls.clear()
     r = await client.post("/hooks/registry", json={"events": [event("e5", "alice/p-b", "v1")]}, headers=HOOK)
-    assert r.json()["accepted"] == 1 and app.state.reindex_calls == [(f"{settings.registry_host}/alice/p-b", ["v1"])]
+    # the first dispatch is still claimed, so the new tag coalesces into that job
+    assert r.json()["accepted"] == 1 and app.state.reindex_calls == []
+
+
+async def test_one_push_with_referrer_notifications_runs_at_most_one_index(client, app, auth):
+    """A dist push notifies once per manifest. Those deliveries must share one index job."""
+    alice = await onboard(client, auth, "alice")
+    await client.post("/api/projects", json={"slug": "p"}, headers=alice)
+    await client.post("/api/projects/alice/p/brains", json={"slug": "b"}, headers=alice)
+    repository = f"{settings.registry_host}/alice/p-b"
+    deliveries = [
+        event("push-latest", "alice/p-b", "latest"),
+        event("push-sig-1", "alice/p-b", None),
+        event("push-sig-2", "alice/p-b", None),
+        event("push-sig-3", "alice/p-b", None),
+        event("push-sig-4", "alice/p-b", None),
+    ]
+    for payload in deliveries:
+        response = await client.post("/hooks/registry", json={"events": [payload]}, headers=HOOK)
+        assert response.status_code == 202
+        assert response.json()["accepted"] == 1
+    jobs = [call for call in app.state.reindex_calls if call[0] == repository]
+    assert len(jobs) <= 1
 
 
 async def test_authorized_bytes_per_owner(client, auth, session_factory):
