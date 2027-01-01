@@ -1,9 +1,11 @@
-"""Set up at Polar what charges storage over a plan (ADR-0018): the meter, and its price on each product on sale.
+"""Set up at Polar what Empireo sells: a product for each plan on sale, by the month and by the year, the meter that
+charges storage over a plan (ADR-0018), and its price on each of them.
 
     uv run --project apps/api python -m empireo_api.users.polar_catalogue [--apply]
 
 Without --apply it only says what is missing. Repeating it changes nothing. It ends with the settings to write down. Who
-is subscribed already keeps the prices they subscribed to. Only Polar's sandbox (ADR-0010).
+is subscribed already keeps the prices they subscribed to. It talks to the server in EMPIREO_POLAR_SERVER: with
+"production" it makes the products that take real money.
 """
 
 from __future__ import annotations
@@ -93,7 +95,23 @@ async def set_up(polar: PolarAsync, apply: bool) -> dict[str, Any]:
         ours = [p for p in product.prices if not p.is_archived and getattr(p, "meter_id", None) == meter_id]
         return meter_id is not None and [Decimal(p.unit_amount) for p in ours] == [Decimal(unit_amount())]
 
-    for plan, product_id in settings.polar_products.items():
+    products = dict(settings.polar_products)
+    for plan in (p for p in CATALOGUE.plans if p.available and p.month and p.id not in products):
+        mark = f"{plan.id}-month"
+        made = next((p for p in await _all(polar.products) if p.metadata.get(MARK) == mark), None)
+        if made is None:
+            said.append(f"a product for {plan.id}, by the month")
+            if apply:
+                made = await polar.products.create(
+                    name=f"Empireo {plan.id.capitalize()}",
+                    recurring_interval="month",
+                    prices=[{"amount_type": "fixed", "price_currency": "usd", "price_amount": plan.month * 100}],
+                    metadata={MARK: mark},
+                )
+        if made is not None:
+            products[plan.id] = made.id
+
+    for plan, product_id in products.items():
         if not pays_over(plan):
             continue
         product = await polar.products.get(product_id)
@@ -107,6 +125,22 @@ async def set_up(polar: PolarAsync, apply: bool) -> dict[str, Any]:
             await polar.products.update(product_id, prices=[*kept, price])
 
     yearly = dict(settings.polar_yearly_products)
+    for plan in (p for p in CATALOGUE.plans if p.available and p.year and p.id not in yearly):
+        mark = f"{plan.id}-year"
+        made = next((p for p in await _all(polar.products) if p.metadata.get(MARK) == mark), None)
+        if made is None:
+            said.append(f"a product for {plan.id}, by the year")
+            if apply:
+                fixed = {"amount_type": "fixed", "price_currency": "usd", "price_amount": plan.year * 100}
+                made = await polar.products.create(
+                    name=f"Empireo {plan.id.capitalize()}, yearly",
+                    recurring_interval="year",
+                    meter_interval="month",
+                    prices=[fixed, price] if pays_over(plan.id) else [fixed],
+                    metadata={MARK: mark},
+                )
+        if made is not None:
+            yearly[plan.id] = made.id
     retired = dict(settings.polar_retired_products)
     for plan, product_id in yearly.items():
         if not pays_over(plan):
@@ -143,7 +177,7 @@ async def set_up(polar: PolarAsync, apply: bool) -> dict[str, Any]:
                     said.append(f"the benefits of the yearly product for {plan}, to be added at Polar by hand")
         if made is not None:
             yearly[plan], retired[product_id] = made.id, plan
-    return {"missing": said, "meter": meter_id, "yearly": yearly, "retired": retired}
+    return {"missing": said, "meter": meter_id, "products": products, "yearly": yearly, "retired": retired}
 
 
 async def main(apply: bool) -> None:
@@ -166,6 +200,7 @@ async def main(apply: bool) -> None:
     if done["meter"] is None:
         print("run it with --apply to make it")
         return
+    print(f"EMPIREO_POLAR_PRODUCTS={json.dumps(done['products'])}")
     print(f"EMPIREO_POLAR_STORAGE_METER={done['meter']}")
     if done["yearly"]:
         print(f"EMPIREO_POLAR_YEARLY_PRODUCTS={json.dumps(done['yearly'])}")

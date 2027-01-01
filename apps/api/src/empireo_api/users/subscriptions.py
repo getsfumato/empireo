@@ -1,4 +1,4 @@
-"""Subscriptions, held by Polar (ADR-0010, sandbox only). Polar has the prices, the card and the invoices; here is only
+"""Subscriptions, held by Polar (ADR-0010). Polar has the prices, the card and the invoices; here is only
 what an account's subscription is now, and the plan it gives."""
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def polar_from_settings(config: Settings) -> PolarAsync | None:
     """None with billing off: then nothing here can reach Polar."""
     if not config.billing_enabled or not config.polar_access_token:
         return None
-    return PolarAsync(config.polar_access_token, environment="sandbox", timeout=15.0, event_queue=None)
+    return PolarAsync(config.polar_access_token, environment=config.polar_server, timeout=15.0, event_queue=None)
 
 
 def renews(row: Subscription | None) -> bool:

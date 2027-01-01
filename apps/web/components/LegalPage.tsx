@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { FACTS, filled, isDraft, LEGAL_DOCS, TEXTS, type LegalDoc } from "@/lib/legal";
+import { applying, FACTS, filled, isDraft, LEGAL_DOCS, TEXTS, type LegalDoc } from "@/lib/legal";
 
 import { Lockup } from "./brand/Mark";
 import { Icon } from "./Icon";
@@ -51,7 +51,7 @@ export async function LegalPage({ locale, doc }: { locale: Locale; doc: LegalDoc
                 <p key={i}>{filled(said)}</p>
               ) : (
                 <ul key={i}>
-                  {said.map((item) => (
+                  {applying(said).map((item) => (
                     <li key={item}>{filled(item)}</li>
                   ))}
                 </ul>

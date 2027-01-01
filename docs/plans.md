@@ -69,13 +69,13 @@ went over before that day is never charged.
 
 ## What is missing before charging
 
-Only Polar's sandbox is accepted (ADR-0010). Before real charges:
+Real money needs `EMPIREO_ENV=production` and `EMPIREO_POLAR_SERVER=production` together (ADR-0010). Before that:
 
-- Make the meter and its prices at Polar, as above.
+- Make the products, the meter and its prices at Polar, as above. With no product in the settings the command makes them
+  all. Polar has to have approved the organization.
 - Turn on the registry's weekly collection (`docs/registry-collection.md`). What no tag reaches is not counted, so without
   it an account can store past its limit by replacing a tag.
 - Putting the runtime and complete plans on sale, after Polar has their monthly and yearly products.
   Runtime product IDs are not configured in this repository, so `runtime.available` stays false.
-- Change the landing's pricing line (`Landing.pricing.lede`), which says that billing is not open.
 
 The yearly price is a second product at Polar (`EMPIREO_POLAR_YEARLY_PRODUCTS`). A plan without one is sold by the month.

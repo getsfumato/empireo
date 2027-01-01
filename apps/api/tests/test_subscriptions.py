@@ -11,6 +11,7 @@ from empireo_api.main import app as real_app
 from empireo_api.main import lifespan
 from empireo_api.plans import PLANS
 from empireo_api.settings import Settings, enforce_billing, settings
+from empireo_api.users import subscriptions
 from empireo_api.users.service import close_account, settle_customers
 from empireo_api.users.subscriptions import polar_from_settings
 from polar.v2026_10 import PolarAsync
@@ -73,7 +74,26 @@ async def test_with_billing_off_nothing_is_offered_and_nobody_is_asked(client, a
     assert (await client.post("/hooks/polar", content=b"{}")).status_code == 409
 
 
-def test_only_a_complete_sandbox_starts(monkeypatch):
+def test_real_money_moves_in_production_and_nowhere_else(monkeypatch):
+    ready = {"billing_enabled": True, "polar_access_token": "t", "polar_webhook_secret": "s"}
+    for env, server, starts in (
+        ("production", "production", True),
+        ("production", "sandbox", False),  # a test card would buy a plan
+        ("staging", "sandbox", True),
+        ("staging", "production", False),
+        ("development", "production", False),
+    ):
+        config = Settings(_env_file=None, env=env, polar_server=server, **ready)
+        if not starts:
+            with pytest.raises(RuntimeError, match="EMPIREO_POLAR_SERVER"):
+                enforce_billing(config)
+            continue
+        enforce_billing(config)
+        monkeypatch.setattr(subscriptions, "PolarAsync", lambda *_, environment, **__: environment)
+        assert polar_from_settings(config) == server
+
+
+def test_only_a_complete_polar_starts(monkeypatch):
     ready = {"billing_enabled": True, "polar_access_token": "t", "polar_webhook_secret": "s"}
     config = Settings(_env_file=None, **ready)
     enforce_billing(config)
@@ -230,7 +250,7 @@ async def test_an_account_that_would_go_on_paying_is_not_closed(client, alice, a
     assert (await client.request("DELETE", "/api/me", json={"handle": "alice"}, headers=fresh)).status_code == 204
 
 
-async def test_the_api_does_not_start_outside_the_sandbox(monkeypatch):
+async def test_the_api_does_not_start_with_the_wrong_server(monkeypatch):
     monkeypatch.setattr(settings, "billing_enabled", True)
     monkeypatch.setattr(settings, "polar_server", "production")
     with pytest.raises(RuntimeError, match="EMPIREO_POLAR_SERVER"):
