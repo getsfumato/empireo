@@ -180,8 +180,7 @@ async def installed(client, auth, session_factory, monkeypatch, tmp_path):
     async def fake_service_for(row):
         return fake
 
-    monkeypatch.setattr(reader_router, "service_for", fake_service_for)
-    monkeypatch.setattr("empireo_api.brains.router.service_for", fake_service_for)
+    monkeypatch.setattr(cache, "service_for", fake_service_for)
     return fake, alice
 
 

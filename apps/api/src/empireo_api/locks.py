@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import secrets
+import time
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager, suppress
 from typing import cast
@@ -28,6 +29,42 @@ else
 end
 """
 
+_UPSERT_LEASE = """
+redis.call("zremrangebyscore", KEYS[1], "-inf", ARGV[2])
+redis.call("zadd", KEYS[1], ARGV[3], ARGV[1])
+redis.call("pexpire", KEYS[1], ARGV[4])
+return 1
+"""
+
+_RELEASE_LEASE = """
+redis.call("zrem", KEYS[1], ARGV[1])
+redis.call("zremrangebyscore", KEYS[1], "-inf", ARGV[2])
+if redis.call("zcard", KEYS[1]) == 0 then
+  redis.call("del", KEYS[1])
+end
+return 1
+"""
+
+_LEASED = """
+return #redis.call("zrangebyscore", KEYS[1], ARGV[1], "+inf")
+"""
+
+_TOKEN_HELD = """
+redis.call("zremrangebyscore", KEYS[1], "-inf", ARGV[2])
+local score = redis.call("zscore", KEYS[1], ARGV[1])
+if not score then
+  return 0
+end
+if tonumber(score) <= tonumber(ARGV[2]) then
+  return 0
+end
+return 1
+"""
+
+# Crash safety: a live reader refreshes this; a dead process stops refreshing and the lease expires.
+LEASE_TTL_SECONDS = 30
+_LEASE_KEY_TTL_SECONDS = LEASE_TTL_SECONDS + 5
+
 _client: Redis | None = None
 
 
@@ -35,8 +72,8 @@ def lock_key(kind: str, ident: str) -> str:
     return f"empireo:lock:{kind}:{ident}"
 
 
-def open_key(manifest_digest: str) -> str:
-    return f"empireo:open:{manifest_digest}"
+def lease_key(manifest_digest: str) -> str:
+    return f"empireo:lease:{manifest_digest}"
 
 
 async def redis_client() -> Redis:
@@ -117,13 +154,188 @@ async def lock_held(kind: str, ident: str) -> bool:
         return False
 
 
-async def note_open(manifest_digest: str) -> None:
-    """Tell the worker this process is reading the install. Best effort: reads still work without Redis."""
+def _lease_window() -> tuple[str, str, str]:
+    now = time.time()
+    return str(now), str(now + LEASE_TTL_SECONDS), str(_LEASE_KEY_TTL_SECONDS * 1000)
+
+
+async def acquire_lease(manifest_digest: str, token: str) -> bool:
+    """Upsert this holder's token. False when Redis cannot be reached."""
+    return await beat_lease(manifest_digest, token) is True
+
+
+async def release_lease(manifest_digest: str, token: str) -> None:
+    """Drop only this holder's token. Another reader's lease stays."""
     try:
         client = await redis_client()
-        await client.set(open_key(manifest_digest), "1", ex=120)
+        now, _, _ = _lease_window()
+        await cast(Awaitable[int], client.eval(_RELEASE_LEASE, 1, lease_key(manifest_digest), token, now))
     except Exception:
         return
+
+
+async def beat_lease(manifest_digest: str, token: str) -> bool | None:
+    """Upsert this holder's token with a new expiry. True when written, None on a Redis error."""
+    try:
+        client = await redis_client()
+        now, expiry, key_ttl_ms = _lease_window()
+        return bool(
+            await cast(
+                Awaitable[int],
+                client.eval(_UPSERT_LEASE, 1, lease_key(manifest_digest), token, now, expiry, key_ttl_ms),
+            )
+        )
+    except Exception:
+        return None
+
+
+async def lease_held(manifest_digest: str) -> bool:
+    """True when at least one unexpired holder remains. False when Redis cannot be reached."""
+    try:
+        client = await redis_client()
+        now, _, _ = _lease_window()
+        return int(await cast(Awaitable[int], client.eval(_LEASED, 1, lease_key(manifest_digest), now))) > 0
+    except Exception:
+        return False
+
+
+async def lease_token_held(manifest_digest: str, token: str) -> bool:
+    """True when this holder's own token is still present and unexpired."""
+    try:
+        client = await redis_client()
+        now, _, _ = _lease_window()
+        return bool(
+            await cast(
+                Awaitable[int],
+                client.eval(_TOKEN_HELD, 1, lease_key(manifest_digest), token, now),
+            )
+        )
+    except Exception:
+        return False
+
+
+async def _hold_install_lock(manifest_digest: str) -> JobLock | None:
+    """Take the per-digest install lock. Wait until it is free; do not give up after a short timeout.
+
+    None means Redis could not be reached, so the caller cannot coordinate with eviction.
+    """
+    lock = JobLock("install", manifest_digest)
+    while True:
+        try:
+            if await lock.acquire():
+                return lock
+        except Exception:
+            return None
+        await asyncio.sleep(0.05)
+
+
+class ReaderLease:
+    """An owner-token install lease with a heartbeat. `stop` is idempotent."""
+
+    def __init__(self, manifest_digest: str) -> None:
+        self.manifest_digest = manifest_digest
+        self.token = secrets.token_hex(16)
+        self._stop = asyncio.Event()
+        self._registered = asyncio.Event()
+        self._beat: asyncio.Task[None] | None = None
+        self._held = False
+
+    async def start(self) -> None:
+        if self._held:
+            return
+        lock: JobLock | None = None
+        self._held = True
+        self._stop.clear()
+        self._registered.clear()
+        # One heartbeat owns the token from registration until release.
+        self._beat = asyncio.create_task(self._heartbeat())
+        try:
+            with suppress(TimeoutError):
+                await asyncio.wait_for(self._registered.wait(), 2)
+            lock = await _hold_install_lock(self.manifest_digest)
+            # The same upsert restores a token that expired while this reader waited.
+            await beat_lease(self.manifest_digest, self.token)
+        except asyncio.CancelledError:
+            self._held = False
+            raise
+        finally:
+            await self._release_start_lock(lock)
+            task = asyncio.current_task()
+            if task is not None and task.cancelling():
+                await self._abandon_start(True)
+                raise asyncio.CancelledError
+
+    async def _release_start_lock(self, lock: JobLock | None) -> None:
+        """Release the install lock even if start() is cancelled more than once."""
+        if lock is None:
+            return
+        release = asyncio.create_task(lock.release())
+        while not release.done():
+            try:
+                await asyncio.shield(release)
+            except asyncio.CancelledError:
+                continue
+        await release
+
+    async def _halt_heartbeat(self) -> None:
+        """Stop renewing before the token is released, so a late upsert cannot restore it."""
+        self._stop.set()
+        if self._beat is None:
+            return
+        beat = self._beat
+        self._beat = None
+        try:
+            await asyncio.wait_for(beat, 2)
+        except TimeoutError:
+            beat.cancel()
+            with suppress(asyncio.CancelledError):
+                await beat
+
+    async def _abandon_start(self, acquired: bool) -> None:
+        self._held = False
+        await self._halt_heartbeat()
+        if acquired:
+            release = asyncio.create_task(release_lease(self.manifest_digest, self.token))
+            while not release.done():
+                try:
+                    await asyncio.shield(release)
+                except asyncio.CancelledError:
+                    continue
+            await release
+
+    async def _heartbeat(self) -> None:
+        base = max(LEASE_TTL_SECONDS / 3, 1)
+        interval = 0.0
+        while not self._stop.is_set():
+            if interval:
+                try:
+                    await asyncio.wait_for(self._stop.wait(), interval)
+                    return
+                except TimeoutError:
+                    pass
+            renewed = await beat_lease(self.manifest_digest, self.token)
+            self._registered.set()
+            if self._stop.is_set():
+                return
+            interval = 0.2 if renewed is None else base
+
+    async def stop(self) -> None:
+        if not self._held:
+            return
+        self._held = False
+        await self._halt_heartbeat()
+        await asyncio.shield(release_lease(self.manifest_digest, self.token))
+
+
+@asynccontextmanager
+async def hold_lease(manifest_digest: str) -> AsyncIterator[None]:
+    """Keep the worker from evicting this install until the block exits."""
+    lease = ReaderLease(manifest_digest)
+    await lease.start()
+    try:
+        yield
+    finally:
+        await lease.stop()
 
 
 async def locked_idents(kind: str, *, strict: bool = False) -> set[str]:
@@ -141,12 +353,16 @@ async def locked_idents(kind: str, *, strict: bool = False) -> set[str]:
         return set()
 
 
-async def open_digests() -> set[str]:
+async def leased_digests() -> set[str]:
+    """Manifest digests with a live reader lease. Empty when Redis cannot be reached."""
+    prefix = "empireo:lease:"
     try:
         client = await redis_client()
         found: set[str] = set()
-        async for key in client.scan_iter(match="empireo:open:*"):
-            found.add(str(key).rsplit(":", 1)[-1])
+        async for key in client.scan_iter(match=prefix + "*"):
+            digest = str(key)[len(prefix) :]
+            if await lease_held(digest):
+                found.add(digest)
         return found
     except Exception:
         return set()

@@ -93,6 +93,9 @@ async def test_tag_isolation_in_installed_routes(tmp_path, monkeypatch, client, 
 
     monkeypatch.setattr(settings, "cache_dir", tmp_path / "cache")
     monkeypatch.setattr(settings, "redis_url", "redis://localhost:6379/15")
+    from empireo_api.brains.reader import cache
+
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
     account = await onboard(client, auth, "alice")
     await client.post("/api/projects", json={"slug": "sample"}, headers=account)
     await client.post("/api/projects/alice/sample/brains", json={"slug": "notes"}, headers=account)

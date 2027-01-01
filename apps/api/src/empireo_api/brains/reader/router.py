@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -11,6 +13,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.background import BackgroundTask
 
 from empireo_api.auth.deps import ApiUser as CurrentUser
 from empireo_api.auth.deps import DbSession
@@ -18,14 +21,15 @@ from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.reader.cache import (
     ensure_install,
     get_install,
+    hold_reader,
     matches_evidence,
     run,
     scoped_reader,
-    service_for,
 )
 from empireo_api.brains.reader.media import normalize_media_type, stream_content
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, User
 from empireo_api.limits import commit_runtime, prepare_query, release_runtime
+from empireo_api.locks import ReaderLease
 from empireo_api.projects.service import require_brain
 from empireo_api.users.metering import record_query
 
@@ -85,9 +89,10 @@ async def locate(
     return project_row, brain_row, head, await get_install(session, head.manifest_digest)
 
 
+@asynccontextmanager
 async def ready_service(
     session: AsyncSession, owner: str, project: str, brain: str, user: User | None, tag: str | None
-) -> Any:
+) -> AsyncIterator[Any]:
     _, resource, head, row = await locate(session, owner, project, brain, user, tag)
     if row is None or row.state != "ready":
         raise HTTPException(
@@ -95,7 +100,8 @@ async def ready_service(
             {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
         )
     await session.close()
-    return scoped_reader(await service_for(row), row, resource, head)
+    async with hold_reader(row) as service:
+        yield scoped_reader(service, row, resource, head)
 
 
 @router.get("/install", response_model=InstallOut)
@@ -140,8 +146,8 @@ async def module_blocks(
 ) -> dict[str, Any]:
     if memory_type not in MEMORY_TYPES:
         raise HTTPException(404, {"code": "no_module", "message": f"no module {memory_type}"})
-    service = await ready_service(session, owner, project, brain, user, tag)
-    return await run(service, "blocks", memory_type, limit=limit, offset=offset, contains=contains or None)
+    async with ready_service(session, owner, project, brain, user, tag) as service:
+        return await run(service, "blocks", memory_type, limit=limit, offset=offset, contains=contains or None)
 
 
 @router.get("/blocks/{block_id}")
@@ -150,10 +156,10 @@ async def block(
 ) -> dict[str, Any]:
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", block_id):
         raise HTTPException(422, {"code": "bad_block_id", "message": "a block id is sha256:<64 hex>"})
-    service = await ready_service(session, owner, project, brain, user, tag)
-    resolved = await run(service, "resolve", block_id)
-    related = await run(service, "related", block_id, limit=50)
-    return {"block": resolved, "related": related}
+    async with ready_service(session, owner, project, brain, user, tag) as service:
+        resolved = await run(service, "resolve", block_id)
+        related = await run(service, "related", block_id, limit=50)
+        return {"block": resolved, "related": related}
 
 
 @router.get("/content/{digest}")
@@ -179,41 +185,50 @@ async def content(
             {"code": "not_installed", "state": row.state if row else "absent", "manifest_digest": head.manifest_digest},
         )
     await session.close()
-    service = await service_for(row)
-    if not await run(service, "has_content", digest):
-        raise HTTPException(404, "content unavailable")
-    kind = normalize_media_type(media_type)
-    filename = re.sub(r"[^A-Za-z0-9._-]+", "_", name or digest.split(":")[1][:16])
-    header = request.headers.get("range")
-    if request.headers.get("if-range", f'"{digest}"') != f'"{digest}"':
-        header = None
+    lease = ReaderLease(row.manifest_digest)
+    await lease.start()
+    handed_off = False
     try:
-        result = await asyncio.to_thread(
-            stream_content,
-            Path(row.path),
-            digest,
-            target.provider == "hosted",
-            header,
-            kind,
-            filename,
-            download,
-            target.visibility == "public" and request.headers.get("if-none-match") == f'"{digest}"',
-        )
+        async with hold_reader(row) as service:
+            if not await run(service, "has_content", digest):
+                raise HTTPException(404, "content unavailable")
+        kind = normalize_media_type(media_type)
+        filename = re.sub(r"[^A-Za-z0-9._-]+", "_", name or digest.split(":")[1][:16])
+        header = request.headers.get("range")
+        if request.headers.get("if-range", f'"{digest}"') != f'"{digest}"':
+            header = None
+        try:
+            result = await asyncio.to_thread(
+                stream_content,
+                Path(row.path),
+                digest,
+                target.provider == "hosted",
+                header,
+                kind,
+                filename,
+                download,
+                target.visibility == "public" and request.headers.get("if-none-match") == f'"{digest}"',
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(404, "content unavailable") from exc
+        except OSError as exc:
+            raise HTTPException(502, "content verification failed") from exc
         if target.visibility == "public":
             result.headers["Cache-Control"] = "private, no-cache"
+        result.background = BackgroundTask(lease.stop)
+        handed_off = True
         return result
-    except FileNotFoundError as exc:
-        raise HTTPException(404, "content unavailable") from exc
-    except OSError as exc:
-        raise HTTPException(502, "content verification failed") from exc
+    finally:
+        if not handed_off:
+            await lease.stop()
 
 
 @router.get("/catalog")
 async def catalog(
     owner: str, project: str, brain: str, user: OptionalUser, session: DbSession, tag: str | None = None
 ) -> dict[str, Any]:
-    service = await ready_service(session, owner, project, brain, user, tag)
-    return await run(service, "catalog_tree")
+    async with ready_service(session, owner, project, brain, user, tag) as service:
+        return await run(service, "catalog_tree")
 
 
 @router.get("/catalog/class")
@@ -226,8 +241,8 @@ async def catalog_class(
     reference: str = Query(min_length=1, max_length=300),
     tag: str | None = None,
 ) -> dict[str, Any]:
-    service = await ready_service(session, owner, project, brain, user, tag)
-    return await run(service, "catalog_browse", [reference])
+    async with ready_service(session, owner, project, brain, user, tag) as service:
+        return await run(service, "catalog_browse", [reference])
 
 
 class SearchIn(BaseModel):
