@@ -118,7 +118,10 @@ async def test_object_storage_uses_the_remote_size_when_the_local_file_is_trunca
     store = LocalStorage(tmp_path / "media")
     store.put("media/sha256/" + digest[7:], BytesIO(payload))
     monkeypatch.setattr(media, "media_storage", lambda: store)
-    _blob_file(tmp_path, digest).write_bytes(payload[:23])
+    truncated = payload[:20]
+    assert len(truncated) < len(payload)
+    _blob_file(tmp_path, digest).write_bytes(truncated)
+    assert _blob_file(tmp_path, digest).stat().st_size == len(truncated)
     response = media.stream_content(tmp_path, digest, True, None, "application/octet-stream", "a.pdf", False)
     assert response.status_code == 200
     assert response.headers["content-length"] == str(len(payload))
