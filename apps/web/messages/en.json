@@ -635,7 +635,17 @@
     "pick": "Pick a class",
     "id": "id",
     "sourcesCount": "{n, plural, one {# source} other {# sources}}",
-    "classesCount": "{n, plural, one {# class} other {# classes}}"
+    "classesCount": "{n, plural, one {# class} other {# classes}}",
+    "effective": "Effective",
+    "direct": "Direct",
+    "prev": "Previous",
+    "next": "Next",
+    "range": "{from, number}–{to, number} of {total, number}",
+    "includingSubclasses": "{n, plural, one {# source, including subclasses} other {# sources, including subclasses}}",
+    "unclassifiedFailed": "Unclassified sources could not be read.",
+    "retry": "Try again",
+    "emptyPage": "This page is past the end of the list.",
+    "firstPage": "Back to the first page"
   },
   "Search": {
     "openEvidence": "Open evidence",

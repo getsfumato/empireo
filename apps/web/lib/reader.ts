@@ -1,4 +1,4 @@
-import { ApiError, apiFetch, apiFetchText, type BlockOut, type BlocksOut, type CatalogClassOut, type CatalogOut, type SearchOut } from "./api";
+import { ApiError, apiFetch, apiFetchText, type BlockOut, type BlocksOut, type CatalogOut, type CatalogSourcesOut, type SearchOut } from "./api";
 import { notFound } from "next/navigation";
 
 import { INLINE_TEXT_BYTES } from "./source";
@@ -21,7 +21,7 @@ export class SearchUnavailable extends Error {
 }
 
 /** The API's codes for an address with nothing behind it. */
-const MISSING = new Set(["no_head", "no_module", "block_not_found", "not_found"]);
+const MISSING = new Set(["no_head", "no_module", "block_not_found", "not_found", "no_class"]);
 
 function detailCode(body: unknown): string | undefined {
   const detail = (body as { detail?: unknown } | null)?.detail;
@@ -58,7 +58,22 @@ export async function readSourceText(path: string, size: number | null): Promise
 
 export const getCatalog = (path: string, tag?: string) => deep(() => apiFetch<CatalogOut>(`${path}/catalog${tag ? "?tag=" + encodeURIComponent(tag) : ""}`));
 
-export const getCatalogClass = (path: string, reference: string, tag?: string) => deep(() => apiFetch<CatalogClassOut>(`${path}/catalog/class?reference=${encodeURIComponent(reference)}${tag ? "&tag=" + encodeURIComponent(tag) : ""}`));
+export const CATALOG_PAGE = 80;
+export const CATALOG_OFFSET_MAX = 100_000;
+
+export const getCatalogSources = (
+  path: string,
+  reference: string | null,
+  offset: number,
+  limit: number,
+  membership: "direct" | "effective" | "unclassified" = "effective",
+  tag?: string,
+) =>
+  deep(() =>
+    apiFetch<CatalogSourcesOut>(
+      `${path}/catalog/sources?membership=${membership}&limit=${limit}&offset=${offset}${reference ? `&reference=${encodeURIComponent(reference)}` : ""}${tag ? `&tag=${encodeURIComponent(tag)}` : ""}`,
+    ),
+  );
 
 export async function search(path: string, text: string, limit = 20, tag?: string): Promise<SearchOut> {
   try {

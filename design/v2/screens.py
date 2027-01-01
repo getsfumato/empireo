@@ -254,7 +254,12 @@ def catalog() -> tuple[str, str]:
         pagehead("Catalog", "Las clasificaciones son bloques semánticos: un scheme declara un eje, una class es un nodo y un placement archiva una fuente canónica. Reorganizar no mueve evidencia.")
         + f'<div class="catalog"><nav class="axes" aria-label="Schemes">{"".join(axes)}</nav>'
         + box(
-            f'<b>{e(chosen_scheme)} / {e(chosen["label"])}</b><span class="muted">{len(srcs)} fuentes</span><span class="push">{digest(chosen["class_id"], 12)}</span>',
+            f'<b>{e(chosen_scheme)} / {e(chosen["label"])}</b><span class="muted">{len(srcs)} fuentes</span>'
+            f'<span class="seg"><a href="#" aria-current="true">Efectivas</a><a href="#">Directas</a></span>'
+            f'<span class="pager"><span>1–{len(srcs)} de {len(srcs)}</span>'
+            f'<button class="btn sm sq" type="button" aria-label="Anterior" disabled>{icon("left", 14)}</button>'
+            f'<button class="btn sm sq" type="button" aria-label="Siguiente" disabled>{icon("right", 14)}</button></span>'
+            f'<span class="push">{digest(chosen["class_id"], 12)}</span>',
             table,
         )
         + "</div>"

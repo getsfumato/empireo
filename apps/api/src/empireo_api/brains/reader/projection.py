@@ -25,7 +25,7 @@ from boltzmann.blocks.memory_type import MemoryType
 from boltzmann.catalog import Catalog
 from boltzmann.identity.digest import OciDigest
 
-FORMAT_VERSION = 4
+FORMAT_VERSION = 5
 FILENAME = "projection.sqlite"
 SIDECAR = "projection.sqlite.sha256"
 TEMP_PREFIX = ".projection-"
@@ -122,7 +122,7 @@ class SnapshotProjection:
                 classes = []
                 for item in self._connection.execute(
                     "SELECT class_id, scheme, label, reference, broader_json, narrower_json, "
-                    "direct_json, effective_json FROM classes WHERE scheme = ? ORDER BY position",
+                    "direct_count, effective_count FROM classes WHERE scheme = ? ORDER BY position",
                     (scheme["name"],),
                 ):
                     classes.append(
@@ -133,8 +133,8 @@ class SnapshotProjection:
                             reference=item["reference"],
                             broader=json.loads(item["broader_json"]),
                             narrower=json.loads(item["narrower_json"]),
-                            direct_source_ids=json.loads(item["direct_json"]),
-                            effective_source_ids=json.loads(item["effective_json"]),
+                            direct_source_count=int(item["direct_count"]),
+                            effective_source_count=int(item["effective_count"]),
                         )
                     )
                 schemes.append(dict(name=scheme["name"], exclusive=bool(scheme["exclusive"]), classes=classes))
@@ -150,6 +150,63 @@ class SnapshotProjection:
             schemes=schemes,
             unclassified_ids=unclassified,
         )
+
+    def class_by_reference(self, reference: str) -> dict[str, Any] | None:
+        with self._lock:
+            item = self._connection.execute(
+                "SELECT class_id, scheme, label, reference, broader_json, narrower_json, "
+                "direct_count, effective_count FROM classes WHERE reference = ?",
+                (reference,),
+            ).fetchone()
+        if item is None:
+            return None
+        return dict(
+            class_id=item["class_id"],
+            scheme=item["scheme"],
+            label=item["label"],
+            reference=item["reference"],
+            broader=json.loads(item["broader_json"]),
+            narrower=json.loads(item["narrower_json"]),
+            direct_source_count=int(item["direct_count"]),
+            effective_source_count=int(item["effective_count"]),
+        )
+
+    def class_source_ids(
+        self, class_id: str, membership: str, *, limit: int, offset: int
+    ) -> tuple[list[str], int]:
+        """Paged source ids for one class, in the same order the tree used to embed."""
+        if membership not in {"direct", "effective"}:
+            raise ValueError("membership must be direct or effective")
+        with self._lock:
+            matched = self._connection.execute(
+                "SELECT COUNT(*) FROM class_sources WHERE class_id = ? AND membership = ?",
+                (class_id, membership),
+            ).fetchone()[0]
+            rows = self._connection.execute(
+                "SELECT block_id FROM class_sources WHERE class_id = ? AND membership = ? "
+                "ORDER BY position LIMIT ? OFFSET ?",
+                (class_id, membership, limit, offset),
+            ).fetchall()
+        return [row["block_id"] for row in rows], int(matched)
+
+    def unclassified_ids(self, *, limit: int, offset: int) -> tuple[list[str], int]:
+        with self._lock:
+            matched = self._connection.execute("SELECT COUNT(*) FROM unclassified").fetchone()[0]
+            rows = self._connection.execute(
+                "SELECT block_id FROM unclassified ORDER BY position LIMIT ? OFFSET ?",
+                (limit, offset),
+            ).fetchall()
+        return [row["block_id"] for row in rows], int(matched)
+
+    def all_class_source_ids(self, class_id: str, membership: str) -> list[str]:
+        if membership not in {"direct", "effective"}:
+            raise ValueError("membership must be direct or effective")
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT block_id FROM class_sources WHERE class_id = ? AND membership = ? ORDER BY position",
+                (class_id, membership),
+            ).fetchall()
+        return [row["block_id"] for row in rows]
 
 
 def ensure_projection(reader: Any, root: Path | None, *, force: bool = False) -> tuple[SnapshotProjection, bool]:
@@ -273,6 +330,16 @@ def _open_if_valid(path: Path, snapshot: str) -> SnapshotProjection | None:
                 _verified[identity] = expected
                 while len(_verified) > 256:
                     _verified.pop(next(iter(_verified)))
+        # The connection, sidecar and hash are separate path lookups. A replacement
+        # published while this open ran must not leave us holding the previous inode.
+        try:
+            current = _file_identity(path)
+        except OSError:
+            connection.close()
+            return None
+        if current != identity or _read_sidecar(path) != expected:
+            connection.close()
+            return None
     except (sqlite3.Error, json.JSONDecodeError, KeyError, TypeError, ValueError):
         connection.close()
         return None
@@ -357,9 +424,17 @@ def _build_into(connection: sqlite3.Connection, reader: Any, snapshot: str) -> N
             reference TEXT NOT NULL,
             broader_json TEXT NOT NULL,
             narrower_json TEXT NOT NULL,
-            direct_json TEXT NOT NULL,
-            effective_json TEXT NOT NULL,
+            direct_count INTEGER NOT NULL,
+            effective_count INTEGER NOT NULL,
             position INTEGER NOT NULL
+        );
+        CREATE UNIQUE INDEX classes_reference ON classes(reference);
+        CREATE TABLE class_sources (
+            class_id TEXT NOT NULL,
+            membership TEXT NOT NULL,
+            position INTEGER NOT NULL,
+            block_id TEXT NOT NULL,
+            PRIMARY KEY (class_id, membership, position)
         );
         CREATE TABLE unclassified (position INTEGER PRIMARY KEY, block_id TEXT NOT NULL);
         """
@@ -405,7 +480,10 @@ def _write_sidecar(root: Path, projection: Path) -> None:
     destination = sidecar_path(root)
     tmp = Path(root) / f"{TEMP_PREFIX}sha-{os.urandom(8).hex()}"
     try:
-        tmp.write_text(digest + "\n", encoding="utf-8")
+        with tmp.open("w", encoding="utf-8") as handle:
+            handle.write(digest + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
         if destination.is_dir() and not destination.is_symlink():
             shutil.rmtree(destination)
         os.replace(tmp, destination)
@@ -579,10 +657,12 @@ def _store_catalog(connection: sqlite3.Connection, reader: Any, canonical_ids: l
         )
         for label, identity in catalog.classes_in(scheme):
             node = catalog.browse(identity).nodes[0]
-            placed.update(map(str, node.direct_sources))
+            direct = list(map(str, node.direct_sources))
+            effective = list(map(str, node.sources))
+            placed.update(direct)
             connection.execute(
                 "INSERT INTO classes(class_id, scheme, label, reference, broader_json, narrower_json, "
-                "direct_json, effective_json, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "direct_count, effective_count, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     str(identity),
                     scheme,
@@ -590,10 +670,15 @@ def _store_catalog(connection: sqlite3.Connection, reader: Any, canonical_ids: l
                     f"{scheme}/{label}",
                     json.dumps(list(map(str, node.broader))),
                     json.dumps(list(map(str, node.narrower))),
-                    json.dumps(list(map(str, node.direct_sources))),
-                    json.dumps(list(map(str, node.sources))),
+                    len(direct),
+                    len(effective),
                     class_position,
                 ),
+            )
+            connection.executemany(
+                "INSERT INTO class_sources(class_id, membership, position, block_id) VALUES (?, ?, ?, ?)",
+                [(str(identity), "direct", position, block_id) for position, block_id in enumerate(direct)]
+                + [(str(identity), "effective", position, block_id) for position, block_id in enumerate(effective)],
             )
             class_position += 1
     unclassified = [block_id for block_id in canonical_ids if block_id not in placed]

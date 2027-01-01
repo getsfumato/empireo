@@ -635,7 +635,17 @@
     "pick": "Elegí una class",
     "id": "id",
     "sourcesCount": "{n, plural, one {# fuente} other {# fuentes}}",
-    "classesCount": "{n, plural, one {# class} other {# classes}}"
+    "classesCount": "{n, plural, one {# class} other {# classes}}",
+    "effective": "Efectivas",
+    "direct": "Directas",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "range": "{from, number}–{to, number} de {total, number}",
+    "includingSubclasses": "{n, plural, one {# fuente, incluidas las subclases} other {# fuentes, incluidas las subclases}}",
+    "unclassifiedFailed": "No se pudieron leer las fuentes sin clasificar.",
+    "retry": "Reintentar",
+    "emptyPage": "Esta página está más allá del final de la lista.",
+    "firstPage": "Volver a la primera página"
   },
   "Search": {
     "openEvidence": "Abrir evidencia",
