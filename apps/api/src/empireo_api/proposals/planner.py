@@ -37,6 +37,8 @@ from empireo_api.brains.reader.service import open_service
 from empireo_api.db import Brain, BrainHead, BrainInstall, Project, Proposal, SessionLocal, User
 from empireo_api.db.base import utcnow
 from empireo_api.db.session import release_session
+from empireo_api.locks import redis_client
+from empireo_api.proposals.workspace import clone_install, install_digest_of, isolated_writes
 from empireo_api.registries.hosts import host_is_allowed, hosted_registry
 from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.registry_token.keys import SigningKey
@@ -219,10 +221,27 @@ def _isolated_plan(install_path: Path, source: RegistryAccess, tag: str) -> dict
         raise ValueError("invalid planning directory")
     with tempfile.TemporaryDirectory(dir=root, prefix="empireo-plan-") as scratch:
         workspace = Path(scratch) / "layout"
+        digest = install_digest_of(install_path)
+        if digest is not None:
+            (Path(scratch) / ".install").write_text(digest, encoding="utf-8")
         with (Path(scratch) / ".lease").open("xb") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            shutil.copytree(install_path, workspace)
-            return _plan_blocking(workspace, source, tag)
+            clone_install(install_path, workspace)
+            with isolated_writes(workspace, install_path):
+                return _plan_blocking(workspace, source, tag)
+
+
+async def proposal_budget_allowed(user_id: Any) -> bool | None:
+    """True when this user may open or re-plan. None means the limiter store is unavailable."""
+    try:
+        client = await redis_client()
+        key = f"empireo:proposal:open:{user_id}"
+        count = await client.incr(key)
+        if count == 1:
+            await client.expire(key, 60)
+        return int(count) <= settings.proposal_open_max_per_minute
+    except Exception:
+        return None
 
 
 def _plan_blocking(workspace: Path, source: RegistryAccess, tag: str) -> dict[str, Any]:
@@ -387,7 +406,10 @@ async def plan_proposal(session: AsyncSession, proposal: Proposal, key: SigningK
         return await fail()
     await release_session(session)
     try:
-        outcome = await asyncio.to_thread(_isolated_plan, Path(install_path), source, source_tag)
+        from empireo_api.locks import hold_lease
+
+        async with hold_lease(manifest):
+            outcome = await asyncio.to_thread(_isolated_plan, Path(install_path), source, source_tag)
     except Exception as exc:  # noqa: BLE001
         frames = [(Path(f.filename).name, f.name, f.lineno) for f in traceback.extract_tb(exc.__traceback__)]
         log.warning("planning proposal %s failed (%s) at %s", proposal_id, type(exc).__name__, frames)

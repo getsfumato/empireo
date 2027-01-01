@@ -72,6 +72,38 @@ async def drain(world):
         await task
 
 
+async def test_opening_proposals_is_limited_per_user(client, world, monkeypatch):
+    """A signed-in reader cannot fill the disk by opening proposals without bound."""
+    from empireo_api.locks import redis_client, reset_client
+
+    monkeypatch.setattr(settings, "redis_url", "redis://localhost:6379/15")
+    reset_client()
+    redis = await redis_client()
+    await redis.flushdb()
+    bob, carol = world["bob"], world["carol"]
+    base = "/api/b/alice/facultad/simulacion/proposals"
+    src = f"{settings.registry_host}/bob/facultad-simulacion"
+    try:
+        opened = 0
+        last = None
+        for i in range(32):
+            last = await client.post(base, json={"title": f"proposal {i}", "source_repository": src}, headers=bob)
+            if last.status_code == 201:
+                opened += 1
+                continue
+            break
+        assert opened >= 1
+        assert last is not None and last.status_code == 429
+        assert last.json()["detail"]["code"] == "rate_limited"
+        other = await client.post(base, json={"title": "carol still can", "source_repository": src}, headers=carol)
+        assert other.status_code == 201
+        replan = await client.post(f"{base}/1/plan", headers=bob)
+        assert replan.status_code == 429
+    finally:
+        await redis.flushdb()
+        reset_client()
+
+
 async def test_open_plan_and_close(client, world):
     bob, carol = world["bob"], world["carol"]
     base = "/api/b/alice/facultad/simulacion/proposals"

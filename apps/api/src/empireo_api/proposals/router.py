@@ -14,7 +14,7 @@ from empireo_api.auth.deps import CurrentUser, DbSession, OptionalUser
 from empireo_api.brains.clients import host_of
 from empireo_api.db import Brain, Project, Proposal, User
 from empireo_api.projects.service import require_brain
-from empireo_api.proposals.planner import merge_commands, readable_source, schedule_plan
+from empireo_api.proposals.planner import merge_commands, proposal_budget_allowed, readable_source, schedule_plan
 from empireo_api.proposals.schemas import ProposalDetail, ProposalIn, ProposalOut, ProposalState
 from empireo_api.registry_token.access import can_read, can_write
 from empireo_api.settings import settings
@@ -94,6 +94,7 @@ async def open_proposal(
     owner: str, project: str, brain: str, body: ProposalIn, request: Request, user: CurrentUser, session: DbSession
 ) -> ProposalOut:
     _, row = await require_brain(session, owner, project, brain, user)
+    await _require_proposal_budget(user)
     source = body.source_repository.strip().lower().removeprefix("https://").removeprefix("oci://").strip("/")
     host_part, *parts = source.split("/")
     if (
@@ -173,6 +174,14 @@ async def get_proposal_state(
 FINISHED = frozenset({"merged", "closed"})
 
 
+async def _require_proposal_budget(user: User) -> None:
+    allowed = await proposal_budget_allowed(user.id)
+    if allowed is None:
+        raise HTTPException(503, {"code": "rate_limit_unavailable", "message": "proposal planning is unavailable"})
+    if not allowed:
+        raise HTTPException(429, {"code": "rate_limited", "message": "too many proposals opened"})
+
+
 def _may_act(project_row: Project, p: Proposal, user: User | None) -> bool:
     """Re-plan and close belong to the proposal's opener and to the target's writers."""
     return user is not None and (p.opened_by == user.id or can_write(project_row, user))
@@ -188,6 +197,7 @@ async def replan(
         raise HTTPException(403, {"code": "forbidden", "message": "only the opener or a maintainer re-plans"})
     if p.state in ("merged", "closed"):
         raise HTTPException(409, {"code": "finished", "message": f"the proposal is {p.state}"})
+    await _require_proposal_budget(user)
     p.planning_user_id = user.id
     p.state = "planning"
     p.plan_attempt = uuid4()

@@ -530,6 +530,10 @@ async def _evict_row(row: BrainInstall) -> bool:
         # Re-check immediately before delete: a reader may have leased while we held the lock wait.
         if await _digest_busy(row.manifest_digest):
             return False
+        from empireo_api.proposals.workspace import planning_holds
+
+        if planning_holds(row.manifest_digest):
+            return False
         if not await asyncio.to_thread(discard, row.path):
             return False
         row.state = "evicted"
@@ -555,7 +559,10 @@ async def evict_if_needed(session: AsyncSession | None = None) -> list[str]:
             ).scalars()
         )
         sized = [(row, _known_bytes(row)) for row in rows if row.state != "evicted"]
+        from empireo_api.proposals.workspace import workspace_extra_bytes
+
         total = sum(size for _, size in sized if size is not None)
+        total += workspace_extra_bytes([Path(row.path) for row, _ in sized])
         limit = settings.cache_max_bytes
         evicted: list[str] = []
         for row, size in sized:
