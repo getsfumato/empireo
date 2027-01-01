@@ -231,18 +231,41 @@ async def test_its_media_goes_with_the_copy_and_waits_for_a_store_that_is_down(
     assert not two.copy.exists() and [p for p in (tmp_path / "media").rglob("*") if p.is_file()] == []
 
 
-async def test_the_same_content_at_another_path_is_opened_again(monkeypatch, redis):
+async def test_the_same_content_at_another_path_is_opened_again(monkeypatch, redis, session_factory, tmp_path):
     opened = []
+    old = tmp_path / "old"
+    new = tmp_path / "new"
+    old.mkdir()
+    new.mkdir()
 
     def open_service(root):
         opened.append(str(root))
         return SimpleNamespace(brain=SimpleNamespace(snapshot=lambda: SimpleNamespace(digest=digest("2"))))
 
     monkeypatch.setattr(cache, "open_service", open_service)
-    for path in ("/old", "/old", "/new"):
-        await cache.service_for(BrainInstall(manifest_digest=digest("8"), snapshot_digest=digest("2"), path=path))
+    monkeypatch.setattr(cache, "SessionLocal", session_factory)
+    row = BrainInstall(
+        manifest_digest=digest("8"),
+        repository="localhost/removal/path",
+        tag="latest",
+        path=str(old),
+        state="ready",
+        snapshot_digest=digest("2"),
+    )
+    async with session_factory() as session:
+        session.add(row)
+        await session.commit()
+    for path in (old, old, new):
+        async with session_factory() as session:
+            live = await session.get(BrainInstall, digest("8"))
+            assert live is not None
+            live.path = str(path)
+            await session.commit()
+        await cache.service_for(
+            BrainInstall(manifest_digest=digest("8"), snapshot_digest=digest("2"), path=str(path), state="ready")
+        )
     cache.forget(digest("8"))
-    assert opened == ["/old", "/new"]
+    assert opened == [str(old), str(new)]
 
 
 async def test_the_proposals_it_made_are_closed_without_their_plan(client, two, session_factory):

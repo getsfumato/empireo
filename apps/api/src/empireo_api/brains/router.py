@@ -16,7 +16,7 @@ from empireo_api.auth.deps import DbSession
 from empireo_api.auth.deps import OptionalApiUser as OptionalUser
 from empireo_api.brains.clients import RegistryRefused
 from empireo_api.brains.indexer import IndexLockLost, index_brain
-from empireo_api.brains.reader.cache import get_install, run, scoped_reader, service_for
+from empireo_api.brains.reader.cache import get_install, hold_reader, run, scoped_reader
 from empireo_api.brains.reader.router import InstallOut, install_out
 from empireo_api.brains.removal import delete_brain
 from empireo_api.db import Brain, BrainHead, IndexedSnapshot, Project, Signature, TrustRootKey, User
@@ -319,8 +319,9 @@ async def history_place(
     install = await get_install(session, head.manifest_digest) if head else None
     if install is not None and install.state == "ready":
         await session.close()
-        service = scoped_reader(await service_for(install), install, row, head)
-        offset = await run(service, "place", digest)
+        async with hold_reader(install) as held:
+            service = scoped_reader(held, install, row, head)
+            offset = await run(service, "place", digest)
     else:
         listed = await session.scalars(_indexed_history(IndexedSnapshot.digest, row, head)) if head else ()
         offset = next((i for i, known in enumerate(listed) if known == digest), None)
@@ -349,35 +350,36 @@ async def history(
     install = await get_install(session, head.manifest_digest) if head else None
     if install is not None and install.state == "ready":
         await session.close()
-        service = scoped_reader(await service_for(install), install, row, head)
-        data = await run(service, "history", limit=limit, offset=offset)
-        out = []
-        for c in list(data.get("commits") or []):
-            out.append(
-                SnapshotOut(
-                    digest=c["digest"],
-                    parents=list(c.get("parents") or []),
-                    created_at=c.get("created_at"),
-                    labels=c.get("labels"),
-                    trust_root_digest=(c.get("trust_root") or {}).get("digest")
-                    if isinstance(c.get("trust_root"), dict)
-                    else c.get("trust_root"),
-                    block_count=int(c.get("block_count") or 0),
-                    modules=c.get("modules") or {},
-                    authenticity=str(c.get("authenticity") or "unknown"),
-                    source="sdk",
-                    actors=c.get("actors"),
-                    assisted_by=c.get("assisted_by"),
-                    integrity=c.get("integrity"),
-                    authorized=c.get("authorized"),
-                    head=c.get("head"),
-                    gaps=c.get("gaps", []),
-                    retained=c.get("retained"),
-                    reachable=c.get("reachable"),
-                    first_parent_chain=c.get("first_parent_chain"),
+        async with hold_reader(install) as held:
+            service = scoped_reader(held, install, row, head)
+            data = await run(service, "history", limit=limit, offset=offset)
+            out = []
+            for c in list(data.get("commits") or []):
+                out.append(
+                    SnapshotOut(
+                        digest=c["digest"],
+                        parents=list(c.get("parents") or []),
+                        created_at=c.get("created_at"),
+                        labels=c.get("labels"),
+                        trust_root_digest=(c.get("trust_root") or {}).get("digest")
+                        if isinstance(c.get("trust_root"), dict)
+                        else c.get("trust_root"),
+                        block_count=int(c.get("block_count") or 0),
+                        modules=c.get("modules") or {},
+                        authenticity=str(c.get("authenticity") or "unknown"),
+                        source="sdk",
+                        actors=c.get("actors"),
+                        assisted_by=c.get("assisted_by"),
+                        integrity=c.get("integrity"),
+                        authorized=c.get("authorized"),
+                        head=c.get("head"),
+                        gaps=c.get("gaps", []),
+                        retained=c.get("retained"),
+                        reachable=c.get("reachable"),
+                        first_parent_chain=c.get("first_parent_chain"),
+                    )
                 )
-            )
-        return out
+            return out
     if head is None or not head.snapshot_digest:
         return []
     rows = await session.scalars(_indexed_history(IndexedSnapshot, row, head).offset(offset).limit(limit))
