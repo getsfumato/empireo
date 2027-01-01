@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.brains.clients import RegistryAccess, access_for, hosted_access
@@ -329,10 +329,19 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
         owners = {fp: uid for fp, uid, verified_at in rows if verified_at is not None}
     from boltzmann.branches import branch_for_tag
 
-    existing_snapshots = {
-        s.digest: s
-        for s in (await session.execute(select(IndexedSnapshot).where(IndexedSnapshot.brain_id == brain.id))).scalars()
-    }
+    snapshot_digests = list(result.snapshots)
+    existing_snapshots: dict[str, IndexedSnapshot] = {}
+    if snapshot_digests:
+        existing_snapshots = {
+            s.digest: s
+            for s in (
+                await session.execute(
+                    select(IndexedSnapshot).where(
+                        IndexedSnapshot.brain_id == brain.id, IndexedSnapshot.digest.in_(snapshot_digests)
+                    )
+                )
+            ).scalars()
+        }
     for digest, snapshot_data in result.snapshots.items():
         snapshot = existing_snapshots.get(digest)
         if snapshot is None:
@@ -350,6 +359,43 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
     existing_heads = {
         h.tag: h for h in (await session.execute(select(BrainHead).where(BrainHead.brain_id == brain.id))).scalars()
     }
+    referrer_digests = [
+        signature.referrer_digest
+        for data in result.heads.values()
+        for signature in data.signatures
+        if signature.snapshot_digest
+    ]
+    existing_signatures: dict[str, Signature] = {}
+    if referrer_digests:
+        existing_signatures = {
+            row.referrer_digest: row
+            for row in (
+                await session.execute(
+                    select(Signature).where(
+                        Signature.brain_id == brain.id, Signature.referrer_digest.in_(referrer_digests)
+                    )
+                )
+            ).scalars()
+        }
+    key_pairs = [
+        (data.snapshot_digest, key.fingerprint) for data in result.heads.values() for key in data.trust_root_keys
+    ]
+    existing_keys: dict[tuple[str, str], TrustRootKey] = {}
+    if key_pairs:
+        snapshot_ids = {snapshot_digest for snapshot_digest, _ in key_pairs}
+        fingerprints = {fingerprint for _, fingerprint in key_pairs}
+        existing_keys = {
+            (row.snapshot_digest, row.fingerprint): row
+            for row in (
+                await session.execute(
+                    select(TrustRootKey).where(
+                        TrustRootKey.brain_id == brain.id,
+                        TrustRootKey.snapshot_digest.in_(snapshot_ids),
+                        TrustRootKey.fingerprint.in_(fingerprints),
+                    )
+                )
+            ).scalars()
+        }
     for tag, data in result.heads.items():
         head = existing_heads.get(tag)
         if head is None:
@@ -377,10 +423,11 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
         for s in data.signatures:
             if not s.snapshot_digest:
                 continue
-            row = await session.get(Signature, {"brain_id": brain.id, "referrer_digest": s.referrer_digest})
+            row = existing_signatures.get(s.referrer_digest)
             if row is None:
                 row = Signature(brain_id=brain.id, referrer_digest=s.referrer_digest)
                 session.add(row)
+                existing_signatures[s.referrer_digest] = row
             row.snapshot_digest = s.snapshot_digest
             row.key_fingerprint = s.fingerprint
             row.scopes = s.scopes
@@ -389,15 +436,13 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
             # a signature that does not verify only claims its key
             row.user_id = owners.get(s.fingerprint) if s.outcome == "valid" else None
         for k in data.trust_root_keys:
-            key_row = await session.get(
-                TrustRootKey,
-                {"brain_id": brain.id, "snapshot_digest": data.snapshot_digest, "fingerprint": k.fingerprint},
-            )
+            key_row = existing_keys.get((data.snapshot_digest, k.fingerprint))
             if key_row is None:
                 key_row = TrustRootKey(
                     brain_id=brain.id, snapshot_digest=data.snapshot_digest, fingerprint=k.fingerprint
                 )
                 session.add(key_row)
+                existing_keys[(data.snapshot_digest, k.fingerprint)] = key_row
             key_row.public_key = k.public_key
             key_row.subject = k.subject
             key_row.scopes = k.scopes
@@ -406,6 +451,13 @@ async def apply_index(session: AsyncSession, brain: Brain, result: IndexResult) 
             key_row.compromised_from = k.compromised_from
             key_row.active = k.active
             key_row.user_id = owners.get(k.fingerprint)
+    if "tags" not in result.errors:
+        live = {tag for tag in result.tags if not tag.startswith("sha256-")}
+        live.update(result.heads)
+        live.update(result.skipped)
+        stale = [tag for tag in existing_heads if tag not in live]
+        if stale:
+            await session.execute(delete(BrainHead).where(BrainHead.brain_id == brain.id, BrainHead.tag.in_(stale)))
     await session.commit()
     # a push that contains an offered snapshot merges its proposal
     from empireo_api.proposals.planner import mark_merged

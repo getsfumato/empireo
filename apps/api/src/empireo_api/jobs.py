@@ -30,7 +30,7 @@ from empireo_api.db import Brain, BrainInstall, Proposal, RegistryEvent, Session
 from empireo_api.db.base import utcnow
 from empireo_api.db.models import DraftSource, PasskeyTicket, PublicationFence, RuntimeJob, SigningRequest, User
 from empireo_api.limits import record_holdings, unmeasured
-from empireo_api.locks import JobLock, lock_held
+from empireo_api.locks import JobLock, lock_held, redis_client
 from empireo_api.registry_token.keys import SigningKey
 from empireo_api.settings import enforce_billing, enforce_hook_secret, scrub_environment, settings
 from empireo_api.users.metering import drift, send_usage
@@ -91,6 +91,54 @@ async def queue_install(manifest_digest: str) -> None:
 
 async def queue_index(repository: str, tags: list[str] | None) -> None:
     await enqueue("job_index", repository, tags, job_id=_job_id("index", repository))
+
+
+_INDEX_FULL = "*"
+_INDEX_PENDING_TTL_S = 30 * 60
+_MERGE_INDEX_TAGS = """
+if ARGV[1] == "1" then
+  redis.call("DEL", KEYS[1])
+  redis.call("SADD", KEYS[1], "*")
+elseif redis.call("SISMEMBER", KEYS[1], "*") == 0 then
+  for i = 3, #ARGV do
+    redis.call("SADD", KEYS[1], ARGV[i])
+  end
+end
+redis.call("EXPIRE", KEYS[1], ARGV[2])
+return 1
+"""
+_TAKE_INDEX_TAGS = """
+local members = redis.call("SMEMBERS", KEYS[1])
+redis.call("DEL", KEYS[1])
+return members
+"""
+
+
+def index_pending_key(repository: str) -> str:
+    return f"empireo:index:pending:{repository}"
+
+
+async def merge_index_tags(repository: str, tags: list[str] | None) -> None:
+    """Union pending tags for one repository. A referrer or untagged event upgrades the set to a full refresh."""
+    client = await redis_client()
+    full = "1" if tags is None else "0"
+    args = [full, str(_INDEX_PENDING_TTL_S), *(tags or [])]
+    await client.eval(_MERGE_INDEX_TAGS, 1, index_pending_key(repository), *args)
+
+
+async def take_index_tags(repository: str) -> tuple[bool, list[str] | None]:
+    """Read and clear the coalesced tag set. `(False, None)` means nothing was stored."""
+    client = await redis_client()
+    members = await client.eval(_TAKE_INDEX_TAGS, 1, index_pending_key(repository))
+    if not members:
+        return False, None
+    if _INDEX_FULL in members:
+        return True, None
+    return True, sorted(str(tag) for tag in members)
+
+
+async def restore_index_tags(repository: str, tags: list[str] | None) -> None:
+    await merge_index_tags(repository, tags)
 
 
 async def queue_external_sync(brain_id: str) -> None:
@@ -324,6 +372,18 @@ async def claim_index_dispatch(session: AsyncSession, repository: str) -> list[R
     """Claim pending events for one repository. An empty result means a job is already queued or in backoff."""
     now = utcnow()
     stale_before = now - INDEX_QUEUE_LEASE
+    busy = await session.scalar(
+        select(RegistryEvent.id)
+        .where(
+            RegistryEvent.repository == repository,
+            RegistryEvent.processed_at.is_(None),
+            RegistryEvent.queued_at.is_not(None),
+            RegistryEvent.queued_at >= stale_before,
+        )
+        .limit(1)
+    )
+    if busy is not None:
+        return []
     rows = list(
         (
             await session.scalars(
@@ -357,6 +417,10 @@ async def release_index_dispatch(session: AsyncSession, event_ids: list[str]) ->
 async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None = None) -> None:
     """Index under the shared repository lock. A lost lock is re-queued, not only logged."""
     covered: list[RegistryEvent] = []
+    found, coalesced = await take_index_tags(repository)
+    if found:
+        tags = coalesced
+    taken = found
     try:
         async with SessionLocal() as session:
             pending = list(
@@ -370,6 +434,8 @@ async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None
             )
             covered = [event for event in pending if _event_covered(event, tags)]
             if not covered:
+                if taken:
+                    await restore_index_tags(repository, tags)
                 return
             now = utcnow()
             for event in covered:
@@ -393,11 +459,21 @@ async def job_index(ctx: dict[str, Any], repository: str, tags: list[str] | None
                     failed,
                     {"code": "index_failed", "message": "the registry read returned errors", "errors": result.errors},
                 )
+        leftover, follow = await take_index_tags(repository)
+        if leftover:
+            async with SessionLocal() as session:
+                claimed = await claim_index_dispatch(session, repository)
+            if claimed:
+                await queue_index(repository, follow)
+            else:
+                await restore_index_tags(repository, follow)
     except IndexLockLost:
         log.warning("re-queueing index of %s after the lock was lost", repository)
+        await restore_index_tags(repository, tags)
         await queue_index(repository, tags)
     except Exception as exc:  # noqa: BLE001 - recorded on the event; recovery retries until the limit
         log.warning("index of %s failed: %s", repository, type(exc).__name__)
+        await restore_index_tags(repository, tags)
         async with SessionLocal() as session:
             rows = list(
                 (
@@ -529,7 +605,12 @@ async def recover_unprocessed_events() -> list[str]:
             if not claimed:
                 continue
             try:
-                await queue_index(repository, tags_to_reindex(claimed))
+                tags = tags_to_reindex(claimed)
+                await merge_index_tags(repository, tags)
+                found, coalesced = await take_index_tags(repository)
+                queued_tags = coalesced if found else tags
+                await merge_index_tags(repository, queued_tags)
+                await queue_index(repository, queued_tags)
             except Exception:
                 await release_index_dispatch(session, [event.id for event in claimed])
                 raise

@@ -98,10 +98,12 @@ async def registry_hook(
     if key is not None:
         from empireo_api.jobs import (
             claim_index_dispatch,
+            merge_index_tags,
             queue_index,
             queue_measure,
             release_index_dispatch,
             tags_to_reindex,
+            take_index_tags,
         )
 
         # apart from the index, which may fail or not know what this is
@@ -109,10 +111,16 @@ async def registry_hook(
         for repository in sorted(pushed):
             await measure(repository)
         for repository in pending:
+            incoming = pending[repository]
+            await merge_index_tags(repository, None if incoming is None else sorted(incoming))
             claimed = await claim_index_dispatch(session, repository)
             if not claimed:
                 continue
             tag_list = tags_to_reindex(claimed)
+            found, coalesced = await take_index_tags(repository)
+            if found:
+                tag_list = coalesced
+            await merge_index_tags(repository, tag_list)
             try:
                 if indexer is not None:
                     await indexer(repository, tag_list, key)
