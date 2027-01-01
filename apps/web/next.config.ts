@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
     // over this, Next forwards part of the body and the API waits for the rest; a draft source has up to 25 MiB
     proxyClientMaxBodySize: "26mb",
   },
+  // staging and the previews are the same pages at another address: search engines are told to leave them out
+  async headers() {
+    const site = process.env.NEXT_PUBLIC_EMPIREO_SITE_URL;
+    if (!site || new URL(site).hostname === "empireo.studio") return [];
+    return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
+  },
   async rewrites() {
     // Same-origin API: the browser talks to /api/*, Next forwards to the FastAPI service. Cookies and the
     // registry token endpoint never cross an origin boundary.

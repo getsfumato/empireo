@@ -21,4 +21,8 @@ One file per decision, numbered, never edited after acceptance except to mark it
 - [0013 Structural reads and optional knowledge execution](0013-runtime-boundary.md) (proposed)
 - [0014 Closing an account deletes the person and retires the handle](0014-closing-an-account.md) (proposed)
 - [0015 A key speaks for an account once it signed for it](0015-a-key-speaks-once-it-signed.md) (proposed)
+- [0016 Storage and limits](0016-storage-and-limits.md)
+- [0017 Deleting a brain](0017-deleting-a-brain.md)
+- [0018 Charging storage](0018-charging-storage.md)
 - [0019 Drafts are published beside the brain, with a token that lasts as long as the job](0019-draft-repositories.md) (proposed)
+- [0020 One machine per environment, and the web on Vercel](0020-deployment.md)

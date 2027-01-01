@@ -33,7 +33,7 @@ server {
         proxy_set_header Connection "";
         # the check answers 403 only for that; what Distribution itself refuses is not intercepted
         error_page 403 = @paused;
-        proxy_pass http://127.0.0.1:5000;
+        proxy_pass ${EMPIREO_REGISTRY_ORIGIN};
     }
     location @paused {
         default_type application/json;
