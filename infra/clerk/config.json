@@ -1,0 +1,22 @@
+{
+  "auth_access_control": { "sign_up_mode": "restricted", "block_disposable_email_domains": true },
+  "auth_attack_protection": {
+    "bot_protection": { "captcha_enabled": true, "captcha_widget_type": "smart" },
+    "email_link_require_same_client": true,
+    "enumeration_protection": "bulk",
+    "pii_protection_enabled": true,
+    "user_lockout": { "enabled": true, "max_attempts": 10, "duration_in_minutes": 60 }
+  },
+  "auth_email": {
+    "required_for_sign_up": true,
+    "used_for_sign_in": true,
+    "used_for_sign_up": true,
+    "sign_in_strategies": ["email_code"],
+    "verification_strategies": ["email_code"],
+    "verify_at_sign_up": true
+  },
+  "auth_passkey": { "enabled": true, "used_for_sign_in": true, "show_sign_in_button": true, "allow_autofill": true },
+  "auth_password": { "enabled": true, "required": true, "min_length": 15, "disable_hibp": false, "enforce_hibp_on_sign_in": true },
+  "connection_oauth_apple": { "enabled": false },
+  "organization_settings": { "enabled": false }
+}

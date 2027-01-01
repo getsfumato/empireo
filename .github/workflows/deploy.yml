@@ -1,0 +1,136 @@
+# main is production and development is staging (docs/deploy.md). The checks run first, and then only what changed since
+# the last deployment that worked is deployed: a failed one is taken up again by the next push.
+#
+# The variable EMPIREO_DEPLOY of the repository says which environments exist: "staging", or "staging production".
+# Without it this only runs the checks.
+name: deploy
+
+on:
+  push:
+    branches: [main, development]
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  # a deployment is never cut in the middle
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  plan:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      environment: ${{ steps.plan.outputs.environment }}
+      backend: ${{ steps.plan.outputs.backend }}
+      web: ${{ steps.plan.outputs.web }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ON: ${{ vars.EMPIREO_DEPLOY }}
+          ENVIRONMENT: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+        run: |
+          echo "environment=$ENVIRONMENT" >> "$GITHUB_OUTPUT"
+          case " $ON " in
+            *" $ENVIRONMENT "*) ;;
+            *) echo "$ENVIRONMENT is off: EMPIREO_DEPLOY is '$ON'"; exit 0 ;;
+          esac
+          deployed() {
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=$1&per_page=20" --jq '.[].id'); do
+              state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=1" --jq '.[0].state')
+              if [ "$state" = success ] || [ "$state" = inactive ]; then
+                gh api "repos/$GITHUB_REPOSITORY/deployments/$id" --jq .sha
+                return
+              fi
+            done
+          }
+          changed() {
+            part=$1; shift
+            last=$(deployed "$ENVIRONMENT-$part")
+            if [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null && git diff --quiet "$last" HEAD -- "$@"; then
+              echo "$part=false" >> "$GITHUB_OUTPUT"; echo "$part: nothing changed since $last"
+            else
+              echo "$part=true" >> "$GITHUB_OUTPUT"; echo "$part: to deploy (last: ${last:-none})"
+            fi
+          }
+          changed backend apps/api infra pyproject.toml uv.lock .dockerignore
+          changed web apps/web package.json package-lock.json
+
+  backend:
+    needs: plan
+    if: needs.plan.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    environment: ${{ needs.plan.outputs.environment }}-backend
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image and publish it
+        id: image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          image=ghcr.io/getsfumato/empireo-api
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker build --file infra/Dockerfile.api --tag "$image:$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" .
+          docker push --quiet "$image:$GITHUB_SHA"
+          digest=$(docker image inspect "$image:$GITHUB_SHA" --format '{{index .RepoDigests 0}}')
+          echo "digest=${digest#*@}" >> "$GITHUB_OUTPUT"
+      - name: Start it
+        env:
+          HOST: ${{ vars.EMPIREO_DEPLOY_HOST }}
+          KNOWN_HOSTS: ${{ vars.EMPIREO_KNOWN_HOSTS }}
+          KEY: ${{ secrets.EMPIREO_DEPLOY_KEY }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+          TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known"
+          # the token only reads the image, and ends with this job
+          ssh -i "$RUNNER_TEMP/key" -o UserKnownHostsFile="$RUNNER_TEMP/known" -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=20 "deploy@$HOST" "deploy $GITHUB_SHA $DIGEST" <<< "$TOKEN"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key"
+
+  web:
+    needs: [plan, backend]
+    # after the backend, whose answers it reads; not if that failed
+    if: ${{ !cancelled() && needs.plan.outputs.web == 'true' && contains(fromJSON('["success", "skipped"]'), needs.backend.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ needs.plan.outputs.environment }}-web
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      TARGET: ${{ needs.plan.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+      # what is public is fixed when it is built, so each environment has a build of its own
+      - run: npx --yes vercel@69.12.0 pull --yes --environment="$TARGET"
+      - run: npx --yes vercel@69.12.0 build --target="$TARGET"
+      - run: npx --yes vercel@69.12.0 deploy --prebuilt --target="$TARGET"

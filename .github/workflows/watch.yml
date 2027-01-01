@@ -1,0 +1,35 @@
+# Once a day, ask each machine how it is: what runs, the disk, and when the last backup was. If something is wrong this
+# fails, and GitHub writes to whoever watches the repository. What cannot wait a day is in DigitalOcean's alerts.
+name: watch
+
+on:
+  schedule:
+    - cron: "40 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [staging, production]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ matrix.environment }}-watch
+    steps:
+      - env:
+          ON: ${{ vars.EMPIREO_DEPLOY }}
+          ENVIRONMENT: ${{ matrix.environment }}
+          HOST: ${{ vars.EMPIREO_DEPLOY_HOST }}
+          KNOWN_HOSTS: ${{ vars.EMPIREO_KNOWN_HOSTS }}
+          KEY: ${{ secrets.EMPIREO_DEPLOY_KEY }}
+        run: |
+          case " $ON " in *" $ENVIRONMENT "*) ;; *) echo "$ENVIRONMENT is off"; exit 0 ;; esac
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known"
+          ssh -i "$RUNNER_TEMP/key" -o UserKnownHostsFile="$RUNNER_TEMP/known" -o StrictHostKeyChecking=yes \
+            "deploy@$HOST" status

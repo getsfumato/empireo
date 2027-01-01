@@ -1,10 +1,10 @@
 name: ci
 
+# A push to main or development runs these checks from deploy.yml, which then deploys.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 # the checks start the API with its built-in hook secret, which it refuses unless told this is development
 env:
@@ -220,6 +220,22 @@ jobs:
           uv venv .client
           uv pip install --python .client/bin/python --find-links wheels wheels/*.whl
           .client/bin/python infra/scripts/check_released.py
+
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          # it is pushed to a repository of its own, which does not take a shallow one
+          fetch-depth: 0
+      - run: shellcheck -x -e SC1091 infra/deploy/*.sh infra/backup/*.sh infra/clerk/*.sh infra/scripts/check_deploy.sh
+      - run: docker build --quiet --file infra/Dockerfile.api --tag empireo-api .
+      - name: Deploy, push, back up, restore and roll back
+        run: infra/scripts/check_deploy.sh empireo-api
 
   private-publishing:
     if: github.event_name == 'workflow_dispatch'

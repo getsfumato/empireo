@@ -1,0 +1,50 @@
+# The registry of a deployment: the same as config.yml, on object storage (ADR-0009, ADR-0020). Everything else comes
+# from the environment: compose.deploy.yaml sets the hosts, and registry.env the bucket and its key.
+#
+# The secret of the webhook is an item of a list, which distribution does not read from the environment, so
+# infra/deploy/ctl.sh writes it here when it deploys.
+version: 0.1
+log:
+  level: info
+  fields:
+    service: registry
+storage:
+  s3:
+    region: auto
+    forcepathstyle: true
+    secure: true
+    # R2 wants every part but the last to be the same size
+    chunksize: 16777216
+    rootdirectory: /
+  # A download goes straight to the bucket with an address that expires, and does not pass through this machine.
+  redirect:
+    disable: false
+  delete:
+    enabled: true
+  # No `cache`: with one the registry accepts a push whose layers were just collected (docs/registry-collection.md).
+  maintenance:
+    uploadpurging:
+      enabled: true
+      age: 168h
+      interval: 24h
+      dryrun: false
+http:
+  addr: 0.0.0.0:5000
+  headers:
+    X-Content-Type-Options: [nosniff]
+auth:
+  token:
+    service: empireo-registry
+    issuer: empireo
+    jwks: /etc/registry/jwks.json
+    signingalgorithms:
+      - EdDSA
+notifications:
+  endpoints:
+    - name: empireo
+      url: http://api:8000/hooks/registry
+      headers:
+        Authorization: ["Bearer @@EMPIREO_REGISTRY_HOOK_SECRET@@"]
+      timeout: 5s
+      threshold: 5
+      backoff: 10s
