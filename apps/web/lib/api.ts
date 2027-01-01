@@ -336,6 +336,8 @@ export type SubscriptionOut = {
 
 export type BillingOut = {
   enabled: boolean;
+  /** Payments go through Polar's sandbox: no real money moves. */
+  sandbox?: boolean;
   plan: string | null;
   source: string | null;
   /** the plan's, by name; null has no ceiling */

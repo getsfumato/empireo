@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { FACTS, filled, isDraft, LEGAL_DOCS, TEXTS } from "./legal";
+import { applying, FACTS, filled, isDraft, LEGAL_DOCS, TEXTS } from "./legal";
 
 const shape = (locale: "en" | "es") => LEGAL_DOCS.map((doc) => TEXTS[locale][doc].sections.map((s) => s.body.map((said) => (Array.isArray(said) ? said.length : placeholders(said)))));
 const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join();
@@ -24,4 +24,11 @@ it("is a draft until every fact is there", () => {
   all.effective = "2027-02-01";
   expect(isDraft(all)).toBe(false);
   expect(isDraft({ ...all, law: null })).toBe(true);
+});
+
+it("does without a remote runtime: nobody to name, and no line that names them", () => {
+  const all = { ...(Object.fromEntries(Object.keys(FACTS).map((name) => [name, "x"])) as typeof FACTS), effective: "2027-02-01", runtime: null };
+  expect(isDraft(all)).toBe(false);
+  expect(applying(["{hosting}: servers.", "{runtime}: searches."], all)).toEqual(["{hosting}: servers."]);
+  expect(applying(["{runtime}: searches."], { ...all, runtime: "Acme" })).toEqual(["{runtime}: searches."]);
 });

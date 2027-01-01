@@ -8,15 +8,16 @@ them. Filling in the last fact puts them in force, with links on the landing and
 
 Before that:
 
-1. Fill in the company, address, contact, hosting provider, runtime operator and governing law.
+1. Fill in the company, address, contact, hosting provider and governing law. `runtime` stays null while no remote runtime
+   is offered, and its line is left out; fill it in before offering one.
 2. Have a lawyer read both languages. These were not written by one. To look at with care: the limit on liability, consumer
    law where customers live (the European Union, Argentina), and transfers of data between countries.
 3. Decide what is a proposal here: 14 days to ask for a refund, 30 days of notice, 5 working days to answer, 18 years old.
 4. Check that the promises can be kept. The stored files of a deleted brain or a closed account are erased by the registry's
    collection, which has to be running (`docs/registry-collection.md`). These have no tool yet and are done by hand: giving
    people a copy of their data, suspending an account, and emailing people before a change.
-5. Set `EMPIREO_POLAR_STORAGE_METER` (`docs/plans.md`), or take out that storage over a paid plan is charged. Billing
-   accepts only Polar's sandbox today, so the payment sections cannot be in force before that changes.
+5. Set `EMPIREO_POLAR_STORAGE_METER` (`docs/plans.md`), or take out that storage over a paid plan is charged. Payments
+   are real only in production (`docs/plans.md`).
 6. Check that nobody already has `terms`, `privacy` or `refunds` as a handle.
 7. Set `effective`.
 

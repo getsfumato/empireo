@@ -2,8 +2,9 @@
 
 Proposed for #50, #51 and #73. Record events in PostgreSQL in the transaction
 that observes the action. A unique external id makes retries safe. Export only
-eligible events when explicitly enabled, exclusively to Polar sandbox. No
-exporter or production checkout is enabled. Missing costs are unknown and must
+eligible events when explicitly enabled. Polar's real server goes with
+EMPIREO_ENV=production and its sandbox with everything else; each refuses to
+start the other way round (decided 2027-01-01, it was sandbox only). Missing costs are unknown and must
 not be interpreted as free. Record provider, unit and effective rate version
 with each priced event. Use owner attribution even if another member initiates
 the action.
