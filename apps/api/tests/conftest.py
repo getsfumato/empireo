@@ -141,6 +141,15 @@ async def app(session_factory, signer):
             yield session
 
     app.dependency_overrides[get_session] = override_session
+    from empireo_api.locks import redis_client, reset_client
+
+    reset_client()
+    try:
+        redis = await redis_client()
+        async for key in redis.scan_iter(match="empireo:index:*"):
+            await redis.delete(key)
+    except Exception:
+        pass
     return app
 
 

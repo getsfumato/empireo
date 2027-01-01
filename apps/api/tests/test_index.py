@@ -13,9 +13,9 @@ from empireo_api.brains.indexer import (
     apply_index,
     head_verdict,
 )
-from empireo_api.db import Brain, IndexedSnapshot, SshKey
+from empireo_api.db import Brain, BrainHead, IndexedSnapshot, Signature, SshKey, TrustRootKey
 from empireo_api.db.base import utcnow
-from sqlalchemy import select, update
+from sqlalchemy import event, select, update
 
 from tests.test_projects import onboard
 
@@ -177,3 +177,123 @@ async def test_apply_index_and_read_back(client, auth, session_factory):
     for suffix, expected in [("", HEAD), ("&tag=latest", HEAD), ("&tag=release", other)]:
         response = await client.get("/api/b/alice/facultad/simulacion/history?limit=1" + suffix)
         assert [item["digest"] for item in response.json()] == [expected]
+
+
+def _digest(byte: str) -> str:
+    return "sha256:" + byte * 32
+
+
+def _many_item_result(count: int) -> IndexResult:
+    signatures = [
+        SignatureData(_digest(f"{i:02x}"), HEAD, FP, ["commit"], _digest(f"{i + 40:02x}"), "valid")
+        for i in range(count)
+    ]
+    keys = [
+        TrustedKeyData(
+            f"SHA256:key{i}",
+            key_line(bytes([i + 1]) * 32),
+            f"signer-{i}",
+            ["commit"],
+            1,
+            None,
+            None,
+            True,
+        )
+        for i in range(count)
+    ]
+    head = HeadData(
+        tag="latest",
+        manifest_digest=_digest("dd"),
+        snapshot_digest=HEAD,
+        protocol_version=2,
+        schema_versions=None,
+        trust_root_digest=_digest("c2"),
+        module_summary={},
+        history_count=1,
+        signatures=signatures,
+        trust_root_keys=keys,
+    )
+    return IndexResult(
+        heads={"latest": head},
+        snapshots={HEAD: SnapshotData(HEAD, [], datetime(2026, 10, 13, tzinfo=UTC), None, None, 1, {})},
+        tags=["latest"],
+    )
+
+
+async def _brain(client, auth, session_factory) -> Brain:
+    alice = await onboard(client, auth, "alice")
+    await client.post("/api/projects", json={"slug": "facultad"}, headers=alice)
+    await client.post(
+        "/api/projects/alice/facultad/brains", json={"slug": "simulacion", "visibility": "public"}, headers=alice
+    )
+    async with session_factory() as session:
+        return (await session.execute(select(Brain).where(Brain.slug == "simulacion"))).scalar_one()
+
+
+async def test_apply_index_signature_and_key_queries_stay_constant(client, auth, session_factory, engine):
+    brain = await _brain(client, auth, session_factory)
+    counts: list[int] = []
+    for n in (2, 8):
+        statements: list[str] = []
+
+        def observe(_conn, _cursor, statement, *_args, statements=statements):
+            lowered = statement.lower()
+            if lowered.lstrip().startswith("select") and ("signatures" in lowered or "trust_root_keys" in lowered):
+                statements.append(statement)
+
+        event.listen(engine.sync_engine, "before_cursor_execute", observe)
+        try:
+            async with session_factory() as session:
+                row = await session.get(Brain, brain.id)
+                assert row is not None
+                await apply_index(session, row, _many_item_result(n))
+        finally:
+            event.remove(engine.sync_engine, "before_cursor_execute", observe)
+        counts.append(len(statements))
+        async with session_factory() as session:
+            signatures = (
+                (await session.execute(select(Signature).where(Signature.brain_id == brain.id))).scalars().all()
+            )
+            keys = (
+                (await session.execute(select(TrustRootKey).where(TrustRootKey.brain_id == brain.id))).scalars().all()
+            )
+            assert len(signatures) == n
+            assert len(keys) == n
+    assert counts[0] == counts[1]
+
+
+async def test_full_reindex_prunes_heads_for_deleted_tags(client, auth, session_factory):
+    brain = await _brain(client, auth, session_factory)
+    first = result()
+    first.tags.append("release")
+    first.heads["release"] = HeadData(
+        tag="release",
+        manifest_digest=_digest("77"),
+        snapshot_digest=HEAD,
+        protocol_version=2,
+        schema_versions=None,
+        trust_root_digest=_digest("c2"),
+        module_summary={},
+        history_count=1,
+    )
+    async with session_factory() as session:
+        row = await session.get(Brain, brain.id)
+        assert row is not None
+        await apply_index(session, row, first)
+        tags = {
+            head.tag
+            for head in (await session.execute(select(BrainHead).where(BrainHead.brain_id == brain.id))).scalars()
+        }
+        assert tags == {"latest", "release"}
+
+    remaining = result()
+    remaining.tags = ["latest"]
+    async with session_factory() as session:
+        row = await session.get(Brain, brain.id)
+        assert row is not None
+        await apply_index(session, row, remaining)
+        tags = {
+            head.tag
+            for head in (await session.execute(select(BrainHead).where(BrainHead.brain_id == brain.id))).scalars()
+        }
+        assert tags == {"latest"}

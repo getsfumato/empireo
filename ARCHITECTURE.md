@@ -67,6 +67,9 @@ head's authenticity as the index reads it is `authorized` when every signature o
 the trust root lists, `unsigned` when none does, `unauthorized` otherwise; scopes and quorum are judged at install
 (phase 5), and integrity is never claimed from the registry alone: the page says "unverified" until an install
 recomputes it. Indexing is serialized per repository, because one push arrives as several notifications.
+Pending tags for that repository are coalesced into one job: the union of named tags, or a full refresh when
+any notification is a referrer or untagged. A full refresh also drops `brain_heads` whose tags the registry
+no longer lists.
 
 ### External brains
 
