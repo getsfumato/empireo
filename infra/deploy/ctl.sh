@@ -44,7 +44,7 @@ answers() {
   for _ in $(seq "$tries"); do
     code=$(curl "${to[@]}" --resolve "$EMPIREO_API_HOST:$port:$address" "https://$EMPIREO_API_HOST:$port/health/ready" || true)
     if [ "$code" = 200 ]; then
-      code=$(curl "${to[@]}" --resolve "$EMPIREO_REGISTRY_HOST:$port:$address""https://$EMPIREO_REGISTRY_HOST:$port/v2/" || true)
+      code=$(curl "${to[@]}" --resolve "$EMPIREO_REGISTRY_HOST:$port:$address" "https://$EMPIREO_REGISTRY_HOST:$port/v2/" || true)
       [ "$code" = 401 ] && return 0
     fi
     sleep 2
