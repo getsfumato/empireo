@@ -12,7 +12,7 @@ from boltzmann.authenticity.authenticator import SnapshotStance
 from boltzmann.authenticity.record import read_index
 from boltzmann.blocks.memory_type import MemoryType
 from boltzmann.brain import Brain
-from boltzmann.exceptions import BoltzmannError
+from boltzmann.exceptions import BoltzmannError, CatalogError
 from boltzmann.identity.digest import BlockId, OciDigest
 from boltzmann.module.composition import Composition
 from boltzmann.module.snapshot import Snapshot
@@ -423,7 +423,7 @@ class Reader:
         nodes = []
         source_ids: set[str] | None = None
         for reference in classes:
-            record = self._class_record(reference, missing=422)
+            record = self._class_record(reference, missing="protocol")
             direct = self._projection_call("all_class_source_ids", record["class_id"], "direct")
             effective = self._projection_call("all_class_source_ids", record["class_id"], "effective")
             nodes.append(
@@ -504,12 +504,14 @@ class Reader:
             claim_error_rebuild(projection_identity(owner._root))
             raise
 
-    def _class_record(self, reference: str, *, missing: int = 404):
+    def _class_record(self, reference: str, *, missing: int | str = 404):
         scheme, sep, label = reference.partition("/")
         if not sep or not scheme or not label:
             raise HTTPException(422, "Expected scheme/label")
         record = self._projection_call("class_by_reference", reference)
         if record is None:
+            if missing == "protocol":
+                raise CatalogError(f"catalog class {label!r} is not declared in scheme {scheme!r}")
             raise HTTPException(missing, {"code": "no_class", "message": f"no class {reference}"})
         return record
 
@@ -547,7 +549,6 @@ class Reader:
             snapshot=catalog["snapshot"],
             schemes=schemes,
             source_count=catalog["source_count"],
-            unclassified=list(catalog["unclassified_ids"]),
             unclassified_count=len(catalog["unclassified_ids"]),
         )
 

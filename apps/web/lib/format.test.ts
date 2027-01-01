@@ -19,9 +19,8 @@ describe("atTag", () => {
 
 describe("classSourceCount", () => {
   it("reads the tree counts and ignores a missing embedded list", () => {
-    expect(classSourceCount({ effective_source_count: 4, direct_source_count: 1 })).toBe(4);
-    expect(classSourceCount({ sources: ["a", "b"] })).toBe(2);
-    expect(classSourceCount({})).toBe(0);
+    expect(classSourceCount({ effective_source_count: 4 })).toBe(4);
+    expect(classSourceCount({ effective_source_count: 0 })).toBe(0);
   });
 });
 

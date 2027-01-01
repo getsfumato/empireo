@@ -81,7 +81,12 @@ def test_catalog_membership(tmp_path):
     assert "direct_sources" not in tree["schemes"][0]["roots"][0]
     assert reader.catalog_sources("topic/example", membership="direct")["rows"][0]["block_id"] == str(canonical)
     assert reader.catalog_browse(["topic/example"])["source_rows"][0]["block_id"] == str(canonical)
-    assert tree["unclassified"] == []
+    assert tree["unclassified_count"] == 0
+    assert "unclassified" not in tree
+    from boltzmann.exceptions import CatalogError
+
+    with pytest.raises(CatalogError):
+        reader.catalog_browse(["topic/missing"])
 
 
 async def test_tag_isolation_in_installed_routes(tmp_path, monkeypatch, client, auth, session_factory):
@@ -154,7 +159,13 @@ async def test_tag_isolation_in_installed_routes(tmp_path, monkeypatch, client, 
                 )
             ).json()
             assert unclassified["membership"] == "unclassified"
-            assert unclassified["matched"] == catalog.get("unclassified_count", len(catalog.get("unclassified") or []))
+            assert unclassified["matched"] == catalog["unclassified_count"]
+            assert "unclassified" not in catalog
+            missing = await client.get(
+                base + "/catalog/class", params={"tag": tag, "reference": "topic/missing"}, headers=account
+            )
+            assert missing.status_code == 422
+            assert missing.json()["detail"]["code"] == "protocol_error"
             page = (await read("/modules/canonical/blocks", tag)).json()
             rows[tag] = {r["block_id"]: r["blob"] for r in page["rows"]}
         (block,) = rows["latest"].keys() - rows["v1"].keys()

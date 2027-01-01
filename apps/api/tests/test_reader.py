@@ -265,6 +265,10 @@ async def test_install_state_and_deep_routes(client, installed):
     sources = await client.get(f"{base}/catalog/sources?reference=tipo/Ejercicios&membership=direct&limit=1")
     assert sources.status_code == 200
     assert sources.json()["rows"][0]["title"] == "tp2"
+    huge = "9223372036854775808"
+    assert (await client.get(f"{base}/catalog/sources?reference=tipo/Ejercicios&offset={huge}")).status_code == 422
+    assert (await client.get(f"{base}/catalog/sources?membership=unclassified&offset={huge}")).status_code == 422
+    assert (await client.get(f"{base}/catalog/sources?membership=unclassified&reference=nope/nope")).status_code == 422
 
     r = await client.post(
         f"{base}/search", json={"text": "variables", "memory_types": ["semantic", "bogus"], "limit": 5}

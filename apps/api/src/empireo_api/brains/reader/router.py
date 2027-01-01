@@ -255,11 +255,13 @@ async def catalog_sources(
     reference: str | None = Query(default=None, min_length=1, max_length=300),
     membership: Literal["direct", "effective", "unclassified"] = "effective",
     limit: int = Query(default=80, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=100_000),
     tag: str | None = None,
 ) -> dict[str, Any]:
     if membership != "unclassified" and not reference:
         raise HTTPException(422, {"code": "bad_reference", "message": "reference is required"})
+    if membership == "unclassified" and reference:
+        raise HTTPException(422, {"code": "bad_reference", "message": "unclassified sources take no reference"})
     async with ready_service(session, owner, project, brain, user, tag) as service:
         return await run(
             service,

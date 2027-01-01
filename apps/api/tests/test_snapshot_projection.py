@@ -185,7 +185,6 @@ def _main_catalog(reader: Reader) -> dict:
         snapshot=embedded["snapshot"],
         schemes=schemes,
         source_count=embedded["source_count"],
-        unclassified=unclassified,
         unclassified_count=len(unclassified),
     )
 

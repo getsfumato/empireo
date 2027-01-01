@@ -270,9 +270,8 @@ export type BlockOut = {
   related: { block: string; records: ProvenanceRecord[]; count: number; truncated?: boolean };
 };
 
-export type CatalogClass = { reference: string; class_id: string; scheme: string; label: string; broader?: string[]; narrower?: string[]; direct_source_count?: number; effective_source_count?: number; direct_sources?: string[]; sources?: string[]; source_count?: number; direct_count?: number; children?: CatalogClass[] };
-export type CatalogOut = { schema?: number; schemes: { name: string; classes: CatalogClass[] }[]; unclassified?: (string | { block_id?: string; title?: string })[]; unclassified_count?: number; source_count?: number };
-export type CatalogClassOut = { classes: string[]; sources: string[]; source_rows: BlockRow[] };
+export type CatalogClass = { reference: string; class_id: string; scheme: string; label: string; broader: string[]; narrower: string[]; direct_source_count: number; effective_source_count: number; children?: CatalogClass[] };
+export type CatalogOut = { snapshot: string; schemes: { name: string; exclusive: boolean; classes: CatalogClass[]; roots: CatalogClass[] }[]; unclassified_count: number; source_count: number };
 export type CatalogSourcesOut = { reference: string | null; class_id: string | null; membership: "direct" | "effective" | "unclassified"; rows: BlockRow[]; matched: number; offset: number; limit: number; truncated: boolean };
 
 export type SearchMedia = {

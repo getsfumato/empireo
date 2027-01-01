@@ -156,7 +156,7 @@ writes a rebuildable per-snapshot projection (`projection.sqlite`) beside the la
 JSON used by `contains`, reverse references, and the catalog tree as ids and counts. The projection holds digest-derived data
 only; signature verdicts stay on the trusted reader. A format-version change rebuilds it. `contains` pages from
 that file. `GET /catalog` returns class ids, labels, structure and direct/effective counts; source rows for one
-class come from `GET /catalog/sources` (`membership=direct|effective|unclassified`, `limit`/`offset`). One install per digest at a time, held with a Redis lock in the arq worker rather than an
+class come from `GET /catalog/sources` (`membership=direct|effective|unclassified`, `limit`/`offset`). `offset` is capped at 100000, as on `/history`. The tree carries `unclassified_count` and not the unclassified ids. One install per digest at a time, held with a Redis lock in the arq worker rather than an
 in-process lock. A `BrainService` is opened once per install and every call runs off the event loop
 (`asyncio.to_thread`): `blocks`, `resolve` + `related`, `content`, `catalog_tree` / `catalog_browse` / `catalog_sources`, `search`,
 `history`. The runtime's errors reach the client with their code, hint and retryability and the status the runtime
