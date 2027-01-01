@@ -365,10 +365,12 @@ def _install(path: Path, digest: str, *, when: datetime, size: int | None, state
     )
 
 
-async def test_evicts_oldest_unused_and_keeps_the_hosted_head(session_factory, tmp_path, monkeypatch):
+@pytest.mark.parametrize("read_now", [False, True])
+async def test_evicts_the_oldest_even_if_it_is_a_hosted_head(session_factory, tmp_path, monkeypatch, read_now):
+    """Protecting every hosted head let the cache outgrow its limit. Only one being read stays."""
     monkeypatch.setattr(settings, "cache_max_bytes", 100)
-    old = datetime(2020, 1, 1, tzinfo=UTC)
-    newer = old + timedelta(days=1)
+    old = datetime.now(UTC) if read_now else datetime(2020, 1, 1, tzinfo=UTC)
+    newer = datetime(2020, 1, 2, tzinfo=UTC)
     head = _digest(1)
     other = _digest(2)
     head_dir = tmp_path / "head"
@@ -381,10 +383,11 @@ async def test_evicts_oldest_unused_and_keeps_the_hosted_head(session_factory, t
         session.add(_install(other_dir, other, when=newer, size=80))
         await session.commit()
         evicted = await cache.evict_if_needed(session)
-        assert evicted == [other]
-        assert not other_dir.exists() and head_dir.exists()
-        kept = await session.get(BrainInstall, head)
-        gone = await session.get(BrainInstall, other)
+        dropped, left = (other, head) if read_now else (head, other)
+        assert evicted == [dropped]
+        assert head_dir.exists() is read_now and other_dir.exists() is not read_now
+        kept = await session.get(BrainInstall, left)
+        gone = await session.get(BrainInstall, dropped)
         assert kept is not None and kept.state == "ready"
         assert gone is not None and gone.state == "evicted"
 

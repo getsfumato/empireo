@@ -63,6 +63,8 @@ class HeldOut(BaseModel):
 
 class BillingOut(BaseModel):
     enabled: bool
+    # payments go through Polar's sandbox: no real money moves
+    sandbox: bool
     plan: str | None
     # where the plan comes from; null for the one everybody has
     source: str | None
@@ -140,6 +142,7 @@ async def billing(
     given = entitlement is not None and entitlement.source != "polar"
     return BillingOut(
         enabled=settings.billing_enabled,
+        sandbox=settings.polar_server == "sandbox",
         plan=plan,
         source=entitlement.source if entitlement else None,
         limits=allowed,

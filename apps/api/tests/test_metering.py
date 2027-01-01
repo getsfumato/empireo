@@ -211,3 +211,16 @@ async def test_setting_up_polar_once(polar, monkeypatch):
     monkeypatch.setattr(settings, "polar_retired_products", done["retired"])
     assert (await set_up(polar.client, apply=True)) == {**done, "missing": []}
     assert len(polar.made["products"]) == 3 and len(polar.made["meters"]) == 1
+
+
+async def test_making_every_product_from_nothing(polar, monkeypatch):
+    monkeypatch.setattr(settings, "polar_products", {})
+    done = await set_up(polar.client, apply=True)
+    made = polar.made["products"]
+    month, year = made[done["products"]["registry"]], made[done["yearly"]["registry"]]
+    assert set(done["products"]) == set(done["yearly"]) == {"registry"}  # what is not built is not sold
+    assert [p.get("price_amount") for p in month["prices"]] == [700, None] and month["recurring_interval"] == "month"
+    assert [p.get("price_amount") for p in year["prices"]] == [7000, None] and year["meter_interval"] == "month"
+    assert done["retired"] == {}
+    assert (await set_up(polar.client, apply=True)) == {**done, "missing": []}
+    assert len(made) == 2

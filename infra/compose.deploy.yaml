@@ -1,0 +1,190 @@
+# One deployed environment: everything but the web, which is on Vercel (ADR-0020, docs/deploy.md). It stands alone and is
+# started by infra/deploy/ctl.sh, which sets what has no default here.
+#
+# Files of the machine, in EMPIREO_ETC: deploy.env (what this file reads), secrets.env, registry.env and backup.env (one
+# for each that needs them, so that none holds the credentials of another), token.key, jwks.json and registry.yml.
+name: empireo
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: 20m, max-file: "5"}
+
+x-application: &application
+  image: ${EMPIREO_IMAGE:?}
+  restart: unless-stopped
+  logging: *logging
+  env_file:
+    - ./deploy/${EMPIREO_ENVIRONMENT:?}.env
+    - ${EMPIREO_ETC:-/etc/empireo}/secrets.env
+  environment:
+    EMPIREO_HOST: 0.0.0.0
+    EMPIREO_REDIS_URL: redis://redis:6379/0
+    EMPIREO_CACHE_DIR: /data/installs
+    EMPIREO_TOKEN_KEY_PATH: /run/empireo/token.key
+    EMPIREO_TOKEN_TTL_SECONDS: "60"
+    EMPIREO_REGISTRY_HOST: ${EMPIREO_REGISTRY_HOST:?}
+    EMPIREO_REGISTRY_INSECURE: "false"
+    # not every S3-compatible store takes the checksums that boto3 adds on its own
+    AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+    AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+  volumes:
+    - ${EMPIREO_ETC:-/etc/empireo}/token.key:/run/empireo/token.key:ro
+    - data:/data
+
+x-registry: &registry
+  image: registry:3.1.5@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+  restart: unless-stopped
+  logging: *logging
+  env_file:
+    - ${EMPIREO_ETC:-/etc/empireo}/registry.env
+  volumes:
+    - ${EMPIREO_ETC:-/etc/empireo}/registry.yml:/etc/distribution/config.yml:ro
+    - ${EMPIREO_ETC:-/etc/empireo}/jwks.json:/etc/registry/jwks.json:ro
+    - ./registry/collect.sh:/collect.sh:ro
+
+services:
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      EMPIREO_API_HOST: ${EMPIREO_API_HOST:?}
+      EMPIREO_REGISTRY_HOST: ${EMPIREO_REGISTRY_HOST:?}
+      EMPIREO_CADDY_OPTIONS: ${EMPIREO_CADDY_OPTIONS:-}
+    ports: ["${EMPIREO_HTTP_PORT:-80}:80", "${EMPIREO_HTTPS_PORT:-443}:443"]
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy-data:/data
+    labels: {empireo.config: "${EMPIREO_CONFIG_HASH:-}"}
+    mem_limit: 256m
+    networks:
+      default:
+        # the API and the worker reach the registry by its public name, without leaving the machine
+        aliases: ["${EMPIREO_API_HOST}", "${EMPIREO_REGISTRY_HOST}"]
+
+  api:
+    <<: *application
+    mem_limit: 1g
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 12
+    networks:
+      default:
+        # Nginx resolves a name once, when it starts: the address outlives the container
+        ipv4_address: 172.30.0.10
+
+  worker:
+    <<: *application
+    command: ["arq", "empireo_api.jobs.WorkerSettings"]
+    mem_limit: 1536m
+    stop_grace_period: 30s
+    depends_on:
+      redis: {condition: service_healthy}
+
+  # `run --rm migrate`, before the new version starts. The previous one keeps running on the new schema meanwhile, and
+  # again if the deployment is undone, so a migration only adds.
+  migrate:
+    <<: *application
+    profiles: [tools]
+    restart: "no"
+    command: ["alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"]
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    logging: *logging
+    # queues and locks: nothing may be evicted
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    mem_limit: 384m
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Staging only. Production's is managed.
+  postgres:
+    image: postgres:16-alpine@sha256:32d89e53fae4fdd5b1dfc4d5b3bab30ddc63bc11828467ac89f80e4fcb9ae585
+    profiles: [postgres]
+    restart: unless-stopped
+    logging: *logging
+    env_file:
+      - ${EMPIREO_ETC:-/etc/empireo}/postgres.env
+    mem_limit: 512m
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U empireo -d empireo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  registry:
+    <<: *registry
+    command: ["serve", "/etc/distribution/config.yml"]
+    environment: &registry-environment
+      REGISTRY_HTTP_HOST: https://${EMPIREO_REGISTRY_HOST:?}
+      REGISTRY_AUTH_TOKEN_REALM: https://${EMPIREO_API_HOST:?}/v2/token
+    labels: {empireo.config: "${EMPIREO_CONFIG_HASH:-}"}
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -S -O /dev/null http://127.0.0.1:5000/v2/ 2>&1 | grep -qE 'HTTP/1.1 (200|401)'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      default:
+        ipv4_address: 172.30.0.11
+
+  registry-proxy:
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      EMPIREO_AUTH_ORIGIN: http://172.30.0.10:8000
+      EMPIREO_REGISTRY_ORIGIN: http://172.30.0.11:5000
+    volumes:
+      - ./registry/proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
+    labels: {empireo.config: "${EMPIREO_CONFIG_HASH:-}"}
+    mem_limit: 128m
+
+  # Weekly. It says what no tag reaches, and deletes it only with EMPIREO_COLLECT=--apply in deploy.env, for which a
+  # backup that was restored once comes first (docs/registry-collection.md).
+  registry-collect:
+    <<: *registry
+    profiles: [collect]
+    entrypoint: ["/bin/sh", "-c", "while :; do if /collect.sh $$EMPIREO_COLLECT; then sleep $$EMPIREO_COLLECT_EVERY; else sleep 600; fi; done"]
+    environment:
+      <<: *registry-environment
+      EMPIREO_COLLECT: ${EMPIREO_COLLECT:-}
+      EMPIREO_COLLECT_EVERY: ${EMPIREO_COLLECT_EVERY:-604800}
+      EMPIREO_AUTH_ORIGIN: http://api:8000
+    mem_limit: 512m
+
+  backup:
+    profiles: [backup]
+    build: ./backup
+    image: empireo-backup
+    restart: unless-stopped
+    logging: *logging
+    env_file:
+      - ${EMPIREO_ETC:-/etc/empireo}/backup.env
+    mem_limit: 512m
+    volumes: [backup-state:/state]
+
+networks:
+  default:
+    ipam:
+      config: [{subnet: 172.30.0.0/24}]
+
+volumes:
+  data:
+  redis-data:
+  postgres-data:
+  caddy-data:
+  backup-state:

@@ -88,6 +88,8 @@ async def test_long(app, client, world, session_factory, tmp_path, monkeypatch):
                 f"{Path.cwd()}/infra/registry/proxy.conf.template:/etc/nginx/templates/default.conf.template:ro",
                 "-e",
                 f"EMPIREO_AUTH_ORIGIN={origin}",
+                "-e",
+                "EMPIREO_REGISTRY_ORIGIN=http://127.0.0.1:5000",
                 *mounts,
                 "nginx:alpine",
             )

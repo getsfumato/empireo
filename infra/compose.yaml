@@ -57,6 +57,7 @@ services:
     network_mode: service:registry
     environment:
       EMPIREO_AUTH_ORIGIN: http://host.docker.internal:8000
+      EMPIREO_REGISTRY_ORIGIN: http://127.0.0.1:5000
     volumes:
       - ./registry/proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
     depends_on:

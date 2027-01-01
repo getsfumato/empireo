@@ -69,7 +69,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         ) : null}
         <div>
           <dt>{t("charges")}</dt>
-          <dd>{t(data.enabled ? "chargesOn" : data.subscription?.charging && !data.subscription.cancel_at_period_end ? "chargesHeld" : "chargesOff")}</dd>
+          <dd>{t(data.enabled ? (data.sandbox ? "chargesTest" : "chargesOn") : data.subscription?.charging && !data.subscription.cancel_at_period_end ? "chargesHeld" : "chargesOff")}</dd>
         </div>
       </dl>
       {data.enabled ? <Subscription subscription={data.subscription} offers={data.offers} yearly={data.yearly ?? []} given={data.source !== null && data.source !== "polar"} paid={query.paid === "1"} /> : null}

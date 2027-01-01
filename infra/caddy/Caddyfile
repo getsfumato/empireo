@@ -1,0 +1,24 @@
+# The only thing that listens to the internet. It gets its certificates by itself.
+#
+# What is not named here does not exist outside: /internal/* decides who may use the registry, and /hooks/registry*
+# takes the registry's own word for what was pushed.
+{
+	{$EMPIREO_CADDY_OPTIONS}
+}
+
+{$EMPIREO_API_HOST} {
+	@open path /api/* /.well-known/empireo.json /v2/token /v2/jwks /hooks/clerk /hooks/polar /health/live /health/ready
+	handle @open {
+		reverse_proxy api:8000
+	}
+	handle {
+		respond 404
+	}
+}
+
+{$EMPIREO_REGISTRY_HOST} {
+	reverse_proxy registry-proxy:5050 {
+		# a layer is passed on as it arrives
+		flush_interval -1
+	}
+}

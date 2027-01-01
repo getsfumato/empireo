@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     redis_url: str = Field(default="redis://localhost:6379/0", repr=False)
     # How long a worker may hold an install or index lock. Expiry mid-run fails the row.
     job_lock_ttl_ms: int = 10 * 60 * 1000
+    # How long linking or re-reading a brain keeps its request open before the worker takes over. Below the two minutes
+    # a hosted web proxy waits for an API that says nothing.
+    index_request_seconds: float = Field(default=60, gt=0, le=100)
 
     media_backend: Literal["local", "s3"] = "local"
     media_dir: Path = Path(".empireo-media")
@@ -80,8 +83,9 @@ class Settings(BaseSettings):
     media_secret_key: str | None = Field(default=None, repr=False)
 
     billing_enabled: bool = False
-    # Polar holds the payment. Only its sandbox is accepted (ADR-0010, enforce_billing).
-    polar_server: str = "sandbox"
+    # Polar holds the payment. "production" takes real money, and goes with EMPIREO_ENV=production alone: with billing
+    # on, each refuses to start without the other (ADR-0010, enforce_billing).
+    polar_server: Literal["sandbox", "production"] = "sandbox"
     polar_access_token: str | None = Field(default=None, repr=False)
     polar_webhook_secret: str | None = Field(default=None, repr=False)
     # the plans on offer, in order: {"plan": "Polar product id"}
@@ -242,11 +246,14 @@ class Settings(BaseSettings):
 
 
 def enforce_billing(config: Settings) -> None:
-    """Refuse to boot with billing on and anything but a complete Polar sandbox. The error never includes a value."""
+    """Refuse to boot with billing on and Polar incomplete, or on the wrong side. The error never includes a value.
+
+    In production the sandbox would sell a plan for a test card; anywhere else the real server would charge for a test.
+    """
     if not config.billing_enabled:
         return
-    if config.polar_server != "sandbox":
-        raise RuntimeError("EMPIREO_POLAR_SERVER must be 'sandbox': no other Polar server is allowed yet (ADR-0010)")
+    if (config.polar_server == "production") != (config.env == "production"):
+        raise RuntimeError("EMPIREO_POLAR_SERVER must be 'production' when EMPIREO_ENV is, and 'sandbox' anywhere else")
     if not (config.polar_access_token or "").strip() or not (config.polar_webhook_secret or "").strip():
         raise RuntimeError("EMPIREO_BILLING_ENABLED needs EMPIREO_POLAR_ACCESS_TOKEN and EMPIREO_POLAR_WEBHOOK_SECRET")
     plans = list(config.polar_products)

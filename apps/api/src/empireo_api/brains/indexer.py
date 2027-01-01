@@ -598,6 +598,23 @@ async def _index_held(
     return result
 
 
+async def index_in_request(session: AsyncSession, brain: Brain, key: SigningKey | None) -> IndexResult:
+    """`index_brain` for somebody who is waiting: past `settings.index_request_seconds` the worker takes over.
+
+    The proxy in front of the API gives up on a silent request, so a long read has to end somewhere else. What was being
+    read is dropped and read again by the job. Raises `IndexLockBusy` when a read goes on without the caller.
+    """
+    from empireo_api.jobs import queue_reindex
+
+    brain_id, repository = brain.id, brain.repository
+    try:
+        return await asyncio.wait_for(index_brain(session, brain, key, wait=False), settings.index_request_seconds)
+    except TimeoutError:
+        await session.rollback()
+        await queue_reindex(str(brain_id))
+        raise IndexLockBusy(repository) from None
+
+
 async def index_brain(
     session: AsyncSession,
     brain: Brain,

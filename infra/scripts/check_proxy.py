@@ -132,6 +132,8 @@ uvicorn.run(app, host="127.0.0.1", port=8000)
             f"{Path.cwd()}/infra/registry/proxy.conf.template:/etc/nginx/templates/default.conf.template:ro",
             "-e",
             "EMPIREO_AUTH_ORIGIN=http://127.0.0.1:8000",
+            "-e",
+            "EMPIREO_REGISTRY_ORIGIN=http://127.0.0.1:5000",
             "nginx:alpine",
         )
         endpoint = docker("port", registry, "5050/tcp")
