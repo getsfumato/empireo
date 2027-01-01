@@ -16,7 +16,7 @@ export EMPIREO_HTTP_PORT=58080 EMPIREO_HTTPS_PORT=58443 EMPIREO_WAIT=45
 store=chrislusf/seaweedfs:4.60@sha256:0a796e4ce986c7ebe3993de8b356ef5c702fe113f18ce999b82f872170e98bae
 ctl() { "$EMPIREO_REPO/infra/deploy/ctl.sh" "$@"; }
 compose() {
-  (set -a; . "$EMPIREO_ETC/deploy.env"; EMPIREO_IMAGE=$EMPIREO_PACKAGE@$digest
+  (set -a; . "$EMPIREO_ETC/deploy.env"; export EMPIREO_IMAGE=$EMPIREO_PACKAGE@$digest
    docker compose --env-file "$EMPIREO_ETC/deploy.env" -f "$EMPIREO_REPO/infra/compose.deploy.yaml" "$@")
 }
 step() { echo; echo "== $*"; }
