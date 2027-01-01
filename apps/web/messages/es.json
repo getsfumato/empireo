@@ -635,7 +635,12 @@
     "pick": "Elegí una class",
     "id": "id",
     "sourcesCount": "{n, plural, one {# fuente} other {# fuentes}}",
-    "classesCount": "{n, plural, one {# class} other {# classes}}"
+    "classesCount": "{n, plural, one {# class} other {# classes}}",
+    "effective": "Efectivas",
+    "direct": "Directas",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "range": "{from, number}–{to, number} de {total, number}"
   },
   "Search": {
     "openEvidence": "Abrir evidencia",

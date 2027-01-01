@@ -107,6 +107,19 @@ class FakeService:
     def catalog_browse(self, classes):
         return {"classes": classes, "nodes": [], "sources": [BLOB], "source_rows": [{"block_id": BLOB, "title": "tp2"}]}
 
+    def catalog_sources(self, reference=None, *, membership="effective", limit=80, offset=0):
+        self.calls.append(("catalog_sources", reference, membership, limit, offset))
+        return {
+            "reference": reference,
+            "class_id": "sha256:" + "22" * 32,
+            "membership": membership,
+            "rows": [{"block_id": BLOB, "title": "tp2"}],
+            "matched": 1,
+            "offset": offset,
+            "limit": limit,
+            "truncated": False,
+        }
+
     def search(self, text, *, memory_types=None, limit=10):
         self.calls.append(("search", text, memory_types, limit))
         return {
@@ -249,6 +262,9 @@ async def test_install_state_and_deep_routes(client, installed):
     assert (await client.get(f"{base}/catalog/class?reference=tipo/Ejercicios")).json()["source_rows"][0][
         "title"
     ] == "tp2"
+    sources = await client.get(f"{base}/catalog/sources?reference=tipo/Ejercicios&membership=direct&limit=1")
+    assert sources.status_code == 200
+    assert sources.json()["rows"][0]["title"] == "tp2"
 
     r = await client.post(
         f"{base}/search", json={"text": "variables", "memory_types": ["semantic", "bogus"], "limit": 5}
@@ -600,7 +616,15 @@ async def test_private_membership_revocation_on_shared_install(client, installed
         )
         assert public.status_code == 403
     assert (await client.delete(members + "/other", headers=owner)).status_code == 204
-    for suffix in ("", "/install", "/catalog", "/history", "/blocks/" + BLOCK, "/modules/canonical/blocks"):
+    for suffix in (
+        "",
+        "/install",
+        "/catalog",
+        "/catalog/sources?reference=tipo/Ejercicios",
+        "/history",
+        "/blocks/" + BLOCK,
+        "/modules/canonical/blocks",
+    ):
         assert (await client.get(base + suffix, headers=other)).status_code == 404
     assert (await client.post(base + "/search", headers=other, json={"text": "synthetic"})).status_code == 404
     assert (await read(base, other)).status_code == 404
@@ -1014,6 +1038,7 @@ def _gated(call, entered: threading.Event, leave: threading.Event):
         ("GET", f"/blocks/{BLOCK}", None, "resolve"),
         ("GET", "/catalog", None, "catalog_tree"),
         ("GET", "/catalog/class?reference=tipo/Ejercicios", None, "catalog_browse"),
+        ("GET", "/catalog/sources?reference=tipo/Ejercicios", None, "catalog_sources"),
         ("GET", "/history", None, "audit"),
         ("GET", f"/content/{BLOB}", None, "stream"),
     ],

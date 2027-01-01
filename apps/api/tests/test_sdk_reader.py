@@ -77,7 +77,9 @@ def test_catalog_membership(tmp_path):
     reader = Reader(brain)
     tree = reader.catalog_tree()
     assert tree["schemes"][0]["exclusive"]
-    assert tree["schemes"][0]["roots"][0]["direct_sources"][0]["block_id"] == str(canonical)
+    assert tree["schemes"][0]["roots"][0]["direct_source_count"] == 1
+    assert "direct_sources" not in tree["schemes"][0]["roots"][0]
+    assert reader.catalog_sources("topic/example", membership="direct")["rows"][0]["block_id"] == str(canonical)
     assert reader.catalog_browse(["topic/example"])["source_rows"][0]["block_id"] == str(canonical)
     assert tree["unclassified"] == []
 
@@ -137,7 +139,22 @@ async def test_tag_isolation_in_installed_routes(tmp_path, monkeypatch, client, 
         rows = {}
         for tag, digest in heads.items():
             assert (await read("/history", tag)).json()[0]["digest"] == digest
-            assert (await read("/catalog", tag)).json()["snapshot"] == digest
+            catalog = (await read("/catalog", tag)).json()
+            assert catalog["snapshot"] == digest
+            assert all(
+                "direct_sources" not in item and "effective_sources" not in item
+                for scheme in catalog["schemes"]
+                for item in scheme["classes"]
+            )
+            unclassified = (
+                await client.get(
+                    base + "/catalog/sources",
+                    params={"tag": tag, "membership": "unclassified"},
+                    headers=account,
+                )
+            ).json()
+            assert unclassified["membership"] == "unclassified"
+            assert unclassified["matched"] == catalog.get("unclassified_count", len(catalog.get("unclassified") or []))
             page = (await read("/modules/canonical/blocks", tag)).json()
             rows[tag] = {r["block_id"]: r["blob"] for r in page["rows"]}
         (block,) = rows["latest"].keys() - rows["v1"].keys()

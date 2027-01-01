@@ -103,6 +103,17 @@ export function sourceName(row: { block_id: string; title?: string | null; origi
 /** The history anchor of a snapshot: the history page gives each entry this id, the overview links to it. */
 export const snapshotAnchor = (digest: string) => `s-${digest.replace(/^sha256:/, "").slice(0, 12)}`;
 
+/** Effective source count for a class, from the tree counts or a legacy embedded list. */
+export function classSourceCount(item: {
+  effective_source_count?: number;
+  source_count?: number;
+  sources?: unknown[];
+  direct_source_count?: number;
+  direct_sources?: unknown[];
+}): number {
+  return item.effective_source_count ?? item.source_count ?? item.sources?.length ?? item.direct_source_count ?? item.direct_sources?.length ?? 0;
+}
+
 /** A price of ours, in US dollars and saying so: "$" alone is another currency for many readers. */
 export function usd(amount: number, locale: string): string {
   const digits = Number.isInteger(amount) ? 0 : 2;

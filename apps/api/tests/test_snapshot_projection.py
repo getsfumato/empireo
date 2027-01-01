@@ -29,7 +29,7 @@ from spikes.structural_reader import REFERENCE
 from tests.test_sdk_reader import signed_brain
 
 PAGE = 2
-FORMAT_VERSION = 4
+FORMAT_VERSION = 5
 REDIS_URL = os.environ.get("EMPIREO_TEST_REDIS_URL", "redis://localhost:6379/15")
 
 
@@ -111,7 +111,8 @@ def _main_contains(reader: Reader, memory_type: str, contains: str) -> list[str]
     ]
 
 
-def _main_catalog(reader: Reader) -> dict:
+def _embedded_catalog(reader: Reader) -> dict:
+    """The catalog tree main used to return, with full source rows on every class."""
     catalog = Catalog(reader.brain.modules())
     page = reader.blocks("canonical", limit=reader.brain.snapshot().block_count)
     rows = {row["block_id"]: row for row in page["rows"]}
@@ -152,6 +153,40 @@ def _main_catalog(reader: Reader) -> dict:
         schemes=schemes,
         source_count=len(rows),
         unclassified=[row for i, row in rows.items() if i not in placed],
+    )
+
+
+def _main_catalog(reader: Reader) -> dict:
+    embedded = _embedded_catalog(reader)
+    schemes = []
+    for scheme in embedded["schemes"]:
+        nodes = {}
+        for item in scheme["classes"]:
+            nodes[item["class_id"]] = dict(
+                class_id=item["class_id"],
+                scheme=item["scheme"],
+                label=item["label"],
+                reference=item["reference"],
+                broader=item["broader"],
+                narrower=item["narrower"],
+                direct_source_count=len(item["direct_sources"]),
+                effective_source_count=item["effective_source_count"],
+            )
+        schemes.append(
+            dict(
+                name=scheme["name"],
+                exclusive=scheme["exclusive"],
+                classes=list(nodes.values()),
+                roots=[_branch(nodes, i, set()) for i, n in nodes.items() if not n["broader"]],
+            )
+        )
+    unclassified = [row["block_id"] for row in embedded["unclassified"]]
+    return dict(
+        snapshot=embedded["snapshot"],
+        schemes=schemes,
+        source_count=embedded["source_count"],
+        unclassified=unclassified,
+        unclassified_count=len(unclassified),
     )
 
 
@@ -224,8 +259,66 @@ def test_catalog_tree_matches_main_response_shape(tmp_path, monkeypatch):
     expected = _main_catalog(reader)
     observed = reader.catalog_tree()
     assert observed == expected
+    for scheme in observed["schemes"]:
+        for item in scheme["classes"]:
+            assert "direct_sources" not in item
+            assert "effective_sources" not in item
     untrusted = reader.untrusted()
     assert untrusted.catalog_tree() == _main_catalog(Reader(reader.brain, trusted=False))
+
+
+def test_catalog_sources_match_the_rows_main_embedded(tmp_path, monkeypatch):
+    from boltzmann import HierarchyDeclaration
+
+    source = _classified_brain(tmp_path / "source", extra=6)
+    classes = {}
+    for identity in source.module(MemoryType.SEMANTIC).block_ids:
+        payload = source.resolve(identity).payload()
+        if payload.get("kind") == "class":
+            classes[payload["label"]] = identity
+    source.classify([HierarchyDeclaration(broader=classes["science"], narrower=classes["math"])])
+    for identity in source.module(MemoryType.CANONICAL).block_ids[5:]:
+        source.classify([PlacementDeclaration(source=identity, class_id=classes["science"])])
+    _digest, _outcome, _root, reader = _publish(tmp_path, monkeypatch, source)
+    assert hasattr(reader, "catalog_sources")
+    embedded = _embedded_catalog(reader)
+    for scheme in embedded["schemes"]:
+        for item in scheme["classes"]:
+            for membership, key in (("direct", "direct_sources"), ("effective", "effective_sources")):
+                expected = [row["block_id"] for row in item[key]]
+                page = reader.catalog_sources(item["reference"], membership=membership, limit=50, offset=0)
+                assert [row["block_id"] for row in page["rows"]] == expected
+                assert page["matched"] == len(expected)
+                paged = reader.catalog_sources(item["reference"], membership=membership, limit=PAGE, offset=1)
+                assert [row["block_id"] for row in paged["rows"]] == expected[1 : 1 + PAGE]
+                assert paged["truncated"] is (len(expected) > 1 + PAGE)
+                trusted_rows = reader.catalog_sources(item["reference"], membership=membership, limit=50)["rows"]
+                assert trusted_rows == item[key]
+    unclassified = reader.catalog_sources(membership="unclassified", limit=50)
+    assert [row["block_id"] for row in unclassified["rows"]] == [
+        row["block_id"] for row in embedded["unclassified"]
+    ]
+
+
+def test_catalog_tree_size_does_not_scale_with_sources(tmp_path, monkeypatch):
+    small = _classified_brain(tmp_path / "small", extra=2)
+    large = _classified_brain(tmp_path / "large", extra=24)
+    for brain in (small, large):
+        parent = next(
+            identity
+            for identity in brain.module(MemoryType.SEMANTIC).block_ids
+            if brain.resolve(identity).payload().get("label") == "science"
+        )
+        for identity in brain.module(MemoryType.CANONICAL).block_ids:
+            brain.classify([PlacementDeclaration(source=identity, class_id=parent)])
+    *_rest, small_reader = _publish(tmp_path / "a", monkeypatch, small)
+    *_rest, large_reader = _publish(tmp_path / "b", monkeypatch, large)
+    small_tree = json.dumps(small_reader.catalog_tree(), sort_keys=True)
+    large_tree = json.dumps(large_reader.catalog_tree(), sort_keys=True)
+    assert large_reader.catalog_tree()["source_count"] > small_reader.catalog_tree()["source_count"] + 10
+    assert abs(len(large_tree) - len(small_tree)) < 80
+    assert "direct_sources" not in large_tree
+    assert "effective_sources" not in large_tree
 
 
 def test_contains_and_catalog_do_not_resolve_every_block_once_projected(tmp_path, monkeypatch):
@@ -337,10 +430,10 @@ def test_startup_sweep_removes_projection_temps(tmp_path, monkeypatch):
 def test_trusted_catalog_keeps_verified_actors_off_the_projection_file(tmp_path, monkeypatch):
     source = signed_brain(tmp_path)
     _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
-    tree = reader.catalog_tree()
+    page = reader.catalog_sources(membership="unclassified", limit=50)
     assert any(
         claim["actor_verified"]
-        for row in tree["unclassified"]
+        for row in page["rows"]
         for claim in row.get("authorship", {}).get("claims", [])
     )
     assert projection_path(root).is_file()
@@ -354,10 +447,10 @@ def test_trusted_catalog_keeps_verified_actors_off_the_projection_file(tmp_path,
         for claim in row.get("authorship", {}).get("claims", []):
             assert "actor_verified" not in claim
             assert "record_id" in claim
-    untrusted = reader.untrusted().catalog_tree()
+    untrusted = reader.untrusted().catalog_sources(membership="unclassified", limit=50)
     assert all(
         claim["actor_verified"] is False
-        for row in untrusted["unclassified"]
+        for row in untrusted["rows"]
         for claim in row.get("authorship", {}).get("claims", [])
     )
 
@@ -606,3 +699,76 @@ def test_canonical_blobs_index_page_damage_rebuilds(tmp_path, monkeypatch):
     assert path.stat().st_ino != before
     observed = rebuilt.blocks("canonical", limit=50)
     assert [row.get("blob") for row in observed["rows"]] == [row.get("blob") for row in expected["rows"]]
+
+
+def test_open_rejects_a_connection_whose_file_was_replaced_during_verify(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source")
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    expected = reader.blocks("semantic", contains="plain-token")
+    path = projection_path(root)
+    original = path.read_bytes()
+    sidecar = root / "projection.sqlite.sha256"
+    original_sidecar = sidecar.read_text(encoding="utf-8")
+    copy = tmp_path / "altered.sqlite"
+    copy.write_bytes(original)
+    with sqlite3.connect(copy) as connection:
+        connection.execute("UPDATE blocks SET search_text = NULL")
+        connection.commit()
+    os.replace(copy, path)
+    real_digest = projection_mod._file_digest
+    swapped = {"done": False}
+
+    def swap_during_hash(target):
+        if not swapped["done"] and Path(target) == path:
+            swapped["done"] = True
+            restored = tmp_path / "restored.sqlite"
+            restored.write_bytes(original)
+            os.replace(restored, path)
+            sidecar.write_text(original_sidecar, encoding="utf-8")
+        return real_digest(target)
+
+    monkeypatch.setattr(projection_mod, "_file_digest", swap_during_hash)
+    projection_mod._verified.clear()
+    opened = projection_mod._open_if_valid(path, str(reader.brain.snapshot().digest))
+    assert swapped["done"]
+    assert opened is None
+    rebuilt = open_service(root)
+    observed = rebuilt.blocks("semantic", contains="plain-token")
+    assert observed["matched"] == expected["matched"]
+    assert [row["block_id"] for row in observed["rows"]] == [row["block_id"] for row in expected["rows"]]
+
+
+def test_sidecar_contents_are_fsynced_before_rename(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source")
+    synced = []
+    real_fsync = os.fsync
+
+    def watch(fd):
+        try:
+            synced.append(os.readlink(f"/proc/self/fd/{fd}"))
+        except OSError:
+            synced.append("")
+        return real_fsync(fd)
+
+    monkeypatch.setattr(projection_mod.os, "fsync", watch)
+    _publish(tmp_path, monkeypatch, source)
+    assert any(".projection-sha-" in name for name in synced)
+
+
+def test_class_source_page_uses_the_membership_index(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source", extra=8)
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    path = projection_path(root)
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as connection:
+        plan = " ".join(
+            str(part)
+            for row in connection.execute(
+                "EXPLAIN QUERY PLAN SELECT block_id FROM class_sources "
+                "WHERE class_id = ? AND membership = ? ORDER BY position LIMIT ? OFFSET ?",
+                ("x", "effective", 10, 0),
+            )
+            for part in row
+        )
+    assert "USING INDEX" in plan or "USING COVERING INDEX" in plan or "USING PRIMARY KEY" in plan
+    assert "SCAN class_sources" not in plan
+    reader.catalog_sources("topic/science", membership="effective", limit=2)

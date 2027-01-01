@@ -153,11 +153,12 @@ is made by the runtime's own pull with the registry client injected per call and
 itself: never `login()`, never process-global credentials. After the pull the API confirms the tag did not move
 during it, runs `verify` (the integrity stamp), `auth_status` and `auth_attribution` (the authenticity stamp), and
 writes a rebuildable per-snapshot projection (`projection.sqlite`) beside the layout: browse rows, the casefolded
-JSON used by `contains`, reverse references, and the catalog tree as ids. The projection holds digest-derived data
+JSON used by `contains`, reverse references, and the catalog tree as ids and counts. The projection holds digest-derived data
 only; signature verdicts stay on the trusted reader. A format-version change rebuilds it. `contains` pages from
-that file; `catalog_tree` still returns the current response shape. One install per digest at a time, held with a Redis lock in the arq worker rather than an
+that file. `GET /catalog` returns class ids, labels, structure and direct/effective counts; source rows for one
+class come from `GET /catalog/sources` (`membership=direct|effective|unclassified`, `limit`/`offset`). One install per digest at a time, held with a Redis lock in the arq worker rather than an
 in-process lock. A `BrainService` is opened once per install and every call runs off the event loop
-(`asyncio.to_thread`): `blocks`, `resolve` + `related`, `content`, `catalog_tree` / `catalog_browse`, `search`,
+(`asyncio.to_thread`): `blocks`, `resolve` + `related`, `content`, `catalog_tree` / `catalog_browse` / `catalog_sources`, `search`,
 `history`. The runtime's errors reach the client with their code, hint and retryability and the status the runtime
 maps them to. `GET /history` takes `limit` (1–200; a larger value is 422, not a clamp; the default stays 100) and
 `offset` (0–100000). The index orders by `created_at` descending and then by digest, so a page does not reshuffle

@@ -4,11 +4,12 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Digest } from "@/components/Digest";
 import { LinkPending } from "@/components/LinkPending";
 import { NotInstalledNote } from "@/components/NotInstalledNote";
+import { PagerStep } from "@/components/PagerStep";
 import { Link } from "@/i18n/navigation";
 import { brainApi } from "@/lib/api-path";
-import { kb, short, sourceName, type BlockRow, type CatalogClassOut, type CatalogOut } from "@/lib/api";
+import { classSourceCount, kb, short, sourceName, type CatalogOut, type CatalogSourcesOut } from "@/lib/api";
 import { getBrain } from "@/lib/brains";
-import { getCatalog, getCatalogClass, NotInstalled } from "@/lib/reader";
+import { CATALOG_PAGE, getCatalog, getCatalogSources, NotInstalled } from "@/lib/reader";
 import { atTag } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/[handle]/[project]/[brain]/catalog">): Promise<Metadata> {
@@ -30,13 +31,19 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   const base = `/${handle}/${project}/${brain}`;
   const apiPath = brainApi(handle, project, brain);
   const chosen = typeof query.class === "string" ? query.class : null;
+  const membership = query.membership === "direct" ? "direct" : "effective";
+  const offset = typeof query.offset === "string" && /^\d{1,9}$/.test(query.offset) ? Number(query.offset) : 0;
   let catalog: CatalogOut | null = null;
-  let klass: CatalogClassOut | null = null;
+  let sources: CatalogSourcesOut | null = null;
+  let unclassifiedPage: CatalogSourcesOut | null = null;
   let state: string | null = null;
   if (data.head) {
     try {
       catalog = await getCatalog(apiPath, tag);
-      if (chosen) klass = await getCatalogClass(apiPath, chosen, tag);
+      if (chosen) sources = await getCatalogSources(apiPath, chosen, offset, CATALOG_PAGE, membership, tag);
+      if ((catalog.unclassified_count ?? catalog.unclassified?.length ?? 0) > 0) {
+        unclassifiedPage = await getCatalogSources(apiPath, null, 0, CATALOG_PAGE, "unclassified", tag);
+      }
     } catch (err) {
       if (err instanceof NotInstalled) state = err.state;
       else throw err;
@@ -44,12 +51,17 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   }
   const chosenScheme = catalog?.schemes.find((s) => s.classes.some((c) => c.reference === chosen)) ?? null;
   const chosenClass = chosenScheme?.classes.find((c) => c.reference === chosen) ?? null;
-  // unclassified sources arrive as ids or as rows, depending on the runtime's version
-  const unclassified = (catalog?.unclassified ?? []).map((u) =>
-    typeof u === "string"
-      ? { id: u, name: null as string | null, media: null as string | null }
-      : { id: String((u as Partial<BlockRow>).block_id ?? ""), name: sourceName(u as BlockRow), media: (u as Partial<BlockRow>).media_type ?? null },
-  ).filter((u) => u.id);
+  const unclassified = (unclassifiedPage?.rows ?? []).map((row) => ({
+    id: row.block_id,
+    name: sourceName(row),
+    media: row.media_type ?? null,
+  }));
+  const unclassifiedCount = catalog?.unclassified_count ?? catalog?.unclassified?.length ?? 0;
+  const pageHref = (to: number) => atTag(`${base}/catalog`, tag, { class: chosen ?? undefined, membership: membership === "direct" ? "direct" : undefined, offset: to || undefined });
+  const rows = sources?.rows ?? [];
+  const matched = sources?.matched ?? 0;
+  const hasPrev = offset > 0;
+  const hasNext = sources ? offset + rows.length < matched : false;
 
   return (
     <main id="main" className="forge wide norail">
@@ -75,7 +87,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                       <li key={c.reference}>
                         <Link href={atTag(`${base}/catalog`, tag, { class: c.reference })} aria-current={c.reference === chosen ? "true" : undefined}>
                           <span>{c.label}</span>
-                          <span className="num">{c.source_count ?? c.sources?.length ?? c.direct_sources?.length ?? 0}</span>
+                          <span className="num">{classSourceCount(c)}</span>
                           <LinkPending />
                         </Link>
                       </li>
@@ -83,10 +95,10 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                   </ul>
                 </section>
               ))}
-              {unclassified.length ? (
+              {unclassifiedCount ? (
                 <section>
                   <h2>
-                    {t("unclassified")} · {unclassified.length}
+                    {t("unclassified")} · {unclassifiedCount}
                   </h2>
                   <ul>
                     {unclassified.map((u) => (
@@ -108,13 +120,26 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                 </section>
               ) : null}
             </nav>
-            {chosenClass && klass ? (
+            {chosenClass && sources ? (
               <section className="box" aria-labelledby="class-h">
                 <header>
                   <b id="class-h">
                     {chosenScheme?.name ?? chosenClass.scheme} / {chosenClass.label}
                   </b>
-                  <span className="muted">{t("sourcesCount", { n: klass.source_rows.length })}</span>
+                  <span className="muted">{t("sourcesCount", { n: matched })}</span>
+                  <span className="seg">
+                    <Link href={atTag(`${base}/catalog`, tag, { class: chosenClass.reference })} aria-current={membership === "effective" ? "true" : undefined}>
+                      {t("effective")}
+                    </Link>
+                    <Link href={atTag(`${base}/catalog`, tag, { class: chosenClass.reference, membership: "direct" })} aria-current={membership === "direct" ? "true" : undefined}>
+                      {t("direct")}
+                    </Link>
+                  </span>
+                  <span className="pager">
+                    <span>{t("range", { from: matched === 0 ? 0 : offset + 1, to: Math.min(offset + rows.length, matched), total: matched })}</span>
+                    <PagerStep href={pageHref(Math.max(0, offset - CATALOG_PAGE))} label={t("prev")} icon="left" open={hasPrev} />
+                    <PagerStep href={pageHref(offset + CATALOG_PAGE)} label={t("next")} icon="right" open={hasNext} />
+                  </span>
                   <span className="push">
                     <Digest value={chosenClass.class_id} n={12} />
                   </span>
@@ -136,7 +161,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                       </tr>
                     </thead>
                     <tbody>
-                      {klass.source_rows.map((r) => (
+                      {rows.map((r) => (
                         <tr key={r.block_id}>
                           <td className="t">
                             <Link href={atTag(`${base}/blocks/${r.block_id}`, tag)}>{sourceName(r) ?? r.media_type ?? short(r.block_id)}</Link>

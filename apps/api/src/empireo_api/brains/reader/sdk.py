@@ -12,7 +12,6 @@ from boltzmann.authenticity.authenticator import SnapshotStance
 from boltzmann.authenticity.record import read_index
 from boltzmann.blocks.memory_type import MemoryType
 from boltzmann.brain import Brain
-from boltzmann.catalog import Catalog
 from boltzmann.exceptions import BoltzmannError
 from boltzmann.identity.digest import BlockId, OciDigest
 from boltzmann.module.composition import Composition
@@ -415,38 +414,113 @@ class Reader:
         return {"commits": commits}
 
     def catalog_browse(self, classes):
-        catalog = Catalog(self.brain.modules())
-        ids = []
+        try:
+            return self._catalog_browse(classes)
+        except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError, KeyError):
+            return self._retry_catalog(lambda: self._catalog_browse(classes))
+
+    def _catalog_browse(self, classes):
+        nodes = []
+        source_ids: set[str] | None = None
         for reference in classes:
-            scheme, sep, label = reference.partition("/")
-            if not sep:
-                raise HTTPException(422, "Expected scheme/label")
-            ids.append(catalog.class_id(scheme, label))
-        result = catalog.browse(ids)
-        return {**result.model_dump(mode="json"), "source_rows": [self.row(i) for i in result.sources]}
+            record = self._class_record(reference, missing=422)
+            direct = self._projection_call("all_class_source_ids", record["class_id"], "direct")
+            effective = self._projection_call("all_class_source_ids", record["class_id"], "effective")
+            nodes.append(
+                dict(
+                    class_id=record["class_id"],
+                    scheme=record["scheme"],
+                    label=record["label"],
+                    broader=record["broader"],
+                    narrower=record["narrower"],
+                    direct_sources=direct,
+                    sources=effective,
+                )
+            )
+            chosen = set(effective)
+            source_ids = chosen if source_ids is None else source_ids & chosen
+        sources = sorted(source_ids or [])
+        return dict(
+            classes=[node["class_id"] for node in nodes],
+            nodes=nodes,
+            sources=sources,
+            source_rows=[self._present_stored(block_id) for block_id in sources],
+        )
+
+    def catalog_sources(
+        self,
+        reference: str | None = None,
+        *,
+        membership: str = "effective",
+        limit: int = 80,
+        offset: int = 0,
+    ):
+        try:
+            return self._catalog_sources(reference, membership=membership, limit=limit, offset=offset)
+        except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError, KeyError):
+            return self._retry_catalog(
+                lambda: self._catalog_sources(reference, membership=membership, limit=limit, offset=offset)
+            )
+
+    def _catalog_sources(self, reference, *, membership, limit, offset):
+        if membership == "unclassified":
+            ids, matched = self._projection_call("unclassified_ids", limit=limit, offset=offset)
+            class_id = None
+        else:
+            if membership not in {"direct", "effective"}:
+                raise HTTPException(422, {"code": "bad_membership", "message": "membership is direct or effective"})
+            record = self._class_record(reference or "")
+            class_id = record["class_id"]
+            ids, matched = self._projection_call(
+                "class_source_ids", class_id, membership, limit=limit, offset=offset
+            )
+        rows = [self._present_stored(block_id) for block_id in ids]
+        return dict(
+            reference=reference,
+            class_id=class_id,
+            membership=membership,
+            rows=rows,
+            matched=matched,
+            offset=offset,
+            limit=limit,
+            truncated=offset + len(rows) < matched,
+        )
 
     def catalog_tree(self):
         try:
             return self._catalog_tree()
         except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError, KeyError):
-            if self._root is None and (self._shared is None or self._shared._root is None):
-                raise
-            if not self._recover_projection():
-                raise
-            try:
-                return self._catalog_tree()
-            except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError, KeyError):
-                owner = self._shared or self
-                claim_error_rebuild(projection_identity(owner._root))
-                raise
+            return self._retry_catalog(self._catalog_tree)
+
+    def _retry_catalog(self, read):
+        if self._root is None and (self._shared is None or self._shared._root is None):
+            raise
+        if not self._recover_projection():
+            raise
+        try:
+            return read()
+        except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError, KeyError):
+            owner = self._shared or self
+            claim_error_rebuild(projection_identity(owner._root))
+            raise
+
+    def _class_record(self, reference: str, *, missing: int = 404):
+        scheme, sep, label = reference.partition("/")
+        if not sep or not scheme or not label:
+            raise HTTPException(422, "Expected scheme/label")
+        record = self._projection_call("class_by_reference", reference)
+        if record is None:
+            raise HTTPException(missing, {"code": "no_class", "message": f"no class {reference}"})
+        return record
+
+    def _present_stored(self, block_id: str):
+        stored = self._projection_call("stored_row", block_id)
+        if stored is None:
+            raise KeyError(block_id)
+        return present_row(stored, self.verified_records)
 
     def _catalog_tree(self):
         catalog = self._projection_call("catalog")
-        rows = {}
-        for block_id in self._projection_call("module_ids", MemoryType.CANONICAL.value):
-            stored = self._projection_call("stored_row", block_id)
-            if stored is not None:
-                rows[block_id] = present_row(stored, self.verified_records)
         schemes = []
         for scheme in catalog["schemes"]:
             nodes = {}
@@ -458,9 +532,8 @@ class Reader:
                     reference=item["reference"],
                     broader=item["broader"],
                     narrower=item["narrower"],
-                    direct_sources=[rows[i] for i in item["direct_source_ids"]],
-                    effective_sources=[rows[i] for i in item["effective_source_ids"]],
-                    effective_source_count=len(item["effective_source_ids"]),
+                    direct_source_count=item["direct_source_count"],
+                    effective_source_count=item["effective_source_count"],
                 )
             schemes.append(
                 dict(
@@ -474,7 +547,8 @@ class Reader:
             snapshot=catalog["snapshot"],
             schemes=schemes,
             source_count=catalog["source_count"],
-            unclassified=[rows[i] for i in catalog["unclassified_ids"]],
+            unclassified=list(catalog["unclassified_ids"]),
+            unclassified_count=len(catalog["unclassified_ids"]),
         )
 
 

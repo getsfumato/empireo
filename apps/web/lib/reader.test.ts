@@ -15,12 +15,14 @@ vi.mock("@/lib/api", () => {
 import { ApiError, apiFetch, apiFetchText } from "@/lib/api";
 import { INLINE_TEXT_BYTES } from "@/lib/source";
 
-import { readSourceText, search, SearchUnavailable } from "./reader";
+import { CATALOG_PAGE, getCatalogSources, readSourceText, search, SearchUnavailable } from "./reader";
 
 const fetchText = vi.mocked(apiFetchText);
+const fetchJson = vi.mocked(apiFetch);
 
 beforeEach(() => {
   fetchText.mockReset();
+  fetchJson.mockReset();
 });
 
 describe("readSourceText", () => {
@@ -42,6 +44,20 @@ describe("readSourceText", () => {
     await expect(readSourceText("/content", null)).resolves.toBeNull();
     fetchText.mockRejectedValue(new ApiError(500, null));
     await expect(readSourceText("/content", null)).resolves.toBeNull();
+  });
+});
+
+describe("getCatalogSources", () => {
+  it("asks for one page of a class instead of the catalog tree", async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ rows: [], matched: 0, offset: 0, limit: CATALOG_PAGE, truncated: false, membership: "effective", reference: "topic/math", class_id: "sha256:ab" });
+    await getCatalogSources("/b/a/p/brain", "topic/math", 80, CATALOG_PAGE, "direct", "v1");
+    expect(apiFetch).toHaveBeenCalledWith("/b/a/p/brain/catalog/sources?membership=direct&limit=80&offset=80&reference=topic%2Fmath&tag=v1");
+  });
+
+  it("loads unclassified sources without a class reference", async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ rows: [], matched: 0, offset: 0, limit: CATALOG_PAGE, truncated: false, membership: "unclassified", reference: null, class_id: null });
+    await getCatalogSources("/b/a/p/brain", null, 0, CATALOG_PAGE, "unclassified");
+    expect(apiFetch).toHaveBeenCalledWith("/b/a/p/brain/catalog/sources?membership=unclassified&limit=80&offset=0");
   });
 });
 

@@ -5,7 +5,7 @@ import { auth } from "@clerk/nextjs/server";
 import { REQUEST_TIMEOUT_MS, safeApiPath } from "./api-path";
 import type { Limits } from "./plans";
 
-export { kb, MODULES, originName, payloadTitle, short, sourceName } from "./format";
+export { classSourceCount, kb, MODULES, originName, payloadTitle, short, sourceName } from "./format";
 
 /** Server-side calls to the empireo API, authenticated with the session token Clerk minted for this request. */
 const ORIGIN = process.env.EMPIREO_API_ORIGIN ?? "http://localhost:8000";
@@ -270,9 +270,10 @@ export type BlockOut = {
   related: { block: string; records: ProvenanceRecord[]; count: number; truncated?: boolean };
 };
 
-export type CatalogClass = { reference: string; class_id: string; scheme: string; label: string; broader?: string[]; narrower?: string[]; direct_sources?: string[]; sources?: string[]; source_count?: number; direct_count?: number; children?: CatalogClass[] };
-export type CatalogOut = { schema: number; schemes: { name: string; classes: CatalogClass[] }[]; unclassified?: (string | { block_id?: string; title?: string })[]; source_count?: number };
+export type CatalogClass = { reference: string; class_id: string; scheme: string; label: string; broader?: string[]; narrower?: string[]; direct_source_count?: number; effective_source_count?: number; direct_sources?: string[]; sources?: string[]; source_count?: number; direct_count?: number; children?: CatalogClass[] };
+export type CatalogOut = { schema?: number; schemes: { name: string; classes: CatalogClass[] }[]; unclassified?: (string | { block_id?: string; title?: string })[]; unclassified_count?: number; source_count?: number };
 export type CatalogClassOut = { classes: string[]; sources: string[]; source_rows: BlockRow[] };
+export type CatalogSourcesOut = { reference: string | null; class_id: string | null; membership: "direct" | "effective" | "unclassified"; rows: BlockRow[]; matched: number; offset: number; limit: number; truncated: boolean };
 
 export type SearchMedia = {
   block_id: string;
