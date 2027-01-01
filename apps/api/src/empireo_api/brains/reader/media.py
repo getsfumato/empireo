@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import threading
+from collections import OrderedDict
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -15,6 +18,11 @@ from fastapi import HTTPException, Response
 from starlette.responses import StreamingResponse
 
 from empireo_api.storage import CHUNK, MediaStorage, ReadStream, media_storage
+
+# Bound the process-local digest cache so a long-lived API cannot retain every blob it has ever served.
+MAX_VERIFIED_BLOBS = 4096
+_verified: OrderedDict[tuple[str, str], tuple[int, int, int, int]] = OrderedDict()
+_verified_lock = threading.Lock()
 
 MAGIC = {
     "application/pdf": (b"%PDF-",),
@@ -62,16 +70,49 @@ def presentation(declared: str, size: int, download: bool) -> tuple[str, bool]:
     return declared, False
 
 
-def verified_file(root: Path, digest: str) -> BinaryIO:
+def _blob_path(root: Path, digest: str) -> tuple[OciDigest, Path]:
     layout = OciLayoutStore(root / "brain", create=False)
     identity = OciDigest.parse(digest)
     if not layout.is_resolvable(identity):
         raise FileNotFoundError(digest)
-    source = (layout.blobs_dir / identity.hex).open("rb")
+    return identity, layout.blobs_dir / identity.hex
+
+
+def _file_identity(status: os.stat_result) -> tuple[int, int, int, int]:
+    return status.st_dev, status.st_ino, status.st_size, status.st_mtime_ns
+
+
+def _cached_identity(root: Path, digest: str) -> tuple[int, int, int, int] | None:
+    key = (str(root), digest)
+    with _verified_lock:
+        known = _verified.get(key)
+        if known is not None:
+            _verified.move_to_end(key)
+        return known
+
+
+def _remember_identity(root: Path, digest: str, identity: tuple[int, int, int, int]) -> None:
+    key = (str(root), digest)
+    with _verified_lock:
+        _verified[key] = identity
+        _verified.move_to_end(key)
+        while len(_verified) > MAX_VERIFIED_BLOBS:
+            _verified.popitem(last=False)
+
+
+def verified_file(root: Path, digest: str) -> BinaryIO:
+    """Open an install blob, hashing it once per process while its stat identity stays put."""
+    identity, path = _blob_path(root, digest)
+    source = path.open("rb")
     try:
-        if hashlib.file_digest(source, "sha256").hexdigest() != identity.hex:
-            raise OSError("content digest mismatch")
-        source.seek(0)
+        observed = _file_identity(os.fstat(source.fileno()))
+        if _cached_identity(root, digest) != observed:
+            if hashlib.file_digest(source, "sha256").hexdigest() != identity.hex:
+                raise OSError("content digest mismatch")
+            if _file_identity(os.fstat(source.fileno())) != observed:
+                raise OSError("content digest mismatch")
+            _remember_identity(root, digest, observed)
+            source.seek(0)
         return source
     except BaseException:
         source.close()
@@ -143,26 +184,29 @@ def stream_content(
     download: bool,
     revalidate: bool = False,
 ) -> Response:
+    if revalidate:
+        return Response(status_code=304, headers={"ETag": f'"{digest}"'})
     metadata = root / "media.json"
     known = json.loads(metadata.read_text()).get(digest) if hosted and metadata.exists() else None
-    source = verified_file(root, digest)
-    reader: ReadStream = source
+    reader: ReadStream | None = None
     try:
-        if revalidate:
-            source.close()
-            return Response(status_code=304, headers={"ETag": f'"{digest}"'})
-        size = source.seek(0, 2)
-        start, stop = window(header, size)
-        source.seek(start)
-        if known and size:
-            try:
-                source_remote = media_storage().open_range("media/sha256/" + digest[7:], start, stop - start)
-            except OSError:
-                pass  # Verified install remains usable during a backend migration.
-            else:
-                source.close()
-                reader = source_remote
-            kind = known
+        if known:
+            _, path = _blob_path(root, digest)
+            size = path.stat().st_size
+            start, stop = window(header, size)
+            if size:
+                try:
+                    reader = media_storage().open_range("media/sha256/" + digest[7:], start, stop - start)
+                except OSError:
+                    reader = None  # Verified install remains usable during a backend migration.
+                else:
+                    kind = known
+        if reader is None:
+            source = verified_file(root, digest)
+            reader = source
+            size = source.seek(0, 2)
+            start, stop = window(header, size)
+            source.seek(start)
         kind, inline = presentation(kind, size, download)
         headers = {
             "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{filename}"',
@@ -179,5 +223,6 @@ def stream_content(
             chunks(reader, stop - start), status_code=206 if header else 200, media_type=kind, headers=headers
         )
     except BaseException:
-        reader.close()
+        if reader is not None:
+            reader.close()
         raise
