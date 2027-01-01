@@ -25,24 +25,15 @@ from boltzmann.blocks.memory_type import MemoryType
 from boltzmann.catalog import Catalog
 from boltzmann.identity.digest import OciDigest
 
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 FILENAME = "projection.sqlite"
+SIDECAR = "projection.sqlite.sha256"
 TEMP_PREFIX = ".projection-"
-# Table scans, never covering indexes: readers and the checksum must see the same pages.
-_CONTENT_TABLES = (
-    "blocks",
-    "rows",
-    "records",
-    "canonical_blobs",
-    "schemes",
-    "classes",
-    "unclassified",
-)
 _verified: dict[tuple, str] = {}
 _verified_lock = threading.Lock()
 _rebuilding: set[str] = set()
 _rebuilding_lock = threading.Lock()
-_error_rebuilds: set[str] = set()
+_error_rebuilds: set[tuple] = set()
 _error_rebuilds_lock = threading.Lock()
 
 
@@ -78,8 +69,7 @@ class SnapshotProjection:
         found: list[str] = []
         with self._lock:
             cursor = self._connection.execute(
-                "SELECT block_id, search_text FROM blocks NOT INDEXED "
-                "WHERE memory_type = ? AND live = 1 ORDER BY position",
+                "SELECT block_id, search_text FROM blocks WHERE memory_type = ? AND live = 1 ORDER BY position",
                 (memory_type,),
             )
             for block_id, text in cursor:
@@ -90,14 +80,14 @@ class SnapshotProjection:
     def stored_row(self, block_id: str) -> dict[str, Any] | None:
         with self._lock:
             row = self._connection.execute(
-                "SELECT row_json FROM rows NOT INDEXED WHERE block_id = ?", (block_id,)
+                "SELECT row_json FROM rows WHERE block_id = ?", (block_id,)
             ).fetchone()
         return json.loads(row["row_json"]) if row else None
 
     def module_ids(self, memory_type: str) -> list[str]:
         with self._lock:
             rows = self._connection.execute(
-                "SELECT block_id FROM blocks NOT INDEXED WHERE memory_type = ? ORDER BY position",
+                "SELECT block_id FROM blocks WHERE memory_type = ? ORDER BY position",
                 (memory_type,),
             ).fetchall()
         return [row["block_id"] for row in rows]
@@ -106,7 +96,7 @@ class SnapshotProjection:
         index: dict[str, list[dict[str, Any]]] = defaultdict(list)
         with self._lock:
             cursor = self._connection.execute(
-                "SELECT target, block_id, record_json FROM records NOT INDEXED ORDER BY target, position"
+                "SELECT target, block_id, record_json FROM records ORDER BY target, position"
             )
             for target, block_id, record_json in cursor:
                 index[target].append(dict(block_id=block_id, record=json.loads(record_json)))
@@ -114,7 +104,7 @@ class SnapshotProjection:
 
     def canonical_blobs(self) -> frozenset[str]:
         with self._lock:
-            rows = self._connection.execute("SELECT digest FROM canonical_blobs NOT INDEXED").fetchall()
+            rows = self._connection.execute("SELECT digest FROM canonical_blobs").fetchall()
         return frozenset(row["digest"] for row in rows)
 
     def catalog(self) -> dict[str, Any]:
@@ -122,17 +112,17 @@ class SnapshotProjection:
             meta = {
                 row["key"]: row["value"]
                 for row in self._connection.execute(
-                    "SELECT key, value FROM meta NOT INDEXED WHERE key LIKE 'catalog.%'"
+                    "SELECT key, value FROM meta WHERE key LIKE 'catalog.%'"
                 )
             }
             schemes = []
             for scheme in self._connection.execute(
-                "SELECT name, exclusive FROM schemes NOT INDEXED ORDER BY position"
+                "SELECT name, exclusive FROM schemes ORDER BY position"
             ):
                 classes = []
                 for item in self._connection.execute(
                     "SELECT class_id, scheme, label, reference, broader_json, narrower_json, "
-                    "direct_json, effective_json FROM classes NOT INDEXED WHERE scheme = ? ORDER BY position",
+                    "direct_json, effective_json FROM classes WHERE scheme = ? ORDER BY position",
                     (scheme["name"],),
                 ):
                     classes.append(
@@ -151,7 +141,7 @@ class SnapshotProjection:
             unclassified = [
                 row["block_id"]
                 for row in self._connection.execute(
-                    "SELECT block_id FROM unclassified NOT INDEXED ORDER BY position"
+                    "SELECT block_id FROM unclassified ORDER BY position"
                 )
             ]
         return dict(
@@ -268,14 +258,14 @@ def _open_if_valid(path: Path, snapshot: str) -> SnapshotProjection | None:
         if meta.get("format_version") != str(FORMAT_VERSION) or meta.get("snapshot") != snapshot:
             connection.close()
             return None
-        expected = meta.get("content_checksum")
+        expected = _read_sidecar(path)
         if not expected:
             connection.close()
             return None
         with _verified_lock:
             cached = _verified.get(identity)
         if cached != expected:
-            observed = _content_checksum(connection)
+            observed = _file_digest(path)
             if observed != expected:
                 connection.close()
                 return None
@@ -321,6 +311,7 @@ def _rebuild(reader: Any, root: Path, destination: Path, snapshot: str) -> None:
                     connection.close()
                 _clear_blocking_destination(destination)
                 os.replace(tmp, destination)
+                _write_sidecar(root, destination)
                 _fsync_directory(root)
                 return
             except FileNotFoundError as exc:
@@ -383,36 +374,66 @@ def _build_into(connection: sqlite3.Connection, reader: Any, snapshot: str) -> N
         "INSERT INTO meta(key, value) VALUES (?, ?)",
         (("format_version", str(FORMAT_VERSION)), ("snapshot", snapshot)),
     )
-    connection.execute(
-        "INSERT INTO meta(key, value) VALUES (?, ?)",
-        ("content_checksum", _content_checksum(connection)),
-    )
     connection.commit()
 
 
-def _content_checksum(connection: sqlite3.Connection) -> str:
+def sidecar_path(root: Path) -> Path:
+    return Path(root) / SIDECAR
+
+
+def _file_digest(path: Path) -> str:
     hasher = hashlib.sha256()
-    for table in _CONTENT_TABLES:
-        for row in connection.execute(f"SELECT * FROM {table} NOT INDEXED ORDER BY rowid"):
-            hasher.update(json.dumps(list(row), ensure_ascii=False, default=str).encode())
-            hasher.update(b"\n")
-    for key, value in connection.execute(
-        "SELECT key, value FROM meta NOT INDEXED WHERE key != 'content_checksum' ORDER BY rowid"
-    ):
-        hasher.update(json.dumps([key, value], ensure_ascii=False).encode())
-        hasher.update(b"\n")
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            hasher.update(chunk)
     return hasher.hexdigest()
 
 
-def claim_error_rebuild(root: Path | None) -> bool:
-    """Allow one query-error rebuild per install path in this process."""
+def _read_sidecar(projection: Path) -> str | None:
+    sidecar = projection.with_name(SIDECAR)
+    if sidecar.is_symlink() or not sidecar.is_file():
+        return None
+    try:
+        value = sidecar.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return value or None
+
+
+def _write_sidecar(root: Path, projection: Path) -> None:
+    digest = _file_digest(projection)
+    destination = sidecar_path(root)
+    tmp = Path(root) / f"{TEMP_PREFIX}sha-{os.urandom(8).hex()}"
+    try:
+        tmp.write_text(digest + "\n", encoding="utf-8")
+        if destination.is_dir() and not destination.is_symlink():
+            shutil.rmtree(destination)
+        os.replace(tmp, destination)
+    finally:
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
+
+
+def projection_identity(root: Path | None) -> tuple | None:
     if root is None:
+        return None
+    path = projection_path(root)
+    try:
+        return _file_identity(path)
+    except OSError:
+        return (str(path),)
+
+
+def claim_error_rebuild(identity: tuple | None) -> bool:
+    """Allow one query-error rebuild per projection file identity in this process."""
+    if identity is None:
         return False
-    key = str(Path(root).resolve())
     with _error_rebuilds_lock:
-        if key in _error_rebuilds:
+        if identity in _error_rebuilds:
             return False
-        _error_rebuilds.add(key)
+        _error_rebuilds.add(identity)
+        while len(_error_rebuilds) > 256:
+            _error_rebuilds.pop()
         return True
 
 

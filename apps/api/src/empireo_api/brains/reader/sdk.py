@@ -24,6 +24,7 @@ from empireo_api.brains.reader.projection import (
     claim_error_rebuild,
     ensure_projection,
     present_row,
+    projection_identity,
 )
 
 # a row verified in one hold of the lock; between two of them another reader's page can go ahead
@@ -164,7 +165,7 @@ class Reader:
 
     def _recover_projection(self):
         owner = self._shared or self
-        if not claim_error_rebuild(owner._root):
+        if not claim_error_rebuild(projection_identity(owner._root)):
             return False
         cached = owner.__dict__.pop("projection", None)
         if isinstance(cached, SnapshotProjection):
@@ -185,7 +186,12 @@ class Reader:
                 raise
             if not self._recover_projection():
                 raise
-            return getattr(self.projection, name)(*args, **kwargs)
+            try:
+                return getattr(self.projection, name)(*args, **kwargs)
+            except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError):
+                owner = self._shared or self
+                claim_error_rebuild(projection_identity(owner._root))
+                raise
 
     def _cached(self, name, build):
         cached = self.__dict__.get(name, _MISSING)
@@ -427,7 +433,12 @@ class Reader:
                 raise
             if not self._recover_projection():
                 raise
-            return self._catalog_tree()
+            try:
+                return self._catalog_tree()
+            except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError, KeyError):
+                owner = self._shared or self
+                claim_error_rebuild(projection_identity(owner._root))
+                raise
 
     def _catalog_tree(self):
         catalog = self._projection_call("catalog")

@@ -29,7 +29,7 @@ from spikes.structural_reader import REFERENCE
 from tests.test_sdk_reader import signed_brain
 
 PAGE = 2
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 REDIS_URL = os.environ.get("EMPIREO_TEST_REDIS_URL", "redis://localhost:6379/15")
 
 
@@ -396,7 +396,9 @@ def test_corrupt_data_page_is_rebuilt(tmp_path, monkeypatch):
     with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as connection:
         meta = dict(connection.execute("SELECT key, value FROM meta"))
     assert meta["format_version"] == str(FORMAT_VERSION)
-    assert meta.get("content_checksum")
+    sidecar = root / "projection.sqlite.sha256"
+    assert sidecar.is_file()
+    assert sidecar.read_text(encoding="utf-8").strip() == projection_mod._file_digest(path)
 
 
 def test_altered_row_with_valid_meta_is_rebuilt(tmp_path, monkeypatch):
@@ -564,3 +566,43 @@ def test_persistent_catalog_error_rebuilds_once(tmp_path, monkeypatch):
         else:
             raise AssertionError("catalog_tree should surface the persistent KeyError")
     assert len(builds) == 1
+
+
+def test_stored_row_lookup_uses_the_primary_key_index(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source", extra=8)
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    path = projection_path(root)
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as connection:
+        plan = " ".join(
+            str(part)
+            for row in connection.execute("EXPLAIN QUERY PLAN SELECT row_json FROM rows WHERE block_id = ?", ("x",))
+            for part in row
+        )
+    assert "USING INDEX" in plan or "USING COVERING INDEX" in plan
+    assert "SCAN rows" not in plan
+    reader.catalog_tree()
+
+
+def test_canonical_blobs_index_page_damage_rebuilds(tmp_path, monkeypatch):
+    source = _classified_brain(tmp_path / "source", extra=8)
+    _digest, _outcome, root, reader = _publish(tmp_path, monkeypatch, source)
+    expected = reader.blocks("canonical", limit=50)
+    path = projection_path(root)
+    before = path.stat().st_ino
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as connection:
+        page_size = connection.execute("PRAGMA page_size").fetchone()[0]
+        index_page = connection.execute(
+            "SELECT rootpage FROM sqlite_master WHERE type = 'index' AND tbl_name = 'canonical_blobs'"
+        ).fetchone()[0]
+        table_page = connection.execute(
+            "SELECT rootpage FROM sqlite_master WHERE type = 'table' AND name = 'canonical_blobs'"
+        ).fetchone()[0]
+    assert index_page != table_page
+    data = bytearray(path.read_bytes())
+    offset = (index_page - 1) * page_size
+    data[offset + 32] ^= 0x5A
+    _replace_projection(path, bytes(data))
+    rebuilt = open_service(root)
+    assert path.stat().st_ino != before
+    observed = rebuilt.blocks("canonical", limit=50)
+    assert [row.get("blob") for row in observed["rows"]] == [row.get("blob") for row in expected["rows"]]
