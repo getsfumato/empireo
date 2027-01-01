@@ -1,11 +1,12 @@
 """Platform projections over a single installed SDK snapshot."""
 
+from __future__ import annotations
+
 import json
 import math
 import threading
 import time
 from collections import defaultdict
-from functools import cached_property
 
 from boltzmann.authenticity.authenticator import SnapshotStance
 from boltzmann.authenticity.record import read_index
@@ -24,6 +25,7 @@ BATCH = 5
 RETRY_SECONDS = 60
 # gaps an install never fills: what the brain dropped is not in it
 FINAL = frozenset({"blocks", "content"})
+_MISSING = object()
 
 
 class Audits:
@@ -108,10 +110,31 @@ class Audits:
 
 
 class Reader:
-    def __init__(self, brain: Brain, *, trusted=True, audits: Audits | None = None):
+    def __init__(
+        self, brain: Brain, *, trusted=True, audits: Audits | None = None, shared: Reader | None = None
+    ):
         self.trusted = trusted
         self.brain = brain
         self.audits = audits or Audits(brain)
+        # Digest-derived projections live on the shared trusted reader for this install.
+        self._shared = shared
+        self._projection_lock = threading.Lock()
+
+    def untrusted(self):
+        """Trust-stripped view of this install. Cached bytes stay on the shared reader."""
+        return Reader(self.brain, trusted=False, audits=self.audits, shared=self._shared or self)
+
+    def _cached(self, name, build):
+        cached = self.__dict__.get(name, _MISSING)
+        if cached is not _MISSING:
+            return cached
+        with self._projection_lock:
+            cached = self.__dict__.get(name, _MISSING)
+            if cached is not _MISSING:
+                return cached
+            value = build()
+            self.__dict__[name] = value
+            return value
 
     def auth_status(self, *, integrity, offered=None):
         report = self.brain.authenticate(offered, stance=SnapshotStance.OFFERED if offered else SnapshotStance.HEAD)
@@ -135,8 +158,7 @@ class Reader:
             if self.available(kind, identity):
                 yield identity
 
-    @cached_property
-    def records(self):
+    def _build_records(self):
         index = defaultdict(list)
         if MemoryType.PROVENANCE in self.brain.snapshot().modules:
             for identity in self.live_ids(MemoryType.PROVENANCE):
@@ -153,8 +175,13 @@ class Reader:
                         index[target].append(dict(block_id=str(identity), record=record))
         return dict(index)
 
-    @cached_property
-    def canonical_blobs(self):
+    @property
+    def records(self):
+        if self._shared is not None:
+            return self._shared.records
+        return self._cached("records", self._build_records)
+
+    def _build_canonical_blobs(self):
         if MemoryType.CANONICAL not in self.brain.snapshot().modules:
             return frozenset()
         return frozenset(
@@ -162,6 +189,12 @@ class Reader:
             for i in self.live_ids(MemoryType.CANONICAL)
             if self.brain.store.is_resolvable(OciDigest.parse(blob := self.brain.resolve(i).payload()["blob"]))
         )
+
+    @property
+    def canonical_blobs(self):
+        if self._shared is not None:
+            return self._shared.canonical_blobs
+        return self._cached("canonical_blobs", self._build_canonical_blobs)
 
     def has_content(self, digest):
         return digest in self.canonical_blobs
@@ -185,12 +218,9 @@ class Reader:
             raise ValueError("Unexpected provenance composition")
         return set(composition)
 
-    @cached_property
-    def verified_records(self):
+    def _build_verified_records(self):
         """Match SDK first-parent attribution only where both compositions are available."""
         verified = {}
-        if not self.trusted:
-            return verified
         store = self.brain.store
         signed = read_index(store).entries
         if not signed:
@@ -213,6 +243,13 @@ class Reader:
             # Pruned history cannot establish which snapshot introduced older claims.
             pass
         return verified
+
+    @property
+    def verified_records(self):
+        """Signature-derived attribution. An untrusted view never reads the shared trusted map."""
+        if not self.trusted:
+            return {}
+        return self._cached("verified_records", self._build_verified_records)
 
     def row(self, identity, memory_type=MemoryType.CANONICAL):
         if not self.available(memory_type, identity):
