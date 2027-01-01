@@ -30,6 +30,20 @@ Before cutover copy objects by key, verify SHA-256 and size, pause writes,
 repeat the delta, switch configuration and validate pull, signatures, access
 and seeking. Preserve the old store read-only through acceptance. Roll back
 by reconciling new writes and restoring previous configuration. Back up
-nightly by copy to B2, never sync deletions, retain for at least 30 days and
-prove restoration before enabling GC. Retain latest, release tags and all
+nightly by copy to a separate R2 bucket, never sync deletions, retain for at
+least 30 days and prove restoration before enabling GC. Retain latest, release tags and all
 branch heads. A provider switch must pass the same contract tests.
+
+## Backups stay on R2
+
+Decided 2027-01-01. It replaces the copy to a second provider (B2).
+
+The backup bucket has its own token, which neither the registry nor the API
+holds, and a 30-day bucket lock: nothing in it can be deleted or overwritten
+before then, by a mistake in the collection or by a leaked registry key.
+Blobs and media never change, so each is copied once. Tags and links do
+change, so they are kept as one archive per day.
+
+Accepted risk: losing the Cloudflare account loses the store and its backup
+together. A second provider is the answer if that stops being acceptable, and
+takes only another destination in the backup job.
