@@ -17,7 +17,6 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from empireo_api.brains.reader.media import drop_media
-from empireo_api.brains.reader.sdk import Reader
 from empireo_api.brains.reader.service import (
     REPLACING_PREFIX,
     STAGING_PREFIX,
@@ -146,7 +145,7 @@ def scoped_reader(service, row: BrainInstall, brain: Brain, head: BrainHead):
     """Share immutable bytes without sharing detached signature decisions."""
     if matches_evidence(row, brain, head):
         return service
-    return Reader(service.brain, trusted=False, audits=service.audits)
+    return service.untrusted()
 
 
 async def _live_install(row: BrainInstall) -> tuple[BrainInstall | None, str]:
