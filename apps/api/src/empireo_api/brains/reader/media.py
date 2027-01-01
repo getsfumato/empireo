@@ -22,6 +22,7 @@ from empireo_api.storage import CHUNK, MediaStorage, ReadStream, media_storage
 # Bound the process-local digest cache so a long-lived API cannot retain every blob it has ever served.
 MAX_VERIFIED_BLOBS = 4096
 _verified: OrderedDict[tuple[str, str], tuple[int, int, int, int]] = OrderedDict()
+_hashing: dict[tuple[str, str], threading.Event] = {}
 _verified_lock = threading.Lock()
 
 MAGIC = {
@@ -100,20 +101,48 @@ def _remember_identity(root: Path, digest: str, identity: tuple[int, int, int, i
             _verified.popitem(last=False)
 
 
+def _hash_blob(source: BinaryIO, identity: OciDigest, observed: tuple[int, int, int, int]) -> None:
+    if hashlib.file_digest(source, "sha256").hexdigest() != identity.hex:
+        raise OSError("content digest mismatch")
+    if _file_identity(os.fstat(source.fileno())) != observed:
+        raise OSError("content digest mismatch")
+    source.seek(0)
+
+
 def verified_file(root: Path, digest: str) -> BinaryIO:
     """Open an install blob, hashing it once per process while its stat identity stays put."""
     identity, path = _blob_path(root, digest)
     source = path.open("rb")
     try:
-        observed = _file_identity(os.fstat(source.fileno()))
-        if _cached_identity(root, digest) != observed:
-            if hashlib.file_digest(source, "sha256").hexdigest() != identity.hex:
-                raise OSError("content digest mismatch")
-            if _file_identity(os.fstat(source.fileno())) != observed:
-                raise OSError("content digest mismatch")
-            _remember_identity(root, digest, observed)
-            source.seek(0)
-        return source
+        key = (str(root), digest)
+        while True:
+            observed = _file_identity(os.fstat(source.fileno()))
+            if _cached_identity(root, digest) == observed:
+                return source
+            waiter: threading.Event | None = None
+            leader: threading.Event | None = None
+            with _verified_lock:
+                if _verified.get(key) == observed:
+                    _verified.move_to_end(key)
+                    return source
+                waiter = _hashing.get(key)
+                if waiter is None:
+                    leader = threading.Event()
+                    _hashing[key] = leader
+            if waiter is not None:
+                waiter.wait()
+                continue
+            if leader is None:
+                continue
+            try:
+                _hash_blob(source, identity, observed)
+                _remember_identity(root, digest, observed)
+                return source
+            finally:
+                with _verified_lock:
+                    if _hashing.get(key) is leader:
+                        _hashing.pop(key, None)
+                leader.set()
     except BaseException:
         source.close()
         raise
@@ -190,23 +219,37 @@ def stream_content(
     known = json.loads(metadata.read_text()).get(digest) if hosted and metadata.exists() else None
     reader: ReadStream | None = None
     try:
+        size = 0
+        start = stop = 0
         if known:
-            _, path = _blob_path(root, digest)
-            size = path.stat().st_size
-            start, stop = window(header, size)
+            _blob_path(root, digest)
+            key = "media/sha256/" + digest[7:]
+            try:
+                size = media_storage().size(key)
+            except OSError:
+                size = 0  # Fall back to the verified install during a backend migration.
             if size:
+                start, stop = window(header, size)
                 try:
-                    reader = media_storage().open_range("media/sha256/" + digest[7:], start, stop - start)
+                    reader = media_storage().open_range(key, start, stop - start)
                 except OSError:
-                    reader = None  # Verified install remains usable during a backend migration.
-                else:
-                    kind = known
+                    reader = None
         if reader is None:
             source = verified_file(root, digest)
             reader = source
             size = source.seek(0, 2)
             start, stop = window(header, size)
             source.seek(start)
+            if known and size:
+                try:
+                    source_remote = media_storage().open_range("media/sha256/" + digest[7:], start, stop - start)
+                except OSError:
+                    pass  # Verified install remains usable during a backend migration.
+                else:
+                    source.close()
+                    reader = source_remote
+        if known and size:
+            kind = known
         kind, inline = presentation(kind, size, download)
         headers = {
             "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{filename}"',
