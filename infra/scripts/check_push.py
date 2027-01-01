@@ -31,7 +31,9 @@ def push(data: bytes) -> str:
         about = {"Content-Range": f"{start}-{start + len(piece) - 1}", "Content-Type": "application/octet-stream"}
         sent = http.patch(where, content=piece, headers={**auth("pull", "push"), **about})
         assert sent.status_code == 202, sent.text
-    done = http.put(sent.headers["location"], params={"digest": digest}, headers=auth("pull", "push"))
+    # httpx would put `params` in the place of the state that the address carries
+    where = httpx.URL(sent.headers["location"]).copy_add_param("digest", digest)
+    done = http.put(where, headers=auth("pull", "push"))
     assert done.status_code == 201, done.text
     return digest
 
