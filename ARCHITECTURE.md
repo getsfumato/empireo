@@ -152,7 +152,10 @@ brain installed. An install is keyed by the manifest digest the index resolved (
 is made by the runtime's own pull with the registry client injected per call and a pull token this API minted for
 itself: never `login()`, never process-global credentials. After the pull the API confirms the tag did not move
 during it, runs `verify` (the integrity stamp), `auth_status` and `auth_attribution` (the authenticity stamp), and
-warms the browse index. One install per digest at a time, held with a Redis lock in the arq worker rather than an
+writes a rebuildable per-snapshot projection (`projection.sqlite`) beside the layout: browse rows, the casefolded
+JSON used by `contains`, reverse references, and the catalog tree as ids. The projection holds digest-derived data
+only; signature verdicts stay on the trusted reader. A format-version change rebuilds it. `contains` pages from
+that file; `catalog_tree` still returns the current response shape. One install per digest at a time, held with a Redis lock in the arq worker rather than an
 in-process lock. A `BrainService` is opened once per install and every call runs off the event loop
 (`asyncio.to_thread`): `blocks`, `resolve` + `related`, `content`, `catalog_tree` / `catalog_browse`, `search`,
 `history`. The runtime's errors reach the client with their code, hint and retryability and the status the runtime

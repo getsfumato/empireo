@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 import math
+import sqlite3
 import threading
 import time
-from collections import defaultdict
 
 from boltzmann.authenticity.authenticator import SnapshotStance
 from boltzmann.authenticity.record import read_index
@@ -18,6 +18,14 @@ from boltzmann.identity.digest import BlockId, OciDigest
 from boltzmann.module.composition import Composition
 from boltzmann.module.snapshot import Snapshot
 from fastapi import HTTPException
+
+from empireo_api.brains.reader.projection import (
+    SnapshotProjection,
+    claim_error_rebuild,
+    ensure_projection,
+    present_row,
+    projection_identity,
+)
 
 # a row verified in one hold of the lock; between two of them another reader's page can go ahead
 BATCH = 5
@@ -111,18 +119,79 @@ class Audits:
 
 class Reader:
     def __init__(
-        self, brain: Brain, *, trusted=True, audits: Audits | None = None, shared: Reader | None = None
+        self,
+        brain: Brain,
+        *,
+        trusted=True,
+        audits: Audits | None = None,
+        shared: Reader | None = None,
+        root=None,
     ):
         self.trusted = trusted
         self.brain = brain
         self.audits = audits or Audits(brain)
         # Digest-derived projections live on the shared trusted reader for this install.
         self._shared = shared
-        self._projection_lock = threading.Lock()
+        self._root = root
+        self._projection_lock = threading.RLock()
+        self.projection_written = False
 
     def untrusted(self):
         """Trust-stripped view of this install. Cached bytes stay on the shared reader."""
-        return Reader(self.brain, trusted=False, audits=self.audits, shared=self._shared or self)
+        return Reader(self.brain, trusted=False, audits=self.audits, shared=self._shared or self, root=self._root)
+
+    def close(self):
+        if self._shared is not None:
+            return
+        cached = self.__dict__.pop("projection", None)
+        if isinstance(cached, SnapshotProjection):
+            cached.close()
+
+    @property
+    def projection(self) -> SnapshotProjection:
+        if self._shared is not None:
+            return self._shared.projection
+        return self._cached("projection", self._open_projection)
+
+    def _open_projection(self) -> SnapshotProjection:
+        opened, written = ensure_projection(self, self._root)
+        if written:
+            self.projection_written = True
+        return opened
+
+    def ensure_ready(self):
+        """Open or rebuild the persisted projection before the first browse."""
+        return self.projection
+
+    def _recover_projection(self):
+        owner = self._shared or self
+        if not claim_error_rebuild(projection_identity(owner._root)):
+            return False
+        cached = owner.__dict__.pop("projection", None)
+        if isinstance(cached, SnapshotProjection):
+            cached.close()
+        owner.__dict__.pop("records", None)
+        owner.__dict__.pop("canonical_blobs", None)
+        opened, written = ensure_projection(owner, owner._root, force=True)
+        if written:
+            owner.projection_written = True
+        owner.__dict__["projection"] = opened
+        return True
+
+    def _projection_call(self, name, *args, **kwargs):
+        try:
+            return getattr(self.projection, name)(*args, **kwargs)
+        except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError):
+            if self._root is None and (self._shared is None or self._shared._root is None):
+                raise
+            if not self._recover_projection():
+                raise
+            try:
+                return getattr(self.projection, name)(*args, **kwargs)
+            except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError):
+                owner = self._shared or self
+                claim_error_rebuild(projection_identity(owner._root))
+                raise
 
     def _cached(self, name, build):
         cached = self.__dict__.get(name, _MISSING)
@@ -159,21 +228,7 @@ class Reader:
                 yield identity
 
     def _build_records(self):
-        index = defaultdict(list)
-        if MemoryType.PROVENANCE in self.brain.snapshot().modules:
-            for identity in self.live_ids(MemoryType.PROVENANCE):
-                record = self.brain.resolve(identity).payload()["record"]
-                targets = {
-                    record.get("block"),
-                    record.get("supersedes"),
-                    record.get("cascaded_from"),
-                    *record.get("blocks", []),
-                    *record.get("derived_from", []),
-                }
-                for target in targets:
-                    if target:
-                        index[target].append(dict(block_id=str(identity), record=record))
-        return dict(index)
+        return self._projection_call("records")
 
     @property
     def records(self):
@@ -182,13 +237,7 @@ class Reader:
         return self._cached("records", self._build_records)
 
     def _build_canonical_blobs(self):
-        if MemoryType.CANONICAL not in self.brain.snapshot().modules:
-            return frozenset()
-        return frozenset(
-            blob
-            for i in self.live_ids(MemoryType.CANONICAL)
-            if self.brain.store.is_resolvable(OciDigest.parse(blob := self.brain.resolve(i).payload()["blob"]))
-        )
+        return self._projection_call("canonical_blobs")
 
     @property
     def canonical_blobs(self):
@@ -299,11 +348,13 @@ class Reader:
         ref = self.brain.snapshot().modules.get(kind)
         ids = self.brain.module(kind).block_ids if ref else []
         matches = ids
+        rows = None
         if contains and ref:
-            matches = [
-                i
-                for i in self.live_ids(kind)
-                if contains.casefold() in json.dumps(self.resolve(str(i)), ensure_ascii=False).casefold()
+            matches = self._projection_call("match", kind.value, contains.casefold())
+            rows = [
+                present_row(stored, self.verified_records)
+                for block_id in matches[offset : offset + limit]
+                if (stored := self._projection_call("stored_row", block_id)) is not None
             ]
         return dict(
             memory_type=memory_type,
@@ -312,7 +363,7 @@ class Reader:
             matched=len(matches),
             offset=offset,
             limit=limit,
-            rows=[self.row(i, kind) for i in matches[offset : offset + limit]],
+            rows=rows if rows is not None else [self.row(i, kind) for i in matches[offset : offset + limit]],
             truncated=offset + limit < len(matches),
         )
 
@@ -375,45 +426,55 @@ class Reader:
         return {**result.model_dump(mode="json"), "source_rows": [self.row(i) for i in result.sources]}
 
     def catalog_tree(self):
-        catalog = Catalog(self.brain.modules())
-        rows = {r["block_id"]: r for r in self.blocks("canonical", limit=self.brain.snapshot().block_count)["rows"]}
-        placed = set()
+        try:
+            return self._catalog_tree()
+        except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError, KeyError):
+            if self._root is None and (self._shared is None or self._shared._root is None):
+                raise
+            if not self._recover_projection():
+                raise
+            try:
+                return self._catalog_tree()
+            except (sqlite3.Error, json.JSONDecodeError, UnicodeDecodeError, KeyError):
+                owner = self._shared or self
+                claim_error_rebuild(projection_identity(owner._root))
+                raise
+
+    def _catalog_tree(self):
+        catalog = self._projection_call("catalog")
+        rows = {}
+        for block_id in self._projection_call("module_ids", MemoryType.CANONICAL.value):
+            stored = self._projection_call("stored_row", block_id)
+            if stored is not None:
+                rows[block_id] = present_row(stored, self.verified_records)
         schemes = []
-        exclusive = {}
-        if catalog.schemes:
-            for identity in self.live_ids(MemoryType.SEMANTIC):
-                payload = self.brain.resolve(identity).payload()
-                if payload.get("kind") == "scheme":
-                    exclusive[payload["scheme"]] = bool(payload.get("exclusive"))
-        for scheme in catalog.schemes:
+        for scheme in catalog["schemes"]:
             nodes = {}
-            for label, identity in catalog.classes_in(scheme):
-                node = catalog.browse(identity).nodes[0]
-                placed.update(map(str, node.direct_sources))
-                nodes[str(identity)] = dict(
-                    class_id=str(identity),
-                    scheme=scheme,
-                    label=label,
-                    reference=f"{scheme}/{label}",
-                    broader=list(map(str, node.broader)),
-                    narrower=list(map(str, node.narrower)),
-                    direct_sources=[rows[str(i)] for i in node.direct_sources],
-                    effective_sources=[rows[str(i)] for i in node.sources],
-                    effective_source_count=len(node.sources),
+            for item in scheme["classes"]:
+                nodes[item["class_id"]] = dict(
+                    class_id=item["class_id"],
+                    scheme=item["scheme"],
+                    label=item["label"],
+                    reference=item["reference"],
+                    broader=item["broader"],
+                    narrower=item["narrower"],
+                    direct_sources=[rows[i] for i in item["direct_source_ids"]],
+                    effective_sources=[rows[i] for i in item["effective_source_ids"]],
+                    effective_source_count=len(item["effective_source_ids"]),
                 )
             schemes.append(
                 dict(
-                    name=scheme,
-                    exclusive=exclusive.get(scheme, False),
+                    name=scheme["name"],
+                    exclusive=scheme["exclusive"],
                     classes=list(nodes.values()),
                     roots=[_branch(nodes, i, set()) for i, n in nodes.items() if not n["broader"]],
                 )
             )
         return dict(
-            snapshot=str(self.brain.snapshot().digest),
+            snapshot=catalog["snapshot"],
             schemes=schemes,
-            source_count=len(rows),
-            unclassified=[row for i, row in rows.items() if i not in placed],
+            source_count=catalog["source_count"],
+            unclassified=[rows[i] for i in catalog["unclassified_ids"]],
         )
 
 
